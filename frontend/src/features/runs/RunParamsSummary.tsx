@@ -142,7 +142,7 @@ export function RunParamsSummary({
               <IconChevronDown
                 size={18}
                 aria-hidden
-                style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }}
+                style={{ transform: open ? undefined : 'rotate(-90deg)', transition: 'transform 150ms' }}
               />
               <span>{t('runs.detail.config')}</span>
               {!operationPending && operation && (

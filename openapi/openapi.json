@@ -7111,7 +7111,7 @@
   },
   "info": {
     "title": "util_bbdd_web",
-    "version": "2.3.0"
+    "version": "2.4.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -12054,7 +12054,7 @@
             }
           },
           {
-            "description": "Solo los artefactos de ese formato de la documentación",
+            "description": "Solo los artefactos de ese tipo (formato de la documentación o grafos)",
             "in": "query",
             "name": "format",
             "required": false,
@@ -12065,7 +12065,8 @@
                     "word",
                     "excel",
                     "html",
-                    "markdown"
+                    "markdown",
+                    "graphs"
                   ],
                   "type": "string"
                 },
@@ -12073,7 +12074,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Solo los artefactos de ese formato de la documentación",
+              "description": "Solo los artefactos de ese tipo (formato de la documentación o grafos)",
               "title": "Format"
             }
           }
@@ -12151,7 +12152,7 @@
     },
     "/api/v1/runs/{run_id}/artifacts/{artifact_id}/preview": {
       "get": {
-        "description": "HTML y SVG con CSP ``sandbox`` (para un ``iframe sandbox``); páginas Markdown, SQL, log y ``run.json`` como\ntexto plano (la SPA los pinta).",
+        "description": "HTML y SVG con CSP ``sandbox`` (para un ``iframe sandbox``); páginas Markdown, SQL, log, ``run.json`` y los JSON\nde resultados como texto plano (la SPA los pinta).",
         "operationId": "preview_artifact_api_v1_runs__run_id__artifacts__artifact_id__preview_get",
         "parameters": [
           {

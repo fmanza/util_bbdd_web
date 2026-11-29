@@ -1,26 +1,41 @@
-// Resaltado de SQL con `highlight.js` (núcleo + SQL), cargado una vez y bajo demanda. Lo usan `SqlCode`/`SqlBlock`
-// (migración, explorador) y el visor Markdown (bloques ```sql del DDL de util_bbdd).
+// Resaltado de código con `highlight.js` (núcleo + SQL y JSON), cargado una vez por lenguaje y bajo demanda. Lo usan
+// `CodeView`/`HighlightedCode` (artefactos, migración, explorador, carga) y el visor Markdown (bloques ```sql del DDL
+// de util_bbdd). JSON cubre también JSON Lines y `run.log` (el log de la ejecución es JSON, una línea por evento).
 //
 // `highlight.js` escapa el código y solo añade `<span class="hljs-…">`: su salida es segura como HTML.
 
 export type Highlighter = (code: string) => string;
+/** Lenguajes con resaltado; `text` se muestra tal cual. */
+export type CodeLanguage = 'sql' | 'json' | 'text';
 
 /** Por encima de este tamaño (caracteres) no se resalta: miles de `<span>` harían lenta la vista previa (hasta 2 MB). */
 export const MAX_HIGHLIGHT_CHARS = 200_000;
 
-let highlighter: Promise<Highlighter> | null = null;
+const highlighters = new Map<Exclude<CodeLanguage, 'text'>, Promise<Highlighter>>();
+let core: Promise<(typeof import('highlight.js/lib/core'))['default']> | null = null;
 
-/** Función que devuelve el HTML resaltado de un SQL (carga `highlight.js` la primera vez). */
+const GRAMMARS = {
+  sql: () => import('highlight.js/lib/languages/sql'),
+  json: () => import('highlight.js/lib/languages/json'),
+} as const;
+
+/** Función que devuelve el HTML resaltado de `language` (carga `highlight.js` y la gramática la primera vez). */
+export function loadHighlighter(language: Exclude<CodeLanguage, 'text'>): Promise<Highlighter> {
+  let loaded = highlighters.get(language);
+  if (!loaded) {
+    core ??= import('highlight.js/lib/core').then((module) => module.default);
+    loaded = Promise.all([core, GRAMMARS[language]()]).then(([hljs, grammar]) => {
+      hljs.registerLanguage(language, grammar.default);
+      return (code: string) => hljs.highlight(code, { language, ignoreIllegals: true }).value;
+    });
+    highlighters.set(language, loaded);
+  }
+  return loaded;
+}
+
+/** Resaltador de SQL (compatibilidad: visor Markdown y tests). */
 export function loadSqlHighlighter(): Promise<Highlighter> {
-  highlighter ??= Promise.all([
-    import('highlight.js/lib/core'),
-    import('highlight.js/lib/languages/sql'),
-  ]).then(([core, sql]) => {
-    const hljs = core.default;
-    hljs.registerLanguage('sql', sql.default);
-    return (code: string) => hljs.highlight(code, { language: 'sql', ignoreIllegals: true }).value;
-  });
-  return highlighter;
+  return loadHighlighter('sql');
 }
 
 /**

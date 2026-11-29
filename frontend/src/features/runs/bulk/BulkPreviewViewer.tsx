@@ -1,7 +1,6 @@
 import {
   Alert,
   Button,
-  Card,
   Checkbox,
   Group,
   List,
@@ -25,23 +24,12 @@ import { type BulkPreview, useBulkPreview } from '../../bulk/useBulk';
 import { useProjectConnections } from '../../projects/useProjects';
 import { SqlBlock } from '../migrate/SqlBlock';
 import { type RunDetail, useArtifactText, useLaunchRun } from '../useRuns';
+import { ResultSection } from '../results/ResultSection';
+import { Stat } from '../results/StatTiles';
 
 /** Antigüedad máxima de la vista previa que permite cargar (la API lo vuelve a comprobar). */
 const PREVIEW_MAX_AGE_MS = 60 * 60 * 1000;
 const SQL_LINES = 200;
-
-function Stat({ label, value }: { label: string; value: number | string }) {
-  return (
-    <Card withBorder padding="sm">
-      <Text size="xs" c="dimmed">
-        {label}
-      </Text>
-      <Text fw={700} size="xl">
-        {value}
-      </Text>
-    </Card>
-  );
-}
 
 /**
  * Si la carga irá en una sola transacción (`ParallelPlan.atomic`, G36). Las vistas previas anteriores a la 1.5.0 no lo
@@ -259,93 +247,87 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
   const preview = useBulkPreview(run.id);
   const data = preview.data;
   return (
-    <Card withBorder>
-      <Stack>
-        <Title order={3}>{t('bulk.preview.title')}</Title>
-        {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
-        {preview.isError && <ErrorAlert error={preview.error} />}
-        {data && (
-          <>
-            <Text size="sm">
-              {t('bulk.preview.route', {
-                operation: t(`bulk.operations.${data.operation}`),
-                file: data.upload_filename ?? '',
-                table: data.schema ? `${data.schema}.${data.table}` : data.table,
-                target: String(run.params['target_connection']),
-              })}
+    <ResultSection id="run-bulk-preview" title={t('bulk.preview.title')}>
+      {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {preview.isError && <ErrorAlert error={preview.error} />}
+      {data && (
+        <>
+          <Text size="sm">
+            {t('bulk.preview.route', {
+              operation: t(`bulk.operations.${data.operation}`),
+              file: data.upload_filename ?? '',
+              table: data.schema ? `${data.schema}.${data.table}` : data.table,
+              target: String(run.params['target_connection']),
+            })}
+          </Text>
+          <SimpleGrid cols={{ base: 2, sm: 4 }}>
+            <Stat label={t('bulk.preview.rows')} value={data.rows} />
+            <Stat label={t('bulk.preview.targetRows')} value={data.target_rows} />
+            <Stat
+              label={t(`bulk.preview.matches.${data.operation}`)}
+              value={data.matches === null || data.matches === undefined ? '—' : data.matches}
+            />
+            <Stat label={t('bulk.preview.workers')} value={data.parallel.workers} />
+          </SimpleGrid>
+          {data.errors.length > 0 && (
+            <Alert color="red" title={t('bulk.preview.errorsTitle')}>
+              <List size="sm">
+                {data.errors.map((e) => (
+                  <List.Item key={e}>{e}</List.Item>
+                ))}
+              </List>
+            </Alert>
+          )}
+          {data.operation === 'insert' && (
+            <AutoPkNotice data={data} exclude={run.params['exclude_autoincrement_pk'] === true} />
+          )}
+          {data.errors.length === 0 && (data.identity_always ?? []).length > 0 && (
+            <Alert color="blue" title={t('bulk.preview.identityKeptTitle')}>
+              {t('bulk.preview.identityKept', { columns: (data.identity_always ?? []).join(', ') })}
+            </Alert>
+          )}
+          {data.ignored_columns && data.ignored_columns.length > 0 && (
+            <Text size="sm" c="dimmed">
+              {t('bulk.preview.ignored', { columns: data.ignored_columns.join(', ') })}
             </Text>
-            <SimpleGrid cols={{ base: 2, sm: 4 }}>
-              <Stat label={t('bulk.preview.rows')} value={data.rows} />
-              <Stat label={t('bulk.preview.targetRows')} value={data.target_rows} />
-              <Stat
-                label={t(`bulk.preview.matches.${data.operation}`)}
-                value={data.matches === null || data.matches === undefined ? '—' : data.matches}
-              />
-              <Stat label={t('bulk.preview.workers')} value={data.parallel.workers} />
-            </SimpleGrid>
-            {data.errors.length > 0 && (
-              <Alert color="red" title={t('bulk.preview.errorsTitle')}>
-                <List size="sm">
-                  {data.errors.map((e) => (
-                    <List.Item key={e}>{e}</List.Item>
-                  ))}
-                </List>
-              </Alert>
-            )}
-            {data.operation === 'insert' && (
-              <AutoPkNotice data={data} exclude={run.params['exclude_autoincrement_pk'] === true} />
-            )}
-            {data.errors.length === 0 && (data.identity_always ?? []).length > 0 && (
-              <Alert color="blue" title={t('bulk.preview.identityKeptTitle')}>
-                {t('bulk.preview.identityKept', { columns: (data.identity_always ?? []).join(', ') })}
-              </Alert>
-            )}
-            {data.ignored_columns && data.ignored_columns.length > 0 && (
-              <Text size="sm" c="dimmed">
-                {t('bulk.preview.ignored', { columns: data.ignored_columns.join(', ') })}
-              </Text>
-            )}
-            {data.parallel.workers > 1 && (
-              <Alert
-                color="yellow"
-                title={t('bulk.preview.parallelTitle', { workers: data.parallel.workers })}
-              >
-                {(data.parallel.reasons ?? []).join(' · ')}
-              </Alert>
-            )}
-            {data.memory_warning && (
-              <Alert color="yellow" title={t('bulk.preview.memoryTitle')}>
-                {t('bulk.preview.memory')}
-              </Alert>
-            )}
-            <Table striped withTableBorder aria-label={t('bulk.preview.sample')}>
-              <Table.Thead>
-                <Table.Tr>
-                  {data.columns.map((c) => (
-                    <Table.Th key={c}>{c}</Table.Th>
+          )}
+          {data.parallel.workers > 1 && (
+            <Alert color="yellow" title={t('bulk.preview.parallelTitle', { workers: data.parallel.workers })}>
+              {(data.parallel.reasons ?? []).join(' · ')}
+            </Alert>
+          )}
+          {data.memory_warning && (
+            <Alert color="yellow" title={t('bulk.preview.memoryTitle')}>
+              {t('bulk.preview.memory')}
+            </Alert>
+          )}
+          <Table striped withTableBorder aria-label={t('bulk.preview.sample')}>
+            <Table.Thead>
+              <Table.Tr>
+                {data.columns.map((c) => (
+                  <Table.Th key={c}>{c}</Table.Th>
+                ))}
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {data.sample.map((row, index) => (
+                <Table.Tr key={index}>
+                  {row.map((value, column) => (
+                    <Table.Td key={column}>{value ?? '—'}</Table.Td>
                   ))}
                 </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {data.sample.map((row, index) => (
-                  <Table.Tr key={index}>
-                    {row.map((value, column) => (
-                      <Table.Td key={column}>{value ?? '—'}</Table.Td>
-                    ))}
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-            {data.sql_file && data.sql_sample_rows != null && (
-              <Text size="sm" c="dimmed">
-                {t('bulk.preview.sqlSample', { sample: data.sql_sample_rows, rows: data.rows })}
-              </Text>
-            )}
-            {data.sql_file && <GeneratedSql run={run} file={data.sql_file} />}
-            <ApplyPanel run={run} preview={data} />
-          </>
-        )}
-      </Stack>
-    </Card>
+              ))}
+            </Table.Tbody>
+          </Table>
+          {data.sql_file && data.sql_sample_rows != null && (
+            <Text size="sm" c="dimmed">
+              {t('bulk.preview.sqlSample', { sample: data.sql_sample_rows, rows: data.rows })}
+            </Text>
+          )}
+          {data.sql_file && <GeneratedSql run={run} file={data.sql_file} />}
+          <ApplyPanel run={run} preview={data} />
+        </>
+      )}
+    </ResultSection>
   );
 }

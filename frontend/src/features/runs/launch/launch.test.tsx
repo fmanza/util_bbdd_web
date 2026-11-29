@@ -127,6 +127,15 @@ describe('diseño de las tarjetas', () => {
     ]);
   });
 
+  it('sin diseño propio, una tarjeta con muchos parámetros ocupa todo el ancho en tres columnas (bulk_preview)', () => {
+    const many = ['a', 'b', 'c', 'd', 'e'].map((name) => param(name, 'string'));
+    const [card] = resolveCards(operation('futura', many));
+    expect(card).toMatchObject({ id: 'main', span: 'full', cols: 3 });
+    const [few] = resolveCards(operation('futura', many.slice(0, 4)));
+    expect(few).toMatchObject({ id: 'main', cols: 2 });
+    expect(few?.span).toBeUndefined();
+  });
+
   it('ordena las operaciones por intención: documentar primero, diagnóstico al final', () => {
     const ops = [NOOP, operation('futura', []), DUMP_PREVIEW, DOCUMENTATION, COMPARE];
     expect(categorize(ops).map((c) => [c.key, c.operations.map((o) => o.name)])).toEqual([

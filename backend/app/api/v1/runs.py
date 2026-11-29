@@ -64,8 +64,12 @@ TEXT_KINDS: Final = frozenset({"markdown", "sql", "log", "manifest"})
 #: Bajo ``outputs/markdown/`` también hay ``mermaid.min.js``, ``catalog.json``, ``llms*.txt``, ``zensical.toml``…: solo
 #: las páginas ``.md`` tienen vista previa (el tipo guardado no cambia; las ejecuciones antiguas también se arreglan).
 MARKDOWN_PREVIEW_SUFFIXES: Final = frozenset({".md"})
-#: Formatos de la documentación con ZIP propio (``GET /runs/{id}/archive?format=…``): el tipo de sus artefactos.
-ArchiveFormat = Literal["word", "excel", "html", "markdown"]
+#: Ficheros JSON y JSON Lines con vista previa como texto (2.4.0): ``preview.json``/``result.json`` de volcado y carga,
+#: el plan y el diff, y los registros de auditoría ``*.jsonl``. Mismo permiso que su descarga.
+JSON_PREVIEW_KINDS: Final = frozenset({"bulk", "dump", "plan", "diff", "audit"})
+JSON_PREVIEW_SUFFIXES: Final = frozenset({".json", ".jsonl"})
+#: Tipos con ZIP propio (``GET /runs/{id}/archive?format=…``): los formatos de la documentación y los grafos (2.4.0).
+ArchiveFormat = Literal["word", "excel", "html", "markdown", "graphs"]
 PREVIEW_MAX_BYTES: Final = 2 * 1024 * 1024
 SSE_POLL_SECONDS: Final = 1.0
 #: CSP de las vistas previas: sin scripts, sin peticiones salientes, origen opaco (``sandbox``).
@@ -94,8 +98,11 @@ class PreviewTooLargeError(AppError):
 
 
 def _previewable(artifact: Artifact) -> bool:
+    suffix = PurePosixPath(artifact.path).suffix.lower()
     if artifact.kind == "markdown":
-        return PurePosixPath(artifact.path).suffix.lower() in MARKDOWN_PREVIEW_SUFFIXES
+        return suffix in MARKDOWN_PREVIEW_SUFFIXES
+    if artifact.kind in JSON_PREVIEW_KINDS:
+        return suffix in JSON_PREVIEW_SUFFIXES
     return artifact.kind in SANDBOXED_KINDS or artifact.kind in TEXT_KINDS
 
 
@@ -423,8 +430,8 @@ def download_artifact(
 def preview_artifact(
     run_id: str, artifact_id: int, user: CurrentUser, db: DbSession, settings: SettingsDep
 ) -> Response:
-    """HTML y SVG con CSP ``sandbox`` (para un ``iframe sandbox``); páginas Markdown, SQL, log y ``run.json`` como
-    texto plano (la SPA los pinta)."""
+    """HTML y SVG con CSP ``sandbox`` (para un ``iframe sandbox``); páginas Markdown, SQL, log, ``run.json`` y los JSON
+    de resultados como texto plano (la SPA los pinta)."""
     access = service.get_access(db, user, run_id)
     artifact, path = service.get_artifact(db, access.run, artifact_id, settings)
     if not _previewable(artifact):
@@ -634,7 +641,7 @@ def download_archive(
     settings: SettingsDep,
     archive_format: Annotated[
         ArchiveFormat | None,
-        Query(alias="format", description="Solo los artefactos de ese formato de la documentación"),
+        Query(alias="format", description="Solo los artefactos de ese tipo (formato de la documentación o grafos)"),
     ] = None,
 ) -> StreamingResponse:
     """ZIP generado al vuelo con todos los artefactos registrados o, con ``format``, solo los de ese tipo."""

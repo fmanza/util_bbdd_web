@@ -5,6 +5,37 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-30
+
+### Added
+
+- Ejecuciones: vista previa resaltada de los JSON de resultados (`preview.json` y `result.json` de la carga y el
+  volcado, el plan, el diff) y de la auditoría JSON Lines (`carga.jsonl`, `volcado.jsonl`, `migracion.jsonl`), y
+  resaltado JSON de `run.log` y `run.json`, con **Copiar**.
+- Grafos de relaciones: **Descargar ZIP** con todas las imágenes (`GET /runs/{id}/archive?format=graphs`); un clic en
+  una imagen de la galería la abre en una pestaña nueva.
+- Plan de migración: **Descargar script SQL** como botón principal; volcado: **Informe del volcado (Excel)** como
+  botón principal de *Resultado del volcado*.
+- ADR-016 y regla del proyecto para las pantallas de resultados (`frontend.instructions.md`, `resultRule.test.ts`).
+
+### Changed
+
+- Detalle de una ejecución: todos los resultados en secciones plegables comunes (título, resumen y descargas
+  visibles plegadas); en la documentación, las tarjetas de formato y los cambios empiezan plegados (un enlace `?md=`
+  abre la del Markdown), y Word o Excel con un solo fichero se descargan desde la cabecera.
+- *Artefactos* ya no lista lo que está en una sección de resultados (Word y Excel de la documentación y la comparación,
+  las imágenes de los grafos, el script del plan y `volcado.xlsx`): dice cuántos hay y dónde.
+- Plan de migración: la *Severidad* de los avisos no se parte ni se recorta.
+- Configuración de una ejecución sin diseño propio (p. ej. la vista previa de la carga): los parámetros ocupan todo el
+  ancho en tres columnas.
+- *Configuración* de la carga bulk (vista previa y carga), el volcado, la restauración de constraints y la aplicación de
+  una migración: los parámetros se muestran con su nombre (antes, el técnico: `target_connection`, `on_error`…), y las
+  operaciones y modos con su texto (*Insertar*, *Modo seco*…).
+- Comparación: *Informes de la comparación* empieza plegada, con sus descargas en la cabecera; si hay script SQL se abre
+  para que su aviso se lea antes de descargarlo.
+- Visor de código: alto máximo en lugar de fijo (sin hueco en blanco con ficheros cortos).
+- Guías de proyectos y ejecuciones, documentación, migración, volcado y carga actualizadas con lo anterior.
+
 ## [2.3.0] - 2026-11-27
 
 ### Added

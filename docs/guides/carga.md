@@ -90,7 +90,8 @@ de que no se cargó ninguna: mira el motivo en `rechazos.csv` y, para sobrescrib
 El recuento de la tabla sirve también de comprobación frente a las filas que util_bbdd dice haber confirmado (las
 enviadas, incluidas las apartadas): si no cuadra (otro proceso escribió a la vez, un disparador…), el resultado lo
 avisa. Artefactos: `result.json`, la auditoría de util_bbdd `carga.jsonl` y, si se apartaron filas, `rechazos.csv`
-(datos de negocio).
+(datos de negocio). `preview.json`, `result.json` y `carga.jsonl` tienen vista previa resaltada (2.4.0); la extensión
+`.jsonl` es de **JSON Lines**: un registro JSON por línea, un evento de la carga en cada una.
 
 > **Destino MariaDB o MySQL con tablas grandes**: util_bbdd usa por defecto `read_timeout = 30` (segundos). Si el
 > recuento de la tabla tras la carga tarda más, la carga sigue confirmada pero el resultado sale **sin verificar**:

@@ -24,6 +24,14 @@ applyTo: "frontend/**/*.{ts,tsx}"
   campos usan `align="flex-start"` (o `alignItems: 'start'` en rejilla) y etiquetas de una línea, así todos los
   campos empiezan a la misma altura. El botón de un formulario en línea va dentro de `components/InlineAction.tsx`,
   nunca con márgenes fijos (`mt={50}`). Lo comprueba `components/formRule.test.tsx`.
+- **Pantallas de resultados de ejecución** (regla del proyecto, [ADR-016](../../docs/adr/ADR-016-pantallas-de-resultados.md)):
+  piezas comunes de `features/runs/results/`, nunca copias. Cada resultado es una `ResultSection` plegable (con más de
+  una sección, las secundarias plegadas; resumen y acciones visibles plegada); cifras con `StatTiles`/`Stat`; el
+  fichero principal de la operación, botón primario de su cabecera (`DownloadButton primary`), y ZIP por tipo; todo
+  código o fichero de texto con `CodeView`/`HighlightedCode` (SQL o JSON, «Copiar», sin `Code block` suelto); lo que se
+  ve en una sección sale de Artefactos por `promotedArtifacts.ts`, con su mensaje; estados y badges con `nowrap`, sin
+  recortar; pares clave-valor en `autoGrid` de varias columnas. Listas de más de 100 elementos: búsqueda, filtros y
+  paginación o maestro-detalle. Lo comprueba `features/runs/results/resultRule.test.ts`.
 - Cada vista con estados de carga, vacío, error y sin permiso.
 - Formularios: React Hook Form + Zod; errores asociados al campo; formularios de conexión generados desde los
   `connection_params` del catálogo de motores.

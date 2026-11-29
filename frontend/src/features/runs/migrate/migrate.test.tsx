@@ -70,7 +70,18 @@ describe('visor del plan', () => {
     renderRoute(`/runs/${PLAN_ID}`);
 
     expect(await screen.findByText('postgresql (public) → mysql')).toBeInTheDocument();
+    // 2.4.0: el script es la descarga principal del plan y no se lista en Artefactos.
+    expect(
+      within(screen.getByRole('region', { name: 'Plan de migración' })).getByRole('link', {
+        name: 'Descargar migracion_mysql.sql',
+      }),
+    ).toHaveAttribute('href', `/api/v1/runs/${PLAN_ID}/artifacts/52`);
+    expect(
+      screen.getByText('1 script de la migración: descárgalo en «Plan de migración».'),
+    ).toBeInTheDocument();
     const warnings = screen.getByRole('table', { name: 'Avisos' });
+    // La severidad no se parte ni se recorta.
+    expect(within(warnings).getAllByRole('cell')[0]).toHaveStyle({ whiteSpace: 'nowrap' });
     expect(within(warnings).getAllByRole('row')).toHaveLength(3);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Severidad' }), 'WARNING');
     expect(within(screen.getByRole('table', { name: 'Avisos' })).getAllByRole('row')).toHaveLength(2);

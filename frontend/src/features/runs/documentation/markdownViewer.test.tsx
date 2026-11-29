@@ -74,6 +74,8 @@ async function openViewer() {
   stubApi(routes());
   const user = userEvent.setup();
   renderRoute(`/runs/${RUN_ID}`);
+  // La sección Markdown empieza plegada (2.4.0).
+  await user.click(await screen.findByRole('button', { name: 'Markdown' }));
   const index = await screen.findByTitle('Página Markdown index.md');
   return { user, index: index as HTMLIFrameElement };
 }
@@ -231,6 +233,7 @@ describe('visor de la documentación Markdown', () => {
     });
     const user = userEvent.setup();
     renderRoute(`/runs/${RUN_ID}`);
+    await user.click(await screen.findByRole('button', { name: 'Markdown' }));
     const tree = await screen.findByRole('navigation', { name: 'Páginas de la documentación Markdown' });
 
     await user.type(within(tree).getByRole('textbox', { name: 'Buscar página' }), 'PEDIDOS_<b>');

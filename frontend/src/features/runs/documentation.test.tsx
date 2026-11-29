@@ -178,8 +178,12 @@ describe('resultados de la documentación', () => {
       [`GET /api/v1/runs/${RUN_ID}/artifacts/25/preview`]: { text: '# Hola\n\n<script>alert(1)</script>' },
     });
 
+    const user = userEvent.setup();
     renderRoute(`/runs/${RUN_ID}`);
 
+    // Las secciones de la documentación empiezan plegadas (2.4.0); Word y Excel se descargan desde la cabecera.
+    expect(screen.queryByTitle('Sitio HTML de la documentación')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'HTML' }));
     const site = await screen.findByTitle('Sitio HTML de la documentación');
     expect(site).toHaveAttribute('src', SITE_URL);
     expect(site).toHaveAttribute('sandbox', 'allow-scripts allow-popups allow-downloads');
@@ -193,10 +197,13 @@ describe('resultados de la documentación', () => {
     );
     expect(screen.getByRole('link', { name: 'Descargar documentacion.xlsx' })).toBeInTheDocument();
 
-    // Los ficheros del sitio no se listan; el Markdown se renderiza en un iframe sin permisos.
+    // Los ficheros del sitio, Word y Excel no se listan; el Markdown se renderiza en un iframe sin permisos.
+    expect(screen.getByText('2 ficheros del sitio HTML: ábrelo en su sección.')).toBeInTheDocument();
+    expect(screen.getByText('1 documento Word: descárgalo en su sección.')).toBeInTheDocument();
+    expect(screen.getByText('1 libro Excel: descárgalo en su sección.')).toBeInTheDocument();
     expect(
-      screen.getByText('2 ficheros del sitio HTML: ábrelo en la tarjeta de arriba.'),
-    ).toBeInTheDocument();
+      within(screen.getByRole('list', { name: 'Artefactos' })).queryByText('documentacion.docx'),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('sql-highlight.js')).not.toBeInTheDocument();
     const markdown = await screen.findByTitle('Vista previa de outputs/markdown/resumen.md');
     expect(markdown).toHaveAttribute('sandbox', '');
@@ -212,9 +219,15 @@ describe('resultados de la documentación', () => {
       [`GET /api/v1/runs/${RUN_ID}/artifacts/71/preview`]: { text: '# Portada' },
     });
 
+    const user = userEvent.setup();
     renderRoute(`/runs/${RUN_ID}`);
 
     const word = await screen.findByRole('region', { name: 'Word' });
+    // Plegada, la tarjeta de Word dice que tiene avisos.
+    expect(within(word).getByText('1 aviso')).toBeInTheDocument();
+    for (const name of ['Word', 'HTML', 'Markdown']) {
+      await user.click(screen.getByRole('button', { name }));
+    }
     const excel = screen.getByRole('region', { name: 'Excel' });
     const html = screen.getByRole('region', { name: 'HTML' });
     const markdown = screen.getByRole('region', { name: 'Markdown' });
@@ -256,7 +269,7 @@ describe('resultados de la documentación', () => {
     expect(index.getAttribute('srcdoc')).toContain('<h1>Portada</h1>');
     // El navegador de artefactos no lista la carpeta Markdown.
     expect(
-      screen.getByText('7 ficheros de la documentación Markdown: ábrelos en su tarjeta.'),
+      screen.getByText('7 ficheros de la documentación Markdown: ábrelos en su sección.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('pedidos.md')).not.toBeInTheDocument();
   });
@@ -308,7 +321,14 @@ describe('resultados de la documentación', () => {
 
     renderRoute(`/runs/${RUN_ID}`);
 
-    expect(await screen.findByRole('heading', { name: '2 grafos' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Grafos' })).toBeInTheDocument();
+    expect(screen.getByText('2 grafos')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Descargar ZIP de Grafos' })).toHaveAttribute(
+      'href',
+      `/api/v1/runs/${RUN_ID}/archive?format=graphs`,
+    );
+    // Las imágenes no se listan en Artefactos (están en «Grafos» y en su ZIP).
+    expect(screen.getByText('2 imágenes del grafo: están en «Grafos» y en su ZIP.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Grafo de relaciones pedidos.svg' })).toHaveAttribute(
       'src',
       `/api/v1/runs/${RUN_ID}/artifacts/31/preview`,

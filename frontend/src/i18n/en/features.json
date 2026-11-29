@@ -708,6 +708,46 @@
         "max_parallel_tables": "Tables in parallel",
         "manage_indexes": "Secondary indexes",
         "locale": "Language"
+      },
+      "bulk_preview": {
+        "upload": "Uploaded file",
+        "target_connection": "Target connection",
+        "target_schema": "Target schema",
+        "table": "Target table",
+        "operation": "Operation",
+        "mapping": "Columns (file → table)",
+        "sheet": "Sheet",
+        "delimiter": "Delimiter",
+        "encoding": "Encoding",
+        "on_error": "Rows the target rejects",
+        "max_rejects": "Maximum rejects",
+        "parallel": "Parallel load",
+        "chunk_size": "Rows per batch",
+        "override_identity": "Keep the file’s IDENTITY values",
+        "exclude_autoincrement_pk": "Let the database assign the ids",
+        "sync_pk_sequences": "Sync the PK counter"
+      },
+      "bulk_apply": {
+        "preview_run": "Preview",
+        "confirm": "Confirmation (typed alias)",
+        "confirm_rows": "Confirmed rows",
+        "accept_non_atomic": "Accepts it is not atomic"
+      },
+      "dump_apply": {
+        "preview_run": "Preview",
+        "confirm": "Confirmation (typed alias)",
+        "confirm_truncate": "Emptying confirmation"
+      },
+      "dump_restore": {
+        "dump_run": "Data dump",
+        "confirm": "Confirmation (typed alias)"
+      },
+      "migrate_apply": {
+        "plan_run": "Migration plan",
+        "target_connection": "Target connection",
+        "mode": "Mode",
+        "dry_run_run": "Previous dry run",
+        "confirm": "Confirmation (typed alias)"
       }
     },
     "filterSummary": {
@@ -816,10 +856,22 @@
       "downloadLabel": "Download {{path}}",
       "copySql": "Copy SQL",
       "copied": "Copied",
-      "siteHidden_one": "{{count}} HTML site file: open it in the card above.",
-      "siteHidden_other": "{{count}} HTML site files: open it in the card above.",
-      "markdownHidden_one": "{{count}} Markdown documentation file: open it in its card.",
-      "markdownHidden_other": "{{count}} Markdown documentation files: open them in their card."
+      "promoted": {
+        "site_one": "{{count}} HTML site file: open it in its section.",
+        "site_other": "{{count}} HTML site files: open it in its section.",
+        "markdown_one": "{{count}} Markdown documentation file: open it in its section.",
+        "markdown_other": "{{count}} Markdown documentation files: open them in their section.",
+        "word_one": "{{count}} Word document: download it in its section.",
+        "word_other": "{{count}} Word documents: download them in their section.",
+        "excel_one": "{{count}} Excel workbook: download it in its section.",
+        "excel_other": "{{count}} Excel workbooks: download them in their section.",
+        "graphs_one": "{{count}} graph image: it is in “Graphs” and in its ZIP.",
+        "graphs_other": "{{count}} graph images: they are in “Graphs” and in their ZIP.",
+        "migrationScript_one": "{{count}} migration script: download it in “Migration plan”.",
+        "migrationScript_other": "{{count}} migration scripts: download them in “Migration plan”.",
+        "dumpReport_one": "{{count}} data dump report: download it in “Data dump result”.",
+        "dumpReport_other": "{{count}} data dump reports: download them in “Data dump result”."
+      }
     },
     "groups": {
       "formats": "Formats",
@@ -875,18 +927,22 @@
       "none": "Leave untouched",
       "secondary": "Disable and rebuild",
       "es": "Español",
-      "en": "English"
+      "en": "English",
+      "insert": "Insert",
+      "update": "Update",
+      "delete": "Delete",
+      "dry_run": "Dry run",
+      "apply": "Apply"
     },
     "outputs": {
-      "documentation": "Documentation",
       "openSite": "Open in a new tab",
       "siteTitle": "Documentation HTML site",
       "downloadLabel": "Download {{name}}",
       "graphs_one": "{{count}} graph",
       "graphs_other": "{{count}} graphs",
       "graphAlt": "Relationship graph {{name}}",
-      "moreGraphs_one": "And {{count}} more image in Artefacts.",
-      "moreGraphs_other": "And {{count}} more images in Artefacts.",
+      "moreGraphs_one": "And {{count}} more image: download the ZIP to see them all.",
+      "moreGraphs_other": "And {{count}} more images: download the ZIP to see them all.",
       "reports": "Comparison reports",
       "reportTitle": "Comparison HTML report",
       "sqlTitle": "The SQL script has not been executed",
@@ -925,7 +981,10 @@
       "auxiliaryFiles": "Auxiliary files",
       "readmeTitle": "How to view the documentation outside the web app",
       "readmeHint": "Download the ZIP and open README.md: it explains how to view it in Visual Studio Code (with the diagrams), as a website with zensical serve, and what each file contains.",
-      "readmeDownload": "Download README.md"
+      "readmeDownload": "Download README.md",
+      "graphsTitle": "Graphs",
+      "warningsBadge_one": "{{count}} warning",
+      "warningsBadge_other": "{{count}} warnings"
     },
     "cancelApplyTitle": "Cancel the application",
     "cancelApplyBody": "The application will stop before the next statement. Statements already applied remain in the target (DDL is not rolled back) and the report will say how many.",
@@ -972,7 +1031,11 @@
       "externalBody": "The link opens this address in another tab. Check that it is the one you expect: the link text comes from the documented database or from the traceability map.",
       "externalOpen": "Open in another tab"
     },
-    "relaunchedFromDeleted": "(deleted)"
+    "relaunchedFromDeleted": "(deleted)",
+    "code": {
+      "copy": "Copy",
+      "jsonLines": "JSON Lines: one JSON record per line."
+    }
   },
   "explorer": {
     "open": "Explore",
@@ -1222,7 +1285,8 @@
       "cancelled": "{{applied}} of {{total}} statements were applied before cancelling; they remain in the target.",
       "dryOkTitle": "Dry run succeeded",
       "dryOk": "It can be applied from the plan during the next hour."
-    }
+    },
+    "downloadScript": "Download SQL script"
   },
   "dump": {
     "preview": {
@@ -1299,7 +1363,8 @@
       "noReport": "The Excel report could not be generated; the data has already been loaded.",
       "cancelledTitle": "Cancelled between batches",
       "cancelled_one": "{{count}} table was loaded before cancelling; it remains in the target. The current table was rolled back. Per-table details are in volcado.jsonl (in Artefacts).",
-      "cancelled_other": "{{count}} tables were loaded before cancelling; they remain in the target. The current table was rolled back. Per-table details are in volcado.jsonl (in Artefacts)."
+      "cancelled_other": "{{count}} tables were loaded before cancelling; they remain in the target. The current table was rolled back. Per-table details are in volcado.jsonl (in Artefacts).",
+      "downloadReport": "Data dump report (Excel)"
     },
     "restore": {
       "title": "Unrestored constraints",

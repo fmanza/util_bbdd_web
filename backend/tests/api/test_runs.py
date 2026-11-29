@@ -211,6 +211,34 @@ def test_artifact_download_preview_and_archive(
     assert archive.headers["content-disposition"].startswith("attachment")
 
 
+def test_graphs_archive_and_json_previews(
+    user_client: TestClient, project: dict[str, object], worker: Worker, db: Session
+) -> None:
+    """2.4.0: ZIP solo de los grafos y vista previa de los JSON/JSON Lines de resultados (no del resto de ficheros)."""
+    from app.api.v1.runs import _previewable
+
+    run_id = str(launch(user_client, project["id"], steps=1, step_seconds=0)["id"])
+    wait_for(worker, db, run_id)
+
+    archive = user_client.get(f"/api/v1/runs/{run_id}/archive", params={"format": "graphs"})
+    assert archive.status_code == 200 and archive.headers["content-disposition"].endswith('_graphs.zip"')
+    with zipfile.ZipFile(io.BytesIO(archive.content)) as zipped:
+        names = zipped.namelist()
+    assert names and all("/outputs/graphs/" in name for name in names)
+
+    def previewable(kind: str, path: str) -> bool:
+        return _previewable(Artifact(kind=kind, path=path))
+
+    assert previewable("bulk", "outputs/bulk/preview.json")
+    assert previewable("dump", "outputs/dump/result.json")
+    assert previewable("audit", "outputs/audit/carga.jsonl")
+    assert previewable("plan", "outputs/plan/plan.json")
+    assert previewable("diff", "outputs/diff/schema_diff.json")
+    assert not previewable("rejects", "outputs/rejects/rechazos.csv")
+    assert not previewable("excel", "outputs/excel/volcado.xlsx")
+    assert not previewable("bulk", "outputs/bulk/datos.csv")
+
+
 def test_tampered_artifact_path_is_404(
     user_client: TestClient, project: dict[str, object], worker: Worker, db: Session
 ) -> None:

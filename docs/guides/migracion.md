@@ -25,8 +25,11 @@ El plan **no escribe en ninguna base de datos**. Su detalle muestra:
 - **Avisos** (filtrables): `ERROR` impide aplicar; `WARNING` e `INFO` informan (tipos aproximados, nombres
   acortados, autoincrementales…);
 - **Tablas** con el tipo de cada columna en origen y destino;
-- **Sentencias** con resaltado; el script completo (`migracion_<motor>.sql`) está en *Artefactos*, con vista previa
-  resaltada y **Copiar SQL** (desde la 1.17.0), y se descarga.
+- **Sentencias** con resaltado; el script completo (`migracion_<motor>.sql`) se descarga con **Descargar script SQL**,
+  el botón principal de la cabecera de *Plan de migración* (2.4.0; ya no se lista en *Artefactos*).
+
+La *Severidad* de los avisos no se parte ni se recorta. `plan.json` y el resto de JSON del plan tienen vista previa
+resaltada en *Artefactos*.
 
 **Filtro de tablas** (1.19.0, util_bbdd 5.9.0): el plan lleva solo las tablas y vistas que casan con los patrones.
 Una FK de una tabla del plan hacia una tabla que queda fuera se añade al final del script (aviso `FK_OUTSIDE_FILTER`):

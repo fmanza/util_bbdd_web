@@ -171,6 +171,11 @@ elegida, **sus avisos** (plantilla no disponible, Mermaid ausente…) y **Descar
 (`GET /api/v1/runs/{id}/archive?format=word|excel|html|markdown`; sin `format`, el ZIP completo de siempre). Los avisos
 que no son de un formato siguen en la cabecera. Si un formato pedido no llegó a generarse, su tarjeta lo dice.
 
+Desde la 2.4.0 las tarjetas empiezan **plegadas**: el título, el número de ficheros, la marca de plantilla, el ZIP y
+(si hay un solo fichero) la descarga de Word o Excel se ven sin desplegarlas; un clic en el título las abre. Un enlace
+a una página Markdown (`?md=`) abre directamente su tarjeta. Word y Excel ya no se listan en *Artefactos*: se
+descargan desde su tarjeta.
+
 | Tarjeta | Contenido | Vista previa |
 |---|---|---|
 | Word | Un botón por documento (varios si se pidió un número de tablas por documento) | No: descárgalo |
@@ -229,7 +234,9 @@ El formulario tiene las tarjetas *Origen* (conexión, schema y tabla central), *
 | Relaciones en ángulo recto | Activado por defecto; desmárcalo (curvas) si Graphviz no puede dibujar el grafo |
 | Formato | SVG o PNG |
 
-El detalle muestra una **galería** con las primeras 12 imágenes; el resto están en *Artefactos*.
+El detalle muestra la sección **Grafos** con una galería de las primeras 12 imágenes (un clic abre la imagen en una
+pestaña nueva) y **Descargar ZIP** con todas (`archive?format=graphs`, 2.4.0). Las imágenes ya no se listan en
+*Artefactos*.
 
 ## Errores frecuentes
 

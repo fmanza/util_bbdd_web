@@ -1358,8 +1358,8 @@ export interface paths {
         };
         /**
          * Vista previa de un artefacto
-         * @description HTML y SVG con CSP ``sandbox`` (para un ``iframe sandbox``); páginas Markdown, SQL, log y ``run.json`` como
-         *     texto plano (la SPA los pinta).
+         * @description HTML y SVG con CSP ``sandbox`` (para un ``iframe sandbox``); páginas Markdown, SQL, log, ``run.json`` y los JSON
+         *     de resultados como texto plano (la SPA los pinta).
          */
         get: operations["preview_artifact_api_v1_runs__run_id__artifacts__artifact_id__preview_get"];
         put?: never;
@@ -8953,8 +8953,8 @@ export interface operations {
     download_archive_api_v1_runs__run_id__archive_get: {
         parameters: {
             query?: {
-                /** @description Solo los artefactos de ese formato de la documentación */
-                format?: ("word" | "excel" | "html" | "markdown") | null;
+                /** @description Solo los artefactos de ese tipo (formato de la documentación o grafos) */
+                format?: ("word" | "excel" | "html" | "markdown" | "graphs") | null;
             };
             header?: never;
             path: {
