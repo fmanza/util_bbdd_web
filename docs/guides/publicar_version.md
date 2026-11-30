@@ -114,7 +114,7 @@ Documentación y aplicación completa, con Docker:
 
 ```bash
 uv run --frozen --project backend --only-group docs zensical build --strict && rm -rf site
-docker compose up -d --build
+APT_REFRESH=$(date +%F) docker compose up -d --build    # con los parches de Debian del día (Trivy)
 curl -s http://127.0.0.1:8080/api/health          # "status": "ok" y "worker": "ok"
 cd frontend && npm run e2e && cd ..               # también en el CI (job e2e); requisitos: Guía de desarrolladores › E2E completa
 ```
@@ -210,8 +210,9 @@ git checkout "v${NEW}"
 sed -i "s/^UBW_TAG=.*/UBW_TAG=${NEW}/" .env
 grep UBW_TAG .env
 
-# 4. Reconstruir y arrancar (las migraciones de Alembic se aplican al arrancar)
-docker compose up -d --build
+# 4. Reconstruir y arrancar (las migraciones de Alembic se aplican al arrancar). APT_REFRESH rehace la capa de
+#    parches de Debian aunque haya caché (Trivy, ver docker/Dockerfile)
+APT_REFRESH=$(date +%F) docker compose up -d --build
 curl -s http://127.0.0.1:8080/api/health    # "version": "X.Y.Z", "util_bbdd_version", "status" y "worker": "ok"
 ```
 

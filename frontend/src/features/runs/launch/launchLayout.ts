@@ -219,16 +219,23 @@ export function categorize(operations: readonly Operation[]): { key: string; ope
 }
 
 /** Tarjetas por defecto: los parámetros sin grupo en «Parámetros» y una tarjeta por grupo, en orden de aparición. */
+/** Parámetros a partir de los cuales una tarjeta del diseño por defecto ocupa todo el ancho. */
+const WIDE_CARD_PARAMS = 4;
+
 function defaultLayout(params: readonly OperationParam[]): CardSpec[] {
   const groups = new Map<string | null, string[]>();
   for (const param of params) {
     const key = param.group ?? null;
     groups.set(key, [...(groups.get(key) ?? []), param.name]);
   }
+  // Con muchos parámetros la tarjeta ocupa todo el ancho y reparte los campos en tres columnas (ADR-016, regla 7): en
+  // un tercio de la rejilla quedaban en una sola columna (`bulk_preview`).
+  const shape = (items: string[]): Pick<CardSpec, 'cols' | 'span'> =>
+    items.length > WIDE_CARD_PARAMS ? { cols: 3, span: 'full' } : { cols: 2 };
   return [...groups.entries()].map(([group, items]) =>
     group === null
-      ? { id: 'main', title: 'runs.cards.params', items, cols: 2 }
-      : { id: `group-${group}`, title: `runs.groups.${group}`, items, cols: 2 },
+      ? { id: 'main', title: 'runs.cards.params', items, ...shape(items) }
+      : { id: `group-${group}`, title: `runs.groups.${group}`, items, ...shape(items) },
   );
 }
 

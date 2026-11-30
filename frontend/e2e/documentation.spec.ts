@@ -68,6 +68,8 @@ test('documentar una BD SQLite y ver su grafo de relaciones', async ({ page }) =
   await launch(page, 'Documentación de la base de datos');
   await expect(page.getByRole('link', { name: /Descargar .*\.docx/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /Descargar .*\.xlsx/ })).toBeVisible();
+  // Las secciones de la documentación empiezan plegadas (2.4.0): se despliega la del HTML.
+  await page.getByRole('button', { name: 'HTML', exact: true }).click();
   const site = page.frameLocator('iframe[title="Sitio HTML de la documentación"]');
   await expect(site.getByText('pedidos').first()).toBeVisible({ timeout: 30_000 });
   const frame = page.frames().find((f) => f.url().includes('/site/'));

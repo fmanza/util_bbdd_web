@@ -5,6 +5,64 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Security
+
+- La imagen recoge cada día los parches de Debian aunque se construya con caché (`APT_REFRESH`, en el CI y en
+  `docs/guides/publicar_version.md`): el CI de la 2.5.0 falló en Trivy por `zlib1g` y `libzstd1` con arreglo publicado.
+
+## [2.5.0] - 2026-11-30
+
+### Added
+
+- Límite de tiempo por operación (ADR-017): 6 h para documentación, grafos y comparación (1 h el resto);
+  «Lanzar ejecución» muestra el límite.
+- *Administración → Límites de las ejecuciones* (permiso *Administrar ejecuciones*): tiempo máximo general, parada por
+  inactividad y límite de cada operación, en minutos, sin reiniciar y auditado (`run.limits_update`);
+  `GET`/`PATCH /api/v1/admin/run-limits`. Las variables `UBW_JOB_*` (también `UBW_JOB_TIMEOUT_OVERRIDES`, JSON por
+  operación) son el valor por defecto.
+- Grafo de relaciones: se detiene si pasa `UBW_JOB_IDLE_TIMEOUT_SECONDS` (30 min) sin avanzar (`job_idle_timeout`).
+- `GET /operations`: `timeout_seconds` e `idle_timeout_seconds` por operación.
+
+### Changed
+
+- El motivo de una ejecución cortada por tiempo dice la duración legible, el último progreso, que los ficheros
+  generados se conservan y qué hacer.
+- `docker-compose.yml` pasa `UBW_JOB_TIMEOUT_SECONDS`, `UBW_JOB_TIMEOUT_OVERRIDES` y `UBW_JOB_IDLE_TIMEOUT_SECONDS` a
+  web y worker (antes el límite no se podía cambiar sin editar el compose); ejemplo en `.env.example`.
+- Huecos de util_bbdd G59 (elegir el tipo destino en la migración), G60 (filtro en los grafos) y G61 (grafos en
+  paralelo) registrados.
+
+## [2.4.0] - 2026-11-30
+
+### Added
+
+- Ejecuciones: vista previa resaltada de los JSON de resultados (`preview.json` y `result.json` de la carga y el
+  volcado, el plan, el diff) y de la auditoría JSON Lines (`carga.jsonl`, `volcado.jsonl`, `migracion.jsonl`), y
+  resaltado JSON de `run.log` y `run.json`, con **Copiar**.
+- Grafos de relaciones: **Descargar ZIP** con todas las imágenes (`GET /runs/{id}/archive?format=graphs`); un clic en
+  una imagen de la galería la abre en una pestaña nueva.
+- Plan de migración: **Descargar script SQL** como botón principal; volcado: **Informe del volcado (Excel)** como
+  botón principal de *Resultado del volcado*.
+- ADR-016 y regla del proyecto para las pantallas de resultados (`frontend.instructions.md`, `resultRule.test.ts`).
+
+### Changed
+
+- Detalle de una ejecución: todos los resultados en secciones plegables comunes (título, resumen y descargas
+  visibles plegadas); en la documentación, las tarjetas de formato y los cambios empiezan plegados (un enlace `?md=`
+  abre la del Markdown), y Word o Excel con un solo fichero se descargan desde la cabecera.
+- *Artefactos* ya no lista lo que está en una sección de resultados (Word y Excel de la documentación y la comparación,
+  las imágenes de los grafos, el script del plan y `volcado.xlsx`): dice cuántos hay y dónde.
+- Plan de migración: la *Severidad* de los avisos no se parte ni se recorta.
+- Configuración de una ejecución sin diseño propio (p. ej. la vista previa de la carga): los parámetros ocupan todo el
+  ancho en tres columnas.
+- *Configuración* de la carga bulk (vista previa y carga), el volcado, la restauración de constraints y la aplicación de
+  una migración: los parámetros se muestran con su nombre (antes, el técnico: `target_connection`, `on_error`…), y las
+  operaciones y modos con su texto (*Insertar*, *Modo seco*…).
+- Comparación: *Informes de la comparación* empieza plegada, con sus descargas en la cabecera; si hay script SQL se abre
+  para que su aviso se lea antes de descargarlo.
+- Visor de código: alto máximo en lugar de fijo (sin hueco en blanco con ficheros cortos).
+- Guías de proyectos y ejecuciones, documentación, migración, volcado y carga actualizadas con lo anterior.
+
 ## [2.3.0] - 2026-11-27
 
 ### Added

@@ -23,6 +23,7 @@ ES: Final[dict[str, str]] = {
     "api.runs.no_artifacts_of_format": "La ejecución no tiene ese formato.",
     # Validación
     "api.preferences_empty": "Indica al menos una preferencia",
+    "api.unknown_operations": "Operaciones desconocidas: {operations}",
 }
 
 EN: Final[dict[str, str]] = {
@@ -40,4 +41,5 @@ EN: Final[dict[str, str]] = {
     "api.runs.no_artifacts": "The run has no artefacts.",
     "api.runs.no_artifacts_of_format": "The run has no output in that format.",
     "api.preferences_empty": "Specify at least one preference",
+    "api.unknown_operations": "Unknown operations: {operations}",
 }

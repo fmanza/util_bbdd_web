@@ -13,6 +13,8 @@ x-app: &app
       WITH_HSQLDB: ${WITH_HSQLDB:-false}
       WITH_ODBC: ${WITH_ODBC:-false}
       WITH_ORACLE_THICK: ${WITH_ORACLE_THICK:-false}
+      # Fecha (p. ej. `APT_REFRESH=$(date +%F) docker compose build`): rehace la capa de parches de Debian (ver Dockerfile).
+      APT_REFRESH: ${APT_REFRESH:-}
   environment:
     UBW_LOG_LEVEL: ${UBW_LOG_LEVEL:-INFO}
     # Oracle thick: carpeta del Instant Client relativa a UBW_FILES_DIR (el entrypoint la pone en LD_LIBRARY_PATH).
@@ -23,6 +25,10 @@ x-app: &app
     UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE: ${UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE:-300}
     UBW_RATE_LIMIT_LOGIN_PER_MINUTE: ${UBW_RATE_LIMIT_LOGIN_PER_MINUTE:-30}
     UBW_RATE_LIMIT_LOGIN_FAILURES: ${UBW_RATE_LIMIT_LOGIN_FAILURES:-10}
+    # Límites de tiempo de las ejecuciones (ADR-017): web los muestra al lanzar y worker los aplica.
+    UBW_JOB_TIMEOUT_SECONDS: ${UBW_JOB_TIMEOUT_SECONDS:-3600}
+    UBW_JOB_TIMEOUT_OVERRIDES: ${UBW_JOB_TIMEOUT_OVERRIDES:-{}}
+    UBW_JOB_IDLE_TIMEOUT_SECONDS: ${UBW_JOB_IDLE_TIMEOUT_SECONDS:-1800}
   volumes:
     - data:/data
     - workspace:/workspace

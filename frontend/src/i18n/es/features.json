@@ -163,7 +163,7 @@
       "runs": {
         "admin": {
           "label": "Administrar ejecuciones",
-          "hint": "Ver las ejecuciones de todos los proyectos y eliminarlas."
+          "hint": "Ver las ejecuciones de todos los proyectos, eliminarlas y cambiar sus límites de tiempo."
         }
       },
       "connections": {
@@ -279,7 +279,8 @@
         "run": {
           "create": "Ejecución lanzada",
           "cancel": "Ejecución cancelada",
-          "purge": "Ejecución purgada"
+          "purge": "Ejecución purgada",
+          "limits_update": "Límites de tiempo cambiados"
         },
         "sql": {
           "execute": "SQL libre"
@@ -708,6 +709,46 @@
         "max_parallel_tables": "Tablas en paralelo",
         "manage_indexes": "Índices secundarios",
         "locale": "Idioma"
+      },
+      "bulk_preview": {
+        "upload": "Fichero subido",
+        "target_connection": "Conexión destino",
+        "target_schema": "Schema destino",
+        "table": "Tabla destino",
+        "operation": "Operación",
+        "mapping": "Columnas (fichero → tabla)",
+        "sheet": "Hoja",
+        "delimiter": "Separador",
+        "encoding": "Codificación",
+        "on_error": "Filas que el destino no admite",
+        "max_rejects": "Rechazos máximos",
+        "parallel": "Carga en paralelo",
+        "chunk_size": "Filas por lote",
+        "override_identity": "Conservar los valores IDENTITY del fichero",
+        "exclude_autoincrement_pk": "Que la BD asigne los ids",
+        "sync_pk_sequences": "Ajustar el contador de la PK"
+      },
+      "bulk_apply": {
+        "preview_run": "Vista previa",
+        "confirm": "Confirmación (alias escrito)",
+        "confirm_rows": "Filas confirmadas",
+        "accept_non_atomic": "Acepta que no es atómica"
+      },
+      "dump_apply": {
+        "preview_run": "Vista previa",
+        "confirm": "Confirmación (alias escrito)",
+        "confirm_truncate": "Confirmación del vaciado"
+      },
+      "dump_restore": {
+        "dump_run": "Volcado",
+        "confirm": "Confirmación (alias escrito)"
+      },
+      "migrate_apply": {
+        "plan_run": "Plan de migración",
+        "target_connection": "Conexión destino",
+        "mode": "Modo",
+        "dry_run_run": "Modo seco previo",
+        "confirm": "Confirmación (alias escrito)"
       }
     },
     "filterSummary": {
@@ -790,7 +831,9 @@
         "list": "Lista exacta",
         "patterns": "Patrones",
         "allHint": "Se vuelcan todas las tablas del schema origen."
-      }
+      },
+      "limits": "Tiempo máximo: {{timeout}}.",
+      "limitsIdle": "Tiempo máximo: {{timeout}}; se detiene si pasa {{idle}} sin avanzar."
     },
     "cards": {
       "source": "Origen",
@@ -816,10 +859,22 @@
       "downloadLabel": "Descargar {{path}}",
       "copySql": "Copiar SQL",
       "copied": "Copiado",
-      "siteHidden_one": "{{count}} fichero del sitio HTML: ábrelo en la tarjeta de arriba.",
-      "siteHidden_other": "{{count}} ficheros del sitio HTML: ábrelo en la tarjeta de arriba.",
-      "markdownHidden_one": "{{count}} fichero de la documentación Markdown: ábrelo en su tarjeta.",
-      "markdownHidden_other": "{{count}} ficheros de la documentación Markdown: ábrelos en su tarjeta."
+      "promoted": {
+        "site_one": "{{count}} fichero del sitio HTML: ábrelo en su sección.",
+        "site_other": "{{count}} ficheros del sitio HTML: ábrelo en su sección.",
+        "markdown_one": "{{count}} fichero de la documentación Markdown: ábrelo en su sección.",
+        "markdown_other": "{{count}} ficheros de la documentación Markdown: ábrelos en su sección.",
+        "word_one": "{{count}} documento Word: descárgalo en su sección.",
+        "word_other": "{{count}} documentos Word: descárgalos en su sección.",
+        "excel_one": "{{count}} libro Excel: descárgalo en su sección.",
+        "excel_other": "{{count}} libros Excel: descárgalos en su sección.",
+        "graphs_one": "{{count}} imagen del grafo: está en «Grafos» y en su ZIP.",
+        "graphs_other": "{{count}} imágenes del grafo: están en «Grafos» y en su ZIP.",
+        "migrationScript_one": "{{count}} script de la migración: descárgalo en «Plan de migración».",
+        "migrationScript_other": "{{count}} scripts de la migración: descárgalos en «Plan de migración».",
+        "dumpReport_one": "{{count}} informe del volcado: descárgalo en «Resultado del volcado».",
+        "dumpReport_other": "{{count}} informes del volcado: descárgalos en «Resultado del volcado»."
+      }
     },
     "groups": {
       "formats": "Formatos",
@@ -875,18 +930,22 @@
       "none": "No tocar",
       "secondary": "Desactivar y reconstruir",
       "es": "Español",
-      "en": "English"
+      "en": "English",
+      "insert": "Insertar",
+      "update": "Actualizar",
+      "delete": "Borrar",
+      "dry_run": "Modo seco",
+      "apply": "Aplicar"
     },
     "outputs": {
-      "documentation": "Documentación",
       "openSite": "Abrir en pestaña nueva",
       "siteTitle": "Sitio HTML de la documentación",
       "downloadLabel": "Descargar {{name}}",
       "graphs_one": "{{count}} grafo",
       "graphs_other": "{{count}} grafos",
       "graphAlt": "Grafo de relaciones {{name}}",
-      "moreGraphs_one": "Y {{count}} imagen más en Artefactos.",
-      "moreGraphs_other": "Y {{count}} imágenes más en Artefactos.",
+      "moreGraphs_one": "Y {{count}} imagen más: descarga el ZIP para verlas todas.",
+      "moreGraphs_other": "Y {{count}} imágenes más: descarga el ZIP para verlas todas.",
       "reports": "Informes de la comparación",
       "reportTitle": "Informe HTML de la comparación",
       "sqlTitle": "El script SQL no se ha ejecutado",
@@ -925,7 +984,10 @@
       "auxiliaryFiles": "Ficheros auxiliares",
       "readmeTitle": "Cómo ver la documentación fuera de la web",
       "readmeHint": "Descarga el ZIP y abre README.md: explica cómo verla en Visual Studio Code (con los diagramas), como sitio web con zensical serve, y qué contiene cada fichero.",
-      "readmeDownload": "Descargar README.md"
+      "readmeDownload": "Descargar README.md",
+      "graphsTitle": "Grafos",
+      "warningsBadge_one": "{{count}} aviso",
+      "warningsBadge_other": "{{count}} avisos"
     },
     "cancelApplyTitle": "Cancelar la aplicación",
     "cancelApplyBody": "La aplicación se detendrá antes de la siguiente sentencia. Las sentencias ya aplicadas quedan en el destino (el DDL no se deshace) y el informe dirá cuántas.",
@@ -972,7 +1034,11 @@
       "externalBody": "El enlace abre esta dirección en otra pestaña. Comprueba que es la que esperas: el texto del enlace viene de la base de datos documentada o del mapa de trazabilidad.",
       "externalOpen": "Abrir en otra pestaña"
     },
-    "relaunchedFromDeleted": "(eliminada)"
+    "relaunchedFromDeleted": "(eliminada)",
+    "code": {
+      "copy": "Copiar",
+      "jsonLines": "JSON Lines: un registro JSON por línea."
+    }
   },
   "explorer": {
     "open": "Explorar",
@@ -1222,7 +1288,8 @@
       "cancelled": "Se aplicaron {{applied}} de {{total}} sentencias antes de cancelar; quedan en el destino.",
       "dryOkTitle": "Modo seco correcto",
       "dryOk": "Se puede aplicar desde el plan durante la próxima hora."
-    }
+    },
+    "downloadScript": "Descargar script SQL"
   },
   "dump": {
     "preview": {
@@ -1299,7 +1366,8 @@
       "noReport": "No se pudo generar el informe Excel; los datos ya se cargaron.",
       "cancelledTitle": "Cancelado entre lotes",
       "cancelled_one": "Se cargó {{count}} tabla antes de cancelar; queda en el destino. La tabla en curso se deshizo. El detalle por tabla está en volcado.jsonl (en Artefactos).",
-      "cancelled_other": "Se cargaron {{count}} tablas antes de cancelar; quedan en el destino. La tabla en curso se deshizo. El detalle por tabla está en volcado.jsonl (en Artefactos)."
+      "cancelled_other": "Se cargaron {{count}} tablas antes de cancelar; quedan en el destino. La tabla en curso se deshizo. El detalle por tabla está en volcado.jsonl (en Artefactos).",
+      "downloadReport": "Informe del volcado (Excel)"
     },
     "restore": {
       "title": "Constraints sin restaurar",
@@ -1604,5 +1672,36 @@
     "sortBy": "Ordenar por {{column}}",
     "range": "{{first}}-{{last}} de {{total}}",
     "noMatches": "Nada coincide con la búsqueda."
+  },
+  "runLimits": {
+    "title": "Límites de las ejecuciones",
+    "intro": "Cuánto puede durar cada ejecución antes de detenerse. Los cambios se aplican sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas. Al detenerse, los ficheros generados hasta entonces se conservan.",
+    "generalTitle": "Límites generales",
+    "fields": {
+      "timeout": "Tiempo máximo general",
+      "idle_timeout": "Parada por inactividad"
+    },
+    "help": {
+      "timeout": "Para las operaciones sin límite propio. Por defecto: {{value}} ({{env}}).",
+      "idle_timeout": "Detiene {{operations}} si pasa este tiempo sin avanzar; 0 = desactivada. Por defecto: {{value}} ({{env}})."
+    },
+    "off": "desactivada",
+    "operationsTitle": "Por operación",
+    "operationsIntro": "Las operaciones que recorren todo un schema (documentación, grafos, comparación) tienen 6 h de serie. Cambia aquí el límite de una operación concreta.",
+    "operation": "Operación",
+    "default": "Por defecto",
+    "limit": "Límite",
+    "limitOf": "Límite de {{operation}}",
+    "idleBadge": "también por inactividad",
+    "sources": {
+      "env": "UBW_JOB_TIMEOUT_OVERRIDES",
+      "catalog": "de la operación",
+      "global": "límite general"
+    },
+    "reset": "Restablecer",
+    "resetLabel": "Restablecer {{field}}",
+    "willReset": "Volverá al valor por defecto al guardar",
+    "saved": "Guardado: se aplica sin reiniciar.",
+    "actions": "Acciones"
   }
 }

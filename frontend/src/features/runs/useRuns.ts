@@ -217,9 +217,11 @@ export const previewUrl = (runId: string, artifactId: number) =>
   `/api/v1/runs/${encodeURIComponent(runId)}/artifacts/${artifactId}/preview`;
 export const downloadUrl = (runId: string, artifactId: number) =>
   `/api/v1/runs/${encodeURIComponent(runId)}/artifacts/${artifactId}`;
-/** Formatos de la documentación con ZIP propio (`?format=`). */
+/** Formatos de la documentación (con ZIP propio, `?format=`). */
 export type DocumentationFormat = 'word' | 'excel' | 'html' | 'markdown';
-export const archiveUrl = (runId: string, format?: DocumentationFormat) =>
+/** Tipos con ZIP propio: los formatos de la documentación y los grafos (2.4.0). */
+export type ArchiveFormat = DocumentationFormat | 'graphs';
+export const archiveUrl = (runId: string, format?: ArchiveFormat) =>
   `/api/v1/runs/${encodeURIComponent(runId)}/archive${format ? `?format=${format}` : ''}`;
 
 /** Ficheros del sitio HTML (subcarpetas de `outputs/html/`): se ven en el iframe de la documentación, no en la lista. */

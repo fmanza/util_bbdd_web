@@ -1,19 +1,4 @@
-import {
-  ActionIcon,
-  Button,
-  Card,
-  Code,
-  CopyButton,
-  Group,
-  Loader,
-  NavLink,
-  ScrollArea,
-  SimpleGrid,
-  Stack,
-  Text,
-  Title,
-  Tooltip,
-} from '@mantine/core';
+import { Button, Card, Code, Group, Loader, NavLink, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -22,16 +7,11 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatBytes } from '../../components/format';
 import { frameBaseStyle } from './documentation/frameTheme';
 import { stripFrontMatter } from './markdown';
-import { SqlCode } from './migrate/SqlBlock';
 import { renderMermaidBlocks } from './mermaid';
-import {
-  type Artifact,
-  downloadUrl,
-  isMarkdownDocFile,
-  isSiteFile,
-  previewUrl,
-  useArtifactText,
-} from './useRuns';
+import { artifactLanguage, isJsonLines } from './results/artifacts';
+import { CodeView } from './results/CodeView';
+import { splitArtifacts } from './results/promotedArtifacts';
+import { type Artifact, downloadUrl, previewUrl, useArtifactText } from './useRuns';
 
 // HTML y SVG se muestran en un iframe aislado: sin `allow-scripts` ni `allow-same-origin` (origen opaco); la API
 // añade además una CSP `sandbox`.
@@ -102,41 +82,33 @@ function Preview({ runId, artifact }: { runId: string; artifact: Artifact }) {
       />
     );
   }
-  if (artifact.kind === 'sql') {
-    // Script SQL (comparación, migración, volcado…): resaltado y «Copiar SQL» como texto plano (1.17.0).
-    const label = t('runs.artifactsBrowser.copySql');
-    return (
-      <Stack gap={4}>
-        <Group justify="flex-end">
-          <CopyButton value={text.data}>
-            {({ copied, copy }) => (
-              <Tooltip label={copied ? t('runs.artifactsBrowser.copied') : label} withArrow>
-                <ActionIcon variant="subtle" onClick={copy} aria-label={label}>
-                  {copied ? '✓' : '⧉'}
-                </ActionIcon>
-              </Tooltip>
-            )}
-          </CopyButton>
-        </Group>
-        <ScrollArea h={420} aria-label={t('runs.artifactsBrowser.previewOf', { path: artifact.path })}>
-          <SqlCode code={text.data} />
-        </ScrollArea>
-      </Stack>
-    );
-  }
+  // SQL, JSON, JSON Lines, log y texto con el visor común: resaltado y «Copiar» en texto plano (ADR-016).
   return (
-    <ScrollArea h={420}>
-      <Code block>{text.data}</Code>
-    </ScrollArea>
+    <CodeView
+      code={text.data}
+      language={artifactLanguage(artifact)}
+      jsonLines={isJsonLines(artifact)}
+      label={t('runs.artifactsBrowser.previewOf', { path: artifact.path })}
+    />
   );
 }
 
-/** Navegador de artefactos de una ejecución: lista por tipo y vista previa. */
-export function ArtifactBrowser({ runId, artifacts }: { runId: string; artifacts: Artifact[] }) {
+/**
+ * Navegador de artefactos de una ejecución: lista por tipo y vista previa. Los artefactos que se ven en su sección de
+ * resultados (sitio HTML, Markdown, Word, Excel, grafos, script de la migración, informe del volcado) no se listan:
+ * se dice cuántos hay y dónde (`splitArtifacts`).
+ */
+export function ArtifactBrowser({
+  runId,
+  operation,
+  artifacts,
+}: {
+  runId: string;
+  operation: string;
+  artifacts: Artifact[];
+}) {
   const { t } = useTranslation();
-  const listed = artifacts.filter((a) => !isSiteFile(a) && !isMarkdownDocFile(a));
-  const hidden = artifacts.filter(isSiteFile).length;
-  const markdownHidden = artifacts.filter(isMarkdownDocFile).length;
+  const { listed, promoted } = splitArtifacts(operation, artifacts);
   const sorted = [...listed].sort(
     (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.path.localeCompare(b.path),
   );
@@ -160,16 +132,11 @@ export function ArtifactBrowser({ runId, artifacts }: { runId: string; artifacts
             />
           </div>
         ))}
-        {hidden > 0 && (
-          <Text size="xs" c="dimmed" px="sm">
-            {t('runs.artifactsBrowser.siteHidden', { count: hidden })}
+        {promoted.map(({ group, count }) => (
+          <Text key={group} size="xs" c="dimmed" px="sm">
+            {t(`runs.artifactsBrowser.promoted.${group}`, { count })}
           </Text>
-        )}
-        {markdownHidden > 0 && (
-          <Text size="xs" c="dimmed" px="sm">
-            {t('runs.artifactsBrowser.markdownHidden', { count: markdownHidden })}
-          </Text>
-        )}
+        ))}
       </Stack>
       {selected && (
         <Card withBorder style={{ gridColumn: 'span 2' }}>

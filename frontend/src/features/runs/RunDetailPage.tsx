@@ -260,7 +260,7 @@ export function RunDetailPage() {
       {run.status === 'purged' ? (
         <Text c="dimmed">{t('runs.purgedBody')}</Text>
       ) : (
-        <ArtifactBrowser runId={run.id} artifacts={run.artifacts} />
+        <ArtifactBrowser runId={run.id} operation={run.operation} artifacts={run.artifacts} />
       )}
 
       <Modal

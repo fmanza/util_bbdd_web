@@ -30,6 +30,7 @@ const operation = (name: string, params: Param[], title = name): Operation => ({
   title,
   description: `${title}: descripción`,
   form: true,
+  timeout_seconds: 3600,
   params,
 });
 
@@ -127,6 +128,15 @@ describe('diseño de las tarjetas', () => {
     ]);
   });
 
+  it('sin diseño propio, una tarjeta con muchos parámetros ocupa todo el ancho en tres columnas (bulk_preview)', () => {
+    const many = ['a', 'b', 'c', 'd', 'e'].map((name) => param(name, 'string'));
+    const [card] = resolveCards(operation('futura', many));
+    expect(card).toMatchObject({ id: 'main', span: 'full', cols: 3 });
+    const [few] = resolveCards(operation('futura', many.slice(0, 4)));
+    expect(few).toMatchObject({ id: 'main', cols: 2 });
+    expect(few?.span).toBeUndefined();
+  });
+
   it('ordena las operaciones por intención: documentar primero, diagnóstico al final', () => {
     const ops = [NOOP, operation('futura', []), DUMP_PREVIEW, DOCUMENTATION, COMPARE];
     expect(categorize(ops).map((c) => [c.key, c.operations.map((o) => o.name)])).toEqual([
@@ -148,6 +158,15 @@ describe('modal «Lanzar ejecución»', () => {
     expect(within(dialog).getByRole('radio', { name: 'Prueba del motor de ejecuciones' })).not.toBeChecked();
     expect(within(dialog).getByRole('group', { name: 'Origen' })).toBeInTheDocument();
     expect(within(dialog).getByText('Solo lee la conexión.')).toBeInTheDocument();
+  });
+
+  it('dice el tiempo máximo de la operación y, si avisa objeto a objeto, cuánto puede estar sin avanzar', async () => {
+    stubLaunch([{ ...DOCUMENTATION, timeout_seconds: 21600, idle_timeout_seconds: 1800 }]);
+    const { dialog } = await openLaunch();
+
+    expect(
+      within(dialog).getByText('Tiempo máximo: 6 h; se detiene si pasa 30 min sin avanzar.'),
+    ).toBeInTheDocument();
   });
 
   it('oculta las opciones que dependen de un interruptor de la misma tarjeta y no las envía', async () => {

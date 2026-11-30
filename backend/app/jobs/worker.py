@@ -35,6 +35,8 @@ from app.db.session import new_session
 from app.domain.identity import transfer
 from app.domain.identity.audit import RequestContext
 from app.domain.runs.dumps import enqueue_automatic_restore
+from app.domain.runs.limit_settings import effective_limits
+from app.domain.runs.limits import format_duration, idle_timeout, job_timeout
 from app.domain.runs.service import apply_retention
 from app.domain.storage.purge import purge_over_quota
 from app.domain.storage.settings import effective_settings, maintenance_requested_since
@@ -46,6 +48,8 @@ from app.jobs.runner import finalize_run, run_job
 logger = logging.getLogger(__name__)
 
 RETENTION_INTERVAL: Final = 3600.0
+#: Cada cuánto relee el worker los límites de tiempo que cambian los admins (ADR-017).
+LIMITS_REFRESH: Final = 10.0
 #: Origen de lo que audita el worker por su cuenta (purga por cuota).
 WORKER_CONTEXT: Final = RequestContext(ip=None, user_agent="worker")
 TERMINATE_GRACE: Final = 5.0
@@ -66,6 +70,9 @@ class _Child:
     operation: str = ""
     #: Cuándo vio el worker la cancelación de una operación cooperativa (``None``: aún no).
     cancel_seen: float | None = None
+    #: Último progreso visto (fase, mensaje, %) y cuándo cambió, para el límite por inactividad (ADR-017).
+    progress: tuple[str | None, str | None, int | None] | None = None
+    progress_at: float | None = None
 
 
 class Worker:
@@ -193,10 +200,70 @@ class Worker:
                 if now - child.cancel_seen < COOPERATIVE_CANCEL_GRACE:
                     continue
             self._stop_child(run_id, "cancelled", "cancelled", Msg("jobs.cancelled_by_user"))
-        limit = self.settings.job_timeout_seconds
+        self._enforce_limits()
+
+    def _enforce_limits(self) -> None:
+        """Máximo por operación e inactividad (ADR-017); los ficheros ya generados se registran al cerrar."""
+        now = time.monotonic()
+        limits = self._limits(now)
+        tracked = self._track_progress(now, limits)
         for run_id, child in list(self.children.items()):
-            if time.monotonic() - child.started > limit:
-                self._stop_child(run_id, "failed", "job_timeout", Msg("jobs.timeout", limit=limit))
+            limit = job_timeout(child.operation, limits)
+            # Sin progreso leído en esta vuelta no se juzga la inactividad (un fallo de la BD no mata un grafo sano).
+            idle = idle_timeout(child.operation, limits) if tracked else None
+            if now - child.started > limit:
+                code, key, seconds = "job_timeout", "jobs.timeout_after", limit
+            elif idle is not None and now - (child.progress_at or child.started) > idle:
+                code, key, seconds = "job_idle_timeout", "jobs.idle_timeout", idle
+            else:
+                continue
+            message = Msg(key, duration=format_duration(seconds), progress=self._progress_text(run_id))
+            self._stop_child(run_id, "failed", code, message)
+
+    def _limits(self, now: float) -> Settings:
+        """Límites efectivos (variables + cambios de los admins), releídos cada ``LIMITS_REFRESH`` segundos; si la BD
+        falla, los últimos leídos o los de las variables."""
+        cached: tuple[float, Settings] | None = getattr(self, "_limits_cache", None)
+        if cached is not None and now - cached[0] < LIMITS_REFRESH:
+            return cached[1]
+        try:
+            with new_session() as db:
+                limits = effective_limits(db, self.settings)
+        except Exception as exc:  # leer los límites nunca debe parar el worker
+            logger.error("Fallo leyendo los límites de tiempo", extra={"exc_type": type(exc).__name__})
+            return cached[1] if cached is not None else self.settings
+        self._limits_cache = (now, limits)
+        return limits
+
+    def _track_progress(self, now: float, limits: Settings) -> bool:
+        """Anota cuándo cambió el progreso de las operaciones con límite por inactividad; ``False`` si no se pudo leer
+        (una excepción aquí saldría de ``tick`` y pararía el worker con todos sus jobs)."""
+        watched = [run_id for run_id, c in self.children.items() if idle_timeout(c.operation, limits)]
+        if not watched:
+            return True
+        try:
+            with new_session() as db:
+                rows = db.execute(
+                    select(Run.id, Run.phase, Run.progress_message, Run.progress_pct).where(Run.id.in_(watched))
+                ).all()
+        except Exception as exc:  # leer el progreso nunca debe parar el worker
+            logger.error("Fallo leyendo el progreso", extra={"exc_type": type(exc).__name__})
+            return False
+        for run_id, phase, message, pct in rows:
+            child = self.children[run_id]
+            if child.progress != (phase, message, pct):
+                child.progress, child.progress_at = (phase, message, pct), now
+        return True
+
+    @staticmethod
+    def _progress_text(run_id: str) -> str:
+        """Último mensaje de progreso del run (para el motivo de la parada) o «—»."""
+        try:
+            with new_session() as db:
+                message = db.scalar(select(Run.progress_message).where(Run.id == run_id))
+        except Exception:  # el motivo nunca debe impedir parar el job
+            message = None
+        return message or "—"
 
     def claim(self) -> None:
         while len(self.children) < self.settings.worker_concurrency:

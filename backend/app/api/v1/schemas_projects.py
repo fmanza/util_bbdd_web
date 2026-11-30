@@ -121,6 +121,10 @@ class OperationOut(BaseModel):
     description: str
     params: list[OperationParamOut]
     form: bool = Field(default=True, description="Sale en el formulario genérico de lanzamiento")
+    timeout_seconds: int = Field(description="Duración máxima de una ejecución (ADR-017)")
+    idle_timeout_seconds: int | None = Field(
+        default=None, description="Segundos sin progreso tras los que se detiene; null si no aplica (ADR-017)"
+    )
 
 
 # --- ejecuciones -------------------------------------------------------------------------------------------------

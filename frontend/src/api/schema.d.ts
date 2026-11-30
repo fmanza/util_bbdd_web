@@ -201,6 +201,32 @@ export interface paths {
         patch: operations["update_query_api_v1_admin_queries__query_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/run-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Límites de tiempo de las ejecuciones
+         * @description Límite general, de inactividad y de cada operación, con el valor que se aplica y el que se aplicaría sin
+         *     cambiarlo aquí.
+         */
+        get: operations["get_run_limits_api_v1_admin_run_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar los límites de tiempo de las ejecuciones
+         * @description Se aplica sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas.
+         *     Queda en la auditoría (``run.limits_update``).
+         */
+        patch: operations["update_run_limits_api_v1_admin_run_limits_patch"];
+        trace?: never;
+    };
     "/api/v1/admin/runs": {
         parameters: {
             query?: never;
@@ -1358,8 +1384,8 @@ export interface paths {
         };
         /**
          * Vista previa de un artefacto
-         * @description HTML y SVG con CSP ``sandbox`` (para un ``iframe sandbox``); páginas Markdown, SQL, log y ``run.json`` como
-         *     texto plano (la SPA los pinta).
+         * @description HTML y SVG con CSP ``sandbox`` (para un ``iframe sandbox``); páginas Markdown, SQL, log, ``run.json`` y los JSON
+         *     de resultados como texto plano (la SPA los pinta).
          */
         get: operations["preview_artifact_api_v1_runs__run_id__artifacts__artifact_id__preview_get"];
         put?: never;
@@ -3010,6 +3036,24 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** LimitOut */
+        LimitOut: {
+            /**
+             * Default
+             * @description Segundos de la variable UBW_* (los que se usan si no se cambia aquí)
+             */
+            default: number;
+            /**
+             * Overridden
+             * @description Un admin lo cambió desde la web
+             */
+            overridden: boolean;
+            /**
+             * Value
+             * @description Segundos que se aplican
+             */
+            value: number;
+        };
         /**
          * LoginRequest
          * @description Credenciales de inicio de sesión.
@@ -3365,6 +3409,34 @@ export interface components {
             /** Sql Template */
             sql_template?: string | null;
         };
+        /** OperationLimitOut */
+        OperationLimitOut: {
+            /**
+             * Default
+             * @description Segundos que se aplicarían sin el cambio del admin
+             */
+            default: number;
+            /**
+             * Default Source
+             * @description De dónde sale el valor por defecto: UBW_JOB_TIMEOUT_OVERRIDES, el catálogo o el límite general
+             * @enum {string}
+             */
+            default_source: "env" | "catalog" | "global";
+            /**
+             * Idle Timeout
+             * @description Se detiene también por inactividad
+             */
+            idle_timeout: boolean;
+            /** Name */
+            name: string;
+            /** Overridden */
+            overridden: boolean;
+            /**
+             * Value
+             * @description Segundos que se aplican
+             */
+            value: number;
+        };
         /** OperationOut */
         OperationOut: {
             /** Description */
@@ -3375,10 +3447,20 @@ export interface components {
              * @default true
              */
             form: boolean;
+            /**
+             * Idle Timeout Seconds
+             * @description Segundos sin progreso tras los que se detiene; null si no aplica (ADR-017)
+             */
+            idle_timeout_seconds?: number | null;
             /** Name */
             name: string;
             /** Params */
             params: components["schemas"]["OperationParamOut"][];
+            /**
+             * Timeout Seconds
+             * @description Duración máxima de una ejecución (ADR-017)
+             */
+            timeout_seconds: number;
             /** Title */
             title: string;
         };
@@ -4029,6 +4111,30 @@ export interface components {
             warnings_by_format?: {
                 [key: string]: string[];
             };
+        };
+        /** RunLimitsOut */
+        RunLimitsOut: {
+            /** @description Inactividad de las operaciones que avisan objeto a objeto; 0 = no */
+            idle_timeout: components["schemas"]["LimitOut"];
+            /** Operations */
+            operations: components["schemas"]["OperationLimitOut"][];
+            /** @description Límite general (operaciones sin límite propio) */
+            timeout: components["schemas"]["LimitOut"];
+        };
+        /**
+         * RunLimitsUpdate
+         * @description Un campo que no se envía no cambia; ``null`` vuelve al valor por defecto. En ``operations``, solo cambian las
+         *     operaciones incluidas.
+         */
+        RunLimitsUpdate: {
+            /** Idle Timeout */
+            idle_timeout?: number | null;
+            /** Operations */
+            operations?: {
+                [key: string]: number | null;
+            } | null;
+            /** Timeout */
+            timeout?: number | null;
         };
         /**
          * RunOut
@@ -5415,6 +5521,85 @@ export interface operations {
                 content?: never;
             };
             /** @description Plantilla no válida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_run_limits_api_v1_admin_run_limits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunLimitsOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_run_limits_api_v1_admin_run_limits_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunLimitsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunLimitsOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Valor fuera de rango u operación desconocida */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -8953,8 +9138,8 @@ export interface operations {
     download_archive_api_v1_runs__run_id__archive_get: {
         parameters: {
             query?: {
-                /** @description Solo los artefactos de ese formato de la documentación */
-                format?: ("word" | "excel" | "html" | "markdown") | null;
+                /** @description Solo los artefactos de ese tipo (formato de la documentación o grafos) */
+                format?: ("word" | "excel" | "html" | "markdown" | "graphs") | null;
             };
             header?: never;
             path: {

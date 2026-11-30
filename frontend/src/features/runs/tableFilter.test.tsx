@@ -48,6 +48,7 @@ const MIGRATE_PLAN: Operation = {
   title: 'Plan de migración DDL',
   description: 'Plan',
   form: true,
+  timeout_seconds: 3600,
   params: [
     param('source_connection', 'connection', { required: true }),
     param('source_schema', 'string'),
@@ -61,6 +62,7 @@ const DUMP_PREVIEW: Operation = {
   title: 'Volcado de datos: vista previa',
   description: 'Vista previa',
   form: true,
+  timeout_seconds: 3600,
   params: [
     param('source_connection', 'connection', { required: true }),
     param('source_schema', 'string'),

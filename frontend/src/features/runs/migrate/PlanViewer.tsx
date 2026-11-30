@@ -2,21 +2,22 @@ import {
   Accordion,
   Alert,
   Badge,
-  Card,
   Group,
   Loader,
   NativeSelect,
-  SimpleGrid,
   Stack,
   Table,
   Tabs,
   Text,
-  Title,
 } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { DownloadButton } from '../results/DownloadBar';
+import { isMigrationScript } from '../results/promotedArtifacts';
+import { ResultSection } from '../results/ResultSection';
+import { StatTiles } from '../results/StatTiles';
 import { TableFilterSummary } from '../TableFilterSummary';
 import type { RunDetail } from '../useRuns';
 import { ApplyPanel } from './ApplyPanel';
@@ -29,19 +30,6 @@ const SEVERITY_COLORS: Record<PlanWarning['severity'], string> = {
   INFO: 'gray',
 };
 const STATEMENTS_SHOWN = 200;
-
-function Stat({ label, value, color }: { label: string; value: number; color?: string | undefined }) {
-  return (
-    <Card withBorder padding="sm">
-      <Text size="xs" c="dimmed">
-        {label}
-      </Text>
-      <Text fw={700} size="xl" {...(color ? { c: color } : {})}>
-        {value}
-      </Text>
-    </Card>
-  );
-}
 
 export function FkMismatches({ items, blocking }: { items: FkMismatch[]; blocking: boolean }) {
   const { t } = useTranslation();
@@ -96,7 +84,7 @@ function Warnings({ warnings }: { warnings: PlanWarning[] }) {
       <Table striped withTableBorder aria-label={t('migrate.tabs.warnings')}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>{t('migrate.severity')}</Table.Th>
+            <Table.Th style={{ whiteSpace: 'nowrap' }}>{t('migrate.severity')}</Table.Th>
             <Table.Th>{t('migrate.object')}</Table.Th>
             <Table.Th>{t('migrate.category')}</Table.Th>
             <Table.Th>{t('migrate.message')}</Table.Th>
@@ -105,8 +93,12 @@ function Warnings({ warnings }: { warnings: PlanWarning[] }) {
         <Table.Tbody>
           {visible.map((w, index) => (
             <Table.Tr key={index}>
-              <Table.Td>
-                <Badge color={SEVERITY_COLORS[w.severity]} variant="light">
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                <Badge
+                  color={SEVERITY_COLORS[w.severity]}
+                  variant="light"
+                  style={{ flexShrink: 0, overflow: 'visible' }}
+                >
                   {t(`migrate.severities.${w.severity}`)}
                 </Badge>
               </Table.Td>
@@ -192,65 +184,76 @@ function Statements({ statements }: { statements: string[] }) {
 export function PlanViewer({ run }: { run: RunDetail }) {
   const { t } = useTranslation();
   const plan = usePlan(run.id, true);
+  // Script completo (`migracion_<motor>.sql`): descarga principal de la sección; sale de Artefactos (ADR-016).
+  const script = run.artifacts.find(isMigrationScript);
   return (
-    <Card withBorder>
-      <Stack>
-        <Title order={3}>{t('migrate.title')}</Title>
-        {plan.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
-        {plan.isError && <ErrorAlert error={plan.error} />}
-        {plan.data && (
-          <>
-            <Text size="sm">
-              {t('migrate.route', {
-                source: plan.data.source_engine,
-                schema: plan.data.source_schema,
-                target: plan.data.target_engine,
-              })}
-            </Text>
-            <SimpleGrid cols={{ base: 2, sm: 5 }}>
-              <Stat label={t('migrate.stats.tables')} value={plan.data.tables?.length ?? 0} />
-              <Stat label={t('migrate.stats.statements')} value={plan.data.statements.length} />
-              <Stat
-                label={t('migrate.severities.ERROR')}
-                value={plan.data.error_count}
-                color={plan.data.error_count ? 'red' : undefined}
-              />
-              <Stat label={t('migrate.severities.WARNING')} value={plan.data.warning_count} />
-              <Stat label={t('migrate.severities.INFO')} value={plan.data.info_count} />
-            </SimpleGrid>
-            {plan.data.error_count > 0 && (
-              <Alert color="red" title={t('migrate.blockedTitle')}>
-                {t('migrate.blocked')}
-              </Alert>
-            )}
-            <TableFilterSummary filter={plan.data.filter} frontier={plan.data.frontier} />
-            <FkMismatches items={plan.data.fk_mismatches ?? []} blocking={plan.data.fk_blocking ?? false} />
-            <Tabs defaultValue="warnings" keepMounted={false}>
-              <Tabs.List>
-                <Tabs.Tab value="warnings">
-                  {t('migrate.tabs.warnings')} ({plan.data.warnings?.length ?? 0})
-                </Tabs.Tab>
-                <Tabs.Tab value="tables">
-                  {t('migrate.tabs.tables')} ({plan.data.tables?.length ?? 0})
-                </Tabs.Tab>
-                <Tabs.Tab value="statements">
-                  {t('migrate.tabs.statements')} ({plan.data.statements.length})
-                </Tabs.Tab>
-              </Tabs.List>
-              <Tabs.Panel value="warnings" pt="sm">
-                <Warnings warnings={plan.data.warnings ?? []} />
-              </Tabs.Panel>
-              <Tabs.Panel value="tables" pt="sm">
-                <Tables plan={plan.data} />
-              </Tabs.Panel>
-              <Tabs.Panel value="statements" pt="sm">
-                <Statements statements={plan.data.statements} />
-              </Tabs.Panel>
-            </Tabs>
-            <ApplyPanel run={run} plan={plan.data} />
-          </>
-        )}
-      </Stack>
-    </Card>
+    <ResultSection
+      id="run-plan"
+      title={t('migrate.title')}
+      actions={
+        script && (
+          <DownloadButton runId={run.id} artifact={script} label={t('migrate.downloadScript')} primary />
+        )
+      }
+    >
+      {plan.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {plan.isError && <ErrorAlert error={plan.error} />}
+      {plan.data && (
+        <>
+          <Text size="sm">
+            {t('migrate.route', {
+              source: plan.data.source_engine,
+              schema: plan.data.source_schema,
+              target: plan.data.target_engine,
+            })}
+          </Text>
+          <StatTiles
+            cols={5}
+            tiles={[
+              { key: 'tables', label: t('migrate.stats.tables'), value: plan.data.tables?.length ?? 0 },
+              { key: 'statements', label: t('migrate.stats.statements'), value: plan.data.statements.length },
+              {
+                key: 'errors',
+                label: t('migrate.severities.ERROR'),
+                value: plan.data.error_count,
+                color: plan.data.error_count ? 'red' : undefined,
+              },
+              { key: 'warnings', label: t('migrate.severities.WARNING'), value: plan.data.warning_count },
+              { key: 'info', label: t('migrate.severities.INFO'), value: plan.data.info_count },
+            ]}
+          />
+          {plan.data.error_count > 0 && (
+            <Alert color="red" title={t('migrate.blockedTitle')}>
+              {t('migrate.blocked')}
+            </Alert>
+          )}
+          <TableFilterSummary filter={plan.data.filter} frontier={plan.data.frontier} />
+          <FkMismatches items={plan.data.fk_mismatches ?? []} blocking={plan.data.fk_blocking ?? false} />
+          <Tabs defaultValue="warnings" keepMounted={false}>
+            <Tabs.List>
+              <Tabs.Tab value="warnings">
+                {t('migrate.tabs.warnings')} ({plan.data.warnings?.length ?? 0})
+              </Tabs.Tab>
+              <Tabs.Tab value="tables">
+                {t('migrate.tabs.tables')} ({plan.data.tables?.length ?? 0})
+              </Tabs.Tab>
+              <Tabs.Tab value="statements">
+                {t('migrate.tabs.statements')} ({plan.data.statements.length})
+              </Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="warnings" pt="sm">
+              <Warnings warnings={plan.data.warnings ?? []} />
+            </Tabs.Panel>
+            <Tabs.Panel value="tables" pt="sm">
+              <Tables plan={plan.data} />
+            </Tabs.Panel>
+            <Tabs.Panel value="statements" pt="sm">
+              <Statements statements={plan.data.statements} />
+            </Tabs.Panel>
+          </Tabs>
+          <ApplyPanel run={run} plan={plan.data} />
+        </>
+      )}
+    </ResultSection>
   );
 }

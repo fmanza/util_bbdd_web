@@ -271,12 +271,16 @@ describe('resultados de la documentación Markdown', () => {
       [`GET /api/v1/runs/${RUN_ID}/artifacts/61/preview`]: { text: '# Portada' },
     });
 
+    const user = userEvent.setup();
     renderRoute(`/runs/${RUN_ID}`);
 
     expect(await screen.findByRole('heading', { name: 'Markdown' })).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', { name: 'Cambios respecto de la documentación anterior' }),
     ).toBeInTheDocument();
+    // En la documentación los cambios son una sección más, plegada al entrar (2.4.0).
+    expect(screen.queryByRole('tab', { name: 'Tablas (3)' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cambios respecto de la documentación anterior' }));
     expect(await screen.findByRole('tab', { name: 'Tablas (3)' })).toBeInTheDocument();
     expect(screen.queryByText('Comparar con otra ejecución')).not.toBeInTheDocument();
     expect(callsTo(fetchMock, 'GET', `/api/v1/runs/${RUN_ID}/diff`)).toHaveLength(1);

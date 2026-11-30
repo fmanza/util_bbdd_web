@@ -90,9 +90,7 @@ describe('RunDetailPage', () => {
 
     await user.click(screen.getByText('ejemplo.sql'));
     // Script SQL resaltado (1.17.0); «Copiar SQL» copia el texto sin colores.
-    const sql = await screen.findByLabelText('Vista previa de outputs/sql/ejemplo.sql', {
-      selector: '.mantine-ScrollArea-root',
-    });
+    const sql = await screen.findByRole('region', { name: 'Vista previa de outputs/sql/ejemplo.sql' });
     await waitFor(() => expect(sql.querySelector('.hljs-keyword')).not.toBeNull());
     expect(sql.textContent).toContain('SELECT 1 AS ok;');
     await user.click(screen.getByRole('button', { name: 'Copiar SQL' }));

@@ -83,6 +83,7 @@ export const FINISHED: RunDetail = {
 export const NOOP: Operation = {
   name: 'noop',
   form: true,
+  timeout_seconds: 3600,
   title: 'Prueba del motor de ejecuciones',
   description: 'Simula una ejecución',
   params: [
@@ -145,6 +146,7 @@ const param = (
 export const DOCUMENTATION: Operation = {
   name: 'documentation',
   form: true,
+  timeout_seconds: 3600,
   title: 'Documentación de la base de datos',
   description: 'Documenta un schema',
   params: [

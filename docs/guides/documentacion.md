@@ -171,6 +171,11 @@ elegida, **sus avisos** (plantilla no disponible, Mermaid ausente…) y **Descar
 (`GET /api/v1/runs/{id}/archive?format=word|excel|html|markdown`; sin `format`, el ZIP completo de siempre). Los avisos
 que no son de un formato siguen en la cabecera. Si un formato pedido no llegó a generarse, su tarjeta lo dice.
 
+Desde la 2.4.0 las tarjetas empiezan **plegadas**: el título, el número de ficheros, la marca de plantilla, el ZIP y
+(si hay un solo fichero) la descarga de Word o Excel se ven sin desplegarlas; un clic en el título las abre. Un enlace
+a una página Markdown (`?md=`) abre directamente su tarjeta. Word y Excel ya no se listan en *Artefactos*: se
+descargan desde su tarjeta.
+
 | Tarjeta | Contenido | Vista previa |
 |---|---|---|
 | Word | Un botón por documento (varios si se pidió un número de tablas por documento) | No: descárgalo |
@@ -229,7 +234,9 @@ El formulario tiene las tarjetas *Origen* (conexión, schema y tabla central), *
 | Relaciones en ángulo recto | Activado por defecto; desmárcalo (curvas) si Graphviz no puede dibujar el grafo |
 | Formato | SVG o PNG |
 
-El detalle muestra una **galería** con las primeras 12 imágenes; el resto están en *Artefactos*.
+El detalle muestra la sección **Grafos** con una galería de las primeras 12 imágenes (un clic abre la imagen en una
+pestaña nueva) y **Descargar ZIP** con todas (`archive?format=graphs`, 2.4.0). Las imágenes ya no se listan en
+*Artefactos*.
 
 ## Errores frecuentes
 
@@ -243,5 +250,9 @@ El detalle muestra una **galería** con las primeras 12 imágenes; el resto est�
 | `invalid_trace_map` | El mapa de trazabilidad tiene campos o tipos que util_bbdd no admite (el mensaje los lista todos), o ya no está | Corrige el mapa y súbelo de nuevo, o lanza sin mapa |
 | `invalid_previous` | La documentación anterior se purgó antes de empezar la ejecución, o es de otro motor | Elige otra o lanza sin comparar |
 
-Documentar un schema grande lleva tiempo (cada diagrama de Word o HTML es un proceso `dot`); el límite es el de
-cualquier ejecución (`UBW_JOB_TIMEOUT_SECONDS`, 1 hora por defecto).
+Documentar un schema grande lleva tiempo (cada diagrama de Word o HTML es un proceso `dot`). Desde la 2.5.0,
+documentación, grafos y comparación tienen **6 horas** (el resto de ejecuciones, 1 hora), y «Lanzar ejecución» dice el
+límite de cada operación. El grafo de todas las tablas se detiene además si pasa **30 minutos sin avanzar** (una tabla
+que no termina). Si se corta, el motivo dice el último progreso y las imágenes generadas hasta entonces se conservan
+(galería y ZIP). Para ir más rápido: el grafo de una sola tabla. Un administrador puede ampliar el límite de una
+operación en *Administración → Límites de las ejecuciones* ([ADR-017](../adr/ADR-017-limites-de-tiempo-de-los-jobs.md)).

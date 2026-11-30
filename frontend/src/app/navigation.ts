@@ -1,6 +1,7 @@
 import {
   type Icon,
   IconArchive,
+  IconClockHour4,
   IconDatabase,
   IconDeviceDesktop,
   IconFolders,
@@ -92,6 +93,7 @@ export const ADMIN_NAV: readonly NavSection[] = [
     title: 'nav.adminSections.operation',
     items: [
       { to: '/admin/runs', label: 'nav.adminRuns', icon: IconListDetails, permission: 'runs.admin' },
+      { to: '/admin/run-limits', label: 'nav.runLimits', icon: IconClockHour4, permission: 'runs.admin' },
       { to: '/admin/storage', label: 'nav.storage', icon: IconServer, permission: 'storage.manage' },
     ],
   },

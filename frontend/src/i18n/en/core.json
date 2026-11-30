@@ -38,6 +38,7 @@
     "templates": "Templates",
     "storage": "Storage",
     "adminRuns": "All runs",
+    "runLimits": "Run time limits",
     "myStorage": "My storage",
     "openMenu": "Open the menu",
     "closeMenu": "Close the menu",

@@ -63,9 +63,10 @@ Mientras carga, el detalle muestra las tablas terminadas y las filas escritas de
 
 El detalle del volcado muestra, por tabla, estado, filas en origen y en destino antes y después, filas apartadas y el
 error (solo la primera línea del motor, sin los valores de las filas que lo provocaron). También las
-**constraints que no se reactivaron** (p. ej. filas huérfanas). Artefactos: el **informe Excel** de util_bbdd
-(`volcado.xlsx`), `rechazos.csv` (si se apartaron filas: contiene datos de negocio) y el rastro de auditoría
-`volcado.jsonl`.
+**constraints que no se reactivaron** (p. ej. filas huérfanas). El **informe Excel** de util_bbdd (`volcado.xlsx`) se
+descarga con **Informe del volcado (Excel)**, el botón principal de *Resultado del volcado* (2.4.0). En Artefactos:
+`result.json` y el rastro de auditoría `volcado.jsonl` (JSON Lines, un registro por línea), ambos con vista previa
+resaltada, y `rechazos.csv` (si se apartaron filas: contiene datos de negocio).
 
 ### Constraints sin restaurar
 

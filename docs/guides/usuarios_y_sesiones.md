@@ -19,7 +19,7 @@ propietario, editor o lector).
 | Gestionar queries nombradas | *Administración → Queries nombradas* |
 | Gestionar destinos permitidos | *Administración → Destinos permitidos* |
 | Gestionar el almacenamiento | *Administración → Almacenamiento* |
-| Administrar ejecuciones | *Administración → Ejecuciones de todos los proyectos* |
+| Administrar ejecuciones | *Administración → Todas las ejecuciones* y *Límites de las ejecuciones* |
 | Compartir conexiones | Crear y gestionar conexiones compartidas |
 | Ejecutar SQL libre | SQL de solo lectura en el [explorador](explorador.md) |
 | Aplicar DDL | Aplicar migraciones ([migración](migracion.md)) en proyectos de los que sea propietario |
@@ -197,6 +197,23 @@ mensajes y ficheros siguen sin verse si no eres miembro del proyecto.
   cuántas se borraron, cuántas se omitieron y por qué.
 
 Cada borrado queda en la **auditoría** (`run.delete` y `project.runs_delete`) con el resumen de lo borrado.
+
+## Límites de las ejecuciones
+
+*Administración → Límites de las ejecuciones* (permiso *Administrar ejecuciones*,
+[ADR-017](../adr/ADR-017-limites-de-tiempo-de-los-jobs.md)) fija cuánto puede durar cada ejecución antes de que el
+worker la detenga. Los cambios se aplican **sin reiniciar**: a las ejecuciones en curso en la siguiente vuelta del
+worker (como mucho unos segundos) y a las nuevas al lanzarlas. Los valores se escriben en **minutos**.
+
+| Ajuste | Por defecto | Qué hace |
+|---|---|---|
+| Tiempo máximo general | 60 min (`UBW_JOB_TIMEOUT_SECONDS`) | Para las operaciones sin límite propio |
+| Parada por inactividad | 30 min (`UBW_JOB_IDLE_TIMEOUT_SECONDS`) | Detiene el grafo de relaciones si pasa ese tiempo sin avanzar (una tabla que no termina); `0` la desactiva |
+| Por operación | 6 h documentación, grafos y comparación; el general el resto | Límite de una operación concreta; la tabla dice de dónde sale su valor por defecto (de la operación, el límite general o `UBW_JOB_TIMEOUT_OVERRIDES`) |
+
+**Restablecer** vuelve al valor por defecto. Cuando una ejecución se detiene por tiempo, los ficheros generados hasta
+entonces se conservan y el motivo dice el último progreso. «Lanzar ejecución» muestra el límite de cada operación.
+Cada cambio queda en la **auditoría** (`run.limits_update`) con los valores anterior y nuevo.
 
 ## Listas
 

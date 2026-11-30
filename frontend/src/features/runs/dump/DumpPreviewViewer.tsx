@@ -3,7 +3,6 @@ import {
   Anchor,
   Badge,
   Button,
-  Card,
   Checkbox,
   Group,
   List,
@@ -35,19 +34,8 @@ import {
   useDumpPreview,
   usePreviewDumps,
 } from './useDump';
-
-function Stat({ label, value }: { label: string; value: number | string }) {
-  return (
-    <Card withBorder padding="sm">
-      <Text size="xs" c="dimmed">
-        {label}
-      </Text>
-      <Text fw={700} size="xl">
-        {value}
-      </Text>
-    </Card>
-  );
-}
+import { ResultSection } from '../results/ResultSection';
+import { Stat } from '../results/StatTiles';
 
 function Warnings({ preview }: { preview: DumpPreview }) {
   const { t } = useTranslation();
@@ -253,87 +241,84 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
   const preview = useDumpPreview(run.id);
   const data = preview.data;
   return (
-    <Card withBorder>
-      <Stack>
-        <Title order={3}>{t('dump.preview.title')}</Title>
-        {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
-        {preview.isError && <ErrorAlert error={preview.error} />}
-        {data && (
-          <>
-            <Text size="sm">
-              {t('dump.preview.route', {
-                source: `${String(run.params['source_connection'])} (${data.source_engine})`,
-                target: `${String(run.params['target_connection'])} (${data.target_engine})`,
-              })}
-              {data.truncate_target && (
-                <Badge ml="xs" color="red" variant="light">
-                  {t('dump.preview.truncates')}
-                </Badge>
-              )}
-            </Text>
-            <SimpleGrid cols={{ base: 2, sm: 4 }}>
-              <Stat label={t('dump.preview.tables')} value={data.tables.length} />
-              <Stat
-                label={t('dump.preview.sourceRows')}
-                value={data.tables.reduce((sum, x) => sum + x.source_rows, 0)}
-              />
-              <Stat
-                label={t('dump.preview.missing')}
-                value={data.tables.filter((x) => !x.target_table).length}
-              />
-              <Stat label={t('dump.preview.cycles')} value={data.cycles.length} />
-            </SimpleGrid>
-            <TableFilterSummary filter={data.filter} />
-            <Warnings preview={data} />
-            <Table striped withTableBorder aria-label={t('dump.preview.order')}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>#</Table.Th>
-                  <Table.Th>{t('dump.preview.table')}</Table.Th>
-                  <Table.Th>{t('dump.preview.sourceRows')}</Table.Th>
-                  <Table.Th>{t('dump.preview.targetRows')}</Table.Th>
-                  <Table.Th>{t('dump.preview.notes')}</Table.Th>
+    <ResultSection id="run-dump-preview" title={t('dump.preview.title')}>
+      {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {preview.isError && <ErrorAlert error={preview.error} />}
+      {data && (
+        <>
+          <Text size="sm">
+            {t('dump.preview.route', {
+              source: `${String(run.params['source_connection'])} (${data.source_engine})`,
+              target: `${String(run.params['target_connection'])} (${data.target_engine})`,
+            })}
+            {data.truncate_target && (
+              <Badge ml="xs" color="red" variant="light">
+                {t('dump.preview.truncates')}
+              </Badge>
+            )}
+          </Text>
+          <SimpleGrid cols={{ base: 2, sm: 4 }}>
+            <Stat label={t('dump.preview.tables')} value={data.tables.length} />
+            <Stat
+              label={t('dump.preview.sourceRows')}
+              value={data.tables.reduce((sum, x) => sum + x.source_rows, 0)}
+            />
+            <Stat
+              label={t('dump.preview.missing')}
+              value={data.tables.filter((x) => !x.target_table).length}
+            />
+            <Stat label={t('dump.preview.cycles')} value={data.cycles.length} />
+          </SimpleGrid>
+          <TableFilterSummary filter={data.filter} />
+          <Warnings preview={data} />
+          <Table striped withTableBorder aria-label={t('dump.preview.order')}>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>#</Table.Th>
+                <Table.Th>{t('dump.preview.table')}</Table.Th>
+                <Table.Th>{t('dump.preview.sourceRows')}</Table.Th>
+                <Table.Th>{t('dump.preview.targetRows')}</Table.Th>
+                <Table.Th>{t('dump.preview.notes')}</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {data.tables.map((table) => (
+                <Table.Tr key={table.table}>
+                  <Table.Td>{table.position + 1}</Table.Td>
+                  <Table.Td>
+                    {table.table}
+                    {table.in_cycle && (
+                      <Badge ml="xs" variant="light" color="grape">
+                        {t('dump.preview.inCycle')}
+                      </Badge>
+                    )}
+                  </Table.Td>
+                  <Table.Td>{table.source_rows}</Table.Td>
+                  <Table.Td>
+                    {table.target_table === null ? t('dump.preview.noTarget') : table.target_rows}
+                  </Table.Td>
+                  <Table.Td>
+                    {[
+                      table.skipped_columns.length
+                        ? t('dump.preview.skipped', { columns: table.skipped_columns.join(', ') })
+                        : '',
+                      table.missing_target_columns.length
+                        ? t('dump.preview.required', { columns: table.missing_target_columns.join(', ') })
+                        : '',
+                      table.outside_references.length
+                        ? t('dump.preview.outside', { tables: table.outside_references.join(', ') })
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Table.Td>
                 </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {data.tables.map((table) => (
-                  <Table.Tr key={table.table}>
-                    <Table.Td>{table.position + 1}</Table.Td>
-                    <Table.Td>
-                      {table.table}
-                      {table.in_cycle && (
-                        <Badge ml="xs" variant="light" color="grape">
-                          {t('dump.preview.inCycle')}
-                        </Badge>
-                      )}
-                    </Table.Td>
-                    <Table.Td>{table.source_rows}</Table.Td>
-                    <Table.Td>
-                      {table.target_table === null ? t('dump.preview.noTarget') : table.target_rows}
-                    </Table.Td>
-                    <Table.Td>
-                      {[
-                        table.skipped_columns.length
-                          ? t('dump.preview.skipped', { columns: table.skipped_columns.join(', ') })
-                          : '',
-                        table.missing_target_columns.length
-                          ? t('dump.preview.required', { columns: table.missing_target_columns.join(', ') })
-                          : '',
-                        table.outside_references.length
-                          ? t('dump.preview.outside', { tables: table.outside_references.join(', ') })
-                          : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-            <DumpApplyPanel run={run} preview={data} />
-          </>
-        )}
-      </Stack>
-    </Card>
+              ))}
+            </Table.Tbody>
+          </Table>
+          <DumpApplyPanel run={run} preview={data} />
+        </>
+      )}
+    </ResultSection>
   );
 }

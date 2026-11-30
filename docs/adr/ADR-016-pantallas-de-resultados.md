@@ -1,0 +1,61 @@
+# ADR-016 — Pantallas de resultados de las ejecuciones
+
+- **Estado**: Aceptado
+- **Fecha**: 2026-11-30
+- **Sesión**: `.ai/sessions/2026-11-29-ejecuciones-resultados` (entrega E1, 2.4.0)
+
+## Contexto
+
+Cada operación (documentación, grafos, comparación, migración, volcado, carga) pintaba sus resultados a su manera:
+tarjetas y títulos propios, una copia de `Stat` y de los botones de descarga en cada visor, código a veces resaltado
+y a veces en un `Code block` sin colores, y un navegador de artefactos que repetía lo que ya estaba en la pantalla (Word
+y Excel de la documentación, el script de la migración, el informe del volcado, miles de imágenes de grafos).
+
+Los esquemas reales son grandes: 3 300 imágenes de grafos, planes con 1 258 avisos y 6 010 sentencias, volcados de
+600 tablas, comparaciones de 629 tablas. Lo que funcionaba con 10 tablas deja una página de scroll inmenso.
+
+## Decisión
+
+Un esqueleto común para el detalle de una ejecución y unas piezas compartidas en
+`frontend/src/features/runs/results/`:
+
+```text
+Cabecera (acciones) → Estado → Metadatos → ▸ Configuración → ▾ Resultado principal → ▸ otras secciones → Artefactos
+```
+
+1. **`ResultSection`**: cada resultado es una sección plegable (título como botón con `aria-expanded` y
+   `aria-controls`; resumen y acciones siempre visibles). Plegada **no monta** su contenido (iframes y listas no se
+   cargan hasta abrirla). Con más de una sección, las secundarias empiezan plegadas; en la documentación, todas
+   (un enlace `?md=` abre la del Markdown).
+2. **Listas grandes** (entrega E3): ninguna vista pinta más de 100 elementos de golpe; búsqueda, filtros y paginación
+   o maestro-detalle; los contadores del resumen filtran; «Solo con incidencias» por defecto por encima de 50.
+3. **Artefactos promovidos** (`results/promotedArtifacts.ts`, único punto): lo que se ve o se descarga en una sección
+   sale del navegador de artefactos, que dice cuántos hay y en qué sección. Hoy: sitio HTML y Markdown de la
+   documentación; Word y Excel de la documentación y la comparación; imágenes de los grafos; script
+   `migracion_<motor>.sql` del plan; `volcado.xlsx` del volcado.
+4. **Descargas** (`results/DownloadBar.tsx`): el fichero principal de cada operación es el botón **primario** de la
+   cabecera de su sección (script del plan, informe del volcado; Word/Excel de la documentación cuando hay uno solo);
+   ZIP por tipo con `GET /runs/{id}/archive?format=` (formatos de la documentación y `graphs`).
+5. **Código** (`results/CodeView.tsx`): todo fichero o fragmento de código se muestra con `CodeView`/`HighlightedCode`:
+   resaltado SQL o JSON con `highlight.js` (JSON cubre JSON Lines, `run.json` y `run.log`, que es JSON), «Copiar» en
+   texto plano y sin resaltar por encima de `MAX_HIGHLIGHT_CHARS`. El JSON se sangra; JSON Lines se explica.
+6. **Estados y badges** nunca se recortan: celdas `white-space: nowrap` y el badge sin encogerse.
+7. **Pares clave-valor** en rejilla de varias columnas (`autoGrid`); una tarjeta de parámetros sin diseño propio y con
+   más de 4 campos ocupa todo el ancho en tres columnas.
+8. **Imágenes grandes** (entrega E3): visor con ajustar, zoom y abrir en pestaña; SVG como `<img>`, nunca incrustado.
+9. **Informes CSV** (entrega E3): generados en el navegador, UTF-8 con BOM, separador según el idioma y celdas que
+   empiezan por `=`, `+`, `-`, `@`, tabulador o retorno neutralizadas (CSV injection).
+10. **Ayuda** (entrega E4): cada ruta y operación nueva añade su página de ayuda en español e inglés.
+
+Backend: la vista previa como texto se amplía a los `.json` y `.jsonl` de `bulk/`, `dump/`, `plan/`, `diff/` y
+`audit/` (`JSON_PREVIEW_KINDS`), con el mismo permiso que su descarga y el límite de 2 MB.
+
+## Consecuencias
+
+- Las reglas 1, 3, 5 y la ausencia de copias de `Stat`/`DownloadButtons` las comprueba
+  `features/runs/results/resultRule.test.ts`; el resto, los tests de cada visor.
+- Plegar la documentación obliga a un clic más para ver el sitio o el Markdown; a cambio la página carga sin iframes y
+  las descargas siguen en la cabecera.
+- `carga.jsonl`, `volcado.jsonl` y `migracion.jsonl` (auditoría de util_bbdd) pueden llevar valores de clave en los
+  mensajes de error; la vista previa no amplía quién los ve (ya se descargaban con el mismo permiso).
+- Fuera de alcance: `RunDetail` sigue trayendo todos los artefactos (deuda: resumen por tipo y listado paginado).

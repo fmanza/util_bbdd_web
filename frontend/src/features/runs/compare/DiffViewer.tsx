@@ -13,12 +13,12 @@ import {
   Tabs,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { ResultSection } from '../results/ResultSection';
 import { DefinitionDiff } from './DefinitionDiff';
 import { DiffEvolutionPanel } from './DiffEvolution';
 import { type DiffStatus, type SchemaDiff, type TableDiff, useRunDiff } from './useDiff';
@@ -301,15 +301,17 @@ export function DiffViewer({
   const { t } = useTranslation();
   const diff = useRunDiff(runId, true);
   return (
-    <Card withBorder>
-      <Stack>
-        <Title order={3}>{t(source === 'compare' ? 'diff.title' : 'diff.documentationTitle')}</Title>
-        {diff.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
-        {diff.isError && <ErrorAlert error={diff.error} />}
-        {diff.data && (
-          <Viewer diff={diff.data} runId={runId} projectId={projectId} evolution={source === 'compare'} />
-        )}
-      </Stack>
-    </Card>
+    // En la documentación es una sección más, plegada como sus formatos (ADR-016); en la comparación, la principal.
+    <ResultSection
+      id={`run-diff-${source}`}
+      title={t(source === 'compare' ? 'diff.title' : 'diff.documentationTitle')}
+      defaultOpen={source === 'compare'}
+    >
+      {diff.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {diff.isError && <ErrorAlert error={diff.error} />}
+      {diff.data && (
+        <Viewer diff={diff.data} runId={runId} projectId={projectId} evolution={source === 'compare'} />
+      )}
+    </ResultSection>
   );
 }

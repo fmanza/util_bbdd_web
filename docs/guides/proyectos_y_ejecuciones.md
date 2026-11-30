@@ -99,11 +99,15 @@ queda en el destino, salvo en una carga sin plan paralelo, que va en una sola tr
   menú lista las de todos tus proyectos.
 - En el detalle, el **navegador de artefactos** agrupa los ficheros por tipo. HTML, SVG y PNG se ven en un marco
   aislado (sin scripts); Markdown se muestra con formato (también aislado), con los colores y diagramas del tema
-  elegido; el log y `run.json` como texto. Los scripts **SQL** se ven con resaltado (desde la 1.17.0; hasta 200 000
-  caracteres, el resto en texto) y **Copiar SQL** los copia sin colores. Un fichero sin vista previa o demasiado
-  grande para ella remite a descargarlo. Los ficheros del sitio HTML y de la documentación Markdown no se
-  listan (se cuentan): se abren en su tarjeta ([Documentación y grafos](documentacion.md)). Cada fichero se puede
-  **descargar**, y **Descargar ZIP** baja la ejecución completa.
+  elegido. Los scripts **SQL** y los **JSON** (el log, `run.json`, `preview.json`, `result.json`, el plan y los
+  `.jsonl` de auditoría) se ven con resaltado (SQL desde la 1.17.0, JSON desde la 2.4.0; hasta 200 000 caracteres, el
+  resto en texto) y **Copiar** los copia sin colores. Un fichero sin vista previa o demasiado grande para ella remite
+  a descargarlo. Lo que ya se ve o se descarga en una sección de resultados no se lista (se cuenta y se dice dónde):
+  el sitio HTML y el Markdown de la documentación, Word y Excel de la documentación y la comparación, las imágenes de
+  los grafos, el script del plan de migración y el informe del volcado. Cada fichero se puede **descargar**, y
+  **Descargar ZIP** baja la ejecución completa.
+- Los **resultados** de cada operación van en secciones plegables con el mismo aspecto: título (un clic las pliega),
+  resumen y botones de descarga siempre visibles. Con varias secciones, las secundarias empiezan plegadas.
 - **Relanzar** crea una ejecución nueva con los mismos parámetros (indica de cuál procede). Las vistas previas de la
   carga y las escrituras (aplicar una migración, volcar, cargar, restaurar constraints) no tienen **Relanzar**: se
   lanzan de nuevo desde su origen.
