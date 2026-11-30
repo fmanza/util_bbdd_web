@@ -18,6 +18,7 @@ import {
   WarningsTable,
 } from './PlanSections';
 import { type FkMismatch, usePlan } from './useMigrate';
+import { operationTopic } from '../../../help/helpMap';
 
 export function FkMismatches({ items, blocking }: { items: FkMismatch[]; blocking: boolean }) {
   const { t } = useTranslation();
@@ -61,6 +62,7 @@ export function PlanViewer({ run }: { run: RunDetail }) {
   return (
     <ResultSection
       id="run-plan"
+      help={operationTopic('migrate_plan')}
       title={t('migrate.title')}
       actions={
         script && (

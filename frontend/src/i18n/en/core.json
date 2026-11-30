@@ -90,7 +90,7 @@
   },
   "home": {
     "title": "Home",
-    "intro": "util_bbdd connections, projects and runs for multiple users. Sections are enabled phase by phase according to the ROADMAP."
+    "intro": "Document, draw, compare, migrate and copy databases with util_bbdd. If this is your first time, follow the getting started steps or press ? (or F1) to see the help for each screen."
   },
   "health": {
     "loading": "Checking the service…",
@@ -122,6 +122,93 @@
       "502": "Error in the database or external service",
       "503": "Service unavailable",
       "504": "Timed out"
+    }
+  },
+  "help": {
+    "title": "Help",
+    "open": "Open the help for this screen",
+    "openShortcut": "Help for this screen (F1)",
+    "openCenter": "Open in the help centre",
+    "centerTitle": "Help",
+    "index": "Help index",
+    "search": "Search the help",
+    "results": "Search results",
+    "resultsCount_one": "{{count}} result",
+    "resultsCount_other": "{{count}} results",
+    "shortcut": "F1 or “?” open the help for the screen you are on.",
+    "howTo": "How to use the help",
+    "howToRead": "How to read this section",
+    "cardLabel": "Help for “{{card}}”",
+    "groups": {
+      "start": "Getting started",
+      "daily": "Everyday work",
+      "operations": "Operations",
+      "admin": "Administration",
+      "reference": "Reference"
+    },
+    "finder": {
+      "title": "Which operation do I need?",
+      "question": "What do you want to do?",
+      "readHelp": "Read its help",
+      "toProjects": "Go to Projects",
+      "toConnections": "Go to Connections",
+      "goals": {
+        "explore": {
+          "label": "See tables, columns and their DDL, or query data",
+          "operation": "Explorer",
+          "result": "Not a run: open the connection and press “Explore”. With the permission, the project’s SQL tab runs read queries."
+        },
+        "document": {
+          "label": "Get a document with the whole data dictionary",
+          "operation": "Database documentation",
+          "result": "Word, Excel, HTML and/or Markdown with tables, columns, keys, views, routines and diagrams. It only reads the connection."
+        },
+        "graph": {
+          "label": "See how the tables are related",
+          "operation": "Relationship graph",
+          "result": "Foreign key diagrams around one table or all of them. With a large schema, one table is better."
+        },
+        "compare": {
+          "label": "Find out what changed between two schemas",
+          "operation": "Schema comparison",
+          "result": "Tables, views and routines that are missing, extra or changed, with reports and an SQL script that is not executed."
+        },
+        "migrate": {
+          "label": "Create the same structure on another engine",
+          "operation": "DDL migration plan",
+          "result": "Translates the DDL to another engine with warnings; it is then applied after a dry run."
+        },
+        "dump": {
+          "label": "Copy rows from one database to another",
+          "operation": "Data dump",
+          "result": "First a preview (load order, warnings); then the dump, only by the owner with the permission."
+        },
+        "load": {
+          "label": "Insert, update or delete rows from a CSV or Excel file",
+          "operation": "Bulk load",
+          "result": "In the project’s Load tab: preview with the SQL and then the load."
+        }
+      }
+    },
+    "start": {
+      "title": "Getting started",
+      "intro": "The essentials to start; each step ticks itself off when you do it.",
+      "hide": "Hide",
+      "done": "done",
+      "pending": "pending",
+      "more": "See the steps in the help",
+      "steps": {
+        "connection": "Create a connection and test it",
+        "project": "Create a project and associate the connection",
+        "run": "Launch a run",
+        "result": "Review a result"
+      },
+      "go": {
+        "connection": "New connection",
+        "project": "Go to Projects",
+        "run": "Go to Projects",
+        "result": "See runs"
+      }
     }
   }
 }

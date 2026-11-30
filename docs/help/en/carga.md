@@ -1,0 +1,33 @@
+# Bulk load
+
+Inserts, updates or deletes rows in a table from a **CSV** or **Excel** file. It is done in the project's *Load* tab:
+first a **preview** (writes nothing), then the **load**.
+
+<a id="fichero"></a>
+
+## File and target
+
+Upload the file, choose the target connection, the table and the **operation** (insert, update or delete). Map each
+file column to a table column, or “(do not load)”. To update and delete, the primary key must be in the file.
+
+<a id="opciones"></a>
+
+## Options
+
+CSV delimiter and encoding, Excel sheet, what to do with rows the target rejects, parallel load (faster but not
+atomic) and, when inserting, letting the database assign the ids.
+
+<a id="resultado"></a>
+
+## How to read the preview
+
+File rows, rows in the table, how many will be inserted, updated or deleted, the parallel plan, warnings and a sample
+of the **SQL** that would run. `preview.json` keeps everything for review.
+
+<a id="cargar"></a>
+
+## Load
+
+The **owner** with the *Write data* permission presses the operation's button, confirms, types the alias and the
+number of affected rows. The result says how many were applied and how many were set aside (`rechazos.csv`, with
+business data). `carga.jsonl` is the load log: one JSON event per line.

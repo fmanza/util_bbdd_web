@@ -1,0 +1,54 @@
+# Plan de migración DDL
+
+Traduce la estructura de un schema (tablas, vistas, secuencias…) a **otro motor** y genera el script, los avisos y un
+visor. El plan **no escribe** en ninguna base de datos: se aplica después desde su detalle. Se lanza desde la pestaña *Ejecuciones* del proyecto → **Lanzar ejecución**.
+
+<a id="source"></a>
+
+## Origen
+
+Conexión (Oracle, MariaDB, MySQL, SQL Server o PostgreSQL) y schema.
+
+<a id="target"></a>
+
+## Destino
+
+El **motor destino** (distinto del origen) y sus opciones: juego de caracteres en MariaDB/MySQL, collation en SQL
+Server, schema en PostgreSQL, autoincrementales en Oracle (secuencia y trigger o `IDENTITY`).
+
+<a id="general"></a>
+
+## General
+
+Qué hacer con las vistas (reescribirlas al dialecto destino o copiarlas tal cual) y el tipo para `NUMBER` sin precisión
+de Oracle.
+
+<a id="filter"></a>
+
+## Filtro de tablas
+
+**Incluir** y **Excluir** con patrones para migrar un módulo; las claves foráneas hacia tablas que quedan fuera van al
+final del script.
+
+<a id="resultado"></a>
+
+## Cómo leer el plan
+
+- Contadores de tablas, sentencias y avisos por severidad. **ERROR** impide aplicar; **WARNING** e **INFO** avisan
+  (tipos aproximados, nombres acortados…).
+- **Resumen**: los avisos agrupados por conversión, con cuántos son, en cuántas tablas y sus alternativas. **Ver**
+  abre *Avisos* filtrado por ese grupo.
+- **Avisos**: tabla con búsqueda, filtros por severidad y categoría y **CSV**.
+- **Tablas**: lista con búsqueda; al elegir una, el tipo de cada columna en origen y destino y sus avisos.
+- **Script**: el script completo, que también se descarga con **Descargar script SQL**.
+
+<a id="aplicar"></a>
+
+## Aplicar en una base de datos destino
+
+1. Elige la conexión destino (del motor del plan y no de solo lectura) y lanza el **modo seco**: comprueba que el
+   destino no tiene esas tablas y valida las vistas, sin dejar cambios.
+2. Con un modo seco correcto de la última hora, el **propietario** con el permiso *Aplicar DDL* pulsa **Aplicar**,
+   confirma y escribe el alias del destino.
+
+Las sentencias se aplican una a una; si una falla, se para y el informe dice cuál. No es atómico: lo aplicado queda.

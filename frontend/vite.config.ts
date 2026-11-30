@@ -11,6 +11,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // La ayuda de la aplicación vive en `docs/help` (fuente única con el sitio de documentación, E4).
+    fs: { allow: ['.', '../docs/help'] },
     proxy: {
       '/api': { target: 'http://127.0.0.1:8000', changeOrigin: false },
     },

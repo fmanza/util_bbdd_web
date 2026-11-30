@@ -13,6 +13,7 @@ import { isDumpReport } from '../results/promotedArtifacts';
 import { ResultSection } from '../results/ResultSection';
 import { ResultTables } from './DumpTables';
 import { namesList } from './dumpIssues';
+import { operationTopic } from '../../../help/helpMap';
 
 const STATUS_COLORS: Record<string, string> = {
   success: 'green',
@@ -69,6 +70,7 @@ export function DumpResultView({ run }: { run: RunDetail }) {
   return (
     <ResultSection
       id="run-dump-result"
+      help={operationTopic('dump_apply')}
       title={t('dump.result.title')}
       actions={
         <>

@@ -90,7 +90,7 @@
   },
   "home": {
     "title": "Inicio",
-    "intro": "Conexiones, proyectos y ejecuciones de util_bbdd para varios usuarios. Las secciones se habilitan fase a fase según el ROADMAP."
+    "intro": "Documenta, dibuja, compara, migra y copia bases de datos con util_bbdd. Si es tu primera vez, sigue los primeros pasos o pulsa ? (o F1) para ver la ayuda de cada pantalla."
   },
   "health": {
     "loading": "Comprobando el servicio…",
@@ -122,6 +122,93 @@
       "502": "Error en la base de datos o el servicio externo",
       "503": "Servicio no disponible",
       "504": "Tiempo de espera agotado"
+    }
+  },
+  "help": {
+    "title": "Ayuda",
+    "open": "Abrir la ayuda de esta pantalla",
+    "openShortcut": "Ayuda de esta pantalla (F1)",
+    "openCenter": "Abrir en el centro de ayuda",
+    "centerTitle": "Ayuda",
+    "index": "Índice de la ayuda",
+    "search": "Buscar en la ayuda",
+    "results": "Resultados de la búsqueda",
+    "resultsCount_one": "{{count}} resultado",
+    "resultsCount_other": "{{count}} resultados",
+    "shortcut": "F1 o «?» abren la ayuda de la pantalla en la que estás.",
+    "howTo": "Cómo usar la ayuda",
+    "howToRead": "Cómo leer esta sección",
+    "cardLabel": "Ayuda de «{{card}}»",
+    "groups": {
+      "start": "Empezar",
+      "daily": "Trabajo diario",
+      "operations": "Operaciones",
+      "admin": "Administración",
+      "reference": "Referencia"
+    },
+    "finder": {
+      "title": "¿Qué operación necesito?",
+      "question": "¿Qué quieres hacer?",
+      "readHelp": "Leer su ayuda",
+      "toProjects": "Ir a Proyectos",
+      "toConnections": "Ir a Conexiones",
+      "goals": {
+        "explore": {
+          "label": "Ver tablas, columnas y su DDL, o consultar datos",
+          "operation": "Explorador",
+          "result": "No es una ejecución: abre la conexión y pulsa «Explorar». Con permiso, la pestaña SQL del proyecto ejecuta consultas de lectura."
+        },
+        "document": {
+          "label": "Tener un documento con todo el diccionario de datos",
+          "operation": "Documentación de la base de datos",
+          "result": "Word, Excel, HTML y/o Markdown con tablas, columnas, claves, vistas, rutinas y diagramas. Solo lee la conexión."
+        },
+        "graph": {
+          "label": "Ver cómo se relacionan las tablas",
+          "operation": "Grafo de relaciones",
+          "result": "Diagramas de las claves foráneas alrededor de una tabla o de todas. Con un schema grande, mejor una tabla."
+        },
+        "compare": {
+          "label": "Saber qué cambió entre dos esquemas",
+          "operation": "Comparación de esquemas",
+          "result": "Tablas, vistas y rutinas que faltan, sobran o cambian, con informes y un script SQL que no se ejecuta."
+        },
+        "migrate": {
+          "label": "Crear la misma estructura en otro motor",
+          "operation": "Plan de migración DDL",
+          "result": "Traduce el DDL a otro motor con avisos; después se aplica con un modo seco previo."
+        },
+        "dump": {
+          "label": "Copiar filas de una base de datos a otra",
+          "operation": "Volcado de datos",
+          "result": "Primero una vista previa (orden de carga, avisos); después el volcado, solo el propietario con permiso."
+        },
+        "load": {
+          "label": "Insertar, actualizar o borrar filas desde un CSV o un Excel",
+          "operation": "Carga bulk",
+          "result": "En la pestaña Carga del proyecto: vista previa con el SQL y después la carga."
+        }
+      }
+    },
+    "start": {
+      "title": "Primeros pasos",
+      "intro": "Lo esencial para empezar; cada paso se marca solo cuando lo haces.",
+      "hide": "Ocultar",
+      "done": "hecho",
+      "pending": "pendiente",
+      "more": "Ver los pasos en la ayuda",
+      "steps": {
+        "connection": "Crea una conexión y pruébala",
+        "project": "Crea un proyecto y asocia la conexión",
+        "run": "Lanza una ejecución",
+        "result": "Revisa un resultado"
+      },
+      "go": {
+        "connection": "Nueva conexión",
+        "project": "Ir a Proyectos",
+        "run": "Ir a Proyectos",
+        "result": "Ver ejecuciones"
+      }
     }
   }
 }

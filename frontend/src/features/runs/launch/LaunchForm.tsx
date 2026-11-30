@@ -41,6 +41,7 @@ import {
   resolveCards,
   SHOWN_WHEN,
 } from './launchLayout';
+import { cardTopic } from '../../../help/helpMap';
 
 type Values = Record<string, string | boolean>;
 
@@ -469,6 +470,7 @@ export function LaunchForm({
         errors={errors}
         span={card.span}
         cols={card.widget ? 2 : (card.cols ?? 1)}
+        help={cardTopic(operation.name, card.id)}
       >
         {body}
       </LaunchCard>

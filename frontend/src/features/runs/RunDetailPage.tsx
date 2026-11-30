@@ -29,6 +29,8 @@ import { DumpPreviewViewer } from './dump/DumpPreviewViewer';
 import { DumpResultView } from './dump/DumpResultView';
 import { MigrationReportView } from './migrate/MigrationReportView';
 import { PlanViewer } from './migrate/PlanViewer';
+import { useScreenHelp } from '../../help/helpContext';
+import { operationTopic } from '../../help/helpMap';
 import { RunOutputs } from './RunOutputs';
 import { RunStatusBadge } from './RunStatusBadge';
 import { RunParamsSummary } from './RunParamsSummary';
@@ -84,6 +86,8 @@ export function RunDetailPage() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   // Catálogo (en caché 1 h): título legible y tarjetas de la configuración.
   const operations = useOperations();
+  // La ayuda (F1, «?») de esta pantalla es la de la operación (H1).
+  useScreenHelp(run ? operationTopic(run.operation) : null);
 
   if (isPending) {
     return (

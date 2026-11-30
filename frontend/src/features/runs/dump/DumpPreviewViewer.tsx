@@ -36,6 +36,7 @@ import {
   usePreviewDumps,
 } from './useDump';
 import { ResultSection } from '../results/ResultSection';
+import { operationTopic } from '../../../help/helpMap';
 
 function Warnings({ preview }: { preview: DumpPreview }) {
   const { t } = useTranslation();
@@ -247,7 +248,11 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
   const preview = useDumpPreview(run.id);
   const data = preview.data;
   return (
-    <ResultSection id="run-dump-preview" title={t('dump.preview.title')}>
+    <ResultSection
+      id="run-dump-preview"
+      title={t('dump.preview.title')}
+      help={operationTopic('dump_preview')}
+    >
       {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
       {preview.isError && <ErrorAlert error={preview.error} />}
       {data && (

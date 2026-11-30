@@ -34,6 +34,11 @@ applyTo: "frontend/**/*.{ts,tsx}"
   `MasterDetail`, con contadores que filtran (`Stat` con `onClick`) y «Con incidencias» por defecto por encima de 50;
   informes con `CsvButtons` (`results/csv.ts`: BOM, separador por idioma, fórmulas neutralizadas); imágenes con
   `ImageViewer`; elementos de lista clicables como `<button>` (un `NavLink` sin `href` no recibe el foco). Lo comprueba `features/runs/results/resultRule.test.ts`.
+- **Ayuda de la aplicación** (regla del proyecto, ADR-016 regla 10): cada ruta del menú, operación y tarjeta de
+  «Lanzar ejecución» tiene su página y ancla en `docs/help/{es,en}/*.md` y su entrada en `src/help/helpMap.ts`
+  (`help/helpMap.test.ts` lo comprueba). Las secciones de resultados pasan `help={operationTopic(…)}` a
+  `ResultSection`; una pantalla con tema propio usa `useScreenHelp`. El contenido se escribe para personas que no
+  conocen el proyecto: qué es, cómo se hace, qué significa cada opción y cómo leer el resultado.
 - Cada vista con estados de carga, vacío, error y sin permiso.
 - Formularios: React Hook Form + Zod; errores asociados al campo; formularios de conexión generados desde los
   `connection_params` del catálogo de motores.

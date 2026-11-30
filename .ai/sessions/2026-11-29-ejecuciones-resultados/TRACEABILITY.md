@@ -5,7 +5,7 @@
 - fecha: 2026-11-29
 - rama: develop (sin commit)
 - skill: new_feature (varias) + incidencias + huecos de util_bbdd
-- fase: PLAN + AUDIT_PLAN (GO_CONDICIONAL; D1–D9 aprobadas y E6 añadida el 2026-11-29) + IMPLEMENT E1 + AUDIT_CODE E1 + VERSION 2.4.0 + IMPLEMENT E2 + AUDIT_CODE E2 + VERSION 2.5.0 + IMPLEMENT E3 + AUDIT_CODE E3 + VERSION 2.6.0
+- fase: PLAN + AUDIT_PLAN (GO_CONDICIONAL; D1–D9 aprobadas y E6 añadida el 2026-11-29) + IMPLEMENT E1 + AUDIT_CODE E1 + VERSION 2.4.0 + IMPLEMENT E2 + AUDIT_CODE E2 + VERSION 2.5.0 + IMPLEMENT E3 + AUDIT_CODE E3 + VERSION 2.6.0 + IMPLEMENT E4 + AUDIT_CODE E4 + VERSION 2.7.0
 
 ## Prompt issued
 Incidencias: `relationship_graph` falla por «Superó el tiempo máximo (3600 s)» (propuestas); en `migrate_plan`
@@ -150,6 +150,31 @@ AUDIT_PLAN», guardado en el proyecto.
   venía de la caché. Arreglo en `feat/ejecuciones-resultados-e1` (commit `34c9805`): `ARG APT_REFRESH` en la etapa
   `runtime`, fecha del día en el CI y en `publicar_version.md`; verificado en local (paquetes `+deb12u1`, Trivy sin
   hallazgos). La rama E3 se rebasó encima (conflicto solo en el CHANGELOG: la entrada va en 2.6.0).
+- Push de `feat/ejecuciones-resultados-e1` (fix de Trivy) y de `feat/ejecuciones-resultados-e3`; PR #37 (2.6.0,
+  depende del #36). E4 en la rama `feat/ejecuciones-resultados-e4` (desde la de E3).
+- IMPLEMENT E4 (D8: H1–H5 con contenido C-1): 15 páginas por idioma en `docs/help/{es,en}/` (generadas con un
+  script del scratchpad a partir de las guías y revisadas contra los textos de la interfaz: «Try patterns», «Solo
+  distintos del valor por defecto actual»), con anclas `<a id>` por tarjeta de «Lanzar ejecución» y por sección, y en
+  el sitio (`zensical.toml`, «Ayuda de la aplicación» y «English»). Frontend `src/help/`: `pages.ts` (carga diferida
+  por página e idioma con `import.meta.glob`), `helpMap.ts` (rutas, operaciones y tarjetas), `helpContext.ts`,
+  `HelpProvider` (panel lateral, F1 y «?» fuera de campos, `zIndex` 400 sobre los modales), `HelpContent` (Markdown
+  saneado en línea, enlaces `pagina.md#ancla` internos, `scroll-margin-top`), `HelpCenterPage` (`/help`: índice,
+  buscador sin tildes, asistente), `GettingStarted` (inicio), `HelpButton`/`HelpLink`. `ResultSection help` en los
+  visores; `useScreenHelp` en el detalle de la ejecución; `LaunchCard help` por tarjeta. Vite `server.fs.allow`,
+  Dockerfile `COPY docs/help/` y `.dockerignore` con `!docs/help`.
+- Tests: `help/helpMap.test.ts` (paridad es/en, menú, operaciones, tarjetas y enlaces internos), `help/help.test.tsx`
+  (F1, «?», enlaces, centro, buscador, asistente, primeros pasos), H3 en `migrate.test.tsx`, H4 en `launch.test.tsx`.
+- Revisión visual (imagen `e4`, usuario nuevo y admin; claro, oscuro, móvil): sin scroll horizontal ni errores.
+  Corregido: el panel se abría **detrás** del modal de «Lanzar ejecución» (`zIndex`); el título y las anclas quedaban
+  bajo la cabecera fija del panel (`scroll-margin-top`); fragmentos del buscador con espacios sueltos y «Glosario ›
+  Glosario». Verificado: panel encima y con el foco al abrirlo desde una tarjeta.
+- Validación E4: frontend format, lint, tipos, 321 tests y build; `zensical build --strict`; E2E 22 + 2 omitidos
+  (bench) contra la imagen `e4`. Sin cambios de backend.
+- AUDIT_CODE E4 (`AUDIT_CODE_E4.md`): A1 DOMPurify quitaba `id="target"` (anti-«clobbering») y el «?» de las
+  tarjetas *Destino* no saltaba a su sección → anclas con prefijo `help-` y test; A2 texto del inicio desfasado.
+  Veredicto APROBADO.
+- VERSION 2.7.0: CHANGELOG `[2.7.0] - 2026-11-30`; versión en `pyproject.toml`, `__init__.py`, `package.json`
+  (+ lock), `uv.lock`, `openapi.json` (+ `schema.d.ts`) y `.env.example`; fila de `INDEX.md` ampliada.
 
 ## Artefactos generados
 | Artefacto | Ruta | Estado |
@@ -157,6 +182,9 @@ AUDIT_PLAN», guardado en el proyecto.
 | PLAN + AUDIT_PLAN | `.ai/sessions/2026-11-29-ejecuciones-resultados/PLAN.md` | emitido, aprobado |
 | AUDIT_CODE E1 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E1.md` | emitido |
 | VERSION 2.4.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado (sin commit) |
+| AUDIT_CODE E4 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E4.md` | emitido |
+| VERSION 2.7.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado |
+| IMPLEMENT E4 | `docs/help/{es,en}/`, `frontend/src/help/`, `ResultSection`/`LaunchCard`, Dockerfile, `zensical.toml` | completado |
 | AUDIT_CODE E3 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E3.md` | emitido |
 | VERSION 2.6.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado |
 | IMPLEMENT E3 | `frontend/src/features/runs/{results,dump,migrate,compare,graphs}/…`, guías, ADR-016 | completado |
@@ -192,6 +220,15 @@ AUDIT_PLAN», guardado en el proyecto.
   Playwright que crea el proyecto por la API (cabecera `X-CSRF-Token` con la cookie `ubw_csrf`) lo resuelven.
 - **[ci/image]**: con caché de capas (`type=gha` o local) el `apt-get upgrade` de la etapa `runtime` no recoge parches
   nuevos; hay que pasar `APT_REFRESH=<fecha>` (el CI lo hace a diario) o Trivy falla en cuanto Debian publica uno.
+- **[frontend/ayuda]**: el contenido de la ayuda está en `docs/help/{es,en}/*.md` (no en `frontend/`): la SPA lo
+  importa con `import.meta.glob('../../../docs/help/*/*.md')`, Vite necesita `server.fs.allow` y la imagen
+  `COPY docs/help/` más `!docs/help` en `.dockerignore`. Una ruta, operación o tarjeta nueva sin página y ancla en los
+  dos idiomas hace fallar `help/helpMap.test.ts`.
+- **[frontend/Mantine]**: un `Drawer` abierto desde un `Modal` queda detrás si no se le sube el `zIndex` (los dos usan
+  200); y el contenido al que se salta con `scrollIntoView` queda bajo su cabecera fija sin `scroll-margin-top`.
+- **[frontend/DOMPurify]**: `sanitizeMarkdownHtml` quita los `id` que coinciden con propiedades de `document` o de
+  los formularios (`target`, `action`…): un ancla propia debe llevar prefijo (`help-` en la ayuda) y comprobarse en el
+  HTML ya saneado, no en el Markdown.
 - **[e2e/local]**: los specs borran sus proyectos al terminar; para revisar pantallas con datos hay que generar
   ejecuciones aparte. Si se deja el bench con tablas migradas, `migrate.spec.ts` falla en el modo seco: restaurar con
   `uv run python -m tests.integration.e2e_migrate_fixture teardown` y `setup`.
@@ -201,6 +238,6 @@ AUDIT_PLAN», guardado en el proyecto.
   título de la sección (p. ej. `getByRole('button', { name: 'HTML' })`) antes de buscar iframes o visores.
 
 ## Veredicto final
-Veredicto: CLOSED (E1 → v2.4.0, E2 → v2.5.0, E3 → v2.6.0); la sesión sigue abierta para E4
+Veredicto: CLOSED (E1 → v2.4.0, E2 → v2.5.0, E3 → v2.6.0, E4 → v2.7.0)
 Pendientes al cierre:
-- PR #36 (2.4.0 + 2.5.0) pendiente de fusionar; push y PR de 2.6.0; tags y despliegue. E4 (2.7.0); E5 y E6 tras util_bbdd (G59–G61 registrados); verificar P2, P3 y P5.
+- PR #36 (2.4.0 + 2.5.0) y #37 (2.6.0) pendientes de fusionar; push y PR de 2.7.0; tags y despliegue; E5 y E6 tras util_bbdd (G59–G61 registrados); verificar P2, P3 y P5.

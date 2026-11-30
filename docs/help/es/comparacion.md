@@ -1,0 +1,42 @@
+# Comparación de esquemas
+
+Compara dos conexiones (o dos schemas) y dice qué tablas, vistas y rutinas sobran, faltan o cambian. Solo lee las dos
+conexiones; el script SQL se genera pero **no se ejecuta**. Se lanza desde la pestaña *Ejecuciones* del proyecto → **Lanzar ejecución**.
+
+<a id="source"></a>
+
+## Origen (referencia)
+
+La conexión y el schema que tomas como referencia: lo que «debería ser».
+
+<a id="target"></a>
+
+## Destino (se compara)
+
+La conexión y el schema que comparas con el origen.
+
+<a id="scope"></a>
+
+## Qué se compara
+
+Tablas y columnas, índices, claves foráneas, comentarios, vistas y rutinas. Desmarcar lo que no interesa reduce el
+ruido.
+
+<a id="reports"></a>
+
+## Informes
+
+HTML, Excel, Word, Markdown y un **script SQL** que transformaría el destino para igualarlo al origen, en el dialecto
+que elijas. El script incluye `DROP` de lo que sobra: revísalo antes de aplicarlo a mano.
+
+<a id="resultado"></a>
+
+## Cómo leer el resultado
+
+**Diferencias de esquema**: contadores de tablas *solo en origen* (faltan en el destino), *solo en destino* (sobran)
+y *modificadas*; al pulsar uno se filtran las tres pestañas. En **Tablas**, **Vistas** y **Rutinas**, la lista (con
+búsqueda) y el detalle del objeto elegido: columnas, índices, claves y comentarios distintos, o la definición de una
+vista o rutina lado a lado con las líneas distintas resaltadas.
+
+**Informes de la comparación**: las descargas en la cabecera y el informe HTML dentro de la página. **Comparar con
+otra ejecución** enseña qué diferencias siguen, aparecen o desaparecen entre dos comparaciones.

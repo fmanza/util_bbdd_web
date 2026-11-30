@@ -50,7 +50,12 @@ Cabecera (acciones) → Estado → Metadatos → ▸ Configuración → ▾ Resu
    como `<img>`, nunca incrustado.
 9. **Informes CSV** (2.6.0, `results/csv.ts` y `CsvButtons`): generados en el navegador, UTF-8 con BOM, separador según el idioma y celdas que
    empiezan por `=`, `+`, `-`, `@`, tabulador o retorno neutralizadas (CSV injection).
-10. **Ayuda** (entrega E4): cada ruta y operación nueva añade su página de ayuda en español e inglés.
+10. **Ayuda** (2.7.0): el contenido vive en `docs/help/{es,en}/*.md` (fuente única: la SPA lo empaqueta y el sitio lo
+    publica), con anclas explícitas `<a id="…"></a>` iguales en los dos idiomas. `frontend/src/help/helpMap.ts` asigna
+    página y ancla a cada ruta (`ROUTE_HELP`), operación (`OPERATION_HELP`, «Cómo leer el resultado») y tarjeta de
+    «Lanzar ejecución» (su `id`). Una ruta del menú, una operación o una tarjeta nuevas sin su página y ancla en los
+    dos idiomas hacen fallar `help/helpMap.test.ts`. Las secciones de resultados reciben su tema con
+    `ResultSection help`; una pantalla puede fijar el suyo con `useScreenHelp`.
 
 Backend: la vista previa como texto se amplía a los `.json` y `.jsonl` de `bulk/`, `dump/`, `plan/`, `diff/` y
 `audit/` (`JSON_PREVIEW_KINDS`), con el mismo permiso que su descarga y el límite de 2 MB.

@@ -10,6 +10,7 @@ import { StatTiles } from '../results/StatTiles';
 import { DefinitionDiff } from './DefinitionDiff';
 import { DiffEvolutionPanel } from './DiffEvolution';
 import { type DiffStatus, type SchemaDiff, type TableDiff, useRunDiff } from './useDiff';
+import { operationTopic } from '../../../help/helpMap';
 
 const STATUS_COLORS: Record<DiffStatus, string> = { added: 'green', removed: 'red', modified: 'yellow' };
 type StatusFilter = DiffStatus | 'all';
@@ -270,6 +271,7 @@ export function DiffViewer({
       id={`run-diff-${source}`}
       title={t(source === 'compare' ? 'diff.title' : 'diff.documentationTitle')}
       defaultOpen={source === 'compare'}
+      help={operationTopic(source === 'compare' ? 'compare' : 'documentation')}
     >
       {diff.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
       {diff.isError && <ErrorAlert error={diff.error} />}

@@ -25,6 +25,8 @@ import { useTranslation } from 'react-i18next';
 import { NavLink as RouterNavLink, Outlet, useLocation } from 'react-router';
 
 import { UserMenu } from '../features/auth/UserMenu';
+import { HelpButton } from '../help/HelpButton';
+import { HelpProvider } from '../help/HelpProvider';
 import { can, useMe } from '../features/auth/useAuth';
 import { useColorSchemeSync } from '../features/auth/useColorSchemeSync';
 import { useLanguageSync } from '../features/auth/useLanguageSync';
@@ -175,86 +177,91 @@ export function Layout() {
   const adminOpened = inAdmin || folded[ADMIN_SECTION_KEY] !== true;
 
   return (
-    <AppShell
-      header={{ height: 56 }}
-      navbar={{
-        width: rail ? RAIL_WIDTH : NAV_WIDTH,
-        breakpoint: 'sm',
-        collapsed: { mobile: !mobileOpened },
-      }}
-      padding="md"
-    >
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Group gap="sm" wrap="nowrap">
-            <Burger
-              opened={mobileOpened}
-              onClick={toggleMobile}
-              hiddenFrom="sm"
-              size="sm"
-              aria-label={t(mobileOpened ? 'nav.closeMenu' : 'nav.openMenu')}
-            />
-            <Tooltip label={t(collapsed ? 'nav.expandMenu' : 'nav.collapseMenu')}>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                visibleFrom="sm"
-                onClick={() => setCollapsed((c) => !c)}
-                aria-label={t(collapsed ? 'nav.expandMenu' : 'nav.collapseMenu')}
-                aria-expanded={!collapsed}
-                aria-controls={NAVBAR_ID}
-              >
-                {collapsed ? (
-                  <IconLayoutSidebarLeftExpand size={20} stroke={1.6} aria-hidden />
-                ) : (
-                  <IconLayoutSidebarLeftCollapse size={20} stroke={1.6} aria-hidden />
-                )}
-              </ActionIcon>
-            </Tooltip>
-            <Title order={1} size="h3">
-              {t('app.title')}
-            </Title>
-          </Group>
-          <UserMenu />
-        </Group>
-      </AppShell.Header>
-      <AppShell.Navbar id={NAVBAR_ID} p={rail ? 'xs' : 'sm'} aria-label={t('nav.label')}>
-        <AppShell.Section grow component={ScrollArea}>
-          <Stack gap={2}>
-            {MAIN_NAV.map(section)}
-            {adminNav.length > 0 &&
-              (rail ? (
-                <div role="group" aria-label={t('nav.admin')}>
-                  <Divider my={6} />
-                  {adminNav.map(section)}
-                </div>
-              ) : (
-                <NavLink
-                  mt="md"
-                  label={t('nav.admin')}
-                  leftSection={<IconShieldLock size={18} stroke={1.6} aria-hidden />}
-                  opened={adminOpened}
-                  onChange={(opened) => {
-                    if (!inAdmin) setFolded((prev) => ({ ...prev, [ADMIN_SECTION_KEY]: !opened }));
-                  }}
-                  {...(inAdmin ? { rightSection: null } : {})}
-                  childrenOffset={0}
-                  fw={600}
+    <HelpProvider>
+      <AppShell
+        header={{ height: 56 }}
+        navbar={{
+          width: rail ? RAIL_WIDTH : NAV_WIDTH,
+          breakpoint: 'sm',
+          collapsed: { mobile: !mobileOpened },
+        }}
+        padding="md"
+      >
+        <AppShell.Header>
+          <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+            <Group gap="sm" wrap="nowrap">
+              <Burger
+                opened={mobileOpened}
+                onClick={toggleMobile}
+                hiddenFrom="sm"
+                size="sm"
+                aria-label={t(mobileOpened ? 'nav.closeMenu' : 'nav.openMenu')}
+              />
+              <Tooltip label={t(collapsed ? 'nav.expandMenu' : 'nav.collapseMenu')}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  visibleFrom="sm"
+                  onClick={() => setCollapsed((c) => !c)}
+                  aria-label={t(collapsed ? 'nav.expandMenu' : 'nav.collapseMenu')}
+                  aria-expanded={!collapsed}
+                  aria-controls={NAVBAR_ID}
                 >
-                  {adminNav.map(section)}
-                </NavLink>
-              ))}
-          </Stack>
-        </AppShell.Section>
-        <AppShell.Section>
-          <Text size="xs" c="dimmed" pt="xs" {...(rail ? { ta: 'center' as const } : {})}>
-            v{__APP_VERSION__}
-          </Text>
-        </AppShell.Section>
-      </AppShell.Navbar>
-      <AppShell.Main>
-        <Outlet />
-      </AppShell.Main>
-    </AppShell>
+                  {collapsed ? (
+                    <IconLayoutSidebarLeftExpand size={20} stroke={1.6} aria-hidden />
+                  ) : (
+                    <IconLayoutSidebarLeftCollapse size={20} stroke={1.6} aria-hidden />
+                  )}
+                </ActionIcon>
+              </Tooltip>
+              <Title order={1} size="h3">
+                {t('app.title')}
+              </Title>
+            </Group>
+            <Group gap="xs" wrap="nowrap">
+              <HelpButton />
+              <UserMenu />
+            </Group>
+          </Group>
+        </AppShell.Header>
+        <AppShell.Navbar id={NAVBAR_ID} p={rail ? 'xs' : 'sm'} aria-label={t('nav.label')}>
+          <AppShell.Section grow component={ScrollArea}>
+            <Stack gap={2}>
+              {MAIN_NAV.map(section)}
+              {adminNav.length > 0 &&
+                (rail ? (
+                  <div role="group" aria-label={t('nav.admin')}>
+                    <Divider my={6} />
+                    {adminNav.map(section)}
+                  </div>
+                ) : (
+                  <NavLink
+                    mt="md"
+                    label={t('nav.admin')}
+                    leftSection={<IconShieldLock size={18} stroke={1.6} aria-hidden />}
+                    opened={adminOpened}
+                    onChange={(opened) => {
+                      if (!inAdmin) setFolded((prev) => ({ ...prev, [ADMIN_SECTION_KEY]: !opened }));
+                    }}
+                    {...(inAdmin ? { rightSection: null } : {})}
+                    childrenOffset={0}
+                    fw={600}
+                  >
+                    {adminNav.map(section)}
+                  </NavLink>
+                ))}
+            </Stack>
+          </AppShell.Section>
+          <AppShell.Section>
+            <Text size="xs" c="dimmed" pt="xs" {...(rail ? { ta: 'center' as const } : {})}>
+              v{__APP_VERSION__}
+            </Text>
+          </AppShell.Section>
+        </AppShell.Navbar>
+        <AppShell.Main>
+          <Outlet />
+        </AppShell.Main>
+      </AppShell>
+    </HelpProvider>
   );
 }

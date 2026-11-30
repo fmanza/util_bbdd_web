@@ -1,6 +1,10 @@
 import { Card, Group, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
 import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { HelpLink } from '../../../help/HelpButton';
+import type { HelpTopic } from '../../../help/helpMap';
 
 interface ResultSectionProps {
   /** Identificador estable: `id` del título y del cuerpo (`<id>-title`, `<id>-body`). */
@@ -14,6 +18,8 @@ interface ResultSectionProps {
   actions?: ReactNode;
   /** Abierta al entrar (regla del proyecto: con más de una sección, las secundarias empiezan plegadas). */
   defaultOpen?: boolean;
+  /** Ayuda de la sección (H3): «Cómo leer esta sección» abre la página en su ancla. */
+  help?: HelpTopic | undefined;
   children?: ReactNode;
 }
 
@@ -29,8 +35,10 @@ export function ResultSection({
   badges,
   actions,
   defaultOpen = true,
+  help,
   children,
 }: ResultSectionProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen);
   const titleId = `${id}-title`;
   const bodyId = `${id}-body`;
@@ -67,8 +75,9 @@ export function ResultSection({
               </Text>
             )}
           </Group>
-          {actions && (
+          {(actions || help) && (
             <Group gap="xs" wrap="wrap">
+              {help && <HelpLink topic={help} label={t('help.howToRead')} />}
               {actions}
             </Group>
           )}

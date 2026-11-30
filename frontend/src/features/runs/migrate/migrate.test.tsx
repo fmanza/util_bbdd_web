@@ -82,6 +82,19 @@ describe('visor del plan', () => {
     expect(
       screen.getByText('1 script de la migración: descárgalo en «Plan de migración».'),
     ).toBeInTheDocument();
+    // Ayuda de la sección (H3): «Cómo leer esta sección» abre la página de la migración.
+    await user.click(
+      within(screen.getByRole('region', { name: 'Plan de migración' })).getByRole('button', {
+        name: 'Cómo leer esta sección',
+      }),
+    );
+    const help = await screen.findByRole('dialog', { name: 'Ayuda' });
+    expect(
+      await within(help).findByRole('heading', { name: 'Plan de migración DDL', level: 1 }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ayuda' })).not.toBeInTheDocument());
+
     // 2.6.0: abre en «Resumen» con los avisos agrupados por severidad y categoría (ADR-016).
     const summary = screen.getByRole('table', { name: 'Avisos agrupados' });
     expect(within(summary).getAllByRole('row')).toHaveLength(3);

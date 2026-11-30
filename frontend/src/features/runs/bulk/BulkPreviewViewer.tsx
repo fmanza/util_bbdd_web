@@ -26,6 +26,7 @@ import { SqlBlock } from '../migrate/SqlBlock';
 import { type RunDetail, useArtifactText, useLaunchRun } from '../useRuns';
 import { ResultSection } from '../results/ResultSection';
 import { Stat } from '../results/StatTiles';
+import { operationTopic } from '../../../help/helpMap';
 
 /** Antigüedad máxima de la vista previa que permite cargar (la API lo vuelve a comprobar). */
 const PREVIEW_MAX_AGE_MS = 60 * 60 * 1000;
@@ -247,7 +248,11 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
   const preview = useBulkPreview(run.id);
   const data = preview.data;
   return (
-    <ResultSection id="run-bulk-preview" title={t('bulk.preview.title')}>
+    <ResultSection
+      id="run-bulk-preview"
+      title={t('bulk.preview.title')}
+      help={operationTopic('bulk_preview')}
+    >
       {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
       {preview.isError && <ErrorAlert error={preview.error} />}
       {data && (

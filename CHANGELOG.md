@@ -5,6 +5,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-11-30
+
+### Added
+
+- Ayuda de la aplicación (ADR-016, regla 10), en español e inglés:
+  - botón **?** en la cabecera, **F1** y **?**: panel lateral con la ayuda de la pantalla actual (en el detalle de una
+    ejecución, la de su operación);
+  - **Cómo leer esta sección** en los resultados y un **?** en cada tarjeta de «Lanzar ejecución»;
+  - **centro de ayuda** (`/help`, *Ayuda* en el menú del usuario): índice por grupos, buscador sin tildes, glosario,
+    preguntas frecuentes y el asistente **¿Qué operación necesito?**;
+  - tarjeta **Primeros pasos** en el inicio, que marca sola lo que ya está hecho.
+- Contenido en `docs/help/{es,en}/` (15 páginas), publicado también en el sitio de documentación.
+
+### Changed
+
+- El texto del inicio explica qué hace la aplicación y remite a los primeros pasos y a la ayuda.
+
 ## [2.6.0] - 2026-11-30
 
 ### Added

@@ -11,6 +11,7 @@ import { MasterDetail } from './results/MasterDetail';
 import { isGraphImage } from './results/promotedArtifacts';
 import { ResultSection } from './results/ResultSection';
 import { type RunDetail, archiveUrl, previewUrl } from './useRuns';
+import { operationTopic } from '../../help/helpMap';
 
 /** Tipos que se ofrecen como descarga directa en los informes de la comparación (Fase 6). */
 const COMPARE_REPORT_KINDS: readonly string[] = ['word', 'excel', 'markdown', 'sql'];
@@ -38,6 +39,7 @@ function CompareReports({ run }: { run: RunDetail }) {
   return (
     <ResultSection
       id="run-reports"
+      help={operationTopic('compare')}
       title={t('runs.outputs.reports')}
       // Secundaria frente a «Diferencias de esquema» (ADR-016, regla 1): plegada, con las descargas en la cabecera; con
       // script SQL se abre para que su aviso (no ejecutado, incluye DROP) se lea antes de descargarlo.
@@ -80,6 +82,7 @@ function GraphBrowser({ run }: { run: RunDetail }) {
   return (
     <ResultSection
       id="run-graphs"
+      help={operationTopic('relationship_graph')}
       title={t('runs.outputs.graphsTitle')}
       summary={t('runs.outputs.graphsSummary', { count: images.length, tables: groups.length })}
       actions={

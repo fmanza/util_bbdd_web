@@ -16,6 +16,9 @@ secrets
 .claude
 .github
 docs
+# Ayuda de la aplicación: la build del frontend la empaqueta (docker/Dockerfile, E4).
+!docs/help
+!docs/help/**
 *.md
 !README.md
 .env

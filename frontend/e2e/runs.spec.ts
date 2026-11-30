@@ -21,7 +21,8 @@ test('crear proyecto, lanzar noop, seguir el progreso, ver artefactos, ZIP, rela
   const name = `e2e-proyecto-${Date.now()}`;
   await login(page);
 
-  await page.getByRole('link', { name: 'Proyectos' }).click();
+  // Exacto: con la BD vacía, «Primeros pasos» del inicio también tiene enlaces «Ir a Proyectos» (2.7.0).
+  await page.getByRole('link', { name: 'Proyectos', exact: true }).click();
   await page.getByRole('button', { name: 'Nuevo proyecto' }).click();
   await page
     .getByRole('dialog')

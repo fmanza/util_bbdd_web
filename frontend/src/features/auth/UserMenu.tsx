@@ -74,6 +74,9 @@ export function UserMenu() {
           <Menu.Item component={Link} to="/account/password">
             {t('auth.changePassword')}
           </Menu.Item>
+          <Menu.Item component={Link} to="/help">
+            {t('help.centerTitle')}
+          </Menu.Item>
           <Menu.Divider />
           <Menu.Label id={themeLabelId}>{t('theme.label')}</Menu.Label>
           <div
