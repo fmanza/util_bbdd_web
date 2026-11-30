@@ -5,7 +5,7 @@
 - fecha: 2026-11-29
 - rama: develop (sin commit)
 - skill: new_feature (varias) + incidencias + huecos de util_bbdd
-- fase: PLAN + AUDIT_PLAN (GO_CONDICIONAL; D1–D9 aprobadas y E6 añadida el 2026-11-29) + IMPLEMENT E1 + AUDIT_CODE E1 + VERSION 2.4.0 + IMPLEMENT E2 + AUDIT_CODE E2 + VERSION 2.5.0
+- fase: PLAN + AUDIT_PLAN (GO_CONDICIONAL; D1–D9 aprobadas y E6 añadida el 2026-11-29) + IMPLEMENT E1 + AUDIT_CODE E1 + VERSION 2.4.0 + IMPLEMENT E2 + AUDIT_CODE E2 + VERSION 2.5.0 + IMPLEMENT E3 + AUDIT_CODE E3 + VERSION 2.6.0
 
 ## Prompt issued
 Incidencias: `relationship_graph` falla por «Superó el tiempo máximo (3600 s)» (propuestas); en `migrate_plan`
@@ -110,6 +110,46 @@ AUDIT_PLAN», guardado en el proyecto.
   admin; A3 cabecera vacía con texto para lectores de pantalla. Veredicto APROBADO.
 - VERSION 2.5.0: CHANGELOG `[2.5.0] - 2026-11-30`; versión en `pyproject.toml`, `__init__.py`, `package.json`
   (+ lock), `uv.lock`, `openapi.json` (+ `schema.d.ts`) y `.env.example`; fila de `INDEX.md` ampliada.
+- Push y PR #36 (2.4.0 + 2.5.0) contra `develop`. E3 en la rama `feat/ejecuciones-resultados-e3` (desde la de E1/E2).
+- IMPLEMENT E3: P5 verificado (`DataTable` en modo cliente: búsqueda, orden, 25 por página, recuento accesible).
+  Comunes nuevos en `features/runs/results/`: `csv.ts` + `CsvButtons` (BOM, `;`/`,` por idioma, fórmulas
+  neutralizadas), `MasterDetail` (50 por página, búsqueda, detalle), `ImageViewer` (ajustar, zoom, 100 %, pestaña
+  nueva) y `Stat` con `onClick`/`aria-pressed`. Volcado: `dump/DumpTables.tsx` + `dumpIssues.ts` (contadores que
+  filtran, «Con incidencias» por defecto con más de 50, CSV) y avisos con como mucho 10 nombres. Plan:
+  `migrate/PlanSections.tsx` + `planWarnings.ts` (Resumen agrupado → Avisos filtrados, Tablas en lista-detalle,
+  Script completo). Comparación: `EntryList` en `MasterDetail`, contadores que filtran. Grafos: `graphs/graphGroups.ts`
+  (tabla y página desde el nombre de util_bbdd) y navegador con `ImageViewer`; aviso de volumen en «Lanzar ejecución».
+- Simplificaciones frente al PLAN: (1) G-A sin endpoint ni `index.json`: el detalle ya trae todos los artefactos (deuda
+  aceptada), así que el agrupado, la búsqueda y la paginación se hacen en el navegador, también en ejecuciones
+  antiguas; el endpoint paginado irá con la deuda de `RunDetail`. (2) T-D sin estimación: aviso fijo en el formulario;
+  la cuenta real llegará con el filtro de grafos (G60, E6), cuyo «Probar patrones» ya lee el catálogo.
+- Hallazgo de accesibilidad: `NavLink` sin `href` se pinta como `<a>` sin destino (sin foco de teclado); arreglado en
+  `MasterDetail` y `ArtifactBrowser` (`component="button"`) y comprobado en `resultRule.test.ts`.
+- Docs: ADR-016 (reglas 2, 8 y 9), `frontend.instructions.md`, guías de migración, volcado, comparación y
+  documentación; CHANGELOG `[Unreleased]`.
+- Revisión visual de E3 con datos grandes (imagen `util_bbdd_web:e3`, proyecto `revision-e3`): SQLite de 150 tablas
+  con FK (origen, variante y destino del volcado, generadas en el scratchpad) y schema `grande` de 150 tablas en el
+  bench PostgreSQL; grafo (221 imágenes), comparación (49 tablas con diferencias), vista previa (150 tablas, 10 con
+  incidencias), volcado (falla en 5 tablas, a propósito) y plan a Oracle (750 avisos). Claro, oscuro y móvil: sin
+  scroll horizontal ni errores de consola; ninguna vista pinta más de 25 filas.
+- Correcciones tras la revisión: (1) el resumen agrupaba solo por categoría (todo «TYPE»): ahora también por mensaje
+  si una categoría tiene hasta 20 mensajes distintos (5 grupos: BOOLEAN, JSONB, TIME, TEXT, TIMESTAMPTZ), con filtro
+  de mensaje en *Avisos*; (2) listas de `MasterDetail` de 20 en 20 (con 50, mucho scroll); (3) JSON sangrado hasta
+  2 MB; (4) **la *Severidad* seguía cortada** («INFORMACI…»): la etiqueta del Badge de Mantine tiene `overflow:
+  hidden` y en una tabla su ancho mínimo es 0; la corrección de la 2.4.0 (celda `nowrap`) no bastaba y no se vio
+  porque aquel plan no tenía avisos. `results/badges.ts` (`NO_CLIP_BADGE`) en severidad, volcado y comparación; la
+  revisión mide los badges recortados (`scrollWidth > clientWidth`): 0 en todas las pantallas.
+- Validación E3: frontend format, lint, tipos, tests y build; `zensical build --strict`; E2E 23 + 1 omitido
+  (migración: sin bench MySQL) contra la imagen `e3`. Sin cambios de backend.
+- AUDIT_CODE E3 (`AUDIT_CODE_E3.md`): A1 clave de fila de *Avisos* por posición (avisos idénticos), A2 `useMemo` del
+  agrupado de grafos, A3 `revokeObjectURL` diferido. Veredicto APROBADO.
+- VERSION 2.6.0: CHANGELOG `[2.6.0] - 2026-11-30`; versión en `pyproject.toml`, `__init__.py`, `package.json`
+  (+ lock), `uv.lock`, `openapi.json` (+ `schema.d.ts`) y `.env.example`; fila de `INDEX.md` ampliada.
+- CI del PR #36: falló el job `image` (Trivy: `zlib1g` CVE-2026-85091 y `libzstd1` CVE-2026-124851, HIGH con
+  arreglo en Debian). Causa: la build del CI usa `cache-from: type=gha` y la capa con `apt-get upgrade` (sin cambios)
+  venía de la caché. Arreglo en `feat/ejecuciones-resultados-e1` (commit `34c9805`): `ARG APT_REFRESH` en la etapa
+  `runtime`, fecha del día en el CI y en `publicar_version.md`; verificado en local (paquetes `+deb12u1`, Trivy sin
+  hallazgos). La rama E3 se rebasó encima (conflicto solo en el CHANGELOG: la entrada va en 2.6.0).
 
 ## Artefactos generados
 | Artefacto | Ruta | Estado |
@@ -117,6 +157,9 @@ AUDIT_PLAN», guardado en el proyecto.
 | PLAN + AUDIT_PLAN | `.ai/sessions/2026-11-29-ejecuciones-resultados/PLAN.md` | emitido, aprobado |
 | AUDIT_CODE E1 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E1.md` | emitido |
 | VERSION 2.4.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado (sin commit) |
+| AUDIT_CODE E3 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E3.md` | emitido |
+| VERSION 2.6.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado |
+| IMPLEMENT E3 | `frontend/src/features/runs/{results,dump,migrate,compare,graphs}/…`, guías, ADR-016 | completado |
 | AUDIT_CODE E2 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E2.md` | emitido |
 | VERSION 2.5.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado |
 | IMPLEMENT E2 | `backend/app/{domain/runs/limits.py,domain/runs/limit_settings.py,api/v1/admin_run_limits.py,jobs/worker.py,…}`, `frontend/src/features/admin/RunLimitsPage.tsx`, `docker-compose.yml`, `docs/adr/ADR-017-…`, `frontend/src/features/runs/launch/…` | completado (sin commit) |
@@ -141,6 +184,14 @@ AUDIT_PLAN», guardado en el proyecto.
   `OperationSpec.idle_timeout`, nunca una escritura que solo para entre pasos.
 - **[docker/compose]**: una variable `UBW_*` nueva solo llega a los contenedores si se añade a `x-app.environment` de
   `docker-compose.yml`; un `dict` de `Settings` vacío (`""`) rompe el arranque: usar `${VAR:-{}}`.
+- **[frontend/Mantine]**: un `Badge` en una celda de tabla se recorta aunque la celda sea `nowrap`: su etiqueta lleva
+  `overflow: hidden` (ancho mínimo 0). Usar `NO_CLIP_BADGE` (`features/runs/results/badges.ts`) y comprobarlo en el
+  navegador midiendo `.mantine-Badge-label` (`scrollWidth > clientWidth`): jsdom no calcula el layout.
+- **[e2e/local]**: para revisar pantallas «con muchas tablas» los fixtures de la E2E no sirven (2-3 tablas); el
+  generador de la sesión (SQLite de 150 tablas con FK + schema `grande` en el bench PostgreSQL) y un script de
+  Playwright que crea el proyecto por la API (cabecera `X-CSRF-Token` con la cookie `ubw_csrf`) lo resuelven.
+- **[ci/image]**: con caché de capas (`type=gha` o local) el `apt-get upgrade` de la etapa `runtime` no recoge parches
+  nuevos; hay que pasar `APT_REFRESH=<fecha>` (el CI lo hace a diario) o Trivy falla en cuanto Debian publica uno.
 - **[e2e/local]**: los specs borran sus proyectos al terminar; para revisar pantallas con datos hay que generar
   ejecuciones aparte. Si se deja el bench con tablas migradas, `migrate.spec.ts` falla en el modo seco: restaurar con
   `uv run python -m tests.integration.e2e_migrate_fixture teardown` y `setup`.
@@ -150,6 +201,6 @@ AUDIT_PLAN», guardado en el proyecto.
   título de la sección (p. ej. `getByRole('button', { name: 'HTML' })`) antes de buscar iframes o visores.
 
 ## Veredicto final
-Veredicto: CLOSED (E1 → v2.4.0, E2 → v2.5.0); la sesión sigue abierta para E3 y E4
+Veredicto: CLOSED (E1 → v2.4.0, E2 → v2.5.0, E3 → v2.6.0); la sesión sigue abierta para E4
 Pendientes al cierre:
-- Push, PR, tag y despliegue de 2.4.0 y 2.5.0. E3 (2.6.0) y E4 (2.7.0); E5 y E6 tras util_bbdd (G59–G61 registrados); verificar P2, P3 y P5.
+- PR #36 (2.4.0 + 2.5.0) pendiente de fusionar; push y PR de 2.6.0; tags y despliegue. E4 (2.7.0); E5 y E6 tras util_bbdd (G59–G61 registrados); verificar P2, P3 y P5.

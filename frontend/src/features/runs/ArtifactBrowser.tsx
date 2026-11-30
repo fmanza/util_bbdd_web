@@ -124,6 +124,8 @@ export function ArtifactBrowser({
         {sorted.map((artifact) => (
           <div role="listitem" key={artifact.id}>
             <NavLink
+              component="button"
+              type="button"
               active={artifact.id === selected?.id}
               label={artifact.path.split('/').at(-1)}
               description={`${t(`runs.kinds.${artifact.kind}`, { defaultValue: artifact.kind })} · ${formatBytes(artifact.size_bytes)}`}

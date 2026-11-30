@@ -169,6 +169,27 @@ describe('modal «Lanzar ejecución»', () => {
     ).toBeInTheDocument();
   });
 
+  it('avisa del volumen del grafo de todas las tablas hasta que se indica una tabla central', async () => {
+    stubLaunch([
+      {
+        ...DOCUMENTATION,
+        name: 'relationship_graph',
+        title: 'Grafo de relaciones',
+        params: [
+          ...DOCUMENTATION.params.filter((p) => p.name === 'connection'),
+          param('table', 'string', { required: false, default: null }),
+        ],
+        timeout_seconds: 21600,
+      },
+    ]);
+    const { user, dialog } = await openLaunch();
+
+    const warning = /Sin tabla central se genera un grafo por cada tabla con relaciones.*\(límite: 6 h\)/;
+    expect(within(dialog).getByText(warning)).toBeInTheDocument();
+    await user.type(within(dialog).getByRole('textbox', { name: /^Tabla central/ }), 'pedidos');
+    expect(within(dialog).queryByText(warning)).not.toBeInTheDocument();
+  });
+
   it('oculta las opciones que dependen de un interruptor de la misma tarjeta y no las envía', async () => {
     const fetchMock = stubLaunch([COMPARE]);
     const { user, dialog } = await openLaunch();

@@ -20,7 +20,11 @@ datos* de la lista de operaciones). No escribe nada.
 
 El detalle muestra el **orden de carga** por claves foráneas (las tablas en ciclos van al final), las filas en origen y
 destino y, por tabla, columnas que no se copian, columnas obligatorias del destino que el origen no tiene y FK a tablas
-fuera del volcado (con patrones, también los patrones usados). Avisos:
+fuera del volcado (con patrones, también los patrones usados). Desde la 2.6.0 la lista se pagina (25 por página), se
+busca y se ordena por columna; los contadores de arriba (**Tablas**, **Con incidencias**, **Sin tabla destino**, **En
+ciclo**, **Con filas en destino**) filtran la lista, y con más de 50 tablas empieza filtrada por **Con incidencias**.
+**CSV de lo filtrado** y **CSV de todo** descargan el informe de la vista previa (UTF-8, separador `;` en español y
+`,` en inglés). Los avisos nombran como mucho 10 tablas («… y 590 más»): el resto, con su filtro. Avisos:
 
 - tablas que **no existen** en el destino (no se cargan);
 - tablas con columnas **obligatorias en el destino** que el origen no tiene (su carga fallará);
@@ -62,7 +66,9 @@ Mientras carga, el detalle muestra las tablas terminadas y las filas escritas de
 ## 3. Resultado
 
 El detalle del volcado muestra, por tabla, estado, filas en origen y en destino antes y después, filas apartadas y el
-error (solo la primera línea del motor, sin los valores de las filas que lo provocaron). También las
+error (solo la primera línea del motor, sin los valores de las filas que lo provocaron). Como en la vista previa
+(2.6.0), la lista se pagina y se busca, los contadores (**Con incidencias**, **Con error**, **Con rechazos**) la
+filtran, con más de 50 tablas empieza en **Con incidencias**, y se descarga en CSV. También las
 **constraints que no se reactivaron** (p. ej. filas huérfanas). El **informe Excel** de util_bbdd (`volcado.xlsx`) se
 descarga con **Informe del volcado (Excel)**, el botón principal de *Resultado del volcado* (2.4.0). En Artefactos:
 `result.json` y el rastro de auditoría `volcado.jsonl` (JSON Lines, un registro por línea), ambos con vista previa

@@ -1,4 +1,4 @@
-import { Alert, Anchor, Badge, List, Loader, Table, Text } from '@mantine/core';
+import { Alert, Anchor, Badge, Loader, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -7,9 +7,12 @@ import { ErrorAlert } from '../../../components/ErrorAlert';
 import { isActive, type RunDetail } from '../useRuns';
 import { PendingConstraints } from './PendingConstraints';
 import { type DumpResult, useDumpResult } from './useDump';
+import { NO_CLIP_BADGE } from '../results/badges';
 import { DownloadButton } from '../results/DownloadBar';
 import { isDumpReport } from '../results/promotedArtifacts';
 import { ResultSection } from '../results/ResultSection';
+import { ResultTables } from './DumpTables';
+import { namesList } from './dumpIssues';
 
 const STATUS_COLORS: Record<string, string> = {
   success: 'green',
@@ -99,11 +102,9 @@ export function DumpResultView({ run }: { run: RunDetail }) {
                 {t('dump.result.cancelled', { count: (result.data.completed_tables ?? []).length })}
               </Text>
               {(result.data.completed_tables ?? []).length > 0 && (
-                <List size="sm">
-                  {(result.data.completed_tables ?? []).map((name) => (
-                    <List.Item key={name}>{name}</List.Item>
-                  ))}
-                </List>
+                <Text size="sm">
+                  {namesList(result.data.completed_tables ?? [], (count) => t('results.andMore', { count }))}
+                </Text>
               )}
             </Alert>
           )}
@@ -114,36 +115,15 @@ export function DumpResultView({ run }: { run: RunDetail }) {
             </Alert>
           )}
           {result.data.tables.length > 0 && (
-            <Table striped withTableBorder aria-label={t('dump.result.tables')}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>{t('dump.preview.table')}</Table.Th>
-                  <Table.Th>{t('runs.statusLabel')}</Table.Th>
-                  <Table.Th>{t('dump.result.source')}</Table.Th>
-                  <Table.Th>{t('dump.result.before')}</Table.Th>
-                  <Table.Th>{t('dump.result.after')}</Table.Th>
-                  <Table.Th>{t('dump.result.rejected')}</Table.Th>
-                  <Table.Th>{t('dump.result.error')}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {result.data.tables.map((table) => (
-                  <Table.Tr key={table.table}>
-                    <Table.Td>{table.table}</Table.Td>
-                    <Table.Td>
-                      <Badge color={statusColor(table.status)} variant="light">
-                        {t(`dump.result.status.${table.status}`)}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>{table.source_rows}</Table.Td>
-                    <Table.Td>{table.target_rows_before}</Table.Td>
-                    <Table.Td>{table.target_rows_after}</Table.Td>
-                    <Table.Td>{table.rows_rejected || ''}</Table.Td>
-                    <Table.Td>{table.error}</Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+            <ResultTables
+              result={result.data}
+              runId={run.id}
+              statusBadge={(table) => (
+                <Badge color={statusColor(table.status)} variant="light" {...NO_CLIP_BADGE}>
+                  {t(`dump.result.status.${table.status}`)}
+                </Badge>
+              )}
+            />
           )}
           {!result.data.report && !result.data.cancelled && (
             <Text size="sm" c="dimmed">

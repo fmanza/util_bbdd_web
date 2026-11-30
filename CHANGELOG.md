@@ -5,6 +5,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-11-30
+
+### Added
+
+- Plan de migración: pestaña **Resumen** con los avisos agrupados por severidad y categoría (cuántos, en cuántas
+  tablas, un ejemplo y sus alternativas) y **Ver** para filtrar; **Avisos** paginados con búsqueda, filtros y CSV;
+  **Tablas** en lista-detalle con los tipos y avisos de cada tabla; **Script** completo con resaltado.
+- Volcado (vista previa y resultado): contadores que filtran (con incidencias, sin destino, en ciclo, con error, con
+  rechazos…), «Con incidencias» de entrada con más de 50 tablas, lista paginada con búsqueda y orden, y **CSV** de
+  lo filtrado o de todo (separador según el idioma y fórmulas neutralizadas).
+- Grafos de relaciones: lista de tablas con búsqueda y visor de cada imagen ajustado al ancho, con zoom, 100 % y
+  abrir en pestaña nueva; sin tabla central, «Lanzar ejecución» avisa del volumen.
+
+### Changed
+
+- Comparación: cada pestaña (tablas, vistas, rutinas) en lista-detalle con búsqueda; los contadores de estado filtran
+  (sustituye el acordeón con «Mostrar más»).
+- Los avisos del volcado nombran como mucho 10 tablas («… y N más»).
+- Las listas de artefactos y de objetos se recorren con el teclado (eran enlaces sin destino).
+
+### Fixed
+
+- La *Severidad* («INFORMACIÓN») y los estados del volcado y de la comparación ya no se recortan en las tablas: la
+  corrección de la 2.4.0 (celda sin partir) no bastaba con la etiqueta del badge de Mantine.
+- Los JSON grandes (hasta 2 MB) se ven sangrados en la vista previa, aunque no se resalten.
+
 ### Security
 
 - La imagen recoge cada día los parches de Debian aunque se construya con caché (`APT_REFRESH`, en el CI y en

@@ -833,7 +833,8 @@
         "allHint": "Se vuelcan todas las tablas del schema origen."
       },
       "limits": "Tiempo máximo: {{timeout}}.",
-      "limitsIdle": "Tiempo máximo: {{timeout}}; se detiene si pasa {{idle}} sin avanzar."
+      "limitsIdle": "Tiempo máximo: {{timeout}}; se detiene si pasa {{idle}} sin avanzar.",
+      "allGraphsWarning": "Sin tabla central se genera un grafo por cada tabla con relaciones: en un schema grande pueden ser miles de imágenes y horas (límite: {{limit}}). Para ir más rápido, indica una tabla."
     },
     "cards": {
       "source": "Origen",
@@ -941,11 +942,7 @@
       "openSite": "Abrir en pestaña nueva",
       "siteTitle": "Sitio HTML de la documentación",
       "downloadLabel": "Descargar {{name}}",
-      "graphs_one": "{{count}} grafo",
-      "graphs_other": "{{count}} grafos",
       "graphAlt": "Grafo de relaciones {{name}}",
-      "moreGraphs_one": "Y {{count}} imagen más: descarga el ZIP para verlas todas.",
-      "moreGraphs_other": "Y {{count}} imágenes más: descarga el ZIP para verlas todas.",
       "reports": "Informes de la comparación",
       "reportTitle": "Informe HTML de la comparación",
       "sqlTitle": "El script SQL no se ha ejecutado",
@@ -987,7 +984,14 @@
       "readmeDownload": "Descargar README.md",
       "graphsTitle": "Grafos",
       "warningsBadge_one": "{{count}} aviso",
-      "warningsBadge_other": "{{count}} avisos"
+      "warningsBadge_other": "{{count}} avisos",
+      "graphsSummary_one": "{{count}} imagen · {{tables}} tablas",
+      "graphsSummary_other": "{{count}} imágenes · {{tables}} tablas",
+      "graphPages_one": "{{count}} página",
+      "graphPages_other": "{{count}} páginas",
+      "graphTables": "Tablas con grafo",
+      "graphSearch": "Buscar tabla",
+      "graphPage": "Página {{page}} de {{total}}"
     },
     "cancelApplyTitle": "Cancelar la aplicación",
     "cancelApplyBody": "La aplicación se detendrá antes de la siguiente sentencia. Las sentencias ya aplicadas quedan en el destino (el DDL no se deshace) y el informe dirá cuántas.",
@@ -1167,8 +1171,6 @@
       "FUNCTION": "Función"
     },
     "noMatches": "Ningún objeto coincide con el filtro.",
-    "showMore_one": "Mostrar {{count}} más",
-    "showMore_other": "Mostrar {{count}} más",
     "noDefinition": "Sin definición.",
     "definitionTable_one": "Definición: {{count}} línea distinta",
     "definitionTable_other": "Definición: {{count}} líneas distintas",
@@ -1194,6 +1196,11 @@
       "object": "Objeto",
       "differentTitle": "Origen o destino distintos",
       "different": "Las dos comparaciones no tienen el mismo origen y destino: la evolución puede no tener sentido."
+    },
+    "lists": {
+      "tables": "Tablas",
+      "views": "Vistas",
+      "routines": "Rutinas"
     }
   },
   "migrate": {
@@ -1217,7 +1224,9 @@
     "tabs": {
       "warnings": "Avisos",
       "tables": "Tablas",
-      "statements": "Sentencias"
+      "summary": "Resumen",
+      "script_one": "Script ({{count}} sentencia)",
+      "script_other": "Script ({{count}} sentencias)"
     },
     "columnsCount_one": "{{count}} columna",
     "columnsCount_other": "{{count}} columnas",
@@ -1226,7 +1235,6 @@
     "targetType": "Tipo destino",
     "nullable": "Nulos",
     "omitted": "omitida",
-    "statementN": "Sentencia {{n}} de {{total}}",
     "moreStatements_one": "Y {{count}} sentencia más en el script SQL.",
     "moreStatements_other": "Y {{count}} sentencias más en el script SQL.",
     "blockedTitle": "El plan no se puede aplicar",
@@ -1289,7 +1297,36 @@
       "dryOkTitle": "Modo seco correcto",
       "dryOk": "Se puede aplicar desde el plan durante la próxima hora."
     },
-    "downloadScript": "Descargar script SQL"
+    "downloadScript": "Descargar script SQL",
+    "summary": {
+      "title": "Avisos agrupados",
+      "intro_one": "{{count}} aviso en {{groups}} grupos por severidad y categoría.",
+      "intro_other": "{{count}} avisos en {{groups}} grupos por severidad y categoría.",
+      "count": "Avisos",
+      "countValue_one": "{{count}} · {{tables}} tablas",
+      "countValue_other": "{{count}} · {{tables}} tablas",
+      "sample": "Ejemplo",
+      "proposals": "Alternativas: {{proposals}}",
+      "show": "Ver",
+      "showLabel": "Ver los avisos de {{category}}",
+      "actions": "Acciones"
+    },
+    "searchWarnings": "Buscar por objeto, categoría o mensaje",
+    "noneInFilter": "Ningún aviso con este filtro.",
+    "allCategories": "Todas",
+    "searchTables": "Buscar tabla",
+    "noTables": "El plan no tiene tablas.",
+    "noScript": "Esta ejecución no tiene script de migración.",
+    "scriptIntro": "Script completo, tal como se aplicaría (sin resaltado por encima de 200 000 caracteres).",
+    "tableDetail": {
+      "original": "Nombre en el origen: {{name}}",
+      "columns": "Columnas de {{table}}",
+      "warnings_one": "Avisos de la tabla ({{count}})",
+      "warnings_other": "Avisos de la tabla ({{count}})",
+      "noWarnings": "Sin avisos."
+    },
+    "messageFilter": "Mensaje: «{{message}}»",
+    "clearMessage": "Quitar"
   },
   "dump": {
     "preview": {
@@ -1308,7 +1345,16 @@
       "noTarget": "no existe",
       "skipped": "no se copian: {{columns}}",
       "required": "obligatorias sin origen: {{columns}}",
-      "outside": "FK a tablas fuera del volcado: {{tables}}"
+      "outside": "FK a tablas fuera del volcado: {{tables}}",
+      "filters": {
+        "all": "Tablas",
+        "issues": "Con incidencias",
+        "cycle": "En ciclo",
+        "notEmpty": "Con filas en destino"
+      },
+      "search": "Buscar tabla",
+      "noneInFilter": "Ninguna tabla con este filtro.",
+      "totals": "{{tables}} tablas · {{rows}} filas en origen · {{cycles}} ciclos de FK"
     },
     "warnings": {
       "title": "Avisos",
@@ -1367,7 +1413,13 @@
       "cancelledTitle": "Cancelado entre lotes",
       "cancelled_one": "Se cargó {{count}} tabla antes de cancelar; queda en el destino. La tabla en curso se deshizo. El detalle por tabla está en volcado.jsonl (en Artefactos).",
       "cancelled_other": "Se cargaron {{count}} tablas antes de cancelar; quedan en el destino. La tabla en curso se deshizo. El detalle por tabla está en volcado.jsonl (en Artefactos).",
-      "downloadReport": "Informe del volcado (Excel)"
+      "downloadReport": "Informe del volcado (Excel)",
+      "filters": {
+        "all": "Tablas",
+        "issues": "Con incidencias",
+        "error": "Con error",
+        "rejected": "Con rechazos"
+      }
     },
     "restore": {
       "title": "Constraints sin restaurar",
@@ -1703,5 +1755,30 @@
     "willReset": "Volverá al valor por defecto al guardar",
     "saved": "Guardado: se aplica sin reiniciar.",
     "actions": "Acciones"
+  },
+  "results": {
+    "masterDetail": {
+      "count": "{{shown}} de {{total}}",
+      "noMatches": "Nada coincide con la búsqueda.",
+      "previous": "Página anterior",
+      "next": "Página siguiente"
+    },
+    "csv": {
+      "filtered_one": "CSV de lo filtrado ({{count}})",
+      "filtered_other": "CSV de lo filtrado ({{count}})",
+      "all_one": "CSV de todo ({{count}})",
+      "all_other": "CSV de todo ({{count}})"
+    },
+    "andMore_one": "y {{count}} más",
+    "andMore_other": "y {{count}} más",
+    "image": {
+      "fit": "Ajustar",
+      "fitShort": "ajust.",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "open": "Abrir en pestaña nueva",
+      "openLabel": "Abrir {{name}} en pestaña nueva",
+      "frame": "Imagen {{name}}"
+    }
   }
 }

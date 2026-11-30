@@ -212,8 +212,10 @@ export const GRAPH_RUN: RunDetail = {
   operation: 'relationship_graph',
   params: { connection: 'origen', table: 'pedidos' },
   artifacts: [
-    artifact(31, 'outputs/graphs/pedidos.svg', 'graphs', true),
-    artifact(32, 'outputs/graphs/pedidos_2.svg', 'graphs', true),
+    // Nombres de util_bbdd: `graphviz_ext_<tabla>` y, si el grafo se reparte, `_page<N>`.
+    artifact(31, 'outputs/graphs/graphviz_ext_pedidos_page1.svg', 'graphs', true),
+    artifact(32, 'outputs/graphs/graphviz_ext_pedidos_page2.svg', 'graphs', true),
+    artifact(33, 'outputs/graphs/graphviz_ext_clientes.svg', 'graphs', true),
   ],
 };
 

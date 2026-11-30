@@ -1,15 +1,17 @@
-import { Alert, Anchor, Button, Image, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Stack, Title } from '@mantine/core';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DocumentationOutputs } from './documentation/DocumentationOutputs';
 import { fileName } from './results/artifacts';
+import { groupGraphs } from './graphs/graphGroups';
 import { DownloadBar } from './results/DownloadBar';
+import { ImageViewer } from './results/ImageViewer';
+import { MasterDetail } from './results/MasterDetail';
 import { isGraphImage } from './results/promotedArtifacts';
 import { ResultSection } from './results/ResultSection';
-import { type RunDetail, archiveUrl, downloadUrl, previewUrl } from './useRuns';
+import { type RunDetail, archiveUrl, previewUrl } from './useRuns';
 
-/** Máximo de imágenes de la galería; el resto, en el ZIP de los grafos (visor con búsqueda: E3). */
-const GALLERY_LIMIT = 12;
 /** Tipos que se ofrecen como descarga directa en los informes de la comparación (Fase 6). */
 const COMPARE_REPORT_KINDS: readonly string[] = ['word', 'excel', 'markdown', 'sql'];
 
@@ -24,7 +26,7 @@ const COMPARE_REPORT_KINDS: readonly string[] = ['word', 'excel', 'markdown', 's
 export function RunOutputs({ run }: { run: RunDetail }) {
   if (run.operation === 'documentation') return <DocumentationOutputs run={run} />;
   if (run.operation === 'compare') return <CompareReports run={run} />;
-  if (run.operation === 'relationship_graph') return <GraphGallery run={run} />;
+  if (run.operation === 'relationship_graph') return <GraphBrowser run={run} />;
   return null;
 }
 
@@ -69,15 +71,17 @@ function CompareReports({ run }: { run: RunDetail }) {
   );
 }
 
-function GraphGallery({ run }: { run: RunDetail }) {
+function GraphBrowser({ run }: { run: RunDetail }) {
   const { t } = useTranslation();
-  const graphs = run.artifacts.filter(isGraphImage);
-  if (graphs.length === 0) return null;
+  // Solo cuando cambian los artefactos (no en cada clic de zoom): con 3 300 imágenes, agrupar cuesta.
+  const images = useMemo(() => run.artifacts.filter(isGraphImage), [run.artifacts]);
+  const groups = useMemo(() => groupGraphs(images), [images]);
+  if (images.length === 0) return null;
   return (
     <ResultSection
       id="run-graphs"
       title={t('runs.outputs.graphsTitle')}
-      summary={t('runs.outputs.graphs', { count: graphs.length })}
+      summary={t('runs.outputs.graphsSummary', { count: images.length, tables: groups.length })}
       actions={
         <Button
           component="a"
@@ -89,29 +93,37 @@ function GraphGallery({ run }: { run: RunDetail }) {
         </Button>
       }
     >
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
-        {graphs.slice(0, GALLERY_LIMIT).map((artifact) => (
-          <Stack key={artifact.id} gap={4}>
-            <Anchor href={downloadUrl(run.id, artifact.id)} size="sm">
-              {fileName(artifact)}
-            </Anchor>
-            <Anchor href={previewUrl(run.id, artifact.id)} target="_blank" rel="noopener noreferrer">
-              <Image
+      {/* Con miles de imágenes: una tabla cada vez, buscando por su nombre (ADR-016, reglas 2 y 8). */}
+      <MasterDetail
+        items={groups}
+        itemKey={(g) => g.table}
+        itemLabel={(g) => g.table}
+        itemDescription={(g) =>
+          g.pages.length > 1 ? t('runs.outputs.graphPages', { count: g.pages.length }) : undefined
+        }
+        listLabel={t('runs.outputs.graphTables')}
+        searchLabel={t('runs.outputs.graphSearch')}
+        renderDetail={(g) => (
+          <Stack gap="md">
+            <Group justify="space-between">
+              <Title order={4}>{g.table}</Title>
+              <DownloadBar runId={run.id} artifacts={g.pages} />
+            </Group>
+            {g.pages.map((artifact, index) => (
+              <ImageViewer
+                key={artifact.id}
                 src={previewUrl(run.id, artifact.id)}
                 alt={t('runs.outputs.graphAlt', { name: fileName(artifact) })}
-                fit="contain"
-                h={240}
-                bd="1px solid var(--mantine-color-default-border)"
+                title={
+                  g.pages.length > 1
+                    ? t('runs.outputs.graphPage', { page: index + 1, total: g.pages.length })
+                    : fileName(artifact)
+                }
               />
-            </Anchor>
+            ))}
           </Stack>
-        ))}
-      </SimpleGrid>
-      {graphs.length > GALLERY_LIMIT && (
-        <Text size="sm" c="dimmed">
-          {t('runs.outputs.moreGraphs', { count: graphs.length - GALLERY_LIMIT })}
-        </Text>
-      )}
+        )}
+      />
     </ResultSection>
   );
 }

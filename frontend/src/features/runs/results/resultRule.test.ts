@@ -31,4 +31,11 @@ describe('regla de las pantallas de resultados', () => {
       .map(([path]) => path);
     expect(offenders).toEqual([]);
   });
+
+  it('los elementos de lista clicables reciben el foco (un NavLink sin href ni component es un <a> sin destino)', () => {
+    const offenders = Object.entries(SOURCES)
+      .filter(([, code]) => /<NavLink\b(?![^>]*\b(?:component|href)=)[^>]*>/.test(code))
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
 });

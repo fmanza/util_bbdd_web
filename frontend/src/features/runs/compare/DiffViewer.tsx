@@ -1,37 +1,23 @@
-import {
-  Accordion,
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  Loader,
-  NativeSelect,
-  SimpleGrid,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-  TextInput,
-} from '@mantine/core';
+import { Alert, Badge, Group, Loader, NativeSelect, Stack, Table, Tabs, Text, Title } from '@mantine/core';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
 import { ResultSection } from '../results/ResultSection';
+import { NO_CLIP_BADGE } from '../results/badges';
+import { MasterDetail } from '../results/MasterDetail';
+import { StatTiles } from '../results/StatTiles';
 import { DefinitionDiff } from './DefinitionDiff';
 import { DiffEvolutionPanel } from './DiffEvolution';
 import { type DiffStatus, type SchemaDiff, type TableDiff, useRunDiff } from './useDiff';
 
-/** Objetos que se muestran de cada pestaña antes de «Mostrar más». */
-const PAGE = 100;
 const STATUS_COLORS: Record<DiffStatus, string> = { added: 'green', removed: 'red', modified: 'yellow' };
 type StatusFilter = DiffStatus | 'all';
 
 export function StatusBadge({ status }: { status: DiffStatus }) {
   const { t } = useTranslation();
   return (
-    <Badge color={STATUS_COLORS[status]} variant="light">
+    <Badge color={STATUS_COLORS[status]} variant="light" {...NO_CLIP_BADGE}>
       {t(`diff.status.${status}`)}
     </Badge>
   );
@@ -117,43 +103,35 @@ interface Entry {
   body: () => ReactNode;
 }
 
-function EntryList({ entries, filter, status }: { entries: Entry[]; filter: string; status: StatusFilter }) {
+/** Objetos de una pestaña en lista-detalle (ADR-016): con 600 tablas, una página de la lista y el detalle de una. */
+function EntryList({ entries, status, label }: { entries: Entry[]; status: StatusFilter; label: string }) {
   const { t } = useTranslation();
-  const [limit, setLimit] = useState(PAGE);
-  const needle = filter.trim().toLowerCase();
-  const visible = entries.filter(
-    (e) => (status === 'all' || e.status === status) && (!needle || e.name.toLowerCase().includes(needle)),
-  );
+  const visible = entries.filter((e) => status === 'all' || e.status === status);
   if (visible.length === 0) return <Text c="dimmed">{t('diff.noMatches')}</Text>;
   return (
-    <Stack>
-      <Accordion multiple variant="separated">
-        {visible.slice(0, limit).map((entry) => (
-          <Accordion.Item
-            key={`${entry.name}-${entry.extra ?? ''}`}
-            value={`${entry.name}-${entry.extra ?? ''}`}
-          >
-            <Accordion.Control>
-              <Group gap="sm">
-                <Text fw={500}>{entry.name}</Text>
-                {entry.extra && (
-                  <Text size="sm" c="dimmed">
-                    {entry.extra}
-                  </Text>
-                )}
-                <StatusBadge status={entry.status} />
-              </Group>
-            </Accordion.Control>
-            <Accordion.Panel>{entry.body()}</Accordion.Panel>
-          </Accordion.Item>
-        ))}
-      </Accordion>
-      {visible.length > limit && (
-        <Button variant="default" onClick={() => setLimit(limit + PAGE)}>
-          {t('diff.showMore', { count: visible.length - limit })}
-        </Button>
+    <MasterDetail
+      items={visible}
+      itemKey={(e) => `${e.name}-${e.extra ?? ''}`}
+      itemLabel={(e) => e.name}
+      itemDescription={(e) => e.extra}
+      itemBadges={(e) => <StatusBadge status={e.status} />}
+      renderDetail={(e) => (
+        <Stack gap="sm">
+          <Group gap="sm">
+            <Title order={4}>{e.name}</Title>
+            {e.extra && (
+              <Text size="sm" c="dimmed">
+                {e.extra}
+              </Text>
+            )}
+            <StatusBadge status={e.status} />
+          </Group>
+          {e.body()}
+        </Stack>
       )}
-    </Stack>
+      listLabel={label}
+      searchLabel={t('diff.filter')}
+    />
   );
 }
 
@@ -177,7 +155,6 @@ function Viewer({
   evolution: boolean;
 }) {
   const { t } = useTranslation();
-  const [filter, setFilter] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const tables: Entry[] = (diff.table_diffs ?? []).map((table) => ({
     name: table.table_name,
@@ -220,48 +197,35 @@ function Viewer({
         </Alert>
       ) : (
         <>
-          <SimpleGrid cols={{ base: 2, sm: 4 }}>
-            {counts(diff).map(({ status: s, count }) => (
-              <Card key={s} withBorder padding="sm">
-                <Text size="xs" c="dimmed">
-                  {t(`diff.tablesStatus.${s}`)}
-                </Text>
-                <Text fw={700} size="xl">
-                  {count}
-                </Text>
-              </Card>
-            ))}
-            <Card withBorder padding="sm">
-              <Text size="xs" c="dimmed">
-                {t('diff.leaves')}
-              </Text>
-              <Text fw={700} size="xl">
-                {diff.total_leaf_differences}
-              </Text>
-            </Card>
-          </SimpleGrid>
+          <StatTiles
+            tiles={[
+              ...counts(diff).map(({ status: s, count }) => ({
+                key: s,
+                label: t(`diff.tablesStatus.${s}`),
+                value: count,
+                active: status === s,
+                // Los contadores filtran las tres pestañas (ADR-016, regla 2); otro clic quita el filtro.
+                onClick: () => setStatus(status === s ? 'all' : s),
+              })),
+              { key: 'leaves', label: t('diff.leaves'), value: diff.total_leaf_differences },
+            ]}
+          />
           <Text size="sm" c="dimmed">
             {t('diff.semantics')}
           </Text>
-          <Group grow>
-            <TextInput
-              label={t('diff.filter')}
-              value={filter}
-              onChange={(event) => setFilter(event.currentTarget.value)}
-            />
-            <NativeSelect
-              label={t('diff.state')}
-              value={status}
-              onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
-              data={[
-                { value: 'all', label: t('diff.allStatuses') },
-                ...(['added', 'removed', 'modified'] as const).map((s) => ({
-                  value: s,
-                  label: t(`diff.status.${s}`),
-                })),
-              ]}
-            />
-          </Group>
+          <NativeSelect
+            label={t('diff.state')}
+            value={status}
+            onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
+            data={[
+              { value: 'all', label: t('diff.allStatuses') },
+              ...(['added', 'removed', 'modified'] as const).map((s) => ({
+                value: s,
+                label: t(`diff.status.${s}`),
+              })),
+            ]}
+            w={240}
+          />
           <Tabs defaultValue="tables" keepMounted={false}>
             <Tabs.List>
               <Tabs.Tab value="tables">{t('diff.tabs.tables', { count: tables.length })}</Tabs.Tab>
@@ -269,13 +233,13 @@ function Viewer({
               <Tabs.Tab value="routines">{t('diff.tabs.routines', { count: routines.length })}</Tabs.Tab>
             </Tabs.List>
             <Tabs.Panel value="tables" pt="sm">
-              <EntryList entries={tables} filter={filter} status={status} />
+              <EntryList entries={tables} status={status} label={t('diff.lists.tables')} />
             </Tabs.Panel>
             <Tabs.Panel value="views" pt="sm">
-              <EntryList entries={views} filter={filter} status={status} />
+              <EntryList entries={views} status={status} label={t('diff.lists.views')} />
             </Tabs.Panel>
             <Tabs.Panel value="routines" pt="sm">
-              <EntryList entries={routines} filter={filter} status={status} />
+              <EntryList entries={routines} status={status} label={t('diff.lists.routines')} />
             </Tabs.Panel>
           </Tabs>
         </>

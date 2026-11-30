@@ -557,6 +557,20 @@ export function LaunchForm({
                 </Text>
               </Group>
             )}
+            {operation.name === 'relationship_graph' && !values['table'] && (
+              // Sin tabla central: un grafo por tabla con relaciones; en schemas grandes, miles de imágenes (ADR-017).
+              <Group gap={6} wrap="nowrap">
+                <IconAlertTriangle
+                  size={16}
+                  aria-hidden
+                  color="var(--mantine-color-yellow-6)"
+                  style={{ flexShrink: 0 }}
+                />
+                <Text size="sm" c="dimmed">
+                  {t('runs.launch.allGraphsWarning', { limit: formatLimit(operation.timeout_seconds) })}
+                </Text>
+              </Group>
+            )}
             {values['truncate_target'] === true && (
               <Group gap={6} wrap="nowrap">
                 <IconAlertTriangle

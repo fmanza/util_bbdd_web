@@ -833,7 +833,8 @@
         "allHint": "All tables in the source schema are dumped."
       },
       "limits": "Maximum time: {{timeout}}.",
-      "limitsIdle": "Maximum time: {{timeout}}; it stops after {{idle}} without progress."
+      "limitsIdle": "Maximum time: {{timeout}}; it stops after {{idle}} without progress.",
+      "allGraphsWarning": "Without a central table, one graph is generated for every table with relationships: a large schema can mean thousands of images and hours (limit: {{limit}}). To go faster, enter a table."
     },
     "cards": {
       "source": "Source",
@@ -941,11 +942,7 @@
       "openSite": "Open in a new tab",
       "siteTitle": "Documentation HTML site",
       "downloadLabel": "Download {{name}}",
-      "graphs_one": "{{count}} graph",
-      "graphs_other": "{{count}} graphs",
       "graphAlt": "Relationship graph {{name}}",
-      "moreGraphs_one": "And {{count}} more image: download the ZIP to see them all.",
-      "moreGraphs_other": "And {{count}} more images: download the ZIP to see them all.",
       "reports": "Comparison reports",
       "reportTitle": "Comparison HTML report",
       "sqlTitle": "The SQL script has not been executed",
@@ -987,7 +984,14 @@
       "readmeDownload": "Download README.md",
       "graphsTitle": "Graphs",
       "warningsBadge_one": "{{count}} warning",
-      "warningsBadge_other": "{{count}} warnings"
+      "warningsBadge_other": "{{count}} warnings",
+      "graphsSummary_one": "{{count}} image · {{tables}} tables",
+      "graphsSummary_other": "{{count}} images · {{tables}} tables",
+      "graphPages_one": "{{count}} page",
+      "graphPages_other": "{{count}} pages",
+      "graphTables": "Tables with a graph",
+      "graphSearch": "Search table",
+      "graphPage": "Page {{page}} of {{total}}"
     },
     "cancelApplyTitle": "Cancel the application",
     "cancelApplyBody": "The application will stop before the next statement. Statements already applied remain in the target (DDL is not rolled back) and the report will say how many.",
@@ -1167,8 +1171,6 @@
       "FUNCTION": "Function"
     },
     "noMatches": "No object matches the filter.",
-    "showMore_one": "Show {{count}} more",
-    "showMore_other": "Show {{count}} more",
     "noDefinition": "No definition.",
     "definitionTable_one": "Definition: {{count}} different line",
     "definitionTable_other": "Definition: {{count}} different lines",
@@ -1194,6 +1196,11 @@
       "object": "Object",
       "differentTitle": "Different source or target",
       "different": "The two comparisons do not have the same source and target: the evolution may not be meaningful."
+    },
+    "lists": {
+      "tables": "Tables",
+      "views": "Views",
+      "routines": "Routines"
     }
   },
   "migrate": {
@@ -1217,7 +1224,9 @@
     "tabs": {
       "warnings": "Warnings",
       "tables": "Tables",
-      "statements": "Statements"
+      "summary": "Summary",
+      "script_one": "Script ({{count}} statement)",
+      "script_other": "Script ({{count}} statements)"
     },
     "columnsCount_one": "{{count}} column",
     "columnsCount_other": "{{count}} columns",
@@ -1226,7 +1235,6 @@
     "targetType": "Target type",
     "nullable": "Nullable",
     "omitted": "omitted",
-    "statementN": "Statement {{n}} of {{total}}",
     "moreStatements_one": "And {{count}} more statement in the SQL script.",
     "moreStatements_other": "And {{count}} more statements in the SQL script.",
     "blockedTitle": "The plan cannot be applied",
@@ -1289,7 +1297,36 @@
       "dryOkTitle": "Dry run succeeded",
       "dryOk": "It can be applied from the plan during the next hour."
     },
-    "downloadScript": "Download SQL script"
+    "downloadScript": "Download SQL script",
+    "summary": {
+      "title": "Grouped warnings",
+      "intro_one": "{{count}} warning in {{groups}} groups by severity and category.",
+      "intro_other": "{{count}} warnings in {{groups}} groups by severity and category.",
+      "count": "Warnings",
+      "countValue_one": "{{count}} · {{tables}} tables",
+      "countValue_other": "{{count}} · {{tables}} tables",
+      "sample": "Example",
+      "proposals": "Alternatives: {{proposals}}",
+      "show": "View",
+      "showLabel": "View the {{category}} warnings",
+      "actions": "Actions"
+    },
+    "searchWarnings": "Search by object, category or message",
+    "noneInFilter": "No warning matches this filter.",
+    "allCategories": "All",
+    "searchTables": "Search table",
+    "noTables": "The plan has no tables.",
+    "noScript": "This run has no migration script.",
+    "scriptIntro": "Full script, exactly as it would be applied (no highlighting above 200,000 characters).",
+    "tableDetail": {
+      "original": "Name in the source: {{name}}",
+      "columns": "Columns of {{table}}",
+      "warnings_one": "Table warnings ({{count}})",
+      "warnings_other": "Table warnings ({{count}})",
+      "noWarnings": "No warnings."
+    },
+    "messageFilter": "Message: “{{message}}”",
+    "clearMessage": "Remove"
   },
   "dump": {
     "preview": {
@@ -1308,7 +1345,16 @@
       "noTarget": "does not exist",
       "skipped": "not copied: {{columns}}",
       "required": "required with no source: {{columns}}",
-      "outside": "FK to tables outside the data dump: {{tables}}"
+      "outside": "FK to tables outside the data dump: {{tables}}",
+      "filters": {
+        "all": "Tables",
+        "issues": "With issues",
+        "cycle": "In a cycle",
+        "notEmpty": "With rows in the target"
+      },
+      "search": "Search table",
+      "noneInFilter": "No table matches this filter.",
+      "totals": "{{tables}} tables · {{rows}} source rows · {{cycles}} FK cycles"
     },
     "warnings": {
       "title": "Warnings",
@@ -1367,7 +1413,13 @@
       "cancelledTitle": "Cancelled between batches",
       "cancelled_one": "{{count}} table was loaded before cancelling; it remains in the target. The current table was rolled back. Per-table details are in volcado.jsonl (in Artefacts).",
       "cancelled_other": "{{count}} tables were loaded before cancelling; they remain in the target. The current table was rolled back. Per-table details are in volcado.jsonl (in Artefacts).",
-      "downloadReport": "Data dump report (Excel)"
+      "downloadReport": "Data dump report (Excel)",
+      "filters": {
+        "all": "Tables",
+        "issues": "With issues",
+        "error": "With errors",
+        "rejected": "With rejects"
+      }
     },
     "restore": {
       "title": "Unrestored constraints",
@@ -1703,5 +1755,30 @@
     "willReset": "Will go back to the default when saved",
     "saved": "Saved: applies without a restart.",
     "actions": "Actions"
+  },
+  "results": {
+    "masterDetail": {
+      "count": "{{shown}} of {{total}}",
+      "noMatches": "Nothing matches the search.",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "csv": {
+      "filtered_one": "CSV of the filtered rows ({{count}})",
+      "filtered_other": "CSV of the filtered rows ({{count}})",
+      "all_one": "CSV of everything ({{count}})",
+      "all_other": "CSV of everything ({{count}})"
+    },
+    "andMore_one": "and {{count}} more",
+    "andMore_other": "and {{count}} more",
+    "image": {
+      "fit": "Fit",
+      "fitShort": "fit",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "open": "Open in a new tab",
+      "openLabel": "Open {{name}} in a new tab",
+      "frame": "Image {{name}}"
+    }
   }
 }

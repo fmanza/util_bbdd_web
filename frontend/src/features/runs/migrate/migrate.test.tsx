@@ -53,6 +53,9 @@ function stubPlan({
     ...session(me),
     [`GET /api/v1/runs/${PLAN_ID}`]: { body: { ...PLAN_RUN, my_role: role } },
     [`GET /api/v1/runs/${PLAN_ID}/plan`]: { body: plan },
+    [`GET /api/v1/runs/${PLAN_ID}/artifacts/52/preview`]: {
+      text: 'CREATE TABLE clientes (id INT NOT NULL, PRIMARY KEY (id));\nCREATE TABLE pedidos (id INT);',
+    },
     'GET /api/v1/projects/5/connections': { body: [MYSQL_TARGET, MYSQL_READ_ONLY] },
     'GET /api/v1/projects/5/runs': { body: { items: applications, total: applications.length } },
     'POST /api/v1/projects/5/runs': post,
@@ -79,21 +82,36 @@ describe('visor del plan', () => {
     expect(
       screen.getByText('1 script de la migración: descárgalo en «Plan de migración».'),
     ).toBeInTheDocument();
-    const warnings = screen.getByRole('table', { name: 'Avisos' });
-    // La severidad no se parte ni se recorta.
+    // 2.6.0: abre en «Resumen» con los avisos agrupados por severidad y categoría (ADR-016).
+    const summary = screen.getByRole('table', { name: 'Avisos agrupados' });
+    expect(within(summary).getAllByRole('row')).toHaveLength(3);
+    expect(within(summary).getByText('text → VARCHAR(80)')).toBeInTheDocument();
+    await user.click(within(summary).getByRole('button', { name: 'Ver los avisos de TYPE' }));
+
+    // «Ver» lleva a «Avisos» filtrado por esa categoría; la severidad no se parte ni se recorta.
+    const warnings = await screen.findByRole('table', { name: 'Avisos' });
+    expect(within(warnings).getAllByRole('row')).toHaveLength(2);
     expect(within(warnings).getAllByRole('cell')[0]).toHaveStyle({ whiteSpace: 'nowrap' });
-    expect(within(warnings).getAllByRole('row')).toHaveLength(3);
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Severidad' }), 'WARNING');
+    // «Ver» fija severidad y categoría: sin categoría sigue la severidad de ese grupo.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría' }), '');
+    expect(within(screen.getByRole('table', { name: 'Avisos' })).getAllByRole('row')).toHaveLength(2);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Severidad' }), 'all');
+    expect(within(screen.getByRole('table', { name: 'Avisos' })).getAllByRole('row')).toHaveLength(3);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Severidad' }), 'INFO');
     expect(within(screen.getByRole('table', { name: 'Avisos' })).getAllByRole('row')).toHaveLength(2);
 
+    // Tablas: lista con búsqueda y detalle de la elegida (columnas y sus avisos).
     await user.click(screen.getByRole('tab', { name: 'Tablas (1)' }));
-    await user.click(screen.getByRole('button', { name: /clientes/ }));
-    expect(await screen.findByRole('cell', { name: 'integer' })).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: 'Tablas' });
+    expect(within(list).getByRole('button', { name: /clientes/ })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('cell', { name: 'integer' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'id (PK)' })).toBeInTheDocument();
+    expect(screen.getByText('Avisos de la tabla (2)')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Sentencias (2)' }));
-    await waitFor(() => expect(document.querySelector('.hljs-keyword')).not.toBeNull());
-    expect(screen.getByText('Sentencia 1 de 2')).toBeInTheDocument();
+    // Script completo con resaltado (el artefacto, no las sentencias sueltas).
+    await user.click(screen.getByRole('tab', { name: 'Script (2 sentencias)' }));
+    await waitFor(() => expect(document.querySelector('.ubw-sql .hljs-keyword')).not.toBeNull());
+    expect(document.querySelector('.ubw-sql')?.textContent).toContain('CREATE TABLE clientes');
   });
 
   it('bloquea un plan con FK entre tipos distintos en MySQL', async () => {
