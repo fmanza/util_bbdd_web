@@ -693,7 +693,8 @@
         "pg_schema": "Schema destino",
         "oracle_identity_mode": "Autoincrementales",
         "table_include": "Incluir (patrones)",
-        "table_exclude": "Excluir (patrones)"
+        "table_exclude": "Excluir (patrones)",
+        "type_overrides": "Tipos de datos"
       },
       "dump_preview": {
         "source_connection": "Conexión origen",
@@ -906,7 +907,8 @@
       "performance": "Rendimiento",
       "templates": "Plantillas",
       "markdown": "Markdown",
-      "output": "Idioma de salida"
+      "output": "Idioma de salida",
+      "types": "Tipos de datos"
     },
     "options": {
       "both": "Ambas direcciones",
@@ -1049,6 +1051,21 @@
     "code": {
       "copy": "Copiar",
       "jsonLines": "JSON Lines: un registro JSON por línea."
+    },
+    "types": {
+      "choosePair": "Elige la conexión origen y el motor destino para ver los tipos que se pueden cambiar.",
+      "loading": "Cargando los tipos",
+      "none": "Este par de motores no tiene tipos con alternativas: se usan los tipos por defecto.",
+      "default": "{{type}} (por defecto)",
+      "chosen": "Tipos elegidos",
+      "reason": {
+        "TYPE_CHOICE_FRACTIONAL_SECONDS": "Fracciones de segundo: el tipo por defecto puede perderlas.",
+        "TYPE_CHOICE_NO_TIME_TYPE": "El destino no tiene tipo de hora: texto o intervalo.",
+        "TYPE_CHOICE_DATE_HAS_TIME": "El DATE de Oracle incluye la hora; DATE solo si la columna no la usa.",
+        "TYPE_CHOICE_TIME_ZONE": "Zona horaria: un tipo la conserva y el otro no.",
+        "TYPE_CHOICE_NATIVE_TYPE": "El destino tiene un tipo nativo (según su versión).",
+        "TYPE_CHOICE_SAME_RANGE": "Alternativa con el mismo rango de valores."
+      }
     }
   },
   "explorer": {

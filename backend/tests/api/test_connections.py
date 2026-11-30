@@ -53,6 +53,23 @@ def test_engines_require_session(client: TestClient) -> None:
     assert client.get("/api/v1/engines").status_code == 401
 
 
+def test_migration_type_choices_require_session(client: TestClient) -> None:
+    url = "/api/v1/engines/migration/type-choices"
+    assert client.get(url, params={"source": "oracle", "target": "mariadb"}).status_code == 401
+
+
+def test_migration_type_choices(user_client: TestClient) -> None:
+    """util_bbdd 6.0.0 (G59): tipos con alternativas al migrar entre dos motores."""
+    url = "/api/v1/engines/migration/type-choices"
+    choices = user_client.get(url, params={"source": "MariaDB", "target": "oracle"}).json()
+
+    datetime = next(c for c in choices if c["source_type"] == "DATETIME")
+    assert datetime["default"] == "DATE" and "TIMESTAMP" in datetime["alternatives"]
+    assert datetime["code"] and datetime["reason"]
+    assert user_client.get(url, params={"source": "mysql", "target": "mariadb"}).json() == []
+    assert user_client.get(url, params={"source": "oracle", "target": "oracle"}).status_code == 404
+
+
 def test_engine_catalog_and_detail(user_client: TestClient) -> None:
     engines = user_client.get("/api/v1/engines").json()
     detail = user_client.get("/api/v1/engines/PostgreSQL").json()

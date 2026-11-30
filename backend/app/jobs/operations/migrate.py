@@ -10,7 +10,7 @@ from app.db.models import Run, User
 from app.db.session import new_session
 from app.domain.projects.service import get_membership, get_project_connection
 from app.domain.runs.migrations import REPORT_PATH, load_plan, load_stored_plan
-from app.domain.runs.operations import MigrateApplyParams, MigratePlanParams
+from app.domain.runs.operations import MigrateApplyParams, MigratePlanParams, parse_type_overrides
 from app.i18n import Msg
 from app.integrations.util_bbdd.isolated import classify
 from app.integrations.util_bbdd.migrate import (
@@ -35,13 +35,25 @@ NO_MATCH_PREFIX = "Ninguna tabla ni vista del schema"
 
 def _options(params: MigratePlanParams) -> PlannerOptions:
     return PlannerOptions(
-        **params.model_dump(include=set(PlannerOptions.__dataclass_fields__)),
+        **params.model_dump(include=set(PlannerOptions.__dataclass_fields__) - {"type_overrides"}),
+        type_overrides=tuple(parse_type_overrides(params.type_overrides).items()),
     )
 
 
 def _job_error(exc: Exception) -> JobError:
     if isinstance(exc, JobError):
         return exc
+    code = getattr(exc, "code", None)  # util_bbdd 6.0.0: código estable de la validación (G58)
+    if code in {"MIGRATE_TYPE_OVERRIDE_INVALID", "MIGRATE_TYPE_OVERRIDE_NO_CHOICES"}:
+        params = getattr(exc, "params", {})
+        return JobError(
+            "invalid_params",
+            Msg(
+                "jobs.migrate.type_override_invalid",
+                source_type=str(params.get("source_type", "")),
+                target_type=str(params.get("target_type", "")),
+            ),
+        )
     if isinstance(exc, ValueError) and "no soportado" in str(exc).lower():
         return JobError("invalid_params", Msg("jobs.migrate.engines_unsupported"))
     if isinstance(exc, ValueError) and str(exc).startswith(NO_MATCH_PREFIX):

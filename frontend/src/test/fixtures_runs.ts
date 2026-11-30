@@ -371,6 +371,7 @@ export const MIGRATION_PLAN: MigrationPlan = {
   fk_blocking: false,
   filter: null,
   frontier: [],
+  type_overrides: {},
 };
 
 export const MYSQL_TARGET = {

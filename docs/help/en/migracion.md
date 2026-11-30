@@ -30,6 +30,17 @@ without precision.
 **Include** and **Exclude** with patterns to migrate a module; foreign keys to tables left out go at the end of the
 script.
 
+<a id="types"></a>
+
+## Data types
+
+For some types there is no single correct translation between the two engines: for example, MariaDB or MySQL
+`DATETIME` to Oracle can be `DATE` (no fractions of a second) or `TIMESTAMP`, and Oracle `DATE` to MariaDB, `DATETIME`
+or `DATE`. The card shows a selector for each type with alternatives for the chosen pair of engines (it changes when
+you change the source connection or the target engine); empty = the default type. The choice applies to every column
+of that type, and each changed column gets an **INFO** warning in the plan, which also lists the chosen types. Since
+util_bbdd 6.0.0, `DATETIME(n)` with fractions of a second goes to Oracle as `TIMESTAMP(n)` without choosing anything.
+
 <a id="resultado"></a>
 
 ## How to read the plan

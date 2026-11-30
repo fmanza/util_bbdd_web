@@ -88,6 +88,7 @@ ES: Final[dict[str, str]] = {
     # Migración DDL
     "jobs.migrate.engines_unsupported": "Combinación de motores no soportada por util_bbdd.",
     "jobs.migrate.no_matching_tables": "Ninguna tabla ni vista del schema casa con el filtro de tablas.",
+    "jobs.migrate.type_override_invalid": "Tipos de datos: {target_type} no es una alternativa de {source_type} para ese par de motores.",
     "jobs.migrate.plan_gone": "El plan ya no existe.",
     "jobs.migrate.plan_unavailable": "El plan ya no está disponible (¿purgado?).",
     "jobs.migrate.plan_outdated": (
@@ -208,6 +209,7 @@ EN: Final[dict[str, str]] = {
     ),
     "jobs.migrate.engines_unsupported": "Engine combination not supported by util_bbdd.",
     "jobs.migrate.no_matching_tables": "No table or view in the schema matches the table filter.",
+    "jobs.migrate.type_override_invalid": "Data types: {target_type} is not an alternative for {source_type} for that pair of engines.",
     "jobs.migrate.plan_gone": "The plan no longer exists.",
     "jobs.migrate.plan_unavailable": "The plan is no longer available (purged?).",
     "jobs.migrate.plan_outdated": "The plan was generated with another version of util_bbdd or is damaged: plan again.",

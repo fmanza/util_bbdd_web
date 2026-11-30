@@ -104,6 +104,9 @@ class MigrationPlanOut(_Plan):
     frontier: list[str] = Field(
         default=[], description="Tablas de fuera del filtro unidas por FK a las del plan (deben existir en el destino)"
     )
+    type_overrides: dict[str, str] = Field(
+        default={}, description="Tipo destino elegido por tipo origen (util_bbdd 6.0.0); vacío = los por defecto"
+    )
 
 
 class ViewValidationOut(_Plan):

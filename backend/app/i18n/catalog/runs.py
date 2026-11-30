@@ -61,6 +61,8 @@ ES: Final[dict[str, str]] = {
     "runs.compare_nothing": "Elige al menos tablas, vistas o rutinas.",
     "runs.dump_tables_or_patterns": "Indica la lista exacta de tablas o los patrones de incluir/excluir, no los dos.",
     "runs.graph_table_or_patterns": "Indica una tabla central o los patrones de incluir/excluir, no los dos.",
+    "runs.type_overrides_invalid": "Tipos de datos: «{part}» no es TIPO=TIPO DESTINO",
+    "runs.type_overrides_repeated": "Tipos de datos: {source} aparece dos veces",
     # Documentación anterior (Markdown)
     "runs.previous_doc_missing": "La documentación anterior no existe en el proyecto.",
     "runs.previous_doc_purged": "La documentación anterior ya no está disponible: se purgó.",
@@ -218,6 +220,8 @@ EN: Final[dict[str, str]] = {
     "runs.compare_nothing": "Choose at least tables, views or routines.",
     "runs.dump_tables_or_patterns": "Give either the exact list of tables or the include/exclude patterns, not both.",
     "runs.graph_table_or_patterns": "Give either a central table or the include/exclude patterns, not both.",
+    "runs.type_overrides_invalid": "Data types: “{part}” is not TYPE=TARGET TYPE",
+    "runs.type_overrides_repeated": "Data types: {source} appears twice",
     "runs.previous_doc_missing": "The previous documentation does not exist in the project.",
     "runs.previous_doc_purged": "The previous documentation is no longer available: it was purged.",
     "runs.previous_doc_not_succeeded": "The previous run must be a successfully finished documentation.",

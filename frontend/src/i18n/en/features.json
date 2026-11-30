@@ -693,7 +693,8 @@
         "pg_schema": "Target schema",
         "oracle_identity_mode": "Auto-increment columns",
         "table_include": "Include (patterns)",
-        "table_exclude": "Exclude (patterns)"
+        "table_exclude": "Exclude (patterns)",
+        "type_overrides": "Data types"
       },
       "dump_preview": {
         "source_connection": "Source connection",
@@ -906,7 +907,8 @@
       "performance": "Performance",
       "templates": "Templates",
       "markdown": "Markdown",
-      "output": "Output language"
+      "output": "Output language",
+      "types": "Data types"
     },
     "options": {
       "both": "Both directions",
@@ -1049,6 +1051,21 @@
     "code": {
       "copy": "Copy",
       "jsonLines": "JSON Lines: one JSON record per line."
+    },
+    "types": {
+      "choosePair": "Choose the source connection and the target engine to see the types you can change.",
+      "loading": "Loading the types",
+      "none": "This pair of engines has no types with alternatives: the default types are used.",
+      "default": "{{type}} (default)",
+      "chosen": "Chosen types",
+      "reason": {
+        "TYPE_CHOICE_FRACTIONAL_SECONDS": "Fractions of a second: the default type may lose them.",
+        "TYPE_CHOICE_NO_TIME_TYPE": "The target has no time type: text or interval.",
+        "TYPE_CHOICE_DATE_HAS_TIME": "Oracle DATE includes the time; DATE only if the column does not use it.",
+        "TYPE_CHOICE_TIME_ZONE": "Time zone: one type keeps it and the other does not.",
+        "TYPE_CHOICE_NATIVE_TYPE": "The target has a native type (depending on its version).",
+        "TYPE_CHOICE_SAME_RANGE": "Alternative with the same range of values."
+      }
     }
   },
   "explorer": {

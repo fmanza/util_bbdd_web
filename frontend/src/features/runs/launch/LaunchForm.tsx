@@ -13,7 +13,7 @@ import {
 } from '@mantine/core';
 import { IconAlertTriangle, IconChevronDown, IconInfoCircle } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Controller, type FieldErrors, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +26,7 @@ import { formatDateTime, formatLimit } from '../../../components/format';
 import { zodResolver } from '../../../components/zodResolver';
 import type { ProjectConnection } from '../../projects/useProjects';
 import { type DocumentTemplate, useTemplates } from '../../templates/useTemplates';
+import { TypeChoices } from '../migrate/TypeChoices';
 import { PatternPreview } from '../PatternPreview';
 import { type Operation, type OperationParam, type Run, useLaunchRun, useSucceededRuns } from '../useRuns';
 import { DUMP_MODE_PARAMS, type DumpMode, dumpModeOf } from './dumpMode';
@@ -248,6 +249,12 @@ export function LaunchForm({
     !ENGINE_GROUPS[group] ||
     (typeof targetEngine === 'string' && ENGINE_GROUPS[group].includes(targetEngine));
 
+  // «Tipos de datos» (2.8.0): el widget escribe `type_overrides` («TIPO=TIPO; …»); estable para su efecto de limpieza.
+  const changeTypeOverrides = useCallback(
+    (value: string | null) => form.setValue('type_overrides', value ?? '', { shouldDirty: true }),
+    [form],
+  );
+
   const changeDumpMode = (mode: DumpMode) => {
     for (const name of Object.values(DUMP_MODE_PARAMS).flat()) {
       if (!DUMP_MODE_PARAMS[mode].includes(name) && operation.params.some((p) => p.name === name)) {
@@ -455,6 +462,15 @@ export function LaunchForm({
           <Box>{preview}</Box>
         </>
       );
+    } else if (card.widget === 'typeChoices') {
+      body = (
+        <TypeChoices
+          sourceEngine={sourceType}
+          targetEngine={text(values['target_engine'])}
+          value={text(values['type_overrides'])}
+          onChange={changeTypeOverrides}
+        />
+      );
     } else if (card.widget === 'dumpSelection') {
       body = (
         <DumpTableSelection mode={dumpMode} onModeChange={changeDumpMode}>
@@ -471,7 +487,7 @@ export function LaunchForm({
         title={t(card.title, { defaultValue: card.id })}
         errors={errors}
         span={card.span}
-        cols={card.widget ? 2 : (card.cols ?? 1)}
+        cols={card.widget === 'typeChoices' ? 1 : card.widget ? 2 : (card.cols ?? 1)}
         help={cardTopic(operation.name, card.id)}
       >
         {body}
