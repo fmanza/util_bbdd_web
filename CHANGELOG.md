@@ -5,8 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-11-30
+
 ### Changed
 
+- util_bbdd 6.1.0.
 - Los errores de la migración por par de motores no soportado o filtro sin tablas se reconocen por el `code` de
   util_bbdd (G58), no por su texto.
 - Documentación (util_bbdd 6.1.0, G58): los errores del mapa de trazabilidad y de la documentación anterior se
