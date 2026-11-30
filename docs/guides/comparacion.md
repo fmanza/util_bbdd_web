@@ -26,10 +26,11 @@ motor, así que aparecerán diferencias de tipo esperables.
 El detalle de la ejecución muestra **Diferencias de esquema**:
 
 - Contadores de tablas *solo en origen*, *solo en destino* y *modificadas*, y el total de diferencias.
-- Pestañas **Tablas**, **Vistas** y **Rutinas**, con filtro por nombre y por estado. Se muestran 100 objetos por
-  pestaña; *Mostrar más* carga el resto.
-- Cada tabla modificada se despliega con sus diferencias de columnas (tipo, nulos, clave primaria, valor por defecto,
-  existencia), índices, claves foráneas y comentarios.
+- Pestañas **Tablas**, **Vistas** y **Rutinas**, cada una con una lista de objetos (búsqueda por nombre, 50 por
+  página, estado de cada uno) y el detalle del elegido a la derecha (2.6.0). Los contadores de estado de arriba y el
+  selector *Estado* filtran las tres pestañas.
+- El detalle de una tabla modificada muestra sus diferencias de columnas (tipo, nulos, clave primaria, valor por
+  defecto, existencia), índices, claves foráneas y comentarios.
 - Las vistas y rutinas muestran su definición en origen y destino **lado a lado**, con las líneas distintas
   resaltadas y marcadas con − / +.
 

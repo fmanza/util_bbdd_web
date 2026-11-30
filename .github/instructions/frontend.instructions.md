@@ -29,9 +29,11 @@ applyTo: "frontend/**/*.{ts,tsx}"
   una sección, las secundarias plegadas; resumen y acciones visibles plegada); cifras con `StatTiles`/`Stat`; el
   fichero principal de la operación, botón primario de su cabecera (`DownloadButton primary`), y ZIP por tipo; todo
   código o fichero de texto con `CodeView`/`HighlightedCode` (SQL o JSON, «Copiar», sin `Code block` suelto); lo que se
-  ve en una sección sale de Artefactos por `promotedArtifacts.ts`, con su mensaje; estados y badges con `nowrap`, sin
-  recortar; pares clave-valor en `autoGrid` de varias columnas. Listas de más de 100 elementos: búsqueda, filtros y
-  paginación o maestro-detalle. Lo comprueba `features/runs/results/resultRule.test.ts`.
+  ve en una sección sale de Artefactos por `promotedArtifacts.ts`, con su mensaje; estados y badges con `nowrap` y `NO_CLIP_BADGE`
+  (`results/badges.ts`), sin recortar; pares clave-valor en `autoGrid` de varias columnas. Listas grandes: `DataTable` (modo cliente) o
+  `MasterDetail`, con contadores que filtran (`Stat` con `onClick`) y «Con incidencias» por defecto por encima de 50;
+  informes con `CsvButtons` (`results/csv.ts`: BOM, separador por idioma, fórmulas neutralizadas); imágenes con
+  `ImageViewer`; elementos de lista clicables como `<button>` (un `NavLink` sin `href` no recibe el foco). Lo comprueba `features/runs/results/resultRule.test.ts`.
 - Cada vista con estados de carga, vacío, error y sin permiso.
 - Formularios: React Hook Form + Zod; errores asociados al campo; formularios de conexión generados desde los
   `connection_params` del catálogo de motores.

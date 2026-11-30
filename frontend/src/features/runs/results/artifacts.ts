@@ -1,5 +1,8 @@
 // Utilidades de artefactos para las secciones de resultados (ADR-016): nombre, lenguaje de la vista previa y JSON.
-import { type CodeLanguage, MAX_HIGHLIGHT_CHARS } from '../sqlHighlight';
+import type { CodeLanguage } from '../sqlHighlight';
+
+/** Tamaño máximo (caracteres) del JSON que se sangra: el de la vista previa de la API. */
+const PRETTY_MAX_CHARS = 2 * 1024 * 1024;
 import type { Artifact } from '../useRuns';
 
 /** Nombre del fichero (último segmento de la ruta). */
@@ -22,7 +25,8 @@ export function isJsonLines(artifact: Pick<Artifact, 'kind' | 'path'>): boolean 
 
 /** JSON sangrado para leerlo (un documento JSON válido y no enorme); el resto, tal cual. */
 export function prettyJson(code: string): string {
-  if (code.length > MAX_HIGHLIGHT_CHARS) return code;
+  // Se sangra hasta el máximo de la vista previa (2 MB) aunque no se resalte: una línea de 900 KB no se lee.
+  if (code.length > PRETTY_MAX_CHARS) return code;
   try {
     return JSON.stringify(JSON.parse(code), null, 2);
   } catch {

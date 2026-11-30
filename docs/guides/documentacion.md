@@ -234,9 +234,11 @@ El formulario tiene las tarjetas *Origen* (conexión, schema y tabla central), *
 | Relaciones en ángulo recto | Activado por defecto; desmárcalo (curvas) si Graphviz no puede dibujar el grafo |
 | Formato | SVG o PNG |
 
-El detalle muestra la sección **Grafos** con una galería de las primeras 12 imágenes (un clic abre la imagen en una
-pestaña nueva) y **Descargar ZIP** con todas (`archive?format=graphs`, 2.4.0). Las imágenes ya no se listan en
-*Artefactos*.
+El detalle muestra la sección **Grafos** (2.6.0): la lista de tablas con grafo (búsqueda por nombre, 20 por página;
+la tabla sale del nombre de la imagen) y, al elegir una, sus imágenes (una por página si el grafo se repartió) en un
+visor **ajustado al ancho**, con **Acercar**, **Alejar**, **100 %** y **Abrir en pestaña nueva**. **Descargar ZIP**
+baja todas (`archive?format=graphs`). Las imágenes no se listan en *Artefactos*. Sin tabla central, el pie de
+«Lanzar ejecución» avisa de que en un schema grande pueden ser miles de imágenes y horas.
 
 ## Errores frecuentes
 

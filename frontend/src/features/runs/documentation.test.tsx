@@ -315,24 +315,42 @@ describe('resultados de la documentación', () => {
     ).toBeInTheDocument();
   });
 
-  it('muestra la galería de un grafo de relaciones', async () => {
+  it('navega por los grafos por tabla, con sus páginas, zoom y ZIP', async () => {
     stubEventSource();
     stubApi({ ...session(ADMIN), [`GET /api/v1/runs/${RUN_ID}`]: { body: GRAPH_RUN } });
+    const user = userEvent.setup();
 
     renderRoute(`/runs/${RUN_ID}`);
 
     expect(await screen.findByRole('heading', { name: 'Grafos' })).toBeInTheDocument();
-    expect(screen.getByText('2 grafos')).toBeInTheDocument();
+    expect(screen.getByText('3 imágenes · 2 tablas')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Descargar ZIP de Grafos' })).toHaveAttribute(
       'href',
       `/api/v1/runs/${RUN_ID}/archive?format=graphs`,
     );
     // Las imágenes no se listan en Artefactos (están en «Grafos» y en su ZIP).
-    expect(screen.getByText('2 imágenes del grafo: están en «Grafos» y en su ZIP.')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Grafo de relaciones pedidos.svg' })).toHaveAttribute(
-      'src',
-      `/api/v1/runs/${RUN_ID}/artifacts/31/preview`,
-    );
+    expect(screen.getByText('3 imágenes del grafo: están en «Grafos» y en su ZIP.')).toBeInTheDocument();
+
+    // Lista de tablas (de los nombres de util_bbdd) por orden alfabético; la primera, abierta.
+    const list = screen.getByRole('list', { name: 'Tablas con grafo' });
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['clientes', 'pedidos2 páginas']);
+    expect(
+      screen.getByRole('img', { name: 'Grafo de relaciones graphviz_ext_clientes.svg' }),
+    ).toHaveAttribute('src', `/api/v1/runs/${RUN_ID}/artifacts/33/preview`);
+
+    // Buscar y abrir una tabla con dos páginas.
+    await user.type(screen.getByRole('textbox', { name: 'Buscar tabla' }), 'ped');
+    await user.click(within(list).getByRole('button', { name: /pedidos/ }));
+    expect(screen.getByText('Página 1 de 2')).toBeInTheDocument();
+    expect(screen.getByText('Página 2 de 2')).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: /graphviz_ext_pedidos_page/ })).toHaveLength(2);
+    // Zoom: ajustada al entrar; «Acercar» cambia a porcentaje.
+    await user.click(screen.getAllByRole('button', { name: 'Acercar' })[0] as HTMLElement);
+    expect(screen.getAllByText('125 %').length).toBeGreaterThan(0);
     expect(screen.queryByTitle('Sitio HTML de la documentación')).not.toBeInTheDocument();
   });
 });

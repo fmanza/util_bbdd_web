@@ -22,11 +22,16 @@ otra base de datos* de la lista de operaciones):
 El plan **no escribe en ninguna base de datos**. Su detalle muestra:
 
 - contadores de tablas, sentencias y avisos por severidad;
-- **Avisos** (filtrables): `ERROR` impide aplicar; `WARNING` e `INFO` informan (tipos aproximados, nombres
-  acortados, autoincrementales…);
-- **Tablas** con el tipo de cada columna en origen y destino;
-- **Sentencias** con resaltado; el script completo (`migracion_<motor>.sql`) se descarga con **Descargar script SQL**,
-  el botón principal de la cabecera de *Plan de migración* (2.4.0; ya no se lista en *Artefactos*).
+- **Resumen** (pestaña inicial, 2.6.0): los avisos agrupados por severidad y categoría, con cuántos son, en cuántas
+  tablas, un ejemplo y sus alternativas (p. ej. «TIME → VARCHAR2(15) | INTERVAL DAY TO SECOND»). **Ver** abre
+  *Avisos* filtrado por ese grupo: con 1 258 avisos, unas pocas filas;
+- **Avisos**: tabla paginada (25 por página) con búsqueda por objeto, categoría o mensaje, filtros por severidad y
+  categoría, orden por columna y **CSV** de lo filtrado o de todo. `ERROR` impide aplicar; `WARNING` e `INFO` informan
+  (tipos aproximados, nombres acortados, autoincrementales…);
+- **Tablas**: lista con búsqueda (20 por página) y, al elegir una, sus columnas con el tipo en origen y destino y sus
+  avisos; la lista marca con un número los errores y avisos de cada tabla;
+- **Script**: el script completo (`migracion_<motor>.sql`) con resaltado (hasta 200 000 caracteres) y **Copiar**; se
+  descarga también con **Descargar script SQL**, el botón principal de la cabecera de *Plan de migración*.
 
 La *Severidad* de los avisos no se parte ni se recorta. `plan.json` y el resto de JSON del plan tienen vista previa
 resaltada en *Artefactos*.

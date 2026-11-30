@@ -27,8 +27,10 @@ Cabecera (acciones) → Estado → Metadatos → ▸ Configuración → ▾ Resu
    `aria-controls`; resumen y acciones siempre visibles). Plegada **no monta** su contenido (iframes y listas no se
    cargan hasta abrirla). Con más de una sección, las secundarias empiezan plegadas; en la documentación, todas
    (un enlace `?md=` abre la del Markdown).
-2. **Listas grandes** (entrega E3): ninguna vista pinta más de 100 elementos de golpe; búsqueda, filtros y paginación
-   o maestro-detalle; los contadores del resumen filtran; «Solo con incidencias» por defecto por encima de 50.
+2. **Listas grandes** (2.6.0): ninguna vista pinta más de 100 elementos de golpe: `DataTable` en modo cliente (25 por
+   página, búsqueda y orden) o `MasterDetail` (lista de 20 por página con búsqueda y detalle); los contadores del
+   resumen filtran (`Stat` con `onClick`, `aria-pressed`); «Con incidencias» por defecto por encima de 50 elementos;
+   un aviso nombra como mucho 10 objetos («… y N más»).
 3. **Artefactos promovidos** (`results/promotedArtifacts.ts`, único punto): lo que se ve o se descarga en una sección
    sale del navegador de artefactos, que dice cuántos hay y en qué sección. Hoy: sitio HTML y Markdown de la
    documentación; Word y Excel de la documentación y la comparación; imágenes de los grafos; script
@@ -39,11 +41,14 @@ Cabecera (acciones) → Estado → Metadatos → ▸ Configuración → ▾ Resu
 5. **Código** (`results/CodeView.tsx`): todo fichero o fragmento de código se muestra con `CodeView`/`HighlightedCode`:
    resaltado SQL o JSON con `highlight.js` (JSON cubre JSON Lines, `run.json` y `run.log`, que es JSON), «Copiar» en
    texto plano y sin resaltar por encima de `MAX_HIGHLIGHT_CHARS`. El JSON se sangra; JSON Lines se explica.
-6. **Estados y badges** nunca se recortan: celdas `white-space: nowrap` y el badge sin encogerse.
+6. **Estados y badges** nunca se recortan: celdas `white-space: nowrap` y `NO_CLIP_BADGE` (`results/badges.ts`): la
+   etiqueta del Badge de Mantine lleva `overflow: hidden` y, en una tabla, su ancho mínimo es 0 (la celda `nowrap`
+   sola no basta; caso real «INFORMACI…» en el resumen del plan).
 7. **Pares clave-valor** en rejilla de varias columnas (`autoGrid`); una tarjeta de parámetros sin diseño propio y con
    más de 4 campos ocupa todo el ancho en tres columnas.
-8. **Imágenes grandes** (entrega E3): visor con ajustar, zoom y abrir en pestaña; SVG como `<img>`, nunca incrustado.
-9. **Informes CSV** (entrega E3): generados en el navegador, UTF-8 con BOM, separador según el idioma y celdas que
+8. **Imágenes grandes** (2.6.0): `ImageViewer` (ajustar al ancho, zoom de 25 % a 400 %, 100 %, abrir en pestaña); SVG
+   como `<img>`, nunca incrustado.
+9. **Informes CSV** (2.6.0, `results/csv.ts` y `CsvButtons`): generados en el navegador, UTF-8 con BOM, separador según el idioma y celdas que
    empiezan por `=`, `+`, `-`, `@`, tabulador o retorno neutralizadas (CSV injection).
 10. **Ayuda** (entrega E4): cada ruta y operación nueva añade su página de ayuda en español e inglés.
 
