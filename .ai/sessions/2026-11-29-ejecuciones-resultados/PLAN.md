@@ -2,8 +2,8 @@
 
 - Sesión: `2026-11-29-ejecuciones-resultados` · rama `develop` (limpia, tras la release 2.3.0)
 - Skill: `new_feature` (varias) + incidencias + huecos de util_bbdd · fase: **PLAN + AUDIT_PLAN** (sin IMPLEMENT)
-- Estado: **aprobado** el 2026-11-29 («añádelos como E6 y aprueba D1–D9, empieza E1»): D1–D9 según la recomendación; E6
-  añadida. En curso: E1
+- Estado: **aprobado** el 2026-11-29 (D1–D9 según la recomendación; E6 añadida). **Cerrado** el 2026-11-30: E1–E4
+  publicadas (v2.4.0–v2.7.0); E5 y E6 esperan a util_bbdd (G59–G61).
 
 ## 0. Petición (resumen)
 
@@ -269,6 +269,10 @@ parciales al superar el tiempo.
 | **E4** Ayuda | H1–H5 con contenido C-1; regla 10 | ninguno | 2.6.0 |
 | **E5** Tipos en la migración | Formulario «Tipos de datos», alternativas en el plan | `MigratePlanParams.type_overrides` | tras util_bbdd con **G59** |
 | **E6** Grafos: filtro y paralelo | G60: «Incluir/Excluir» con «Probar patrones» en `relationship_graph`; G61: grafos de todas las tablas en paralelo y `UBW_GRAPH_WORKERS` | `RelationshipGraphParams.table_include/table_exclude` | tras util_bbdd con **G60/G61** |
+
+**Resultado** (2026-11-30): E1 → **2.4.0**; E2 → **2.5.0** (con configuración desde la web, pedida durante la
+entrega); E3 → **2.6.0** (sin endpoint de grafos ni estimación previa: ver TRACEABILITY); E4 → **2.7.0**. Las
+versiones de la tabla eran la propuesta inicial.
 
 Cada entrega: su propio IMPLEMENT → AUDIT_CODE → VERSION; tests Vitest por componente/visor, tests de API
 (previewable, archive graphs, endpoint de grafos, timeouts) y E2E del detalle de ejecución.

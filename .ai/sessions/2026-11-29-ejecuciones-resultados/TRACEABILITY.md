@@ -5,7 +5,7 @@
 - fecha: 2026-11-29
 - rama: develop (sin commit)
 - skill: new_feature (varias) + incidencias + huecos de util_bbdd
-- fase: PLAN + AUDIT_PLAN (GO_CONDICIONAL; D1–D9 aprobadas y E6 añadida el 2026-11-29) + IMPLEMENT E1 + AUDIT_CODE E1 + VERSION 2.4.0 + IMPLEMENT E2 + AUDIT_CODE E2 + VERSION 2.5.0 + IMPLEMENT E3 + AUDIT_CODE E3 + VERSION 2.6.0 + IMPLEMENT E4 + AUDIT_CODE E4 + VERSION 2.7.0
+- fase: PLAN + AUDIT_PLAN (GO_CONDICIONAL; D1–D9 aprobadas y E6 añadida el 2026-11-29) + IMPLEMENT E1 + AUDIT_CODE E1 + VERSION 2.4.0 + IMPLEMENT E2 + AUDIT_CODE E2 + VERSION 2.5.0 + IMPLEMENT E3 + AUDIT_CODE E3 + VERSION 2.6.0 + IMPLEMENT E4 + AUDIT_CODE E4 + VERSION 2.7.0 + publicación + version_closure
 
 ## Prompt issued
 Incidencias: `relationship_graph` falla por «Superó el tiempo máximo (3600 s)» (propuestas); en `migrate_plan`
@@ -175,6 +175,19 @@ AUDIT_PLAN», guardado en el proyecto.
   Veredicto APROBADO.
 - VERSION 2.7.0: CHANGELOG `[2.7.0] - 2026-11-30`; versión en `pyproject.toml`, `__init__.py`, `package.json`
   (+ lock), `uv.lock`, `openapi.json` (+ `schema.d.ts`) y `.env.example`; fila de `INDEX.md` ampliada.
+- CI del PR #38: falló `e2e` (`runs.spec.ts`: con la BD vacía del CI, «Primeros pasos» del inicio añade enlaces «Ir a
+  Proyectos» y el selector `link 'Proyectos'` sin `exact` encontraba tres). En local no salía porque el admin ya tenía
+  proyectos. Arreglo `7309015` (selector exacto), verificado en una instancia con volúmenes nuevos (8083); CI en verde.
+- Publicación (a petición del usuario): PR #36, #37 y #38 fusionados en orden con merge commit; CI de `develop` en
+  `cc3252b` en verde (los de los merges intermedios, cancelados por concurrencia); `main` por fast-forward a `develop`;
+  tags anotados `v2.4.0` (`0d94646`), `v2.5.0` (`d3ea14e`), `v2.6.0` (`36d0be7`) y `v2.7.0` (`cc3252b`); releases
+  de GitHub con las notas del CHANGELOG (v2.7.0 como *latest*).
+- Despliegue en el servidor (`/opt/util_bbdd_web`): no realizado; sin acceso desde esta sesión (comandos entregados al
+  usuario). Instancia local del puerto 8080 actualizada de 2.3.0 a 2.7.0 a petición: sin ejecuciones en curso, copia
+  `ubw-backup-20261130T123649Z` (revisión 0017) también en `build/backups/`, `UBW_TAG=2.7.0` en `.env`,
+  `APT_REFRESH=$(date +%F) docker compose up -d --build`; `/api/health` 2.7.0, Alembic 0017, 88 ejecuciones, sin
+  errores en los registros, `/help` 200. Imágenes de la sesión (`e1`–`e4`, `apt-check`, `2.4.0`–`2.6.0`) y volúmenes
+  `ubw-e2e_*` borrados a petición; quedan `util_bbdd_web:2.7.0` y `2.3.0` (vuelta atrás).
 
 ## Artefactos generados
 | Artefacto | Ruta | Estado |
@@ -184,6 +197,8 @@ AUDIT_PLAN», guardado en el proyecto.
 | VERSION 2.4.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado (sin commit) |
 | AUDIT_CODE E4 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E4.md` | emitido |
 | VERSION 2.7.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado |
+| Publicación | PR #36–#38, tags `v2.4.0`–`v2.7.0`, releases de GitHub | completado |
+| Despliegue local | instancia del puerto 8080 en 2.7.0, copia en `build/backups/` | completado |
 | IMPLEMENT E4 | `docs/help/{es,en}/`, `frontend/src/help/`, `ResultSection`/`LaunchCard`, Dockerfile, `zensical.toml` | completado |
 | AUDIT_CODE E3 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E3.md` | emitido |
 | VERSION 2.6.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado |
@@ -238,6 +253,14 @@ AUDIT_PLAN», guardado en el proyecto.
   título de la sección (p. ej. `getByRole('button', { name: 'HTML' })`) antes de buscar iframes o visores.
 
 ## Veredicto final
-Veredicto: CLOSED (E1 → v2.4.0, E2 → v2.5.0, E3 → v2.6.0, E4 → v2.7.0)
+Veredicto: CLOSED — E1 → v2.4.0, E2 → v2.5.0, E3 → v2.6.0, E4 → v2.7.0, publicadas (PR #36–#38 fusionados, tags y
+releases) e instalada la 2.7.0 en la instancia local.
 Pendientes al cierre:
-- PR #36 (2.4.0 + 2.5.0) y #37 (2.6.0) pendientes de fusionar; push y PR de 2.7.0; tags y despliegue; E5 y E6 tras util_bbdd (G59–G61 registrados); verificar P2, P3 y P5.
+- Desplegar la 2.7.0 en el servidor (`docs/guides/publicar_version.md`, paso 8; sin migraciones ni variables
+  obligatorias nuevas).
+- E5 (tipos destino en la migración) y E6 (filtro y paralelo en los grafos), cuando util_bbdd resuelva G59, G60 y G61
+  (registrados en `docs/plan/UTIL_BBDD_GAPS.md`).
+- Verificar en E5: P2 (origen MySQL con los mapeos de MariaDB) y P3 (precisión fraccionaria en el IR).
+- Deuda aceptada: `RunDetail` trae todos los artefactos (resumen por tipo y listado paginado; con ella, el índice de
+  grafos paginado en el servidor); estimación previa del grafo (con G60).
+- Borrar la copia `build/backups/ubw-backup-20261130T123649Z/` cuando se confirme la 2.7.0 local.
