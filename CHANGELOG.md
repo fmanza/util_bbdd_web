@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-11-30
+
 ### Added
 
 - **Tipos de datos en el plan de migración** (E5, util_bbdd 6.0.0, GAPS G59): tarjeta «Tipos de datos» con un
