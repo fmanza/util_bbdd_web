@@ -325,22 +325,40 @@ def test_word_template_failures_are_recognized() -> None:
     assert not word_template_failed(RuntimeError("conexión rechazada"))
 
 
-def test_word_template_rejected_by_util_bbdd_4_1_is_recognized() -> None:
-    """util_bbdd 4.1.0 valida la plantilla al construir ``DatabaseDocumentation`` (U-D4) con estos mensajes."""
+def _config_error(code: str) -> Exception:
     from util_bbdd.exceptions import DocumentationConfigError
 
-    assert word_template_failed(DocumentationConfigError("A la plantilla Word p.docx le faltan estilos: Heading 1"))
-    assert word_template_failed(DocumentationConfigError("La plantilla Word no es un documento .docx válido: p.docx"))
-    assert word_template_failed(DocumentationConfigError("Plantilla Word no encontrada: p.docx"))
-    assert not word_template_failed(DocumentationConfigError("La plantilla Excel no es un libro .xlsx/.xltx válido"))
+    return DocumentationConfigError("texto en español que la web no lee", code=code)
 
 
-def test_excel_template_failures_are_recognized() -> None:
-    """util_bbdd 4.1.0 valida la plantilla Excel al construir ``DatabaseDocumentation`` (U-D8) con estos mensajes."""
+@pytest.mark.parametrize(
+    "code", ["DOC_WORD_TEMPLATE_NOT_FOUND", "DOC_WORD_TEMPLATE_INVALID", "DOC_WORD_TEMPLATE_MISSING_STYLES"]
+)
+def test_word_template_rejected_by_util_bbdd_is_recognized_by_code(code: str) -> None:
+    """util_bbdd valida la plantilla al construir ``DatabaseDocumentation``; desde 6.1.0 se reconoce por ``code`` (G58)."""
+    assert word_template_failed(_config_error(code))
+    assert word_template_failed(_wrapped(_config_error(code)))
+    assert not excel_template_failed(_config_error(code))
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "DOC_EXCEL_TEMPLATE_NOT_FOUND",
+        "DOC_EXCEL_TEMPLATE_INVALID",
+        "DOC_EXCEL_TEMPLATE_THEME_FILES",
+        "DOC_EXCEL_TEMPLATE_NO_SHEETS",
+    ],
+)
+def test_excel_template_failures_are_recognized_by_code(code: str) -> None:
+    assert excel_template_failed(_config_error(code))
+    assert excel_template_failed(_wrapped(_config_error(code)))
+    assert not word_template_failed(_config_error(code))
+
+
+def test_template_failures_ignore_the_text() -> None:
     from util_bbdd.exceptions import DocumentationConfigError
 
-    assert excel_template_failed(DocumentationConfigError("La plantilla Excel no es un libro .xlsx/.xltx válido: p"))
-    assert excel_template_failed(DocumentationConfigError("El tema de la plantilla Excel p.xlsx referencia imágenes"))
-    assert excel_template_failed(_wrapped(DocumentationConfigError("Plantilla Excel no encontrada: p.xlsx")))
-    assert not excel_template_failed(DocumentationConfigError("A la plantilla Word p.docx le faltan estilos"))
+    assert not word_template_failed(DocumentationConfigError("A la plantilla Word p.docx le faltan estilos"))
+    assert not excel_template_failed(DocumentationConfigError("La plantilla Excel no es un libro"))
     assert not excel_template_failed(RuntimeError("conexión rechazada"))

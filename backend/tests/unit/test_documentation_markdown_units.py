@@ -125,16 +125,65 @@ def test_markdown_input_error_follows_the_cause_chain() -> None:
 
     try:
         try:
-            raise DocumentationConfigError("markdown.previous: la generación anterior es de otro motor ('mysql')")
+            raise DocumentationConfigError(
+                "markdown.previous: la generación anterior es de otro motor ('mysql', ahora 'oracle')",
+                code="DOC_PREVIOUS_ENGINE_MISMATCH",
+                params={"previous": "mysql", "current": "oracle"},
+            )
         except DocumentationConfigError as inner:
             raise RuntimeError("envoltorio") from inner
     except RuntimeError as exc:
-        error = markdown_input_error(exc, MarkdownInputs())
+        error = markdown_input_error(exc, MarkdownInputs(previous_name="«v1»"))
 
     assert isinstance(error, MarkdownInputError)
     assert error.kind == "previous"
-    assert error.msg.render("es").startswith("La documentación anterior")
+    assert error.msg.render("es").startswith("La documentación anterior ««v1»» es de otro motor (mysql; ahora oracle)")
+    assert error.msg.render("en").startswith("The previous documentation")
     assert markdown_input_error(ValueError("otra cosa"), MarkdownInputs()) is None
+
+
+def test_trace_map_errors_are_composed_from_the_code_in_each_language(tmp_path: Path) -> None:
+    """util_bbdd 6.1.0 (G58): cada error del mapa con su código; ni una palabra del texto de util_bbdd."""
+    from app.integrations.util_bbdd.documentation import trace_map_error
+
+    path = tmp_path / "plantilla_trace.json"
+    path.write_text('{"version": 2, "tables": {"PEDIDOS": {"requirement": ["R1"], "code": "x"}}}', encoding="utf-8")
+
+    msg = trace_map_error(path, "ventas.json")
+
+    assert msg is not None
+    english = msg.render("en")
+    assert english.startswith("The traceability map “ventas.json” is not valid: ")
+    assert "version 2 not supported (only 1)" in english
+    assert "tables.PEDIDOS: unknown fields requirement (allowed: " in english
+    assert "tables.PEDIDOS.code: must be a list of strings" in english
+    assert "no es válido" not in english and "plantilla_trace" not in english and str(tmp_path) not in english
+    assert msg.render("es").startswith("El mapa de trazabilidad «ventas.json» no es válido: versión 2 no admitida")
+
+
+def test_trace_map_issues_are_bounded() -> None:
+    from util_bbdd.exceptions import DocumentationConfigError
+
+    issues = [{"code": "TRACE_MAP_NOT_STRING", "params": {"where": f"tables.T{i}.notes"}} for i in range(25)]
+    exc = DocumentationConfigError("x", code="DOC_TRACE_MAP_INVALID", params={"file": "m.toml", "errors": issues})
+
+    error = markdown_input_error(exc, MarkdownInputs(trace_map_name="m.toml"))
+
+    assert error is not None and error.kind == "trace_map"
+    text = error.msg.render("es")
+    assert text.count("debe ser un texto") == 10
+    assert text.endswith("y 15 errores más.")
+
+
+def test_unknown_code_falls_back_to_the_text_without_paths() -> None:
+    from util_bbdd.exceptions import DocumentationConfigError
+
+    exc = DocumentationConfigError("markdown.trace_map: algo nuevo en /srv/datos/m.toml", code="DOC_TRACE_MAP_NUEVO")
+
+    error = markdown_input_error(exc, MarkdownInputs())
+
+    assert error is not None and error.kind == "trace_map"
+    assert "/srv/datos" not in error.msg.render("en")
 
 
 def test_markdown_only_does_not_need_graphviz(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
