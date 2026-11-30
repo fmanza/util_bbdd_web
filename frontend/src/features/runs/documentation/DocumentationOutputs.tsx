@@ -19,6 +19,7 @@ import {
 import { frameLang } from './markdownFrame';
 import { MarkdownViewer } from './MarkdownViewer';
 import { buildPages, pagesFromIndex } from './markdownNav';
+import { operationTopic } from '../../../help/helpMap';
 
 /** Orden de las tarjetas y valor por defecto de cada casilla del formulario (`DocumentationParams`). */
 const FORMATS: readonly { format: DocumentationFormat; byDefault: boolean }[] = [
@@ -60,6 +61,7 @@ function FormatCard({ run, format, files, actions, defaultOpen = false, children
   return (
     <ResultSection
       id={`run-output-${format}`}
+      help={operationTopic('documentation')}
       title={t(`runs.outputs.formats.${format}.title`)}
       defaultOpen={defaultOpen}
       badges={

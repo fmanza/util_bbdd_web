@@ -22,6 +22,10 @@ const pages: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: 'account/password', element: <ChangePasswordPage /> },
           {
+            path: 'help',
+            lazy: async () => ({ Component: (await import('../help/HelpCenterPage')).HelpCenterPage }),
+          },
+          {
             path: 'account/storage',
             lazy: async () => ({
               Component: (await import('../features/storage/MyStoragePage')).MyStoragePage,

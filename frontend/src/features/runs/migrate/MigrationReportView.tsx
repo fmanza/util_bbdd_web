@@ -8,6 +8,7 @@ import { isActive, type RunDetail } from '../useRuns';
 import { FkMismatches } from './PlanViewer';
 import { useMigrationReport } from './useMigrate';
 import { ResultSection } from '../results/ResultSection';
+import { operationTopic } from '../../../help/helpMap';
 
 /** Resultado de una ejecución `migrate_apply`: conflictos, FK, vistas y sentencias aplicadas (Fase 7). */
 export function MigrationReportView({ run }: { run: RunDetail }) {
@@ -20,6 +21,7 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
   return (
     <ResultSection
       id="run-migration-report"
+      help={operationTopic('migrate_apply')}
       title={t(`migrate.report.title.${mode}`)}
       actions={
         <Anchor component={Link} to={`/runs/${planId}`} size="sm">

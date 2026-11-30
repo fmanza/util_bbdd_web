@@ -1,0 +1,25 @@
+# Explorer and SQL
+
+The **explorer** (**Explore** button on a connection's page) browses the database without launching runs.
+
+<a id="navegar"></a>
+
+## Browse
+
+- Choose the **schema** and the list shows its tables, views and routines, with search.
+- Choosing an object shows its **columns**, **indexes**, **foreign keys** and its **DDL** with highlighting and
+  **Copy**.
+
+<a id="queries"></a>
+
+## Named queries
+
+Queries prepared by an administrator for each engine. They run with their parameters (identifiers or numbers only)
+and return at most the configured number of rows.
+
+<a id="sql"></a>
+
+## Free SQL
+
+With the *Run free SQL* permission, being an editor of the project and on a **Read-only** connection, the project's
+*SQL* tab runs read queries. They have a maximum time and a maximum number of rows.

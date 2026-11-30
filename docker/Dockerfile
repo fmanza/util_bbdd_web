@@ -17,6 +17,8 @@ WORKDIR /fe
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY frontend/ ./
+# Ayuda de la aplicación: la SPA importa `../docs/help/*/*.md` (fuente única con el sitio de documentación).
+COPY docs/help/ /docs/help/
 RUN npm run build
 
 # ---------- 2. Dependencias Python ----------

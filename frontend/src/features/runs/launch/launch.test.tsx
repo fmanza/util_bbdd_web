@@ -190,6 +190,18 @@ describe('modal «Lanzar ejecución»', () => {
     expect(within(dialog).queryByText(warning)).not.toBeInTheDocument();
   });
 
+  it('el icono «?» de cada tarjeta abre su sección en la ayuda de la operación (H4)', async () => {
+    stubLaunch([DOCUMENTATION]);
+    const { user, dialog } = await openLaunch();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Ayuda de «Origen»' }));
+    const help = await screen.findByRole('dialog', { name: 'Ayuda' });
+    expect(
+      await within(help).findByRole('heading', { name: 'Documentación de la base de datos', level: 1 }),
+    ).toBeInTheDocument();
+    expect(help.querySelector('[id="help-source"]')).not.toBeNull();
+  });
+
   it('oculta las opciones que dependen de un interruptor de la misma tarjeta y no las envía', async () => {
     const fetchMock = stubLaunch([COMPARE]);
     const { user, dialog } = await openLaunch();

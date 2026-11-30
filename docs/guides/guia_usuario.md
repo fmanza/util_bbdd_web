@@ -62,6 +62,11 @@ Ninguna operación escribe en una conexión marcada como «Solo lectura».
 
 ## 4. Primeros pasos
 
+**Ayuda en la aplicación** (desde la 2.7.0): el botón **?** de la cabecera (o **F1**) abre la ayuda de la pantalla en
+la que estás; en los resultados, **Cómo leer esta sección**, y en «Lanzar ejecución», el **?** de cada tarjeta. El
+centro de ayuda (*Ayuda* en el menú con tu nombre) tiene el índice, un buscador, el glosario, preguntas frecuentes y
+el asistente **¿Qué operación necesito?**. La tarjeta **Primeros pasos** del inicio marca lo que ya has hecho.
+
 El **menú de la izquierda** agrupa las secciones por uso: *Inicio*; *Trabajo* (Proyectos y Ejecuciones); *Datos*
 (Conexiones y Motores) y *Mi cuenta* (Mi espacio). Los administradores ven además *Administración*. Cada grupo se
 pliega pulsando su título (el de la página en la que estás queda siempre abierto), y el botón junto al título de la

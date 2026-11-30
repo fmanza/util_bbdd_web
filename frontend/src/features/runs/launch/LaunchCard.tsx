@@ -2,6 +2,8 @@ import { Badge, Box, Fieldset, Group, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { HelpLink } from '../../../help/HelpButton';
+import type { HelpTopic } from '../../../help/helpMap';
 import { autoGrid } from './grid';
 
 /**
@@ -13,9 +15,12 @@ export function LaunchCard({
   errors,
   span,
   cols,
+  help,
   children,
 }: {
   title: string;
+  /** Ayuda de la tarjeta (H4): el icono «?» abre su sección en la página de la operación. */
+  help?: HelpTopic | undefined;
   errors: number;
   span?: 1 | 'full' | undefined;
   cols: number;
@@ -29,6 +34,7 @@ export function LaunchCard({
           <Text component="span" fw={600} size="sm">
             {title}
           </Text>
+          {help && <HelpLink topic={help} label={t('help.cardLabel', { card: title })} compact />}
           {errors > 0 && (
             <Badge color="red" size="xs" aria-hidden>
               {t('runs.launch.cardErrors', { count: errors })}

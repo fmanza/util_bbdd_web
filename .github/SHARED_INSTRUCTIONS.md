@@ -43,7 +43,7 @@ backend/app/
   integrations/util_bbdd/ # ÚNICO punto que importa util_bbdd (ADR-006)
   workspace/              # carpetas por ejecución, run.json, ZIP, retención
 frontend/src/
-  app/ api/ features/ components/ i18n/ test/
+  app/ api/ features/ components/ help/ i18n/ test/   # help/: ayuda de la aplicación (contenido en docs/help/)
 openapi/openapi.json      # contrato; genera frontend/src/api/schema.d.ts
 docs/ + zensical.toml     # documentación (GitHub y sitio Zensical)
 docker/                   # Dockerfile multi-stage (runtime, backend-dev) + entrypoint

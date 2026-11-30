@@ -8,6 +8,7 @@ import { type BulkResult, useBulkResult } from '../../bulk/useBulk';
 import { isActive, type RunDetail } from '../useRuns';
 import { ResultSection } from '../results/ResultSection';
 import { Stat } from '../results/StatTiles';
+import { operationTopic } from '../../../help/helpMap';
 
 /**
  * Filas que la carga cambió en el destino. `committed` de util_bbdd cuenta las enviadas, también las apartadas (G37):
@@ -36,6 +37,7 @@ export function BulkResultView({ run }: { run: RunDetail }) {
   return (
     <ResultSection
       id="run-bulk-result"
+      help={operationTopic('bulk_apply')}
       title={t('bulk.result.title')}
       actions={
         <Anchor component={Link} to={`/runs/${previewId}`} size="sm">
