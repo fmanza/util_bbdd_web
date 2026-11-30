@@ -56,7 +56,10 @@ ARG WITH_HSQLDB=false
 ARG WITH_ODBC=false
 ARG WITH_ORACLE_THICK=false
 # `upgrade`: parches de seguridad de Debian publicados después de la imagen base (Trivy los exige si tienen arreglo).
-RUN apt-get update \
+# APT_REFRESH (la fecha del día en el CI y al publicar) invalida la caché de esta capa: sin ella, una build con caché
+# reutiliza el `upgrade` de otro día y no recoge los parches nuevos (CVE de zlib1g en el PR #36).
+ARG APT_REFRESH=
+RUN echo "Parches de Debian a ${APT_REFRESH:-caché}"  && apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends libmariadb3 graphviz \
  && if [ "$WITH_HSQLDB" = "true" ]; then apt-get install -y --no-install-recommends default-jre-headless; fi \

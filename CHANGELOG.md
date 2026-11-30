@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Security
+
+- La imagen recoge cada día los parches de Debian aunque se construya con caché (`APT_REFRESH`, en el CI y en
+  `docs/guides/publicar_version.md`): el CI de la 2.5.0 falló en Trivy por `zlib1g` y `libzstd1` con arreglo publicado.
+
 ## [2.5.0] - 2026-11-30
 
 ### Added

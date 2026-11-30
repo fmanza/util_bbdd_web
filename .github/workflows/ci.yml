@@ -76,12 +76,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
+      # Una vez al día se rehace la capa de paquetes del sistema (parches de Debian) aunque el resto venga de la caché.
+      - name: Fecha de los parches de Debian
+        run: echo "APT_REFRESH=$(date -u +%F)" >> "$GITHUB_ENV"
       - name: Build de la imagen runtime
         uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
           target: runtime
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           tags: util_bbdd_web:ci
           load: true
           cache-from: type=gha
