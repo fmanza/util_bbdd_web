@@ -337,7 +337,7 @@ def test_invalid_trace_map_is_rejected_on_upload_with_every_error_and_no_paths(
 
     assert response.status_code == 422, response.text
     detail = response.json()["detail"]
-    assert "El mapa de trazabilidad (ventas.toml)" in detail
+    assert "El mapa de trazabilidad «ventas.toml» no es válido" in detail
     assert "requirement" in detail and "codigo" in detail  # todos los errores juntos
     for secret in (str(settings.workspace_dir), settings.workspace_dir.as_posix(), ".tmp-"):
         assert secret not in detail

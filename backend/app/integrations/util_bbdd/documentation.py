@@ -162,12 +162,84 @@ class MarkdownInputs:
 class MarkdownInputError(LocalizedError, ValueError):
     """Mapa de trazabilidad (``kind="trace_map"``) o documentación anterior (``kind="previous"``) no válidos.
 
-    ``msg`` lleva el texto de util_bbdd, ya sin rutas del servidor, como parámetro (``reason``).
+    ``msg`` es el mensaje propio del ``code`` de util_bbdd (6.1.0, G58) con el nombre que ve el usuario; con un código
+    que la web no conoce, el texto de util_bbdd sin rutas del servidor (``reason``).
     """
 
-    def __init__(self, kind: Literal["trace_map", "previous"], message: str) -> None:
-        super().__init__(Msg(f"integrations.doc.invalid_{kind}", reason=message))
+    def __init__(self, kind: Literal["trace_map", "previous"], msg: Msg) -> None:
+        super().__init__(msg)
         self.kind = kind
+
+
+#: Errores del contenido del mapa que se muestran (util_bbdd los da todos; el resto se resume en «y N más»).
+_MAX_TRACE_ISSUES: Final = 10
+
+
+def _code_of(exc: BaseException) -> str:
+    return str(getattr(exc, "code", "") or "")
+
+
+def _text_list(value: object) -> str:
+    return ", ".join(str(item) for item in value) if isinstance(value, list | tuple) else str(value)
+
+
+def _issues_msg(issues: object) -> Msg:
+    """``params["errors"]`` de ``DOC_TRACE_MAP_INVALID`` como un :class:`Msg` (``«a; b; c»``) que se traduce entero."""
+    items = [i for i in issues if isinstance(i, dict)] if isinstance(issues, list) else []
+    parts: list[Msg] = []
+    for issue in items[:_MAX_TRACE_ISSUES]:
+        params = issue.get("params") or {}
+        parts.append(
+            Msg(
+                f"integrations.doc.trace_issue.{issue.get('code')}",
+                **{str(k): _text_list(v) for k, v in params.items()},
+            )
+        )
+    if len(items) > _MAX_TRACE_ISSUES:
+        parts.append(Msg("integrations.doc.trace_issue.more", count=len(items) - _MAX_TRACE_ISSUES))
+    if not parts:
+        return Msg("integrations.doc.trace_issue.unknown")
+    joined = parts[-1]
+    for part in reversed(parts[:-1]):
+        joined = Msg("integrations.doc.join", first=part, rest=joined)
+    return joined
+
+
+#: Códigos de util_bbdd 6.1.0 con mensaje propio en la web: el nombre que ve el usuario va en ``name``.
+_DOC_INPUT_CODES: Final = frozenset(
+    {
+        "DOC_TRACE_MAP_EXTENSION",
+        "DOC_TRACE_MAP_TOO_LARGE",
+        "DOC_TRACE_MAP_UNREADABLE",
+        "DOC_TRACE_MAP_INVALID",
+        "DOC_PREVIOUS_NOT_FOUND",
+        "DOC_PREVIOUS_TOO_LARGE",
+        "DOC_PREVIOUS_UNREADABLE",
+        "DOC_PREVIOUS_NOT_A_CATALOG",
+        "DOC_PREVIOUS_VERSION_UNSUPPORTED",
+        "DOC_PREVIOUS_ENGINE_MISMATCH",
+    }
+)
+
+
+def doc_input_msg(exc: BaseException, kind: Literal["trace_map", "previous"], inputs: MarkdownInputs) -> Msg:
+    """Mensaje de un ``DocumentationConfigError`` del mapa o de la documentación anterior, en el idioma de la web.
+
+    Se compone con el ``code`` y los ``params`` de util_bbdd (6.1.0, G58), nunca con su texto en español; el fichero
+    se nombra como lo ve el usuario. Con un código desconocido (otra versión de util_bbdd), el texto sin rutas.
+    """
+    code = _code_of(exc)
+    params: dict[str, object] = dict(getattr(exc, "params", None) or {})
+    name = inputs.trace_map_name if kind == "trace_map" else inputs.previous_name
+    if code not in _DOC_INPUT_CODES:
+        return Msg(f"integrations.doc.invalid_{kind}", reason=public_message(str(exc), inputs))
+    values: dict[str, object] = {"name": name}
+    for key in ("max_bytes", "error", "found", "supported", "previous", "current"):
+        if key in params:
+            values[key] = str(params[key])
+    if code == "DOC_TRACE_MAP_INVALID":
+        values["issues"] = _issues_msg(params.get("errors"))
+    return Msg(f"integrations.doc.code.{code}", **values)
 
 
 def markdown_input_error(exc: BaseException, inputs: MarkdownInputs) -> MarkdownInputError | None:
@@ -179,11 +251,16 @@ def markdown_input_error(exc: BaseException, inputs: MarkdownInputs) -> Markdown
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
         if isinstance(current, DocumentationConfigError):
-            message = str(current)
-            if "markdown.trace_map" in message:
-                return MarkdownInputError(kind="trace_map", message=public_message(message, inputs))
-            if "markdown.previous" in message:
-                return MarkdownInputError(kind="previous", message=public_message(message, inputs))
+            code = _code_of(current)
+            # util_bbdd 6.1.0 (G58): el código dice de qué fichero es; antes, el texto («markdown.trace_map …»)
+            if code.startswith("DOC_TRACE_MAP_") or (
+                not code.startswith("DOC_") and "markdown.trace_map" in str(current)
+            ):
+                return MarkdownInputError(kind="trace_map", msg=doc_input_msg(current, "trace_map", inputs))
+            if code.startswith("DOC_PREVIOUS_") or (
+                not code.startswith("DOC_") and "markdown.previous" in str(current)
+            ):
+                return MarkdownInputError(kind="previous", msg=doc_input_msg(current, "previous", inputs))
         seen.add(id(current))
         current = current.__cause__ or current.__context__
     return None
@@ -206,8 +283,7 @@ def trace_map_error(path: Path, shown_name: str) -> Msg | None:
     try:
         validate_trace_map(path)
     except DocumentationConfigError as exc:
-        reason = public_message(str(exc), MarkdownInputs(trace_map=path, trace_map_name=shown_name))
-        return Msg("integrations.doc.invalid_trace_map", reason=reason)
+        return doc_input_msg(exc, "trace_map", MarkdownInputs(trace_map=path, trace_map_name=shown_name))
     return None
 
 
@@ -260,8 +336,8 @@ def word_template_failed(exc: BaseException) -> bool:
             or isinstance(current, zipfile.BadZipFile)
             or isinstance(current, PackageNotFoundError)
             or (isinstance(current, ValueError) and "not a Word file" in message)
-            # util_bbdd 4.1.0 valida la plantilla al construir: «A la plantilla Word … le faltan estilos…»
-            or (isinstance(current, DocumentationConfigError) and "plantilla word" in message.lower())
+            # util_bbdd 6.1.0 (G58): plantilla que no existe, no es un Word o le faltan estilos
+            or (isinstance(current, DocumentationConfigError) and _code_of(current).startswith("DOC_WORD_TEMPLATE_"))
         ):
             return True
         seen.add(id(current))
@@ -270,14 +346,14 @@ def word_template_failed(exc: BaseException) -> bool:
 
 
 def excel_template_failed(exc: BaseException) -> bool:
-    """Si ``exc`` viene de la plantilla Excel (util_bbdd 4.1.0: no existe, no es un libro, sin hojas o con un tema que
-    referencia otros ficheros; ``DocumentationConfigError`` «… plantilla Excel …»)."""
+    """Si ``exc`` viene de la plantilla Excel: no existe, no es un libro, sin hojas o con un tema que referencia otros
+    ficheros (``DocumentationConfigError`` con ``code`` ``DOC_EXCEL_TEMPLATE_*``, util_bbdd 6.1.0)."""
     from util_bbdd.exceptions import DocumentationConfigError
 
     seen: set[int] = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
-        if isinstance(current, DocumentationConfigError) and "plantilla excel" in str(current).lower():
+        if isinstance(current, DocumentationConfigError) and _code_of(current).startswith("DOC_EXCEL_TEMPLATE_"):
             return True
         seen.add(id(current))
         current = current.__cause__ or current.__context__
