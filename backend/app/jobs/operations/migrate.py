@@ -29,8 +29,15 @@ from app.integrations.util_bbdd.progress import RunProgress
 from app.jobs.context import JobContext, JobError
 from app.jobs.operations.documentation import library_msg
 
-#: Comienzo del ``ValueError`` de ``MigrationPlanner.plan`` cuando el filtro no deja nada (util_bbdd 5.9.0).
-NO_MATCH_PREFIX = "Ninguna tabla ni vista del schema"
+#: Códigos de util_bbdd 6.0.0 (G58) de un par de motores que ``MigrationPlanner`` no admite.
+_UNSUPPORTED_CODES = frozenset(
+    {
+        "MIGRATE_ENGINE_PAIR_UNSUPPORTED",
+        "MIGRATE_SAME_ENGINE",
+        "MIGRATE_SOURCE_ENGINE_UNSUPPORTED",
+        "MIGRATE_TARGET_ENGINE_UNSUPPORTED",
+    }
+)
 
 
 def _options(params: MigratePlanParams) -> PlannerOptions:
@@ -54,10 +61,9 @@ def _job_error(exc: Exception) -> JobError:
                 target_type=str(params.get("target_type", "")),
             ),
         )
-    if isinstance(exc, ValueError) and "no soportado" in str(exc).lower():
+    if code in _UNSUPPORTED_CODES:
         return JobError("invalid_params", Msg("jobs.migrate.engines_unsupported"))
-    if isinstance(exc, ValueError) and str(exc).startswith(NO_MATCH_PREFIX):
-        # util_bbdd 5.9.0: ``plan(table_filter=...)`` sin ninguna tabla ni vista que case
+    if code == "TABLE_FILTER_NO_MATCH":  # ``plan(table_filter=...)`` sin ninguna tabla ni vista que case
         return JobError("invalid_params", Msg("jobs.migrate.no_matching_tables"))
     code = classify(exc)
     return JobError(code, library_msg(code, exc))

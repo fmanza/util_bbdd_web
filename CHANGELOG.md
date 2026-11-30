@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- Los errores de la migración por par de motores no soportado o filtro sin tablas se reconocen por el `code` de
+  util_bbdd (G58), no por su texto.
+
 ## [2.8.0] - 2026-11-30
 
 ### Added

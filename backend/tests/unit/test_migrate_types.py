@@ -103,3 +103,23 @@ def test_invalid_alternative_is_a_params_error_with_its_own_message() -> None:
     assert error.code == "invalid_params"
     assert error.message.key == "jobs.migrate.type_override_invalid"
     assert error.message.params["target_type"] == "VARCHAR(10)"
+
+
+@pytest.mark.parametrize(("source", "target"), [("oracle", "oracle"), ("oracle", "nope"), ("nope", "mariadb")])
+def test_unsupported_engines_are_recognized_by_code(source: str, target: str) -> None:
+    from util_bbdd.migrate import MigrationPlanner
+
+    with pytest.raises(ValueError) as raised:
+        MigrationPlanner(source, target)
+
+    assert _job_error(raised.value).message.key == "jobs.migrate.engines_unsupported"
+
+
+def test_no_matching_tables_is_recognized_by_code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _managers(monkeypatch, oracle=_oracle_dates())
+    options = PlannerOptions(table_include="NADA_*")
+
+    with pytest.raises(ValueError) as raised:
+        create_plan("oracle", {}, schema="S", target_engine="mariadb", options=options, outputs_dir=tmp_path)
+
+    assert _job_error(raised.value).message.key == "jobs.migrate.no_matching_tables"
