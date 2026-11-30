@@ -299,7 +299,11 @@ def test_job_timeout_and_crashed_child(
 ) -> None:
     worker.settings = worker.settings.model_copy(update={"job_timeout_seconds": 1})
     slow = str(launch(user_client, project["id"], steps=10, step_seconds=3)["id"])
-    assert wait_for(worker, db, slow).error_code == "job_timeout"
+    timed_out = wait_for(worker, db, slow)
+    assert timed_out.error_code == "job_timeout"
+    # Motivo con la duración y el último progreso; los ficheros que ya había se registran (ADR-017).
+    assert timed_out.error_detail is not None and timed_out.error_detail["key"] == "jobs.timeout_after"
+    assert timed_out.error_detail["params"]["duration"] == "1 s"
 
     worker.settings = worker.settings.model_copy(update={"job_timeout_seconds": 3600})
     crashing = str(launch(user_client, project["id"], steps=10, step_seconds=3)["id"])

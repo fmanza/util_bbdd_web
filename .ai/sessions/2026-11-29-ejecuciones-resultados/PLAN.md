@@ -38,8 +38,8 @@ Tamaños reales que hay que soportar: 3 300+ imágenes de grafo; plan de migraci
 | `Stat`, `DownloadButtons` y `fileName` están duplicados en 4–5 visores | `PlanViewer`, `DumpPreviewViewer`, `BulkPreviewViewer`, `RunOutputs`, `DocumentationOutputs` |
 | Directriz previa: `Group wrap="nowrap"` recorta badges (`preventGrowOverflow`) → causa probable de la *Severidad* cortada | `TRACEABILITY` de `2026-11-27-ui-menu-formularios` |
 
-**PENDIENTE DE VERIFICAR** (antes de IMPLEMENT de cada entrega): (P1) si al matar un job por timeout se registran los
-artefactos ya escritos (`finalize_run`); (P2) si el origen MySQL usa los mapeos de MariaDB; (P3) si el IR conserva la
+**PENDIENTE DE VERIFICAR** (antes de IMPLEMENT de cada entrega): (P1, verificado en E2: sí, `finalize_run` registra lo
+que haya en la carpeta) si al matar un job por timeout se registran los artefactos ya escritos (`finalize_run`); (P2) si el origen MySQL usa los mapeos de MariaDB; (P3) si el IR conserva la
 precisión fraccionaria (`DATETIME(6)`) para emitir `TIMESTAMP(6)`; (P4) qué contiene cada línea de `carga.jsonl`
 (sin valores de filas, regla 5 / G34); (P5) si `DataTable` admite paginación y búsqueda en cliente para reutilizarlo;
 (P6) qué tarjeta muestra «Parámetros de configuración» en una columna en `bulk_preview` (captura de pantalla).

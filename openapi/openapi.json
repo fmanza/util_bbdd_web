@@ -2787,6 +2787,32 @@
         "title": "KeyOut",
         "type": "object"
       },
+      "LimitOut": {
+        "properties": {
+          "default": {
+            "description": "Segundos de la variable UBW_* (los que se usan si no se cambia aquí)",
+            "title": "Default",
+            "type": "integer"
+          },
+          "overridden": {
+            "description": "Un admin lo cambió desde la web",
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Segundos que se aplican",
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "default",
+          "overridden"
+        ],
+        "title": "LimitOut",
+        "type": "object"
+      },
       "LoginRequest": {
         "description": "Credenciales de inicio de sesión.",
         "properties": {
@@ -3547,6 +3573,53 @@
         "title": "NamedQueryUpdate",
         "type": "object"
       },
+      "OperationLimitOut": {
+        "properties": {
+          "default": {
+            "description": "Segundos que se aplicarían sin el cambio del admin",
+            "title": "Default",
+            "type": "integer"
+          },
+          "default_source": {
+            "description": "De dónde sale el valor por defecto: UBW_JOB_TIMEOUT_OVERRIDES, el catálogo o el límite general",
+            "enum": [
+              "env",
+              "catalog",
+              "global"
+            ],
+            "title": "Default Source",
+            "type": "string"
+          },
+          "idle_timeout": {
+            "description": "Se detiene también por inactividad",
+            "title": "Idle Timeout",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overridden": {
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Segundos que se aplican",
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "default",
+          "default_source",
+          "overridden",
+          "idle_timeout"
+        ],
+        "title": "OperationLimitOut",
+        "type": "object"
+      },
       "OperationOut": {
         "properties": {
           "description": {
@@ -3559,6 +3632,18 @@
             "title": "Form",
             "type": "boolean"
           },
+          "idle_timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Segundos sin progreso tras los que se detiene; null si no aplica (ADR-017)",
+            "title": "Idle Timeout Seconds"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -3570,6 +3655,11 @@
             "title": "Params",
             "type": "array"
           },
+          "timeout_seconds": {
+            "description": "Duración máxima de una ejecución (ADR-017)",
+            "title": "Timeout Seconds",
+            "type": "integer"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -3579,7 +3669,8 @@
           "name",
           "title",
           "description",
-          "params"
+          "params",
+          "timeout_seconds"
         ],
         "title": "OperationOut",
         "type": "object"
@@ -5186,6 +5277,95 @@
           "artifacts"
         ],
         "title": "RunDetailOut",
+        "type": "object"
+      },
+      "RunLimitsOut": {
+        "properties": {
+          "idle_timeout": {
+            "$ref": "#/components/schemas/LimitOut",
+            "description": "Inactividad de las operaciones que avisan objeto a objeto; 0 = no"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/OperationLimitOut"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "timeout": {
+            "$ref": "#/components/schemas/LimitOut",
+            "description": "Límite general (operaciones sin límite propio)"
+          }
+        },
+        "required": [
+          "timeout",
+          "idle_timeout",
+          "operations"
+        ],
+        "title": "RunLimitsOut",
+        "type": "object"
+      },
+      "RunLimitsUpdate": {
+        "additionalProperties": false,
+        "description": "Un campo que no se envía no cambia; ``null`` vuelve al valor por defecto. En ``operations``, solo cambian las\noperaciones incluidas.",
+        "properties": {
+          "idle_timeout": {
+            "anyOf": [
+              {
+                "description": "Segundos; 0 = desactivado",
+                "maximum": 86400.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idle Timeout"
+          },
+          "operations": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "description": "Segundos (de 1 min a 7 días)",
+                      "maximum": 604800.0,
+                      "minimum": 60.0,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "propertyNames": {
+                  "maxLength": 32
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operations"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "description": "Segundos (de 1 min a 7 días)",
+                "maximum": 604800.0,
+                "minimum": 60.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
+          }
+        },
+        "title": "RunLimitsUpdate",
         "type": "object"
       },
       "RunOut": {
@@ -7111,7 +7291,7 @@
   },
   "info": {
     "title": "util_bbdd_web",
-    "version": "2.4.0"
+    "version": "2.5.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -7722,6 +7902,73 @@
           }
         },
         "summary": "Editar query nombrada",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/run-limits": {
+      "get": {
+        "description": "Límite general, de inactividad y de cada operación, con el valor que se aplica y el que se aplicaría sin\ncambiarlo aquí.",
+        "operationId": "get_run_limits_api_v1_admin_run_limits_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunLimitsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o CSRF no válido"
+          }
+        },
+        "summary": "Límites de tiempo de las ejecuciones",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Se aplica sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas.\nQueda en la auditoría (``run.limits_update``).",
+        "operationId": "update_run_limits_api_v1_admin_run_limits_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunLimitsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunLimitsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o CSRF no válido"
+          },
+          "422": {
+            "description": "Valor fuera de rango u operación desconocida"
+          }
+        },
+        "summary": "Cambiar los límites de tiempo de las ejecuciones",
         "tags": [
           "admin"
         ]

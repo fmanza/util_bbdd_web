@@ -15,6 +15,15 @@ ES: Final[dict[str, str]] = {
     "jobs.worker_crash": "El proceso del job terminó de forma inesperada (código {exitcode}).",
     "jobs.cancelled_by_user": "Cancelada por un usuario.",
     "jobs.timeout": "Superó el tiempo máximo ({limit} s).",
+    "jobs.timeout_after": (
+        "Superó el tiempo máximo de esta operación ({duration}). Último progreso: {progress}. Los ficheros generados "
+        "hasta entonces se conservan. Reduce el alcance (una tabla o un filtro) o pide al administrador que amplíe el "
+        "límite."
+    ),
+    "jobs.idle_timeout": (
+        "Se detuvo tras {duration} sin progreso. Último progreso: {progress}. Los ficheros generados hasta entonces "
+        "se conservan."
+    ),
     # Fallos de util_bbdd o del driver por código (nunca su texto)
     "jobs.connection_failed": "No se pudo conectar con la base de datos.",
     "jobs.driver_missing": "El driver del motor no está instalado en el servidor.",
@@ -135,6 +144,13 @@ EN: Final[dict[str, str]] = {
     "jobs.worker_crash": "The job process ended unexpectedly (code {exitcode}).",
     "jobs.cancelled_by_user": "Cancelled by a user.",
     "jobs.timeout": "Exceeded the maximum time ({limit} s).",
+    "jobs.timeout_after": (
+        "Exceeded this operation's maximum time ({duration}). Last progress: {progress}. The files generated until "
+        "then are kept. Narrow the scope (one table or a filter) or ask the administrator to raise the limit."
+    ),
+    "jobs.idle_timeout": (
+        "Stopped after {duration} without progress. Last progress: {progress}. The files generated until then are kept."
+    ),
     "jobs.connection_failed": "Could not connect to the database.",
     "jobs.driver_missing": "The engine driver is not installed on the server.",
     "jobs.timeout_db": "The database did not respond in time.",

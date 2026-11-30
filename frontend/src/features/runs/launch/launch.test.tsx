@@ -30,6 +30,7 @@ const operation = (name: string, params: Param[], title = name): Operation => ({
   title,
   description: `${title}: descripción`,
   form: true,
+  timeout_seconds: 3600,
   params,
 });
 
@@ -157,6 +158,15 @@ describe('modal «Lanzar ejecución»', () => {
     expect(within(dialog).getByRole('radio', { name: 'Prueba del motor de ejecuciones' })).not.toBeChecked();
     expect(within(dialog).getByRole('group', { name: 'Origen' })).toBeInTheDocument();
     expect(within(dialog).getByText('Solo lee la conexión.')).toBeInTheDocument();
+  });
+
+  it('dice el tiempo máximo de la operación y, si avisa objeto a objeto, cuánto puede estar sin avanzar', async () => {
+    stubLaunch([{ ...DOCUMENTATION, timeout_seconds: 21600, idle_timeout_seconds: 1800 }]);
+    const { dialog } = await openLaunch();
+
+    expect(
+      within(dialog).getByText('Tiempo máximo: 6 h; se detiene si pasa 30 min sin avanzar.'),
+    ).toBeInTheDocument();
   });
 
   it('oculta las opciones que dependen de un interruptor de la misma tarjeta y no las envía', async () => {

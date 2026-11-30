@@ -5,6 +5,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-11-30
+
+### Added
+
+- Límite de tiempo por operación (ADR-017): 6 h para documentación, grafos y comparación (1 h el resto);
+  «Lanzar ejecución» muestra el límite.
+- *Administración → Límites de las ejecuciones* (permiso *Administrar ejecuciones*): tiempo máximo general, parada por
+  inactividad y límite de cada operación, en minutos, sin reiniciar y auditado (`run.limits_update`);
+  `GET`/`PATCH /api/v1/admin/run-limits`. Las variables `UBW_JOB_*` (también `UBW_JOB_TIMEOUT_OVERRIDES`, JSON por
+  operación) son el valor por defecto.
+- Grafo de relaciones: se detiene si pasa `UBW_JOB_IDLE_TIMEOUT_SECONDS` (30 min) sin avanzar (`job_idle_timeout`).
+- `GET /operations`: `timeout_seconds` e `idle_timeout_seconds` por operación.
+
+### Changed
+
+- El motivo de una ejecución cortada por tiempo dice la duración legible, el último progreso, que los ficheros
+  generados se conservan y qué hacer.
+- `docker-compose.yml` pasa `UBW_JOB_TIMEOUT_SECONDS`, `UBW_JOB_TIMEOUT_OVERRIDES` y `UBW_JOB_IDLE_TIMEOUT_SECONDS` a
+  web y worker (antes el límite no se podía cambiar sin editar el compose); ejemplo en `.env.example`.
+- Huecos de util_bbdd G59 (elegir el tipo destino en la migración), G60 (filtro en los grafos) y G61 (grafos en
+  paralelo) registrados.
+
 ## [2.4.0] - 2026-11-30
 
 ### Added

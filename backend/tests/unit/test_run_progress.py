@@ -10,6 +10,7 @@ import pytest
 from util_bbdd.exceptions import OperationCancelledError
 from util_bbdd.progress import ProgressEvent
 
+from app.core.config import Settings
 from app.integrations.util_bbdd import documentation
 from app.integrations.util_bbdd.documentation import DocumentationOptions
 from app.integrations.util_bbdd.progress import RunProgress, is_cancellation
@@ -113,7 +114,7 @@ def test_worker_gives_cooperative_operations_time_to_stop(monkeypatch: pytest.Mo
     stopped: list[str] = []
     monkeypatch.setattr(worker_module.queue, "cancel_requested", lambda _db, ids: list(ids))
     w: Any = worker_module.Worker.__new__(worker_module.Worker)
-    w.settings = type("S", (), {"job_timeout_seconds": 3600})()
+    w.settings = Settings(job_timeout_seconds=3600)
     w.children = {
         "doc": worker_module._Child(process=_Process(), started=0.0, operation="documentation"),  # type: ignore[arg-type]
         "noop": worker_module._Child(process=_Process(), started=0.0, operation="noop"),  # type: ignore[arg-type]
@@ -143,7 +144,7 @@ def test_worker_never_kills_a_write_that_stops_between_steps(monkeypatch: pytest
     stopped: list[tuple[str, str]] = []
     monkeypatch.setattr(worker_module.queue, "cancel_requested", lambda _db, ids: list(ids))
     w: Any = worker_module.Worker.__new__(worker_module.Worker)
-    w.settings = type("S", (), {"job_timeout_seconds": 3600})()
+    w.settings = Settings(job_timeout_seconds=3600)
     w.children = {"ddl": worker_module._Child(process=_Process(), started=0.0, operation=operation)}  # type: ignore[arg-type]
     w._stop_child = lambda run_id, _status, code, _msg: stopped.append((run_id, code)) or w.children.pop(run_id)
 

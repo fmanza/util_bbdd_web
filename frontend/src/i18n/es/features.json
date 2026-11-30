@@ -163,7 +163,7 @@
       "runs": {
         "admin": {
           "label": "Administrar ejecuciones",
-          "hint": "Ver las ejecuciones de todos los proyectos y eliminarlas."
+          "hint": "Ver las ejecuciones de todos los proyectos, eliminarlas y cambiar sus límites de tiempo."
         }
       },
       "connections": {
@@ -279,7 +279,8 @@
         "run": {
           "create": "Ejecución lanzada",
           "cancel": "Ejecución cancelada",
-          "purge": "Ejecución purgada"
+          "purge": "Ejecución purgada",
+          "limits_update": "Límites de tiempo cambiados"
         },
         "sql": {
           "execute": "SQL libre"
@@ -830,7 +831,9 @@
         "list": "Lista exacta",
         "patterns": "Patrones",
         "allHint": "Se vuelcan todas las tablas del schema origen."
-      }
+      },
+      "limits": "Tiempo máximo: {{timeout}}.",
+      "limitsIdle": "Tiempo máximo: {{timeout}}; se detiene si pasa {{idle}} sin avanzar."
     },
     "cards": {
       "source": "Origen",
@@ -1669,5 +1672,36 @@
     "sortBy": "Ordenar por {{column}}",
     "range": "{{first}}-{{last}} de {{total}}",
     "noMatches": "Nada coincide con la búsqueda."
+  },
+  "runLimits": {
+    "title": "Límites de las ejecuciones",
+    "intro": "Cuánto puede durar cada ejecución antes de detenerse. Los cambios se aplican sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas. Al detenerse, los ficheros generados hasta entonces se conservan.",
+    "generalTitle": "Límites generales",
+    "fields": {
+      "timeout": "Tiempo máximo general",
+      "idle_timeout": "Parada por inactividad"
+    },
+    "help": {
+      "timeout": "Para las operaciones sin límite propio. Por defecto: {{value}} ({{env}}).",
+      "idle_timeout": "Detiene {{operations}} si pasa este tiempo sin avanzar; 0 = desactivada. Por defecto: {{value}} ({{env}})."
+    },
+    "off": "desactivada",
+    "operationsTitle": "Por operación",
+    "operationsIntro": "Las operaciones que recorren todo un schema (documentación, grafos, comparación) tienen 6 h de serie. Cambia aquí el límite de una operación concreta.",
+    "operation": "Operación",
+    "default": "Por defecto",
+    "limit": "Límite",
+    "limitOf": "Límite de {{operation}}",
+    "idleBadge": "también por inactividad",
+    "sources": {
+      "env": "UBW_JOB_TIMEOUT_OVERRIDES",
+      "catalog": "de la operación",
+      "global": "límite general"
+    },
+    "reset": "Restablecer",
+    "resetLabel": "Restablecer {{field}}",
+    "willReset": "Volverá al valor por defecto al guardar",
+    "saved": "Guardado: se aplica sin reiniciar.",
+    "actions": "Acciones"
   }
 }

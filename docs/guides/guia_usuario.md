@@ -123,6 +123,8 @@ cancela, y solo puede haber una a la vez por destino.
     - *Operación*:
         - **Todas las ejecuciones**: eliminar ejecuciones de cualquier proyecto, una o todas las de un proyecto
           ([Usuarios y sesiones](usuarios_y_sesiones.md#ejecuciones-de-todos-los-proyectos)).
+        - **Límites de las ejecuciones**: tiempo máximo general, por operación y parada por inactividad, sin reiniciar
+          ([Usuarios y sesiones](usuarios_y_sesiones.md#límites-de-las-ejecuciones)).
         - **Almacenamiento**: cuota, retención, purga por cuota y límites de la carga, sin reiniciar
           ([Usuarios y sesiones](usuarios_y_sesiones.md#almacenamiento)).
 

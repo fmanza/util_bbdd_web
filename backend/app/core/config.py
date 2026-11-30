@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,7 +33,11 @@ class Settings(BaseSettings):
         connection_test_timeout: Segundos máximos de una prueba de conexión o readiness (se mata el subproceso).
         worker_concurrency: Jobs simultáneos del worker (un subproceso cada uno, ADR-002).
         worker_poll_seconds: Intervalo de sondeo de la cola y del latido del worker.
-        job_timeout_seconds: Duración máxima de un job; al superarla se mata su subproceso.
+        job_timeout_seconds: Duración máxima de un job sin límite propio; al superarla se mata su subproceso.
+        job_timeout_overrides: Duración máxima por operación (JSON ``{"relationship_graph": 43200}``); manda sobre el
+            valor del catálogo y sobre ``job_timeout_seconds`` (ADR-017).
+        job_idle_timeout_seconds: Segundos sin progreso tras los que se detiene una operación que avisa objeto a
+            objeto (el grafo de relaciones); ``0`` lo desactiva (ADR-017).
         max_queued_per_user: Ejecuciones en cola o en curso por usuario (429 al superarlo).
         user_quota_mb: Espacio de workspace por usuario (MB) de sus ejecuciones; ``0`` sin límite.
         quota_purge: Al llegar a la cuota, purgar las ejecuciones terminadas más antiguas del usuario (ADR-012).
@@ -79,6 +83,8 @@ class Settings(BaseSettings):
     worker_concurrency: int = Field(default=2, ge=1, le=32)
     worker_poll_seconds: float = Field(default=1.0, gt=0, le=60)
     job_timeout_seconds: int = Field(default=3600, ge=1, le=7 * 24 * 3600)
+    job_timeout_overrides: dict[str, Annotated[int, Field(ge=1, le=7 * 24 * 3600)]] = Field(default_factory=dict)
+    job_idle_timeout_seconds: int = Field(default=1800, ge=0, le=24 * 3600)
     max_queued_per_user: int = Field(default=5, ge=1, le=1000)
     user_quota_mb: int = Field(default=1024, ge=0)
     quota_purge: bool = False

@@ -34,6 +34,16 @@ export function formatDuration(seconds: number | null | undefined): string {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
+/** Límite de tiempo sin ceros sobrantes: «6 h», «1 h 30 min», «30 min», «45 s» (ADR-017). */
+export function formatLimit(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  if (hours) return minutes ? `${hours} h ${minutes} min` : `${hours} h`;
+  if (minutes) return secs ? `${minutes} min ${secs} s` : `${minutes} min`;
+  return `${secs} s`;
+}
+
 /** Tamaño en bytes con unidad binaria. */
 export function formatBytes(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB'];

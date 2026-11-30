@@ -16,7 +16,7 @@ Fase 9: ``bulk_preview`` y ``bulk_apply`` (carga desde fichero; las dos se lanza
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from pydantic_core import PydanticCustomError
@@ -572,6 +572,11 @@ class OperationParam:
     requires: str | None = None
 
 
+#: Duración máxima de las operaciones que recorren todo un schema y escalan con su tamaño (documentación, grafos,
+#: comparación): 6 h (ADR-017; un grafo de 3 300 imágenes superaba la hora).
+LONG_JOB_TIMEOUT: Final = 6 * 3600
+
+
 @dataclass(frozen=True)
 class OperationSpec:
     """Operación lanzable."""
@@ -582,6 +587,11 @@ class OperationSpec:
     model: type[BaseModel]
     #: ``False``: no sale en el formulario genérico (se lanza desde otra pantalla) y no se puede relanzar.
     form: bool = True
+    #: Duración máxima propia (segundos); ``None``: ``UBW_JOB_TIMEOUT_SECONDS``. ``UBW_JOB_TIMEOUT_OVERRIDES`` manda
+    #: sobre ambos (ADR-017, ``limits.job_timeout``).
+    timeout_seconds: int | None = None
+    #: Avisa objeto a objeto: se detiene si pasa ``UBW_JOB_IDLE_TIMEOUT_SECONDS`` sin progreso (ADR-017).
+    idle_timeout: bool = False
 
     @property
     def params(self) -> list[OperationParam]:
@@ -645,12 +655,15 @@ OPERATIONS: dict[str, OperationSpec] = {
         description="Documenta un schema en Word, Excel, HTML y/o Markdown con util_bbdd (tablas, vistas, rutinas y "
         "diagramas).",
         model=DocumentationParams,
+        timeout_seconds=LONG_JOB_TIMEOUT,
     ),
     "relationship_graph": OperationSpec(
         name="relationship_graph",
         title="Grafo de relaciones",
         description="Diagrama de las claves foráneas alrededor de una tabla (o de todas) con Graphviz.",
         model=RelationshipGraphParams,
+        timeout_seconds=LONG_JOB_TIMEOUT,
+        idle_timeout=True,
     ),
     "compare": OperationSpec(
         name="compare",
@@ -658,6 +671,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         description="Compara dos conexiones o schemas con util_bbdd: visor del diff e informes HTML, Excel, Word, "
         "Markdown y SQL.",
         model=CompareParams,
+        timeout_seconds=LONG_JOB_TIMEOUT,
     ),
     "migrate_plan": OperationSpec(
         name="migrate_plan",

@@ -74,6 +74,7 @@ describe('buildParamsView', () => {
     const op: Operation = {
       name: 'dump_preview',
       form: true,
+      timeout_seconds: 3600,
       title: 'Volcado',
       description: '',
       params: [

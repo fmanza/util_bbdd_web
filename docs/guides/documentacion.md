@@ -250,5 +250,9 @@ pestaña nueva) y **Descargar ZIP** con todas (`archive?format=graphs`, 2.4.0). 
 | `invalid_trace_map` | El mapa de trazabilidad tiene campos o tipos que util_bbdd no admite (el mensaje los lista todos), o ya no está | Corrige el mapa y súbelo de nuevo, o lanza sin mapa |
 | `invalid_previous` | La documentación anterior se purgó antes de empezar la ejecución, o es de otro motor | Elige otra o lanza sin comparar |
 
-Documentar un schema grande lleva tiempo (cada diagrama de Word o HTML es un proceso `dot`); el límite es el de
-cualquier ejecución (`UBW_JOB_TIMEOUT_SECONDS`, 1 hora por defecto).
+Documentar un schema grande lleva tiempo (cada diagrama de Word o HTML es un proceso `dot`). Desde la 2.5.0,
+documentación, grafos y comparación tienen **6 horas** (el resto de ejecuciones, 1 hora), y «Lanzar ejecución» dice el
+límite de cada operación. El grafo de todas las tablas se detiene además si pasa **30 minutos sin avanzar** (una tabla
+que no termina). Si se corta, el motivo dice el último progreso y las imágenes generadas hasta entonces se conservan
+(galería y ZIP). Para ir más rápido: el grafo de una sola tabla. Un administrador puede ampliar el límite de una
+operación en *Administración → Límites de las ejecuciones* ([ADR-017](../adr/ADR-017-limites-de-tiempo-de-los-jobs.md)).

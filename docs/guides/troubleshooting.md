@@ -30,7 +30,8 @@
 | Desde Docker no conecta con una BD en `127.0.0.1` del host | Dentro del contenedor, `127.0.0.1` es el propio contenedor | Usar `host.docker.internal` (Docker Desktop) o la IP del host, y añadirlo a la allowlist |
 | Las ejecuciones se quedan «En cola» | No hay worker (`/api/health` → `"worker": "absent"` o `"stale"`) | `docker compose up -d worker` y `docker compose logs worker` |
 | Ejecución «Fallida» con `interrupted` | El worker se reinició con el job en curso | Relanzar la ejecución |
-| Ejecución «Fallida» con `job_timeout` | Superó `UBW_JOB_TIMEOUT_SECONDS` | Subir el límite o dividir el trabajo |
+| Ejecución «Fallida» con `job_timeout` («Superó el tiempo máximo de esta operación») | Superó el límite de la operación (6 h documentación, grafos y comparación; 1 h el resto) | Reducir el alcance (una tabla, un filtro) o subir el de esa operación en *Administración → Límites de las ejecuciones* ([ADR-017](../adr/ADR-017-limites-de-tiempo-de-los-jobs.md)); lo generado se conserva |
+| Grafo «Fallido» con `job_idle_timeout` («Se detuvo tras 30 min sin progreso») | Una tabla no terminó de dibujarse en `UBW_JOB_IDLE_TIMEOUT_SECONDS` | Grafo de esa tabla con menos niveles o sin ángulo recto; o subir o desactivar (`0`) la parada por inactividad en *Administración → Límites de las ejecuciones* |
 | Lanzar ejecución → 409 «Cuota de almacenamiento superada» | El usuario supera su cuota (la global de *Administración → Almacenamiento* o la suya) | Purgar ejecuciones antiguas, subir la cuota o activar la purga por cuota; el usuario ve su uso en *Mi espacio* |
 | Lanzar ejecución → 429 | Más de `UBW_MAX_QUEUED_PER_USER` en cola o en curso | Esperar o cancelar alguna |
 | El progreso no se actualiza en vivo | Un proxy almacena la respuesta SSE | `proxy_buffering off` en nginx (ver despliegue); la UI cae a sondeo cada 2 s |

@@ -163,7 +163,7 @@
       "runs": {
         "admin": {
           "label": "Administer runs",
-          "hint": "See the runs of every project and delete them."
+          "hint": "See the runs of every project, delete them and change their time limits."
         }
       },
       "connections": {
@@ -279,7 +279,8 @@
         "run": {
           "create": "Run launched",
           "cancel": "Run cancelled",
-          "purge": "Run purged"
+          "purge": "Run purged",
+          "limits_update": "Time limits changed"
         },
         "sql": {
           "execute": "Free SQL"
@@ -830,7 +831,9 @@
         "list": "Exact list",
         "patterns": "Patterns",
         "allHint": "All tables in the source schema are dumped."
-      }
+      },
+      "limits": "Maximum time: {{timeout}}.",
+      "limitsIdle": "Maximum time: {{timeout}}; it stops after {{idle}} without progress."
     },
     "cards": {
       "source": "Source",
@@ -1669,5 +1672,36 @@
     "sortBy": "Sort by {{column}}",
     "range": "{{first}}-{{last}} of {{total}}",
     "noMatches": "Nothing matches the search."
+  },
+  "runLimits": {
+    "title": "Run time limits",
+    "intro": "How long each run may last before it is stopped. Changes apply without a restart: to running jobs on the worker’s next pass and to new ones when they are launched. When a run is stopped, the files generated until then are kept.",
+    "generalTitle": "General limits",
+    "fields": {
+      "timeout": "General maximum time",
+      "idle_timeout": "Stop when idle"
+    },
+    "help": {
+      "timeout": "For operations without a limit of their own. Default: {{value}} ({{env}}).",
+      "idle_timeout": "Stops {{operations}} after this long without progress; 0 = off. Default: {{value}} ({{env}})."
+    },
+    "off": "off",
+    "operationsTitle": "Per operation",
+    "operationsIntro": "Operations that go through a whole schema (documentation, graphs, comparison) have 6 h out of the box. Change the limit of a specific operation here.",
+    "operation": "Operation",
+    "default": "Default",
+    "limit": "Limit",
+    "limitOf": "Limit of {{operation}}",
+    "idleBadge": "also when idle",
+    "sources": {
+      "env": "UBW_JOB_TIMEOUT_OVERRIDES",
+      "catalog": "the operation’s own",
+      "global": "general limit"
+    },
+    "reset": "Reset",
+    "resetLabel": "Reset {{field}}",
+    "willReset": "Will go back to the default when saved",
+    "saved": "Saved: applies without a restart.",
+    "actions": "Actions"
   }
 }

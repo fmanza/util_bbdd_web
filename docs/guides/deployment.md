@@ -220,7 +220,8 @@ por defecto. Para subir CSV de, por ejemplo, 1 GB:
   carga con **plan paralelo** sí se leen enteros: la vista previa avisa si se pide el plan paralelo con un fichero de
   más de 200 MB. Para ficheros grandes, CSV y sin plan paralelo.
 - **Tiempo**: la vista previa recorre el fichero entero (filas y coincidencias por clave primaria) y la carga lo
-  vuelve a leer. Si una carga puede pasar de una hora, sube `UBW_JOB_TIMEOUT_SECONDS`.
+  vuelve a leer. Si una carga puede pasar de una hora, sube su límite en *Administración → Límites de las ejecuciones*
+  (o, como valor por defecto, `UBW_JOB_TIMEOUT_OVERRIDES={"bulk_preview": 7200, "bulk_apply": 7200}` en `.env`) ([ADR-017](../adr/ADR-017-limites-de-tiempo-de-los-jobs.md)).
 - **Destino**: sin plan paralelo la carga va en **una sola transacción**. Con millones de filas el motor necesita
   espacio de deshacer y de log (undo/redo de Oracle, log de transacciones de SQL Server, WAL de PostgreSQL); si no lo
   tiene, parte el fichero.

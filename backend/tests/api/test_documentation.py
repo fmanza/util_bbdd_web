@@ -88,6 +88,16 @@ def test_catalog_exposes_groups_and_options(user_client: TestClient) -> None:
     assert doc["graph_direction"]["options"] == ["both", "outgoing", "incoming"]
     assert graph["format"]["options"] == ["svg", "png"]
     assert graph["table"]["group"] is None
+    # Límites de tiempo (ADR-017): 6 h para documentar y graficar; inactividad solo en el grafo.
+    assert (
+        operations["relationship_graph"]["timeout_seconds"],
+        operations["relationship_graph"]["idle_timeout_seconds"],
+    ) == (21600, 1800)
+    assert (operations["documentation"]["timeout_seconds"], operations["documentation"]["idle_timeout_seconds"]) == (
+        21600,
+        None,
+    )
+    assert operations["noop"]["timeout_seconds"] == 3600
 
 
 def test_documentation_needs_a_format(user_client: TestClient, project: dict[str, object]) -> None:

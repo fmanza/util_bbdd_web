@@ -134,6 +134,12 @@ const pages: RouteObject[] = [
                 }),
               },
               {
+                path: 'run-limits',
+                lazy: async () => ({
+                  Component: (await import('../features/admin/RunLimitsPage')).RunLimitsPage,
+                }),
+              },
+              {
                 path: 'templates',
                 lazy: async () => ({
                   Component: (await import('../features/admin/TemplatesPage')).TemplatesPage,

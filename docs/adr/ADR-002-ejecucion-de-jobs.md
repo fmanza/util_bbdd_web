@@ -36,7 +36,7 @@ ofrece callbacks de progreso ni cancelación (GAPS G1) y `DatabaseDocumentation`
 - **Subproceso por job** con `multiprocessing` *spawn*: el hijo solo recibe el `run_id`, lee la BD y descifra los
   secretos que necesite. Escribe `run.json`, `logs/run.log` (JSON) y `outputs/`, y cierra el run (`finalize_run`).
 - **El padre** emite latidos (`workers`, `runs.heartbeat_at`), aplica cancelaciones (`cancel_requested` →
-  `terminate`/`kill` → `cancelled`) y timeouts (`UBW_JOB_TIMEOUT_SECONDS` → `job_timeout`), cierra como
+  `terminate`/`kill` → `cancelled`) y timeouts (por operación y por inactividad, [ADR-017](ADR-017-limites-de-tiempo-de-los-jobs.md) → `job_timeout`, `job_idle_timeout`), cierra como
   `worker_crash` al hijo que muere sin estado final y, al arrancar, como `interrupted` los runs huérfanos de otro
   worker sin latido. Con SIGTERM termina sus jobs (`interrupted`) y se da de baja.
 - **Progreso por fases** (`preparing → connecting → running → reporting → done`) escrito como mucho una vez por

@@ -5,7 +5,7 @@
 - fecha: 2026-11-29
 - rama: develop (sin commit)
 - skill: new_feature (varias) + incidencias + huecos de util_bbdd
-- fase: PLAN + AUDIT_PLAN (GO_CONDICIONAL; D1–D9 aprobadas y E6 añadida el 2026-11-29) + IMPLEMENT E1 + AUDIT_CODE E1 + VERSION 2.4.0
+- fase: PLAN + AUDIT_PLAN (GO_CONDICIONAL; D1–D9 aprobadas y E6 añadida el 2026-11-29) + IMPLEMENT E1 + AUDIT_CODE E1 + VERSION 2.4.0 + IMPLEMENT E2 + AUDIT_CODE E2 + VERSION 2.5.0
 
 ## Prompt issued
 Incidencias: `relationship_graph` falla por «Superó el tiempo máximo (3600 s)» (propuestas); en `migrate_plan`
@@ -74,6 +74,42 @@ AUDIT_PLAN», guardado en el proyecto.
 - VERSION 2.4.0: CHANGELOG `[2.4.0] - 2026-11-30`; versión en `backend/pyproject.toml`, `backend/app/__init__.py`,
   `frontend/package.json` (+ `package-lock.json`), `backend/uv.lock`, `openapi/openapi.json` (+ `schema.d.ts`) y
   `.env.example`; fila en `.ai/sessions/INDEX.md`. Sin commit (propuesto).
+- Commit `0d94646` (`release: v2.4.0 …`) en la rama `feat/ejecuciones-resultados-e1` (sin push). Instancia `ubw-e2e`
+  y bench parados (quedan los volúmenes `ubw-e2e_data` y `ubw-e2e_workspace`).
+- IMPLEMENT E2 (D1: T-A + T-B + T-C): P1 verificado (`finalize_run` registra lo generado al cortar).
+  `app/domain/runs/limits.py` (nuevo: `job_timeout`, `idle_timeout`, `format_duration`); `Settings.job_timeout_overrides`
+  (JSON) y `job_idle_timeout_seconds` (1800); `OperationSpec.timeout_seconds` (6 h documentación, grafo y comparación)
+  e `idle_timeout` (solo grafo); worker `_enforce_limits`/`_track_progress` (progreso en memoria, sin migración) y
+  mensajes `jobs.timeout_after`/`jobs.idle_timeout` con último progreso; `OperationOut.timeout_seconds` e
+  `idle_timeout_seconds`; «Lanzar ejecución» muestra los límites (`formatLimit`).
+- Hallazgo: `docker-compose.yml` no pasaba `UBW_JOB_TIMEOUT_SECONDS`; ahora pasa las tres variables (vacía = `{}`) y
+  `.env.example` las documenta (probado con `docker compose config`, también JSON con comillas desde `.env`).
+- Docs: ADR-017, G59–G61 en `UTIL_BBDD_GAPS.md`, `architecture.md`, `deployment.md`, `documentacion.md`,
+  `troubleshooting.md`, ADR-002; CHANGELOG `[Unreleased]`.
+- Tests: `tests/unit/test_job_limits.py` (precedencia, rango, inactividad, duración, worker), catálogo en
+  `test_documentation.py`, motivo en `test_runs.py`; `launch.test.tsx` (texto del límite); fixtures con
+  `timeout_seconds`.
+- Petición del usuario: «Los parámetros deben ser configurados visualmente por un administrador». Decisión: página
+  *Administración → Límites de las ejecuciones* (`/admin/run-limits`, sección *Operación*, permiso existente
+  `runs.admin`) con el mecanismo de ADR-012 (`app_settings`, variables como valor por defecto, sin reiniciar).
+  Backend: `app/domain/runs/limit_settings.py` (nuevo: `effective_limits`, `limits_state`, `update_limits`; auditoría
+  `run.limits_update` solo con lo que fija el admin), `app/api/v1/admin_run_limits.py` (nuevo: `GET`/`PATCH`, 422
+  traducible `api.unknown_operations`), catálogo y worker con los límites efectivos (worker: caché de 10 s).
+  Frontend: `features/admin/RunLimitsPage.tsx` y `useRunLimits.ts` (nuevos; minutos, «Restablecer», origen del valor
+  por defecto), menú y ruta, textos es/en, ayuda del permiso. Tests: `tests/api/test_run_limits.py`,
+  `features/admin/runLimits.test.tsx`. Docs: ADR-017 (puntos 5-6), `usuarios_y_sesiones.md` › Límites de las
+  ejecuciones, `guia_usuario.md`, `troubleshooting.md`, `documentacion.md`, `deployment.md`, CHANGELOG.
+- Imagen `util_bbdd_web:e2` en `ubw-e2e` (8082): capturas de la página (claro, oscuro, móvil; sin scroll horizontal
+  ni errores) y prueba de punta a punta: guardar 480 min para el grafo → catálogo 28800 s y auditoría con solo ese
+  cambio; restablecer → 21600 s.
+- Validación E2: backend ruff, mypy, contrato y pytest 926 passed (`-m "not integration"`); frontend 303/303, lint,
+  tipos y build; `zensical build --strict` OK tras corregir el ancla (`#límites-de-las-ejecuciones`: los slugs
+  conservan las tildes) y `uv sync --frozen` después.
+- AUDIT_CODE E2 (`AUDIT_CODE_E2.md`): A1 (alta) `_track_progress` sin capturar excepciones podía parar el worker y
+  todas sus ejecuciones → `try/except`, sin juzgar la inactividad esa vuelta; A2 auditoría solo de lo que fija el
+  admin; A3 cabecera vacía con texto para lectores de pantalla. Veredicto APROBADO.
+- VERSION 2.5.0: CHANGELOG `[2.5.0] - 2026-11-30`; versión en `pyproject.toml`, `__init__.py`, `package.json`
+  (+ lock), `uv.lock`, `openapi.json` (+ `schema.d.ts`) y `.env.example`; fila de `INDEX.md` ampliada.
 
 ## Artefactos generados
 | Artefacto | Ruta | Estado |
@@ -81,6 +117,9 @@ AUDIT_PLAN», guardado en el proyecto.
 | PLAN + AUDIT_PLAN | `.ai/sessions/2026-11-29-ejecuciones-resultados/PLAN.md` | emitido, aprobado |
 | AUDIT_CODE E1 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E1.md` | emitido |
 | VERSION 2.4.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado (sin commit) |
+| AUDIT_CODE E2 | `.ai/sessions/2026-11-29-ejecuciones-resultados/AUDIT_CODE_E2.md` | emitido |
+| VERSION 2.5.0 | `CHANGELOG.md`, campos de versión, `INDEX.md` | completado |
+| IMPLEMENT E2 | `backend/app/{domain/runs/limits.py,domain/runs/limit_settings.py,api/v1/admin_run_limits.py,jobs/worker.py,…}`, `frontend/src/features/admin/RunLimitsPage.tsx`, `docker-compose.yml`, `docs/adr/ADR-017-…`, `frontend/src/features/runs/launch/…` | completado (sin commit) |
 | IMPLEMENT E1 | `backend/app/api/v1/runs.py`, `frontend/src/features/runs/…`, `docs/…`, `.github/instructions/frontend.instructions.md`, `CHANGELOG.md` | completado (sin commit) |
 
 ## Directrices para Futuras IAs
@@ -96,6 +135,12 @@ AUDIT_PLAN», guardado en el proyecto.
 - **[frontend/i18n]**: la *Configuración* del detalle etiqueta cada parámetro con `runs.params.<operación>.<nombre>`
   (con el alias de la API: `schema`, no `schema_name`) y sus valores con `runs.options.<valor>`; sin clave muestra el
   nombre técnico. Una operación o un parámetro nuevos necesitan sus claves en es/en.
+- **[backend/jobs]**: el límite de una ejecución sale de `limits.job_timeout` sobre los ajustes **efectivos**
+  (`limit_settings.effective_limits`: admin > `UBW_JOB_TIMEOUT_OVERRIDES` > catálogo > general); nunca con `Settings` a secas
+  y la inactividad de `limits.idle_timeout`; una operación nueva que avise objeto a objeto puede activar
+  `OperationSpec.idle_timeout`, nunca una escritura que solo para entre pasos.
+- **[docker/compose]**: una variable `UBW_*` nueva solo llega a los contenedores si se añade a `x-app.environment` de
+  `docker-compose.yml`; un `dict` de `Settings` vacío (`""`) rompe el arranque: usar `${VAR:-{}}`.
 - **[e2e/local]**: los specs borran sus proyectos al terminar; para revisar pantallas con datos hay que generar
   ejecuciones aparte. Si se deja el bench con tablas migradas, `migrate.spec.ts` falla en el modo seco: restaurar con
   `uv run python -m tests.integration.e2e_migrate_fixture teardown` y `setup`.
@@ -105,7 +150,6 @@ AUDIT_PLAN», guardado en el proyecto.
   título de la sección (p. ej. `getByRole('button', { name: 'HTML' })`) antes de buscar iframes o visores.
 
 ## Veredicto final
-Veredicto: CLOSED (E1 → v2.4.0, sin commit); la sesión sigue abierta para E2–E4
+Veredicto: CLOSED (E1 → v2.4.0, E2 → v2.5.0); la sesión sigue abierta para E3 y E4
 Pendientes al cierre:
-- Commit, tag y despliegue de 2.4.0 (`docs/guides/publicar_version.md`, pasos 5-8).
-- E2–E4; E5 y E6 tras util_bbdd (G59–G61 a registrar en `UTIL_BBDD_GAPS.md` en E2); verificar P1, P2, P3 y P5.
+- Push, PR, tag y despliegue de 2.4.0 y 2.5.0. E3 (2.6.0) y E4 (2.7.0); E5 y E6 tras util_bbdd (G59–G61 registrados); verificar P2, P3 y P5.

@@ -93,7 +93,9 @@ el tema efectivo ([ADR-007](adr/ADR-007-sitio-html-aislado.md)).
 | `UBW_CONNECTION_TEST_TIMEOUT` | `15` | Segundos máximos de una prueba o readiness (se mata el subproceso) |
 | `UBW_WORKER_CONCURRENCY` | `2` | Jobs simultáneos del worker |
 | `UBW_WORKER_POLL_SECONDS` | `1` | Sondeo de la cola y latido |
-| `UBW_JOB_TIMEOUT_SECONDS` | `3600` | Duración máxima de un job |
+| `UBW_JOB_TIMEOUT_SECONDS` | `3600` | Duración máxima de un job sin límite propio (ADR-017) |
+| `UBW_JOB_TIMEOUT_OVERRIDES` | `{}` | Duración máxima por operación en JSON (`{"relationship_graph": 43200}`); manda sobre la del catálogo (6 h para documentación, grafos y comparación) |
+| `UBW_JOB_IDLE_TIMEOUT_SECONDS` | `1800` | Segundos sin progreso tras los que se detiene el grafo de relaciones (`0` desactiva) |
 | `UBW_MAX_QUEUED_PER_USER` | `5` | Ejecuciones en cola o en curso por usuario (429) |
 | `UBW_USER_QUOTA_MB` | `1024` | Espacio de workspace por usuario (`0` sin límite); administrable* |
 | `UBW_RUN_RETENTION_DAYS` | `30` | Purga de ejecuciones terminadas más antiguas (`0` desactiva); administrable* |

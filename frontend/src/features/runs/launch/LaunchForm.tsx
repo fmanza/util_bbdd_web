@@ -22,7 +22,7 @@ import { z } from 'zod';
 
 import { isApiError } from '../../../api/client';
 import { ErrorAlert } from '../../../components/ErrorAlert';
-import { formatDateTime } from '../../../components/format';
+import { formatDateTime, formatLimit } from '../../../components/format';
 import { zodResolver } from '../../../components/zodResolver';
 import type { ProjectConnection } from '../../projects/useProjects';
 import { type DocumentTemplate, useTemplates } from '../../templates/useTemplates';
@@ -489,6 +489,15 @@ export function LaunchForm({
           </Title>
           <Text size="sm" c="dimmed">
             {operation.description}
+          </Text>
+          {/* Límites del servidor (ADR-017): cuánto puede durar y, si avisa objeto a objeto, cuánto sin avanzar. */}
+          <Text size="xs" c="dimmed">
+            {operation.idle_timeout_seconds
+              ? t('runs.launch.limitsIdle', {
+                  timeout: formatLimit(operation.timeout_seconds),
+                  idle: formatLimit(operation.idle_timeout_seconds),
+                })
+              : t('runs.launch.limits', { timeout: formatLimit(operation.timeout_seconds) })}
           </Text>
         </div>
         {launch.isError && <ErrorAlert error={launch.error} />}
