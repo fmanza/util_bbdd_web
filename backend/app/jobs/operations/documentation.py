@@ -18,6 +18,7 @@ import shutil
 from pathlib import Path
 from typing import Any, Final
 
+from app.core.config import get_settings
 from app.db.models import Project
 from app.db.session import new_session
 from app.domain.runs.documentations import previous_catalog
@@ -80,6 +81,8 @@ def _job_error(exc: Exception) -> JobError:
         return JobError("invalid_params", exc.msg)
     if graphviz_failed(exc):
         return JobError("graphviz_failed", Msg("jobs.doc.graphviz_failed"))
+    if getattr(exc, "code", None) == "TABLE_FILTER_NO_MATCH":  # util_bbdd 6.0.0: código estable (G58)
+        return JobError("invalid_params", Msg("jobs.graph.no_matching_tables"))
     code = classify(exc)
     return JobError(code, library_msg(code, exc))
 
@@ -245,6 +248,7 @@ def run_documentation(ctx: JobContext) -> None:
     options = DocumentationOptions(
         formats=formats,
         **params.model_dump(include=set(DocumentationOptions.__dataclass_fields__) - {"formats"}),
+        graph_workers=get_settings().graph_workers,
     )
     templates, entries, warnings = _templates(ctx, params)
     try:
@@ -336,7 +340,10 @@ def run_relationship_graph(ctx: JobContext) -> None:
             db_type,
             conn_params,
             schema=params.schema_name,
-            options=GraphOptions(**params.model_dump(include=set(GraphOptions.__dataclass_fields__))),
+            options=GraphOptions(
+                **params.model_dump(include=set(GraphOptions.__dataclass_fields__)),
+                workers=get_settings().graph_workers,
+            ),
             output_dir=ctx.outputs("graphs"),
             progress=RunProgress(
                 lambda message, pct: ctx.progress("running", message, pct),

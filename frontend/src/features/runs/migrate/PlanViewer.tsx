@@ -102,6 +102,17 @@ export function PlanViewer({ run }: { run: RunDetail }) {
             </Alert>
           )}
           <TableFilterSummary filter={plan.data.filter} frontier={plan.data.frontier} />
+          {Object.keys(plan.data.type_overrides ?? {}).length > 0 && (
+            // 2.8.0 (util_bbdd 6.0.0): tipos destino elegidos en el formulario; cada columna lleva su aviso
+            <Text size="sm">
+              <Text span fw={500}>
+                {t('runs.types.chosen')}:
+              </Text>{' '}
+              {Object.entries(plan.data.type_overrides ?? {})
+                .map(([source, target]) => `${source} → ${target}`)
+                .join(', ')}
+            </Text>
+          )}
           <FkMismatches items={plan.data.fk_mismatches ?? []} blocking={plan.data.fk_blocking ?? false} />
           <Tabs value={tab} onChange={(value) => setTab(value ?? 'summary')} keepMounted={false}>
             <Tabs.List>

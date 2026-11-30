@@ -39,6 +39,7 @@ from docx.opc.exceptions import PackageNotFoundError
 
 from app.i18n import LocalizedError, Msg
 from app.integrations.util_bbdd.progress import RunProgress
+from app.integrations.util_bbdd.table_filter import build_table_filter
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +128,8 @@ class DocumentationOptions:
     graph_max_columns: int = 8
     graph_data_types: bool = False
     graph_orthogonal: bool = True
+    #: Procesos ``dot`` simultáneos de los diagramas (``UBW_GRAPH_WORKERS``).
+    graph_workers: int = GRAPH_WORKERS
     tables_per_document: int = 50
     html_items_per_page: int = 15
     markdown_site_name: str | None = None
@@ -335,7 +338,7 @@ def build_imprimir(
             "enabled": options.graphs,
             "max_depth": options.graph_depth,
             "direction": options.graph_direction,
-            "workers": GRAPH_WORKERS,
+            "workers": options.graph_workers,
             "show_columns": options.graph_columns != "compact",
             "orthogonal_edges": options.graph_orthogonal,  # util_bbdd 4.1.0 (G39)
             "columns": {
@@ -568,6 +571,11 @@ class GraphOptions:
     orthogonal_edges: bool = True
     max_subnodes: int = 10
     format: Literal["svg", "png"] = "svg"
+    #: Patrones de las tablas con grafo, sin tabla central (util_bbdd 6.0.0, G60).
+    table_include: str | None = None
+    table_exclude: str | None = None
+    #: Procesos ``dot`` simultáneos (``UBW_GRAPH_WORKERS``); util_bbdd 6.0.0 los usa en el grafo de todas (G61).
+    workers: int = GRAPH_WORKERS
 
 
 def generate_graphs(
@@ -580,6 +588,9 @@ def generate_graphs(
     progress: RunProgress | None = None,
 ) -> dict[str, Any]:
     """Grafo de ``options.table`` (paginado si hay muchas relaciones) o de todas las tablas con relaciones.
+
+    Sin tabla, ``options.table_include``/``table_exclude`` eligen las tablas con grafo (util_bbdd 6.0.0); sin ninguna
+    coincidencia, util_bbdd lanza ``InvalidArgumentError`` (``TABLE_FILTER_NO_MATCH``).
 
     Con ``progress`` (GAPS G1, util_bbdd 4.1.0), el grafo de todas las tablas avisa tabla a tabla y se puede cancelar
     entre tablas (``OperationCancelledError``); el de una tabla es una sola unidad.
@@ -607,7 +618,7 @@ def generate_graphs(
             orthogonal_edges=options.orthogonal_edges,
             max_depth=options.max_depth,
             direction=options.direction,
-            render_workers=GRAPH_WORKERS,
+            render_workers=options.workers,
             schema=graph_schema,
         )
         if options.table:
@@ -627,6 +638,7 @@ def generate_graphs(
             max_subnodes=options.max_subnodes,
             on_progress=progress,
             cancel_token=progress.token if progress is not None else None,
+            table_filter=build_table_filter(options.table_include, options.table_exclude),
         )
     names = [Path(f).name for r in results.values() for f in r.get("files", [])]
     errors = sum(1 for r in results.values() if r.get("status") == "error")

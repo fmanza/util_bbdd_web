@@ -27,3 +27,21 @@ export function useEngine(dbType: string | null | undefined) {
     staleTime: CATALOG_STALE_TIME,
   });
 }
+
+export type TypeChoice = components['schemas']['TypeChoiceOut'];
+
+/** Tipos con alternativas de tipo destino al migrar de `source` a `target` (util_bbdd 6.0.0, `type_choices`). */
+export function useTypeChoices(source: string | null | undefined, target: string | null | undefined) {
+  return useQuery({
+    queryKey: ['engines', 'type-choices', source, target],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/engines/migration/type-choices', {
+          params: { query: { source: source ?? '', target: target ?? '' } },
+        }),
+      ),
+    enabled: Boolean(source && target && source !== target),
+    staleTime: CATALOG_STALE_TIME,
+    retry: false,
+  });
+}

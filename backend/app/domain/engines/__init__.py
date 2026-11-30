@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from app.domain.connections.errors import EngineNotFoundError
 from app.i18n import Msg
-from app.integrations.util_bbdd.catalog import EngineDetail, UnknownEngineError, engine_detail, list_engines
+from app.integrations.util_bbdd.catalog import (
+    EngineDetail,
+    TypeChoiceSpec,
+    UnknownEngineError,
+    engine_detail,
+    list_engines,
+    migration_type_choices,
+)
 
 
 def get_catalog() -> list[EngineDetail]:
@@ -22,3 +29,15 @@ def get_engine(db_type: str) -> EngineDetail:
         return engine_detail(db_type.strip().lower())
     except UnknownEngineError:
         raise EngineNotFoundError(Msg("engines.not_supported", db_type=db_type)) from None
+
+
+def get_type_choices(source_engine: str, target_engine: str) -> tuple[TypeChoiceSpec, ...]:
+    """Tipos con alternativas de tipo destino al migrar de ``source_engine`` a ``target_engine`` (util_bbdd 6.0.0).
+
+    Raises:
+        EngineNotFoundError: Par no soportado por la migración.
+    """
+    try:
+        return migration_type_choices(source_engine.strip().lower(), target_engine.strip().lower())
+    except UnknownEngineError:
+        raise EngineNotFoundError(Msg("engines.not_supported", db_type=f"{source_engine} → {target_engine}")) from None

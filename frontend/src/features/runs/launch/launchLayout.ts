@@ -24,7 +24,7 @@ export interface CardSpec {
   /** Va en «Opciones avanzadas» (plegado). */
   advanced?: boolean;
   /** Contenido especial de la tarjeta. */
-  widget?: 'patternPreview' | 'dumpSelection';
+  widget?: 'patternPreview' | 'dumpSelection' | 'typeChoices';
 }
 
 /** Tarjeta resuelta contra los parámetros reales de la operación. */
@@ -113,6 +113,7 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
       title: 'runs.cards.appearance',
       items: ['column_mode', 'max_columns', 'show_data_types', 'orthogonal_edges', 'format'],
     },
+    FILTER(['table_include', 'table_exclude'], 'patternPreview'),
   ],
   compare: [
     { ...SOURCE(['source_connection', 'source_schema']), title: 'runs.cards.compareSource' },
@@ -141,6 +142,14 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
     ]),
     { id: 'general', title: 'runs.groups.general', items: ['view_strategy', 'number_fallback'] },
     FILTER(['table_include', 'table_exclude'], 'patternPreview'),
+    // 2.8.0 (util_bbdd 6.0.0, G59): tipo destino elegido por tipo origen
+    {
+      id: 'types',
+      title: 'runs.groups.types',
+      items: ['type_overrides'],
+      span: 'full',
+      widget: 'typeChoices',
+    },
   ],
   dump_preview: [
     SOURCE(['source_connection', 'source_schema']),

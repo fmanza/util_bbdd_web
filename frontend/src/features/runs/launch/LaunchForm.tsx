@@ -13,7 +13,7 @@ import {
 } from '@mantine/core';
 import { IconAlertTriangle, IconChevronDown, IconInfoCircle } from '@tabler/icons-react';
 import type { TFunction } from 'i18next';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Controller, type FieldErrors, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +26,7 @@ import { formatDateTime, formatLimit } from '../../../components/format';
 import { zodResolver } from '../../../components/zodResolver';
 import type { ProjectConnection } from '../../projects/useProjects';
 import { type DocumentTemplate, useTemplates } from '../../templates/useTemplates';
+import { TypeChoices } from '../migrate/TypeChoices';
 import { PatternPreview } from '../PatternPreview';
 import { type Operation, type OperationParam, type Run, useLaunchRun, useSucceededRuns } from '../useRuns';
 import { DUMP_MODE_PARAMS, type DumpMode, dumpModeOf } from './dumpMode';
@@ -92,13 +93,15 @@ function defaultValue(param: OperationParam): string | boolean {
 const ORACLE_SOURCE_PARAMS: ReadonlySet<string> = new Set(['number_fallback', 'int_display_width']);
 
 /**
- * Operaciones con «Probar patrones» en su filtro (1.15.0 documentación; 1.19.0 migración y volcado): campos de la
+ * Operaciones con «Probar patrones» en su filtro (1.15.0 documentación; 1.19.0 migración y volcado; 2.8.0 grafos): campos de la
  * conexión y del schema del formulario y si el filtro se aplica también a las vistas.
  */
 const PATTERN_PREVIEW: Record<string, { connection: string; schema: string; views: boolean }> = {
   documentation: { connection: 'connection', schema: 'schema', views: true },
   migrate_plan: { connection: 'source_connection', schema: 'source_schema', views: true },
   dump_preview: { connection: 'source_connection', schema: 'source_schema', views: false },
+  // 2.8.0 (util_bbdd 6.0.0, G60): tablas con grafo, sin tabla central
+  relationship_graph: { connection: 'connection', schema: 'schema', views: false },
 };
 
 /** Opciones de un parámetro de plantilla: «sin plantilla» y las del tipo pedido, las del proyecto primero. */
@@ -245,6 +248,12 @@ export function LaunchForm({
   const groupVisible = (group: string) =>
     !ENGINE_GROUPS[group] ||
     (typeof targetEngine === 'string' && ENGINE_GROUPS[group].includes(targetEngine));
+
+  // «Tipos de datos» (2.8.0): el widget escribe `type_overrides` («TIPO=TIPO; …»); estable para su efecto de limpieza.
+  const changeTypeOverrides = useCallback(
+    (value: string | null) => form.setValue('type_overrides', value ?? '', { shouldDirty: true }),
+    [form],
+  );
 
   const changeDumpMode = (mode: DumpMode) => {
     for (const name of Object.values(DUMP_MODE_PARAMS).flat()) {
@@ -453,6 +462,15 @@ export function LaunchForm({
           <Box>{preview}</Box>
         </>
       );
+    } else if (card.widget === 'typeChoices') {
+      body = (
+        <TypeChoices
+          sourceEngine={sourceType}
+          targetEngine={text(values['target_engine'])}
+          value={text(values['type_overrides'])}
+          onChange={changeTypeOverrides}
+        />
+      );
     } else if (card.widget === 'dumpSelection') {
       body = (
         <DumpTableSelection mode={dumpMode} onModeChange={changeDumpMode}>
@@ -469,7 +487,7 @@ export function LaunchForm({
         title={t(card.title, { defaultValue: card.id })}
         errors={errors}
         span={card.span}
-        cols={card.widget ? 2 : (card.cols ?? 1)}
+        cols={card.widget === 'typeChoices' ? 1 : card.widget ? 2 : (card.cols ?? 1)}
         help={cardTopic(operation.name, card.id)}
       >
         {body}

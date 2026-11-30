@@ -72,6 +72,20 @@ const DUMP_PREVIEW: Operation = {
   ],
 };
 
+const RELATIONSHIP_GRAPH: Operation = {
+  name: 'relationship_graph',
+  title: 'Grafo de relaciones',
+  description: 'Grafo',
+  form: true,
+  timeout_seconds: 21600,
+  params: [
+    param('connection', 'connection', { required: true }),
+    param('schema', 'string'),
+    param('table', 'string'),
+    ...FILTER_PARAMS,
+  ],
+};
+
 function stubForm(operation: Operation) {
   stubEventSource();
   const base = `/api/v1/connections/${ORACLE_CONNECTION.connection_id}`;
@@ -158,6 +172,37 @@ describe('filtro de tablas de la vista previa del volcado', () => {
     expect(within(filter).queryByRole('textbox', { name: 'Incluir (patrones)' })).not.toBeInTheDocument();
     await user.click(within(filter).getByRole('radio', { name: 'Patrones' }));
     expect(within(filter).getByRole('textbox', { name: 'Incluir (patrones)' })).toHaveValue('');
+  });
+});
+
+describe('filtro de tablas del grafo de relaciones (2.8.0, util_bbdd 6.0.0)', () => {
+  it('prueba los patrones solo con las tablas y envía el filtro sin tabla central', async () => {
+    const fetchMock = stubForm(RELATIONSHIP_GRAPH);
+    const user = userEvent.setup();
+    renderRoute('/projects/5');
+    await user.click(await screen.findByRole('button', { name: 'Lanzar ejecución' }));
+    const dialog = await screen.findByRole('dialog');
+    await chooseOperation(user, dialog, RELATIONSHIP_GRAPH.title);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Conexión' }), 'ventas');
+    const filter = await within(dialog).findByRole('group', { name: 'Filtro de tablas' });
+    await user.type(within(filter).getByRole('textbox', { name: 'Incluir (patrones)' }), 'mvg_*');
+    await user.type(within(filter).getByRole('textbox', { name: 'Excluir (patrones)' }), '*_BAK');
+    await user.click(within(filter).getByRole('button', { name: 'Probar patrones' }));
+
+    expect(
+      await within(filter).findByText(
+        'Tendrán grafo como mucho 1 de 3 tablas (las que no tienen relaciones no lo tienen).',
+      ),
+    ).toBeInTheDocument();
+    expect(within(filter).getByText('Con grafo')).toBeInTheDocument();
+    expect(within(filter).queryByText(/MVG_V/)).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Lanzar' }));
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
+    expect(await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()).toMatchObject({
+      operation: 'relationship_graph',
+      params: { connection: 'ventas', table_include: 'mvg_*', table_exclude: '*_BAK' },
+    });
   });
 });
 

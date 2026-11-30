@@ -332,6 +332,16 @@ class ParamOut(_Out):
     kind: Literal["plain", "secret", "host", "port", "path", "blocked"]
 
 
+class TypeChoiceOut(_Out):
+    """Tipo origen con alternativas de tipo destino en la migración DDL (util_bbdd 6.0.0)."""
+
+    source_type: str = Field(description="Tipo origen (mayúsculas, sin parámetros): clave de type_overrides")
+    default: str = Field(description="Tipo destino sin elección")
+    alternatives: list[str] = Field(description="Otros tipos destino admitidos")
+    code: str = Field(description="Código estable del motivo")
+    reason: str = Field(description="Motivo (en español)")
+
+
 class EngineOut(_Out):
     """Motor del catálogo."""
 

@@ -3191,6 +3191,15 @@
             "title": "Target Engine",
             "type": "string"
           },
+          "type_overrides": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "Tipo destino elegido por tipo origen (util_bbdd 6.0.0); vacío = los por defecto",
+            "title": "Type Overrides",
+            "type": "object"
+          },
           "views": {
             "default": [],
             "items": {
@@ -6511,6 +6520,48 @@
         "title": "TransferItem",
         "type": "object"
       },
+      "TypeChoiceOut": {
+        "description": "Tipo origen con alternativas de tipo destino en la migración DDL (util_bbdd 6.0.0).",
+        "properties": {
+          "alternatives": {
+            "description": "Otros tipos destino admitidos",
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "code": {
+            "description": "Código estable del motivo",
+            "title": "Code",
+            "type": "string"
+          },
+          "default": {
+            "description": "Tipo destino sin elección",
+            "title": "Default",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Motivo (en español)",
+            "title": "Reason",
+            "type": "string"
+          },
+          "source_type": {
+            "description": "Tipo origen (mayúsculas, sin parámetros): clave de type_overrides",
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "default",
+          "alternatives",
+          "code",
+          "reason"
+        ],
+        "title": "TypeChoiceOut",
+        "type": "object"
+      },
       "UploadInfoOut": {
         "description": "Lo necesario para mapear columnas: columnas, primeras filas y hojas (Excel) o separador y codificación (CSV).",
         "properties": {
@@ -7291,7 +7342,7 @@
   },
   "info": {
     "title": "util_bbdd_web",
-    "version": "2.7.0"
+    "version": "2.8.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9946,6 +9997,76 @@
           }
         },
         "summary": "Listar motores",
+        "tags": [
+          "engines"
+        ]
+      }
+    },
+    "/api/v1/engines/migration/type-choices": {
+      "get": {
+        "description": "Tipos origen cuyo tipo destino se puede elegir con ``type_overrides`` en ``migrate_plan`` (util_bbdd 6.0.0).",
+        "operationId": "migration_type_choices_api_v1_engines_migration_type_choices_get",
+        "parameters": [
+          {
+            "description": "Motor origen",
+            "in": "query",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "description": "Motor origen",
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Motor destino",
+            "in": "query",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "description": "Motor destino",
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Target",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TypeChoiceOut"
+                  },
+                  "title": "Response Migration Type Choices Api V1 Engines Migration Type Choices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "404": {
+            "description": "Par de motores no soportado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tipos con alternativas en la migración DDL",
         "tags": [
           "engines"
         ]

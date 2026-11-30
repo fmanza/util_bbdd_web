@@ -96,6 +96,7 @@ el tema efectivo ([ADR-007](adr/ADR-007-sitio-html-aislado.md)).
 | `UBW_JOB_TIMEOUT_SECONDS` | `3600` | Duración máxima de un job sin límite propio (ADR-017) |
 | `UBW_JOB_TIMEOUT_OVERRIDES` | `{}` | Duración máxima por operación en JSON (`{"relationship_graph": 43200}`); manda sobre la del catálogo (6 h para documentación, grafos y comparación) |
 | `UBW_JOB_IDLE_TIMEOUT_SECONDS` | `1800` | Segundos sin progreso tras los que se detiene el grafo de relaciones (`0` desactiva) |
+| `UBW_GRAPH_WORKERS` | `2` | Procesos de Graphviz (`dot`) simultáneos de cada grafo de relaciones de todas las tablas y de los diagramas de la documentación (`render_workers` de util_bbdd). Más procesos, menos tiempo y más CPU por ejecución |
 | `UBW_MAX_QUEUED_PER_USER` | `5` | Ejecuciones en cola o en curso por usuario (429) |
 | `UBW_USER_QUOTA_MB` | `1024` | Espacio de workspace por usuario (`0` sin límite); administrable* |
 | `UBW_RUN_RETENTION_DAYS` | `30` | Purga de ejecuciones terminadas más antiguas (`0` desactiva); administrable* |

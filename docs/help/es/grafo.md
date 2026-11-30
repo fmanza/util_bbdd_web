@@ -8,7 +8,7 @@ relaciones** (un grafo por tabla). Solo lee la conexión. Se lanza desde la pest
 ## Origen
 
 Conexión, schema y **tabla central**. Vacía = un grafo por cada tabla con relaciones: en un schema grande pueden ser
-miles de imágenes y horas (el formulario lo avisa). Para ir más rápido, indica una tabla.
+miles de imágenes y horas (el formulario lo avisa). Para ir más rápido, indica una tabla o filtra las tablas.
 
 <a id="reach"></a>
 
@@ -16,6 +16,16 @@ miles de imágenes y horas (el formulario lo avisa). Para ir más rápido, indic
 
 **Niveles** de relación que se siguen, **dirección** (tablas a las que apunta, que apuntan a ella, o ambas) y **tablas
 por imagen**: si hay más, el grafo se reparte en varias páginas.
+
+<a id="filter"></a>
+
+## Filtro de tablas
+
+Sin tabla central, **Incluir** y **Excluir** eligen con patrones qué tablas tienen grafo (`MVG_*` para un módulo;
+`*_BAK, TMP_*` para quitar copias y temporales), como en la documentación, la migración y el volcado. Las tablas
+relacionadas que quedan fuera se siguen dibujando en los grafos de las que casan, pero no tienen grafo propio. **Probar
+patrones** cuenta las tablas que casan antes de lanzar: es el máximo de grafos, porque las tablas sin relaciones no
+tienen. No se combina con una tabla central.
 
 <a id="appearance"></a>
 

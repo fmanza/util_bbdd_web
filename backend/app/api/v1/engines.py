@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUser
-from app.api.v1.schemas import EngineDetailOut, EngineOut
+from app.api.v1.schemas import EngineDetailOut, EngineOut, TypeChoiceOut
 from app.domain import engines
 
 router = APIRouter(prefix="/engines", tags=["engines"])
@@ -19,6 +19,21 @@ _401: dict[int | str, dict[str, Any]] = {401: {"description": "No autenticado"}}
 def list_engines(_: CurrentUser) -> list[EngineOut]:
     """Motores soportados por util_bbdd, drivers instalados y capacidades verificadas."""
     return [EngineOut.model_validate(e) for e in engines.get_catalog()]
+
+
+@router.get(
+    "/migration/type-choices",
+    response_model=list[TypeChoiceOut],
+    summary="Tipos con alternativas en la migración DDL",
+    responses={**_401, 404: {"description": "Par de motores no soportado"}},
+)
+def migration_type_choices(
+    _: CurrentUser,
+    source: Annotated[str, Query(min_length=1, max_length=32, description="Motor origen")],
+    target: Annotated[str, Query(min_length=1, max_length=32, description="Motor destino")],
+) -> list[TypeChoiceOut]:
+    """Tipos origen cuyo tipo destino se puede elegir con ``type_overrides`` en ``migrate_plan`` (util_bbdd 6.0.0)."""
+    return [TypeChoiceOut.model_validate(c) for c in engines.get_type_choices(source, target)]
 
 
 @router.get(

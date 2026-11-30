@@ -317,6 +317,35 @@ def test_graph_errors_are_sanitized(
     assert (lonely.status, lonely.error_code) == ("failed", "no_relations")
 
 
+@needs_dot
+def test_graph_table_filter(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,  # noqa: F811
+    db: Session,
+) -> None:
+    """util_bbdd 6.0.0 (G60): sin tabla central, los patrones eligen las tablas con grafo; sin coincidencias, error."""
+    run, files = _graph(user_client, project, worker, db, connection="tienda", table_include="ped*")
+    none, _ = _graph(user_client, project, worker, db, connection="tienda", table_include="nada_*")
+
+    assert run.status == "succeeded", (run.error_code, run.error_message)
+    assert files and all("pedidos" in p for p in files)
+    assert (none.status, none.error_code) == ("failed", "invalid_params")
+    assert "filtro de tablas" in str(none.error_message)
+
+
+def test_graph_table_and_patterns_are_exclusive(user_client: TestClient, project: dict[str, object]) -> None:
+    response = user_client.post(
+        f"/api/v1/projects/{project['id']}/runs",
+        json={
+            "operation": "relationship_graph",
+            "params": {"connection": "tienda", "table": "pedidos", "table_include": "x*"},
+        },
+    )
+
+    assert response.status_code == 422, response.text
+
+
 def test_cancelled_documentation_stops_by_itself(
     user_client: TestClient,
     project: dict[str, object],

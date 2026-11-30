@@ -30,6 +30,17 @@ de Oracle.
 **Incluir** y **Excluir** con patrones para migrar un módulo; las claves foráneas hacia tablas que quedan fuera van al
 final del script.
 
+<a id="types"></a>
+
+## Tipos de datos
+
+Para algunos tipos no hay una única traducción correcta entre los dos motores: por ejemplo, `DATETIME` de MariaDB o
+MySQL a Oracle puede ser `DATE` (sin fracciones de segundo) o `TIMESTAMP`, y `DATE` de Oracle a MariaDB, `DATETIME` o
+`DATE`. La tarjeta muestra un selector por cada tipo con alternativas en el par de motores elegido (cambia al cambiar
+la conexión origen o el motor destino); vacío = el tipo por defecto. La elección vale para todas las columnas de ese
+tipo, y cada columna cambiada lleva un aviso **INFO** en el plan, que además lista los tipos elegidos. Desde
+util_bbdd 6.0.0, `DATETIME(n)` con fracciones de segundo va a Oracle como `TIMESTAMP(n)` sin elegir nada.
+
 <a id="resultado"></a>
 
 ## Cómo leer el plan

@@ -15,6 +15,7 @@ Fase 9: ``bulk_preview`` y ``bulk_apply`` (carga desde fichero; las dos se lanza
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Annotated, Any, Final, Literal
 
@@ -316,8 +317,24 @@ class RelationshipGraphParams(BaseModel):
         "graph", 10, "Tablas relacionadas por imagen (las demás van en otras imágenes).", ge=2, le=50
     )
     format: Literal["svg", "png"] = _group("graph", "svg", "Formato de imagen.")
+    table_include: str | None = _filter_field(
+        f"Sin tabla central: patrones de las tablas que tienen grafo, {_INCLUDE_HELP} Vacío = todas. Sus tablas "
+        "relacionadas se dibujan aunque no casen."
+    )
+    table_exclude: str | None = _filter_field(_EXCLUDE_HELP)
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    @model_validator(mode="after")
+    def _filter_patterns(self) -> RelationshipGraphParams:
+        """Patrones (util_bbdd 6.0.0, G60) dentro de sus límites; solo sin tabla central."""
+        normalize_filter_patterns(self)
+        if self.table and (self.table_include or self.table_exclude):
+            raise PydanticCustomError(
+                "runs.graph_table_or_patterns",
+                "Indica una tabla central o los patrones de incluir/excluir, no los dos.",
+            )
+        return self
 
 
 COMPARE_SCHEMA_DESCRIPTION = (
@@ -362,6 +379,35 @@ _CHARSET_PATTERN = r"^[A-Za-z0-9_]{1,64}$"
 MigrationEngine = Literal["mariadb", "mysql", "sqlserver", "postgresql", "oracle"]
 
 
+#: ``type_overrides`` de ``migrate_plan``: pares ``TIPO=TIPO DESTINO`` separados por ``;`` (util_bbdd 6.0.0).
+TYPE_OVERRIDES_PATTERN = r"^[A-Za-z0-9_ (),=;]{1,1000}$"
+_TYPE_NAME = r"[A-Za-z][A-Za-z0-9_ (),]{0,63}"
+
+
+def parse_type_overrides(value: str | None) -> dict[str, str]:
+    """``"DATETIME=TIMESTAMP; TIME=INTERVAL DAY TO SECOND"`` → ``{"DATETIME": "TIMESTAMP", ...}`` (tipos en mayúsculas).
+
+    Raises:
+        PydanticCustomError: Un par sin ``=``, con un tipo vacío o repetido.
+    """
+    result: dict[str, str] = {}
+    for part in (value or "").split(";"):
+        if not part.strip():
+            continue
+        source, sep, target = part.partition("=")
+        source, target = " ".join(source.split()).upper(), " ".join(target.split()).upper()
+        if not sep or not re.fullmatch(_TYPE_NAME, source) or not re.fullmatch(_TYPE_NAME, target):
+            raise PydanticCustomError(
+                "runs.type_overrides_invalid", "Tipos de datos: «{part}» no es TIPO=TIPO DESTINO", {"part": part[:60]}
+            )
+        if source in result:
+            raise PydanticCustomError(
+                "runs.type_overrides_repeated", "Tipos de datos: {source} aparece dos veces", {"source": source}
+            )
+        result[source] = target
+    return result
+
+
 class MigratePlanParams(BaseModel):
     """Plan de migración DDL con ``MigrationPlanner`` de util_bbdd: solo lee el origen (ADR-008)."""
 
@@ -395,13 +441,22 @@ class MigratePlanParams(BaseModel):
         f"Patrones de las tablas y vistas que se migran, {_INCLUDE_HELP} Vacío = todas. Las rutinas no se filtran."
     )
     table_exclude: str | None = _filter_field(_EXCLUDE_HELP)
+    type_overrides: str | None = _group(
+        "types",
+        None,
+        "Tipo destino elegido por tipo origen (TIPO=TIPO DESTINO separados por «;»), entre las alternativas del par de "
+        "motores; vacío = los tipos por defecto.",
+        pattern=TYPE_OVERRIDES_PATTERN,
+    )
 
     model_config = ConfigDict(extra="forbid")
 
     @model_validator(mode="after")
     def _filter_patterns(self) -> MigratePlanParams:
-        """Patrones del filtro (util_bbdd 5.9.0) dentro de sus límites y normalizados."""
+        """Patrones del filtro (util_bbdd 5.9.0) dentro de sus límites y normalizados; tipos elegidos normalizados."""
         normalize_filter_patterns(self)
+        overrides = parse_type_overrides(self.type_overrides)
+        self.type_overrides = "; ".join(f"{k}={v}" for k, v in overrides.items()) or None
         return self
 
 

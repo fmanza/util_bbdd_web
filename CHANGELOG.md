@@ -5,6 +5,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-11-30
+
+### Added
+
+- **Tipos de datos en el plan de migración** (E5, util_bbdd 6.0.0, GAPS G59): tarjeta «Tipos de datos» con un
+  selector por cada tipo origen que tiene alternativas en el par de motores (`GET /api/v1/engines/migration/type-choices`);
+  parámetro `type_overrides` de `migrate_plan` (`TIPO=TIPO DESTINO; …`). El plan lista los tipos elegidos y cada columna
+  cambiada lleva su aviso `TYPE_OVERRIDDEN`.
+- **Filtro de tablas en el grafo de relaciones** (E6, G60): «Incluir»/«Excluir» con «Probar patrones» cuando no hay
+  tabla central; con tabla central, 422.
+- `UBW_GRAPH_WORKERS` (2 por defecto): procesos de Graphviz simultáneos del grafo de todas las tablas, que util_bbdd
+  6.0.0 genera por tandas en paralelo (G61), y de los diagramas de la documentación.
+
+### Changed
+
+- util_bbdd 6.0.0. Hacia Oracle, `DATETIME(n)` con fracciones de segundo se planifica como `TIMESTAMP(n)` y
+  `DATETIME` de SQL Server como `TIMESTAMP(3)` (antes `DATE`): elige `DATE` en «Tipos de datos» para lo anterior.
+- Los errores del filtro del grafo y de los tipos elegidos se reconocen por el `code` de util_bbdd (G58), no por su
+  texto.
+
 ## [2.7.0] - 2026-11-30
 
 ### Added

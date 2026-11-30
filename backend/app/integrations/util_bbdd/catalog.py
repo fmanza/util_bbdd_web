@@ -111,6 +111,33 @@ def migration_engines() -> tuple[frozenset[str], frozenset[str]]:
     return frozenset(MigrationPlanner.supported_sources()), frozenset(MigrationPlanner.supported_targets())
 
 
+@dataclass(frozen=True)
+class TypeChoiceSpec:
+    """Tipo origen con alternativas de tipo destino en la migración (``MigrationPlanner.type_choices``, 6.0.0)."""
+
+    source_type: str
+    default: str
+    alternatives: tuple[str, ...]
+    code: str
+    reason: str
+
+
+@cache
+def migration_type_choices(source_engine: str, target_engine: str) -> tuple[TypeChoiceSpec, ...]:
+    """Elecciones de tipo destino del par (util_bbdd 6.0.0, GAPS G59); vacío si el par no tiene ninguna.
+
+    Raises:
+        UnknownEngineError: Par no soportado por ``MigrationPlanner`` (motor desconocido o el mismo en los dos lados).
+    """
+    from util_bbdd.migrate import MigrationPlanner
+
+    try:
+        choices = MigrationPlanner.type_choices(source_engine, target_engine)
+    except ValueError:
+        raise UnknownEngineError(f"{source_engine} → {target_engine}") from None
+    return tuple(TypeChoiceSpec(c.source_type, c.default, tuple(c.alternatives), c.code, c.reason) for c in choices)
+
+
 class UnknownEngineError(LookupError):
     """``db_type`` no soportado por util_bbdd."""
 

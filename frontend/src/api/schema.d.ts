@@ -820,6 +820,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engines/migration/type-choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tipos con alternativas en la migración DDL
+         * @description Tipos origen cuyo tipo destino se puede elegir con ``type_overrides`` en ``migrate_plan`` (util_bbdd 6.0.0).
+         */
+        get: operations["migration_type_choices_api_v1_engines_migration_type_choices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/engines/{db_type}": {
         parameters: {
             query?: never;
@@ -3249,6 +3269,14 @@ export interface components {
             /** Target Engine */
             target_engine: string;
             /**
+             * Type Overrides
+             * @description Tipo destino elegido por tipo origen (util_bbdd 6.0.0); vacío = los por defecto
+             * @default {}
+             */
+            type_overrides: {
+                [key: string]: string;
+            };
+            /**
              * Views
              * @default []
              */
@@ -4537,6 +4565,37 @@ export interface components {
             role?: ("owner" | "editor" | "viewer") | null;
             /** Visibility */
             visibility?: ("private" | "shared") | null;
+        };
+        /**
+         * TypeChoiceOut
+         * @description Tipo origen con alternativas de tipo destino en la migración DDL (util_bbdd 6.0.0).
+         */
+        TypeChoiceOut: {
+            /**
+             * Alternatives
+             * @description Otros tipos destino admitidos
+             */
+            alternatives: string[];
+            /**
+             * Code
+             * @description Código estable del motivo
+             */
+            code: string;
+            /**
+             * Default
+             * @description Tipo destino sin elección
+             */
+            default: string;
+            /**
+             * Reason
+             * @description Motivo (en español)
+             */
+            reason: string;
+            /**
+             * Source Type
+             * @description Tipo origen (mayúsculas, sin parámetros): clave de type_overrides
+             */
+            source_type: string;
         };
         /**
          * UploadInfoOut
@@ -7192,6 +7251,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    migration_type_choices_api_v1_engines_migration_type_choices_get: {
+        parameters: {
+            query: {
+                /** @description Motor origen */
+                source: string;
+                /** @description Motor destino */
+                target: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TypeChoiceOut"][];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Par de motores no soportado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

@@ -81,6 +81,8 @@ class PlannerOptions:
     #: Filtro de tablas y vistas (util_bbdd 5.9.0): patrones separados por comas; no son argumentos del planner.
     table_include: str | None = None
     table_exclude: str | None = None
+    #: Tipo destino por tipo origen (util_bbdd 6.0.0, G59); lo valida ``MigrationPlanner`` contra ``type_choices``.
+    type_overrides: tuple[tuple[str, str], ...] = ()
 
     def kwargs(self) -> dict[str, Any]:
         """Argumentos de ``MigrationPlanner`` (sin los ``None``: util_bbdd pone sus valores por defecto)."""
@@ -94,6 +96,7 @@ class PlannerOptions:
             "pg_schema": self.pg_schema,
             "oracle_identity_mode": self.oracle_identity_mode,
             "view_strategy": self.view_strategy,
+            "type_overrides": dict(self.type_overrides) or None,
         }
         return {key: value for key, value in values.items() if value is not None}
 
@@ -194,6 +197,8 @@ def plan_to_dict(plan: Any, statements: list[str]) -> dict[str, Any]:
         # util_bbdd 5.9.0: filtro con que se planificó y tablas de fuera unidas por FK (planes anteriores: sin filtro)
         "filter": filter_summary(getattr(plan, "table_filter", None)),
         "frontier": list(getattr(plan, "frontier", None) or []),
+        # util_bbdd 6.0.0: tipos destino elegidos (planes anteriores: ninguno)
+        "type_overrides": dict(getattr(plan, "type_overrides", None) or {}),
     }
     data["fk_mismatches"] = fk_mismatches(data["tables"])
     data["fk_blocking"] = bool(data["fk_mismatches"]) and plan.target_engine in FK_STRICT_TARGETS
