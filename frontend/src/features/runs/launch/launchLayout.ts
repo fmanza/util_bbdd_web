@@ -113,6 +113,7 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
       title: 'runs.cards.appearance',
       items: ['column_mode', 'max_columns', 'show_data_types', 'orthogonal_edges', 'format'],
     },
+    FILTER(['table_include', 'table_exclude'], 'patternPreview'),
   ],
   compare: [
     { ...SOURCE(['source_connection', 'source_schema']), title: 'runs.cards.compareSource' },

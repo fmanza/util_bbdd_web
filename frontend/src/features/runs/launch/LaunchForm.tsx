@@ -92,13 +92,15 @@ function defaultValue(param: OperationParam): string | boolean {
 const ORACLE_SOURCE_PARAMS: ReadonlySet<string> = new Set(['number_fallback', 'int_display_width']);
 
 /**
- * Operaciones con «Probar patrones» en su filtro (1.15.0 documentación; 1.19.0 migración y volcado): campos de la
+ * Operaciones con «Probar patrones» en su filtro (1.15.0 documentación; 1.19.0 migración y volcado; 2.8.0 grafos): campos de la
  * conexión y del schema del formulario y si el filtro se aplica también a las vistas.
  */
 const PATTERN_PREVIEW: Record<string, { connection: string; schema: string; views: boolean }> = {
   documentation: { connection: 'connection', schema: 'schema', views: true },
   migrate_plan: { connection: 'source_connection', schema: 'source_schema', views: true },
   dump_preview: { connection: 'source_connection', schema: 'source_schema', views: false },
+  // 2.8.0 (util_bbdd 6.0.0, G60): tablas con grafo, sin tabla central
+  relationship_graph: { connection: 'connection', schema: 'schema', views: false },
 };
 
 /** Opciones de un parámetro de plantilla: «sin plantilla» y las del tipo pedido, las del proyecto primero. */

@@ -656,6 +656,8 @@
         "show_data_types": "Show types",
         "orthogonal_edges": "Right-angled relationships",
         "max_subnodes": "Tables per image",
+        "table_include": "Include (patterns)",
+        "table_exclude": "Exclude (patterns)",
         "format": "Format"
       },
       "compare": {
@@ -786,6 +788,11 @@
       "documented_migrate_plan": "Migrated",
       "documented_dump_preview": "Dumped",
       "documented": "Documented",
+      "caseAndCommas_relationship_graph": "Case-insensitive. Separate several patterns with commas. Without “Include” every table is included; “Exclude” wins over “Include”. They choose the tables that get a graph (without a central table); their related tables are drawn even if they do not match.",
+      "frontier_relationship_graph": "Related tables left out by the filter appear in the graphs of the matching ones, but do not get a graph of their own.",
+      "result_relationship_graph": "At most {{tables}} of {{totalTables}} tables will get a graph (tables without relationships do not).",
+      "nothing_relationship_graph": "No table matches the patterns: the graph would fail.",
+      "documented_relationship_graph": "With a graph",
       "leftOut_one": "Outside the filter ({{count}})",
       "leftOut_other": "Outside the filter ({{count}})",
       "more_one": "and {{count}} more",
@@ -834,7 +841,7 @@
       },
       "limits": "Maximum time: {{timeout}}.",
       "limitsIdle": "Maximum time: {{timeout}}; it stops after {{idle}} without progress.",
-      "allGraphsWarning": "Without a central table, one graph is generated for every table with relationships: a large schema can mean thousands of images and hours (limit: {{limit}}). To go faster, enter a table."
+      "allGraphsWarning": "Without a central table, one graph is generated for every table with relationships: a large schema can mean thousands of images and hours (limit: {{limit}}). To go faster, enter a table or filter the tables with patterns."
     },
     "cards": {
       "source": "Source",

@@ -38,6 +38,8 @@ class Settings(BaseSettings):
             valor del catálogo y sobre ``job_timeout_seconds`` (ADR-017).
         job_idle_timeout_seconds: Segundos sin progreso tras los que se detiene una operación que avisa objeto a
             objeto (el grafo de relaciones); ``0`` lo desactiva (ADR-017).
+        graph_workers: Procesos ``dot`` simultáneos de cada grafo de relaciones de todas las tablas y de los diagramas de
+            la documentación (``render_workers`` de util_bbdd; 6.0.0 los usa también en el grafo de todas las tablas).
         max_queued_per_user: Ejecuciones en cola o en curso por usuario (429 al superarlo).
         user_quota_mb: Espacio de workspace por usuario (MB) de sus ejecuciones; ``0`` sin límite.
         quota_purge: Al llegar a la cuota, purgar las ejecuciones terminadas más antiguas del usuario (ADR-012).
@@ -85,6 +87,7 @@ class Settings(BaseSettings):
     job_timeout_seconds: int = Field(default=3600, ge=1, le=7 * 24 * 3600)
     job_timeout_overrides: dict[str, Annotated[int, Field(ge=1, le=7 * 24 * 3600)]] = Field(default_factory=dict)
     job_idle_timeout_seconds: int = Field(default=1800, ge=0, le=24 * 3600)
+    graph_workers: int = Field(default=2, ge=1, le=16)
     max_queued_per_user: int = Field(default=5, ge=1, le=1000)
     user_quota_mb: int = Field(default=1024, ge=0)
     quota_purge: bool = False

@@ -656,6 +656,8 @@
         "show_data_types": "Mostrar tipos",
         "orthogonal_edges": "Relaciones en ángulo recto",
         "max_subnodes": "Tablas por imagen",
+        "table_include": "Incluir (patrones)",
+        "table_exclude": "Excluir (patrones)",
         "format": "Formato"
       },
       "compare": {
@@ -786,6 +788,11 @@
       "documented_migrate_plan": "Se migran",
       "documented_dump_preview": "Se vuelcan",
       "documented": "Se documentan",
+      "caseAndCommas_relationship_graph": "No distinguen mayúsculas. Varios patrones, separados por comas. Sin «Incluir» entran todas; «Excluir» gana a «Incluir». Eligen las tablas que tienen grafo (sin tabla central); sus tablas relacionadas se dibujan aunque no casen.",
+      "frontier_relationship_graph": "Las tablas relacionadas que quedan fuera del filtro aparecen en los grafos de las que casan, pero no tienen grafo propio.",
+      "result_relationship_graph": "Tendrán grafo como mucho {{tables}} de {{totalTables}} tablas (las que no tienen relaciones no lo tienen).",
+      "nothing_relationship_graph": "Ninguna tabla casa con los patrones: el grafo fallaría.",
+      "documented_relationship_graph": "Con grafo",
       "leftOut_one": "Fuera del filtro ({{count}})",
       "leftOut_other": "Fuera del filtro ({{count}})",
       "more_one": "y {{count}} más",
@@ -834,7 +841,7 @@
       },
       "limits": "Tiempo máximo: {{timeout}}.",
       "limitsIdle": "Tiempo máximo: {{timeout}}; se detiene si pasa {{idle}} sin avanzar.",
-      "allGraphsWarning": "Sin tabla central se genera un grafo por cada tabla con relaciones: en un schema grande pueden ser miles de imágenes y horas (límite: {{limit}}). Para ir más rápido, indica una tabla."
+      "allGraphsWarning": "Sin tabla central se genera un grafo por cada tabla con relaciones: en un schema grande pueden ser miles de imágenes y horas (límite: {{limit}}). Para ir más rápido, indica una tabla o filtra las tablas con patrones."
     },
     "cards": {
       "source": "Origen",

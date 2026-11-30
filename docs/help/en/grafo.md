@@ -8,7 +8,7 @@ relationships** (one graph per table). It only reads the connection. It is launc
 ## Source
 
 Connection, schema and **central table**. Empty = one graph per table with relationships: a large schema can mean
-thousands of images and hours (the form warns you). To go faster, enter a table.
+thousands of images and hours (the form warns you). To go faster, enter a table or filter the tables.
 
 <a id="reach"></a>
 
@@ -16,6 +16,16 @@ thousands of images and hours (the form warns you). To go faster, enter a table.
 
 **Levels** of relationships followed, **direction** (tables it points to, tables pointing to it, or both) and **tables
 per image**: if there are more, the graph is split into several pages.
+
+<a id="filter"></a>
+
+## Table filter
+
+Without a central table, **Include** and **Exclude** choose with patterns which tables get a graph (`MVG_*` for a
+module; `*_BAK, TMP_*` to leave out copies and temporary tables), as in documentation, migration and data dump.
+Related tables left out are still drawn in the graphs of the matching ones, but do not get a graph of their own.
+**Try patterns** counts the matching tables before launching: that is the maximum number of graphs, because tables
+without relationships get none. It cannot be combined with a central table.
 
 <a id="appearance"></a>
 

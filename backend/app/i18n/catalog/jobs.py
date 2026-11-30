@@ -60,6 +60,7 @@ ES: Final[dict[str, str]] = {
     "jobs.doc.previous_invalid": "La documentación anterior no es válida.",
     "jobs.doc.previous_missing": "La documentación anterior no existe en el proyecto.",
     "jobs.doc.no_relations": "No hay relaciones que dibujar con esos parámetros.",
+    "jobs.graph.no_matching_tables": "Ninguna tabla del schema casa con el filtro de tablas.",
     # Comparación
     "jobs.compare.side.source": "Origen: {reason}",
     "jobs.compare.side.target": "Destino: {reason}",
@@ -184,6 +185,7 @@ EN: Final[dict[str, str]] = {
     "jobs.doc.previous_invalid": "The previous documentation is not valid.",
     "jobs.doc.previous_missing": "The previous documentation does not exist in the project.",
     "jobs.doc.no_relations": "There are no relationships to draw with those parameters.",
+    "jobs.graph.no_matching_tables": "No table in the schema matches the table filter.",
     "jobs.compare.side.source": "Source: {reason}",
     "jobs.compare.side.target": "Target: {reason}",
     "jobs.dump.no_matching_tables": "No source table matches the table filter.",

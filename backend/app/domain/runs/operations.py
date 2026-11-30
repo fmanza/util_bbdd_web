@@ -316,8 +316,24 @@ class RelationshipGraphParams(BaseModel):
         "graph", 10, "Tablas relacionadas por imagen (las demás van en otras imágenes).", ge=2, le=50
     )
     format: Literal["svg", "png"] = _group("graph", "svg", "Formato de imagen.")
+    table_include: str | None = _filter_field(
+        f"Sin tabla central: patrones de las tablas que tienen grafo, {_INCLUDE_HELP} Vacío = todas. Sus tablas "
+        "relacionadas se dibujan aunque no casen."
+    )
+    table_exclude: str | None = _filter_field(_EXCLUDE_HELP)
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    @model_validator(mode="after")
+    def _filter_patterns(self) -> RelationshipGraphParams:
+        """Patrones (util_bbdd 6.0.0, G60) dentro de sus límites; solo sin tabla central."""
+        normalize_filter_patterns(self)
+        if self.table and (self.table_include or self.table_exclude):
+            raise PydanticCustomError(
+                "runs.graph_table_or_patterns",
+                "Indica una tabla central o los patrones de incluir/excluir, no los dos.",
+            )
+        return self
 
 
 COMPARE_SCHEMA_DESCRIPTION = (

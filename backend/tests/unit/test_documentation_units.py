@@ -222,6 +222,7 @@ def test_orthogonal_edges_reach_util_bbdd(monkeypatch: pytest.MonkeyPatch, tmp_p
 
         def generate_all_tables_graphs_ext(self, **kwargs: object) -> dict[str, object]:
             seen["cancel_token"] = kwargs.get("cancel_token")
+            seen["table_filter"] = kwargs.get("table_filter")
             return {}
 
     monkeypatch.setattr(documentation.shutil, "which", lambda _: "/usr/bin/dot")
@@ -232,11 +233,17 @@ def test_orthogonal_edges_reach_util_bbdd(monkeypatch: pytest.MonkeyPatch, tmp_p
         "postgresql",
         {},
         schema="ventas",
-        options=documentation.GraphOptions(orthogonal_edges=False),
+        options=documentation.GraphOptions(
+            orthogonal_edges=False, table_include="MVG_*", table_exclude="*_BAK", workers=6
+        ),
         output_dir=tmp_path,
     )
 
     assert (seen["orthogonal_edges"], seen["schema"], seen["cancel_token"]) == (False, "ventas", None)
+    # util_bbdd 6.0.0: filtro de tablas (G60) y procesos dot de UBW_GRAPH_WORKERS (G61)
+    assert seen["render_workers"] == 6
+    table_filter = seen["table_filter"]
+    assert (table_filter.include, table_filter.exclude) == (("MVG_*",), ("*_BAK",))  # type: ignore[attr-defined]
 
 
 def test_options_fields_match_params() -> None:
@@ -251,7 +258,7 @@ def test_options_fields_match_params() -> None:
         "trace_map",
         "markdown_previous_run",
     }
-    options = set(DocumentationOptions.__dataclass_fields__) - {"formats"}
+    options = set(DocumentationOptions.__dataclass_fields__) - {"formats", "graph_workers"}  # UBW_GRAPH_WORKERS
 
     assert params - {"word", "excel", "html", "markdown"} == options
 
