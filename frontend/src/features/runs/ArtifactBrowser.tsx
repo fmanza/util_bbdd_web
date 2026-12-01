@@ -6,11 +6,13 @@ import { useResolvedColorScheme } from '../../app/colorScheme';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatBytes } from '../../components/format';
 import { frameBaseStyle } from './documentation/frameTheme';
+import { highlightStyle } from './documentation/markdownFrame';
 import { stripFrontMatter } from './markdown';
 import { renderMermaidBlocks } from './mermaid';
 import { artifactLanguage, isJsonLines } from './results/artifacts';
 import { CodeView } from './results/CodeView';
 import { splitArtifacts } from './results/promotedArtifacts';
+import { highlightSqlBlocks } from './sqlHighlight';
 import { type Artifact, downloadUrl, previewUrl, useArtifactText } from './useRuns';
 
 // HTML y SVG se muestran en un iframe aislado: sin `allow-scripts` ni `allow-same-origin` (origen opaco); la API
@@ -20,6 +22,8 @@ const SANDBOXED = new Set(['html', 'graphs']);
 // bloquea cualquier recurso externo; así el HTML incrustado en el Markdown no ejecuta nada ni hace peticiones. Los
 // bloques `mermaid` llegan ya como SVG (`renderMermaidBlocks`).
 const MARKDOWN_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
+/** Máximo de la vista previa de la API (`PREVIEW_MAX_BYTES`, 413 por encima): más grande, ni se pide. */
+export const PREVIEW_MAX_BYTES = 2 * 1024 * 1024;
 const KIND_ORDER = ['html', 'markdown', 'sql', 'graphs', 'word', 'excel', 'log', 'manifest', 'other'];
 
 export function MarkdownPreview({ title, source }: { title: string; source: string }) {
@@ -30,9 +34,9 @@ export function MarkdownPreview({ title, source }: { title: string; source: stri
   useEffect(() => {
     let alive = true;
     void import('marked').then(async ({ marked }) => {
-      const html = await renderMermaidBlocks(
-        await marked.parse(stripFrontMatter(source), { gfm: true }),
-        scheme,
+      // Bloques ```sql resaltados como en el visor de la documentación; `highlight.js` escapa el código.
+      const html = await highlightSqlBlocks(
+        await renderMermaidBlocks(await marked.parse(stripFrontMatter(source), { gfm: true }), scheme),
       );
       if (alive) setRendered({ scheme, html });
     });
@@ -47,7 +51,7 @@ export function MarkdownPreview({ title, source }: { title: string; source: stri
       title={title}
       sandbox=""
       referrerPolicy="no-referrer"
-      srcDoc={`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${MARKDOWN_CSP}"><style>${frameBaseStyle(rendered.scheme)}</style>${rendered.html}`}
+      srcDoc={`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${MARKDOWN_CSP}"><style>${frameBaseStyle(rendered.scheme)}${highlightStyle(rendered.scheme)}</style>${rendered.html}`}
       style={{ width: '100%', height: 420, border: '1px solid var(--mantine-color-default-border)' }}
     />
   );
@@ -56,10 +60,22 @@ export function MarkdownPreview({ title, source }: { title: string; source: stri
 function Preview({ runId, artifact }: { runId: string; artifact: Artifact }) {
   const { t } = useTranslation();
   const sandboxed = SANDBOXED.has(artifact.kind);
-  const text = useArtifactText(runId, artifact.previewable && !sandboxed ? artifact : null);
+  const tooLarge = artifact.size_bytes > PREVIEW_MAX_BYTES;
+  const text = useArtifactText(runId, artifact.previewable && !sandboxed && !tooLarge ? artifact : null);
 
   if (!artifact.previewable) {
     return <Text c="dimmed">{t('runs.artifactsBrowser.noPreview')}</Text>;
+  }
+  if (tooLarge) {
+    // Sin pedir la vista previa (la API respondería 413): se explica con el tamaño y el límite, sin alerta de error.
+    return (
+      <Text c="dimmed">
+        {t('runs.artifactsBrowser.tooLarge', {
+          size: formatBytes(artifact.size_bytes),
+          max: formatBytes(PREVIEW_MAX_BYTES),
+        })}
+      </Text>
+    );
   }
   if (sandboxed) {
     return (

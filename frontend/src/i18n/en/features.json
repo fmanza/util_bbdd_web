@@ -863,6 +863,7 @@
       "empty": "This run has not generated any artefacts.",
       "list": "Artefacts",
       "noPreview": "No preview: download it.",
+      "tooLarge": "It takes up {{size}} and the preview allows up to {{max}}: download it to see it in full.",
       "previewOf": "Preview of {{path}}",
       "download": "Download",
       "downloadLabel": "Download {{path}}",
