@@ -17,8 +17,9 @@ type ConnectionSort = NonNullable<
 /** Máximo de la API (`MAX_PAGE_SIZE`): los selectores de conexión necesitan más de una página de la lista. */
 export const OPTIONS_PAGE_SIZE = 200;
 
-export function useConnections(list: ListState, pageSize?: number) {
+export function useConnections(list: ListState, pageSize?: number, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['connections', { ...list, pageSize }],
     queryFn: async () =>
       unwrap(

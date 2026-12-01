@@ -446,6 +446,16 @@
     "deleteTitle": "Delete connection",
     "deleteBody": "The connection “{{name}}” and its encrypted password will be deleted. This cannot be undone.",
     "notEditable": "This is a shared connection: only an administrator can change it.",
+    "copy": {
+      "action": "Duplicate",
+      "title": "Duplicate {{name}}",
+      "suffix": "copy",
+      "noticeTitle": "Copy of “{{name}}”",
+      "notice": "The description and parameters have been copied. The copy will be private and read-only; review the data before creating it.",
+      "noticePassword": "The description and parameters have been copied, but not the password: enter it. The copy will be private and read-only; review the data before creating it.",
+      "startEmpty": "Start an empty connection",
+      "invalidSource": "The connection to duplicate is not valid."
+    },
     "visibility": {
       "private": "Private",
       "shared": "Shared"

@@ -152,6 +152,9 @@ export function ConnectionDetailPage() {
           <Button variant="light" component={Link} to={`/connections/${connection.id}/explore`}>
             {t('explorer.open')}
           </Button>
+          <Button variant="default" component={Link} to={`/connections/new?copy_from=${connection.id}`}>
+            {t('connections.copy.action')}
+          </Button>
           {connection.editable && (
             <Group gap="xs">
               <Button variant="default" component={Link} to={`/connections/${connection.id}/edit`}>

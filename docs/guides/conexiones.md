@@ -49,6 +49,18 @@ Notas por motor:
 - Los certificados TLS (`ssl_ca`, `ssl_cert`, `ssl_key`) también deben estar en la carpeta de ficheros.
 - `init_command` (MariaDB) no se admite: ejecutaría SQL arbitrario al conectar.
 
+### Duplicar una conexión
+
+*Duplicar*, en el detalle de cualquier conexión visible (propia o compartida), abre el alta
+(`/connections/new?copy_from=<id>`) rellena con el motor, la descripción y los parámetros de la original, y un nombre
+libre entre las tuyas («`<nombre> (copia)`», «`(copia 2)`»…). Se guarda con el alta normal, que lo valida todo de
+nuevo (allowlist, carpeta de ficheros, nombre único) y se audita como `connection.create`. Nunca se copian:
+
+- la **contraseña**: hay que escribirla (tampoco al propietario ni a un admin; así una credencial nunca acaba en un
+  destino distinto);
+- la **visibilidad** y **solo lectura**: la copia empieza privada y de solo lectura;
+- el resultado de la última prueba, ni los alias en proyectos.
+
 ## Probar la conexión y readiness
 
 En el detalle de una conexión:

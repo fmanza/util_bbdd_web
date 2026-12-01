@@ -5,6 +5,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Added
+
+- Conexiones: *Duplicar* en el detalle (también de las compartidas) abre el alta rellena con el motor, la
+  descripción y los parámetros de la original y un nombre libre («Ventas (copia)»). La contraseña no se copia nunca;
+  la copia empieza privada y de solo lectura. Sin cambios en la API.
+
 ## [2.9.1] - 2026-12-01
 
 ### Fixed
