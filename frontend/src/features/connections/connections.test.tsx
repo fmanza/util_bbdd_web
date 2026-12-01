@@ -172,6 +172,145 @@ describe('formulario de conexión', () => {
   });
 });
 
+describe('duplicar conexión', () => {
+  const SHARED_RW = {
+    ...CONNECTION,
+    description: 'BD de ventas',
+    visibility: 'shared' as const,
+    read_only: false,
+    editable: false,
+    owner_id: 1,
+  };
+
+  it('el detalle ofrece «Duplicar» también en una compartida no editable', async () => {
+    stubApi({ ...session(USER), 'GET /api/v1/connections/7': { body: SHARED_RW } });
+
+    renderRoute('/connections/7');
+
+    expect(await screen.findByRole('link', { name: 'Duplicar' })).toHaveAttribute(
+      'href',
+      '/connections/new?copy_from=7',
+    );
+    expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument();
+  });
+
+  it('rellena el alta sin contraseña, privada y de solo lectura, y crea con POST', async () => {
+    const fetchMock = stubApi({
+      ...session(USER),
+      'GET /api/v1/connections/7': { body: SHARED_RW },
+      'GET /api/v1/engines/postgresql': { body: PG_ENGINE },
+      'GET /api/v1/connections': {
+        body: { items: [{ ...CONNECTION, id: 9, name: 'Ventas (copia)', owner_id: USER.id }], total: 1 },
+      },
+      'POST /api/v1/connections': { status: 201, body: { ...CONNECTION, id: 10, name: 'Ventas (copia 2)' } },
+      'GET /api/v1/connections/10': { body: { ...CONNECTION, id: 10, name: 'Ventas (copia 2)' } },
+    });
+    const user = userEvent.setup();
+
+    renderRoute('/connections/new?copy_from=7');
+
+    expect(await screen.findByRole('heading', { name: 'Duplicar Ventas' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^Nombre/ })).toHaveValue('Ventas (copia 2)');
+    expect(screen.getByRole('textbox', { name: /^host/ })).toHaveValue('db.corp');
+    expect(screen.getByLabelText(/^Contraseña/)).toHaveValue('');
+    expect(screen.getByText(/no la contraseña/)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /^Solo lectura/ })).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
+    expect(await screen.findByText('La contraseña es obligatoria')).toBeInTheDocument();
+    expect(callsTo(fetchMock, 'POST', '/api/v1/connections')).toHaveLength(0);
+
+    // La lista de nombres ocupados se pide una sola vez, ya con el nombre de la original.
+    const lists = callsTo(fetchMock, 'GET', '/api/v1/connections');
+    expect(lists).toHaveLength(1);
+    expect(new URL(lists[0]?.url ?? '').searchParams.get('q')).toBe('Ventas');
+    expect(screen.getByRole('status')).toHaveTextContent('Copia de «Ventas»');
+
+    await user.type(screen.getByLabelText(/^Contraseña/), 'secreta');
+    await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
+
+    expect(await screen.findByRole('heading', { name: 'Ventas (copia 2)' })).toBeInTheDocument();
+    const [request] = callsTo(fetchMock, 'POST', '/api/v1/connections');
+    expect(await request?.json()).toEqual({
+      name: 'Ventas (copia 2)',
+      description: 'BD de ventas',
+      db_type: 'postgresql',
+      params: { host: 'db.corp', user: 'lector', database: 'ventas', port: 5432 },
+      password: 'secreta',
+      read_only: true,
+      visibility: 'private',
+    });
+  });
+
+  it('SQLite: el aviso no menciona la contraseña', async () => {
+    const LOCAL = {
+      ...CONNECTION,
+      id: 5,
+      name: 'Local',
+      db_type: 'sqlite',
+      params: { database: 'local.db' },
+    };
+    stubApi({
+      ...session(USER),
+      'GET /api/v1/connections/5': { body: LOCAL },
+      'GET /api/v1/engines/sqlite': { body: SQLITE_ENGINE },
+      'GET /api/v1/connections': { body: { items: [], total: 0 } },
+    });
+
+    renderRoute('/connections/new?copy_from=5');
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Se han copiado la descripción y los parámetros.',
+    );
+    expect(screen.getByRole('status')).not.toHaveTextContent(/contraseña/);
+    expect(screen.getByRole('textbox', { name: /^Nombre/ })).toHaveValue('Local (copia)');
+    expect(screen.getByRole('textbox', { name: /^database/ })).toHaveValue('local.db');
+  });
+
+  it('con copy_from no válido avisa sin quedarse cargando', async () => {
+    const fetchMock = stubApi({ ...session(USER) });
+
+    renderRoute('/connections/new?copy_from=abc');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La conexión que se quiere duplicar no es válida.',
+    );
+    expect(screen.getByRole('link', { name: 'Empezar una conexión vacía' })).toBeInTheDocument();
+    expect(callsTo(fetchMock, 'GET', '/api/v1/connections')).toHaveLength(0);
+  });
+
+  it('muestra el error si no se puede cargar el motor', async () => {
+    stubApi({
+      ...session(USER),
+      'GET /api/v1/connections/7': { body: CONNECTION },
+      'GET /api/v1/engines/postgresql': { status: 500, body: { title: 'Error interno', status: 500 } },
+      'GET /api/v1/connections': { body: { items: [], total: 0 } },
+    });
+
+    renderRoute('/connections/new?copy_from=7');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error interno');
+  });
+
+  it('si la original no existe, avisa y ofrece el alta vacía', async () => {
+    stubApi({
+      ...session(USER),
+      'GET /api/v1/connections/99': {
+        status: 404,
+        body: { title: 'Conexión no encontrada', status: 404 },
+      },
+    });
+
+    renderRoute('/connections/new?copy_from=99');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conexión no encontrada');
+    expect(screen.getByRole('link', { name: 'Empezar una conexión vacía' })).toHaveAttribute(
+      'href',
+      '/connections/new',
+    );
+  });
+});
+
 describe('ConnectionDetailPage', () => {
   it('prueba la conexión y muestra la versión', async () => {
     stubApi({

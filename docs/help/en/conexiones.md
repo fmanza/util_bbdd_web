@@ -16,6 +16,15 @@ to anyone again, administrators included.
 
 For SQLite and other file-based engines, the file has to be in the server's files folder: ask the administrator.
 
+<a id="duplicar"></a>
+
+## Duplicate a connection
+
+On a connection's detail page (shared ones too), **Duplicate** opens the creation form filled in with its engine,
+description and parameters, and a name such as “Sales (copy)”. Change what you need (e.g. the server or the
+database) and click **Create connection**. The **password is never copied**: type it. The copy is yours, private and
+read-only; the original does not change.
+
 <a id="probar"></a>
 
 ## Test and check

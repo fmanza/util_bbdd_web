@@ -446,6 +446,16 @@
     "deleteTitle": "Borrar conexión",
     "deleteBody": "Se borrará la conexión «{{name}}» y su contraseña cifrada. No se puede deshacer.",
     "notEditable": "Es una conexión compartida: solo un administrador puede modificarla.",
+    "copy": {
+      "action": "Duplicar",
+      "title": "Duplicar {{name}}",
+      "suffix": "copia",
+      "noticeTitle": "Copia de «{{name}}»",
+      "notice": "Se han copiado la descripción y los parámetros. La copia será privada y de solo lectura; revisa los datos antes de crearla.",
+      "noticePassword": "Se han copiado la descripción y los parámetros, pero no la contraseña: introdúcela. La copia será privada y de solo lectura; revisa los datos antes de crearla.",
+      "startEmpty": "Empezar una conexión vacía",
+      "invalidSource": "La conexión que se quiere duplicar no es válida."
+    },
     "visibility": {
       "private": "Privada",
       "shared": "Compartida"

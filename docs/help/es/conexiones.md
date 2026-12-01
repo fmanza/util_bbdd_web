@@ -17,6 +17,15 @@ vuelve a mostrar a nadie, tampoco a los administradores.
 Para SQLite y otros motores de fichero, el fichero tiene que estar en la carpeta de ficheros del servidor: pídeselo
 al administrador.
 
+<a id="duplicar"></a>
+
+## Duplicar una conexión
+
+En el detalle de una conexión (también de una compartida), **Duplicar** abre el alta rellena con su motor,
+descripción y parámetros, y un nombre como «Ventas (copia)». Cambia lo que necesites (p. ej. el servidor o la base
+de datos) y pulsa **Crear conexión**. La **contraseña no se copia nunca**: escríbela. La copia es tuya, privada y de
+solo lectura; la original no cambia.
+
 <a id="probar"></a>
 
 ## Probar y comprobar

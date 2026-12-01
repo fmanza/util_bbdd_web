@@ -1,6 +1,7 @@
 import {
   Accordion,
   Alert,
+  Anchor,
   Button,
   Center,
   Group,
@@ -17,7 +18,7 @@ import {
 import { useMemo } from 'react';
 import { Controller, type UseFormReturn, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { isApiError } from '../../api/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
@@ -32,9 +33,12 @@ import {
   isPrimary,
   toFormValue,
 } from './connectionSchema';
+import { copyName } from './copyConnection';
 import {
   type ConnectionInfo,
+  OPTIONS_PAGE_SIZE,
   useConnection,
+  useConnections,
   useCreateConnection,
   useUpdateConnection,
 } from './useConnections';
@@ -111,11 +115,22 @@ function ParamField({ param, form }: { param: EngineParam; form: Form }) {
   );
 }
 
-function defaults(engine: EngineDetail, connection: ConnectionInfo | undefined): ConnectionFormValues {
-  const stored = (connection?.params ?? {}) as Record<string, unknown>;
+/** Copia: nombre propuesto, descripción y parámetros de la original; sin contraseña, solo lectura y privada. */
+interface CopySource {
+  connection: ConnectionInfo;
+  name: string;
+}
+
+function defaults(
+  engine: EngineDetail,
+  connection: ConnectionInfo | undefined,
+  copy: CopySource | undefined,
+): ConnectionFormValues {
+  const base = connection ?? copy?.connection;
+  const stored = (base?.params ?? {}) as Record<string, unknown>;
   return {
-    name: connection?.name ?? '',
-    description: connection?.description ?? '',
+    name: copy ? copy.name : (connection?.name ?? ''),
+    description: base?.description ?? '',
     password: '',
     read_only: connection?.read_only ?? true,
     visibility: connection?.visibility ?? 'private',
@@ -126,9 +141,10 @@ function defaults(engine: EngineDetail, connection: ConnectionInfo | undefined):
 interface ConnectionFormProps {
   engine: EngineDetail;
   connection?: ConnectionInfo;
+  copy?: CopySource;
 }
 
-function ConnectionForm({ engine, connection }: ConnectionFormProps) {
+function ConnectionForm({ engine, connection, copy }: ConnectionFormProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: me } = useMe();
@@ -141,7 +157,7 @@ function ConnectionForm({ engine, connection }: ConnectionFormProps) {
   );
   const form = useForm<ConnectionFormValues, unknown, ConnectionFormOutput>({
     resolver: zodResolver(schema),
-    defaultValues: defaults(engine, connection),
+    defaultValues: defaults(engine, connection, copy),
   });
   const params = editableParams(engine);
   const primary = params.filter(isPrimary);
@@ -181,6 +197,15 @@ function ConnectionForm({ engine, connection }: ConnectionFormProps) {
     <form onSubmit={onSubmit} noValidate>
       <Stack maw={720}>
         {mutation.isError && <ErrorAlert error={mutation.error} />}
+        {copy && (
+          <Alert
+            color="blue"
+            role="status"
+            title={t('connections.copy.noticeTitle', { name: copy.connection.name })}
+          >
+            {hasPasswordParam ? t('connections.copy.noticePassword') : t('connections.copy.notice')}
+          </Alert>
+        )}
         <Controller
           control={form.control}
           name="name"
@@ -284,7 +309,10 @@ function ConnectionForm({ engine, connection }: ConnectionFormProps) {
         <Group justify="flex-end">
           <Button
             variant="default"
-            onClick={() => void navigate(connection ? `/connections/${connection.id}` : '/connections')}
+            onClick={() => {
+              const back = connection ?? copy?.connection;
+              void navigate(back ? `/connections/${back.id}` : '/connections');
+            }}
           >
             {t('common.cancel')}
           </Button>
@@ -297,8 +325,67 @@ function ConnectionForm({ engine, connection }: ConnectionFormProps) {
   );
 }
 
+/**
+ * Copia (`/connections/new?copy_from=<id>`): el alta rellena con la original (ver `defaults`). La contraseña no se
+ * copia nunca; la copia se guarda con el alta normal (`POST /connections`), que valida todo de nuevo.
+ */
+function CopyConnectionPage({ sourceId }: { sourceId: number }) {
+  const { t } = useTranslation();
+  const source = useConnection(sourceId);
+  const engine = useEngine(source.data?.db_type);
+  const { data: me } = useMe();
+  // Nombres ocupados: solo con la original cargada, y sin datos de una búsqueda anterior (placeholderData).
+  const own = useConnections(
+    { q: source.data?.name ?? '', page: 1, sort: null },
+    OPTIONS_PAGE_SIZE,
+    source.data !== undefined,
+  );
+  const invalidId = !Number.isInteger(sourceId) || sourceId <= 0;
+
+  if (invalidId || source.isError) {
+    return (
+      <Stack>
+        <Title order={2}>{t('connections.newTitle')}</Title>
+        {invalidId ? (
+          <Alert color="red" role="alert" title={t('connections.copy.invalidSource')} />
+        ) : (
+          <ErrorAlert error={source.error} />
+        )}
+        <Text>
+          <Anchor component={Link} to="/connections/new">
+            {t('connections.copy.startEmpty')}
+          </Anchor>
+        </Text>
+      </Stack>
+    );
+  }
+  if (engine.isError) return <ErrorAlert error={engine.error} />;
+  if (!source.data || !engine.data || !me || own.isPending || own.isPlaceholderData) {
+    return (
+      <Center>
+        <Loader aria-label={t('common.loading')} />
+      </Center>
+    );
+  }
+  const taken = new Set((own.data?.items ?? []).filter((c) => c.owner_id === me.id).map((c) => c.name));
+  const name = copyName(source.data.name, taken, t('connections.copy.suffix'));
+  return (
+    <Stack>
+      <Title order={2}>{t('connections.copy.title', { name: source.data.name })}</Title>
+      <ConnectionForm engine={engine.data} copy={{ connection: source.data, name }} />
+    </Stack>
+  );
+}
+
 /** Alta (`/connections/new?db_type=…`): primero se elige el motor; el formulario se genera desde su ficha. */
 export function NewConnectionPage() {
+  const [searchParams] = useSearchParams();
+  const copyFrom = searchParams.get('copy_from');
+  if (copyFrom) return <CopyConnectionPage key={copyFrom} sourceId={Number(copyFrom)} />;
+  return <EmptyConnectionPage />;
+}
+
+function EmptyConnectionPage() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const dbType = searchParams.get('db_type');
