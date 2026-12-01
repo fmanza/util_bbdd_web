@@ -31,6 +31,23 @@
 
 Graphviz (`dot`) está en la imagen para los grafos y diagramas de documentación.
 
+Oracle thick: instalar el Instant Client solo según `docs/guides/deployment.md` › *Oracle en modo thick* (ver
+`.github/instructions/docker.instructions.md`).
+
+## Contenedor local en el equipo de desarrollo (Windows)
+
+- `docker compose up -d --build` falla por *bake* («additional privileges requested: --allow=fs.read=…», también con
+  `COMPOSE_BAKE=false`). Construir con `docker build` y levantar con `docker compose up -d --no-build`.
+- `.env` (git-ignored) fija `UBW_TAG`, `UBW_PORT=8081` (el 8080 lo usa otro proyecto), `WITH_ORACLE_THICK=true` y
+  `UBW_ORACLE_CLIENT_DIR=instantclient_19_32`. `docker build` **no** lee `.env`: pasa los `build-arg` a mano.
+- Actualizar a una versión: subir `UBW_TAG` en `.env` y
+
+```powershell
+docker build -f docker/Dockerfile --target runtime --build-arg WITH_ORACLE_THICK=true -t util_bbdd_web:<versión> .
+docker compose up -d --no-build
+curl.exe -s http://127.0.0.1:8081/api/health   # worker puede salir "stale" unos segundos tras arrancar
+```
+
 ## Validación sin uv local
 
 ```bash
