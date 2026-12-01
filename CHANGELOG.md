@@ -5,6 +5,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-01
+
+### Fixed
+
+- Artefactos: la vista previa Markdown resalta los bloques de SQL, con los mismos colores que el visor de la
+  documentación.
+- Artefactos: un fichero de más de 2 MB (p. ej. `outputs/plan/migration_plan.json`) ya no muestra la alerta de
+  error «El artefacto es demasiado grande para la vista previa»: dice cuánto ocupa y el límite, y no pide la vista
+  previa.
+- `.env.example`: `UBW_TAG` estaba en 2.7.0.
+
 ## [2.9.0] - 2026-11-30
 
 ### Changed
