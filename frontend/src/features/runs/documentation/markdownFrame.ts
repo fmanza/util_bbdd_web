@@ -35,6 +35,14 @@ function frameStyle(scheme: FrameScheme): string {
     `color:${p.text};background:${p.buttonBackground};border:1px solid ${p.border};border-radius:4px;padding:2px 8px}` +
     `.ubw-copy:focus-visible{outline:2px solid ${p.link};outline-offset:2px}` +
     '.ubw-sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}' +
+    highlightStyle(scheme)
+  );
+}
+
+/** Colores del SQL resaltado (`highlightSqlBlocks`) en un iframe en `scheme` (contraste AA, frameTheme). */
+export function highlightStyle(scheme: FrameScheme): string {
+  const p = FRAME_PALETTES[scheme];
+  return (
     `.hljs-keyword,.hljs-built_in{color:${p.keyword};font-weight:600}.hljs-type{color:${p.type}}` +
     `.hljs-string{color:${p.string}}.hljs-number,.hljs-literal{color:${p.number}}` +
     `.hljs-comment{color:${p.comment};font-style:italic}`

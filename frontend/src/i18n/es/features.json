@@ -863,6 +863,7 @@
       "empty": "Esta ejecución no ha generado artefactos.",
       "list": "Artefactos",
       "noPreview": "Sin vista previa: descárgalo.",
+      "tooLarge": "Ocupa {{size}} y la vista previa admite hasta {{max}}: descárgalo para verlo completo.",
       "previewOf": "Vista previa de {{path}}",
       "download": "Descargar",
       "downloadLabel": "Descargar {{path}}",
