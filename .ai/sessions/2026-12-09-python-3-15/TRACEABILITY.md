@@ -30,12 +30,17 @@ util_bbdd_web a 3.15, arreglar el CI, revisar la excepción de mariadb y cerrar 
 - Cierre 2.11.0: CHANGELOG, `pyproject.toml`, `app/__init__.py`, `package.json`/lock, `uv.lock`, `openapi.json`,
   `.env.example`.
 
+- 2026-12-10: util_bbdd 7.0.0 en el backend (PR #51: dependencia, URL del wheel, `uv.lock` con el hash de la release y
+  los tests de versión de health y del manifiesto) y release 2.11.1 (PATCH).
+
 ## Artefactos generados
 | Artefacto | Ruta | Estado |
 |---|---|---|
 | Python 3.15 | PR #47 | fusionado |
 | Excepción mariadb | PR #49 | fusionado |
 | Release 2.11.0 | `CHANGELOG.md` § 2.11.0 | completado |
+| util_bbdd 7.0.0 | PR #51 | fusionado |
+| Release 2.11.1 | `CHANGELOG.md` § 2.11.1 | completado |
 
 ## Directrices para Futuras IAs
 - **[python]**: el backend solo admite Python 3.15 desde la 2.11.0 (`requires-python >=3.15,<3.16`); util_bbdd 6.1.0 funciona en 3.15 y la 7.0.0 (solo 3.15, sin cambios de API) es opcional.
@@ -49,5 +54,4 @@ util_bbdd_web a 3.15, arreglar el CI, revisar la excepción de mariadb y cerrar 
 ## Veredicto final
 Veredicto: CLOSED
 Pendientes al cierre:
-- Desplegar la 2.11.0 en los servidores (`publicar_version.md` § 8): basta reconstruir la imagen.
-- Adoptar util_bbdd 7.0.0 (opcional).
+- Desplegar la 2.11.1 en los servidores (`publicar_version.md` § 8): basta reconstruir la imagen.

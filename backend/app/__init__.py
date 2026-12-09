@@ -1,3 +1,3 @@
 """util_bbdd_web: backend FastAPI de la aplicación web multiusuario sobre util_bbdd."""
 
-__version__ = "2.11.0"
+__version__ = "2.11.1"
