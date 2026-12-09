@@ -131,5 +131,5 @@
 | Sin MFA propio | Despliegue en red interna; el ROADMAP no lo incluye | Poner delante un proxy con SSO/MFA si se expone fuera de la red interna |
 | `style-src 'unsafe-inline'` | Mantine inyecta `<style>` y atributos `style` | `script-src 'self'` sin `'unsafe-inline'` (solo el hash del puente del visor Markdown); sin datos de usuario como CSS |
 | Rate limiting en memoria por proceso | `web` es un solo proceso uvicorn | Con varios procesos se multiplica el límite (documentado); el bloqueo por cuenta está en la BD |
-| `mariadb` 1.1.14 (PYSEC-2026-217) | Aviso del C API con `big5` y escape manual; no hay versión corregida | La web no escapa a mano (parámetros enlazados) y usa `utf8mb4` |
+| `mariadb` 1.1.15 (PYSEC-2026-217) | Aviso del C API con `big5` y escape manual; no hay versión corregida | La web no escapa a mano (parámetros enlazados) y usa `utf8mb4` |
 | Contenido de negocio en artefactos | Es el propósito de la aplicación (SQL generado, rechazos, ficheros subidos) | Visibles solo para los miembros del proyecto; retención configurable |

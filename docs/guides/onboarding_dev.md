@@ -124,7 +124,7 @@ en `.github/workflows/ci.yml` (o el id en `.trivyignore`, para la imagen), su mo
 
 | Excepción | Paquete | Motivo | Revisar |
 |---|---|---|---|
-| `PYSEC-2026-217` (CVE-2026-44172) | `mariadb` 1.1.14, vía util_bbdd | Sin versión corregida; afecta al escape manual con `big5`. util_bbdd no pasa `charset` al conector y la web usa parámetros enlazados | 2027-02-26 |
+| `PYSEC-2026-217` (CVE-2026-44172) | `mariadb` 1.1.15, vía util_bbdd | Sin versión corregida (OSV sigue marcando la 1.1.15 el 2026-12-09); afecta al escape manual con `big5`. util_bbdd no pasa `charset` al conector y la web usa parámetros enlazados | 2027-02-26 |
 | `CVE-2026-84782` (imagen) | `openssl`/`libssl3` de Debian 12 | Revelación de información en el handshake DTLS: la aplicación no usa DTLS. Corregido después de `python:3.12.15-slim-bookworm` | 2026-12-26 |
 | `CVE-2026-109518` (imagen) | `apt`/`libapt-pkg6.0` de Debian 12 | Solo se usa al construir la imagen, no con la aplicación en marcha | 2026-12-26 |
 
