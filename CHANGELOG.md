@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.11.1] - 2026-12-10
+
+SemVer: PATCH. Solo cambia la versión de util_bbdd; sin cambios en la API ni migraciones de Alembic. Basta con
+reconstruir la imagen; la vuelta atrás es la imagen de la 2.11.0.
+
 ### Changed
 
 - Backend: util_bbdd 7.0.0 (antes 6.1.0). Solo sube el mínimo de Python a 3.15, que el backend ya usa desde la
