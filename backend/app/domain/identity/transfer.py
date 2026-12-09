@@ -352,7 +352,7 @@ def recover_transfers(db: Session, settings: Settings) -> int:
                         "Transferencia interrumpida: carpeta recolocada",
                         extra={"project_id": move["project_id"], "committed": committed},
                     )
-        except (OSError, ValueError, KeyError, TypeError):
+        except OSError, ValueError, KeyError, TypeError:
             logger.exception("Diario de transferencia sin resolver", extra={"journal": journal.name})
             continue
         journal.unlink(missing_ok=True)

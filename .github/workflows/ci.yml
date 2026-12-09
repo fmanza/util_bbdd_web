@@ -29,7 +29,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           version: "0.12.22"
-          python-version: "3.12"
+          python-version: "3.15"
       - run: uv sync --frozen
       - run: uv run --frozen ruff format --check .
       - run: uv run --frozen ruff check .
@@ -66,7 +66,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           version: "0.12.22"
-          python-version: "3.12"
+          python-version: "3.15"
       - name: Sitio de documentación (Zensical, estricto)
         run: uv run --frozen --project backend --only-group docs zensical build --strict
 
@@ -120,7 +120,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           version: "0.12.22"
-          python-version: "3.12"
+          python-version: "3.15"
       - name: Python (pip-audit sobre backend/uv.lock)
         working-directory: backend
         # Excepciones, con su motivo y fecha de revisión en la guía:
@@ -197,7 +197,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           version: "0.12.22"
-          python-version: "3.12"
+          python-version: "3.15"
       - name: Tablas de origen de la migración en el bench
         working-directory: backend
         run: |

@@ -137,7 +137,7 @@ def translate(key: str, lang: Lang, params: Mapping[str, object] | None = None) 
     )
     try:
         return template.format_map(values)
-    except (ValueError, IndexError, AttributeError, KeyError):
+    except ValueError, IndexError, AttributeError, KeyError:
         return template
 
 

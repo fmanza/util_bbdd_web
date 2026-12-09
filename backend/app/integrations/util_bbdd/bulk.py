@@ -282,9 +282,7 @@ def _mapped(frame: Any, prepared: dict[str, Any], options: BulkOptions) -> Any:
     return mapped
 
 
-def _mapped_chunks(
-    frames: Frames, prepared: dict[str, Any], options: BulkOptions, rows: list[int]
-) -> Generator[Any, None, None]:
+def _mapped_chunks(frames: Frames, prepared: dict[str, Any], options: BulkOptions, rows: list[int]) -> Generator[Any]:
     """Bloques mapeados del fichero; ``rows[0]`` acumula las filas leídas."""
     chunks = frames()
     try:

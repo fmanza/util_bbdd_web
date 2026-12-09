@@ -87,7 +87,7 @@ def _route_template(scope: Scope) -> str:
         # En routers anidados ``route.path`` no lleva el prefijo (``/api/v1``): se toma de la URL real.
         try:
             rendered = path_format.format(**scope.get("path_params", {}))
-        except (KeyError, IndexError, ValueError):
+        except KeyError, IndexError, ValueError:
             rendered = None
         if rendered is not None and raw.endswith(rendered):
             return raw[: len(raw) - len(rendered)] + template

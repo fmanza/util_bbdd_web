@@ -161,7 +161,7 @@ def read_journal(path: Path) -> dict[str, Any] | None:
         if path.stat().st_size > JOURNAL_MAX_BYTES:
             return None
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     if not isinstance(data, dict) or data.get("format") != JOURNAL_FORMAT:
         return None
@@ -186,7 +186,7 @@ def dump_target(run: Run, settings: Settings) -> dict[str, Any] | None:
         return None
     try:
         data = json.loads((run_dir(settings.workspace_dir, run.workspace_path) / DUMP_TARGET_PATH).read_text("utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     if (
         not isinstance(data, dict)

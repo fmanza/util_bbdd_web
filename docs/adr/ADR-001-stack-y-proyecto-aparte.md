@@ -17,7 +17,8 @@ multiusuario en React, en Docker y con la configuración en SQLite.
 2. **Frontend**: Vite + React + TypeScript estricto (SPA interna detrás de login, sin SEO ni SSR), React Router,
    TanStack Query, **Mantine** como librería de UI (tablas, formularios, modo oscuro sin montar un sistema propio),
    React Hook Form + Zod, i18next. Cliente tipado generado desde OpenAPI (`openapi-typescript` + `openapi-fetch`).
-3. **Backend**: FastAPI + Pydantic v2 en Python 3.12 (mismo lenguaje que util_bbdd; OpenAPI automático).
+3. **Backend**: FastAPI + Pydantic v2 en Python 3.12 (mismo lenguaje que util_bbdd; OpenAPI automático). Desde
+   2.11.0, Python 3.15 (ver CHANGELOG).
 4. **Persistencia**: SQLite con SQLAlchemy 2 + Alembic; PRAGMA `journal_mode=WAL`, `synchronous=NORMAL`,
    `busy_timeout=5000`, `foreign_keys=ON`.
 5. **Herramientas**: uv (lock con `exclude-newer`), npm (lockfile, `--before`). Se eligió **npm** frente a pnpm por

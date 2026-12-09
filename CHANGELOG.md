@@ -5,6 +5,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- Backend en **Python 3.15** (antes 3.12): `requires-python = ">=3.15,<3.16"`, imagen base
+  `python:3.15.2-slim-bookworm`, CI en 3.15 y ruff (`py315`) y mypy apuntando a 3.15. Sin cambios en la API.
+- `uv.lock`: corte `exclude-newer` al 2026-11-25 y subidas mínimas para tener wheels cp315: pydantic 2.14.4
+  (pydantic-core 2.50.5), PyYAML 6.0.4, httptools 0.9.0, mariadb 1.1.15, pyodbc 5.5.0 y JPype1 1.8.1 (excepción
+  `exclude-newer-package` justificada en `pyproject.toml`); ruff 0.17.6 (soporte estable de 3.15).
+
 ## [2.10.0] - 2026-12-01
 
 ### Added

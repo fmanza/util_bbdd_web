@@ -99,7 +99,7 @@ def _decodes(path: Path, encoding: str) -> bool:
             while block := handle.read(_DECODE_BLOCK):
                 decoder.decode(block)
         decoder.decode(b"", final=True)
-    except (UnicodeDecodeError, LookupError):
+    except UnicodeDecodeError, LookupError:
         return False
     return True
 
@@ -255,5 +255,5 @@ def _records(frame: Any) -> list[list[Any]]:
 def _is_nan(value: Any) -> bool:
     try:
         return bool(value != value)  # NaN es distinto de sí mismo
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return False

@@ -3,7 +3,7 @@ name = "util_bbdd_web"
 version = "2.10.0"
 description = "Aplicación web multiusuario sobre util_bbdd: conexiones, proyectos y ejecuciones agrupadas."
 readme = "../README.md"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.15,<3.16"
 license = "MIT"
 authors = [{ name = "Paco Manzano", email = "fmanzano.trabajo@gmail.com" }]
 
@@ -50,18 +50,20 @@ docs = [
 [tool.uv]
 package = false
 # Cadena de suministro: solo versiones publicadas antes de esta fecha (≥ 2 semanas). Se adelanta a mano al actualizar.
-exclude-newer = "2026-11-11T00:00:00Z"
-# Corte adelantado el 2026-11-13 (decisión explícita, excepción a la regla de 2 semanas): cubre zensical 0.1.1 y
-# zensical-ui 0.0.42 (2026-11-10, grupo docs, util_bbdd 5.6.0/G55) y las antiguas excepciones de asyncpg y
-# opentelemetry-api. Hasta el 2026-11-25 el corte no tiene 2 semanas: no ejecutes `uv lock --upgrade` antes sin
-# revisar a mano lo que entra (o baja el corte a hoy menos 14 días para esa subida).
+exclude-newer = "2026-11-25T00:00:00Z"
+# Corte del 2026-12-09 (Python 3.15): hoy menos 14 días. Cubre los primeros wheels cp315 de pyyaml (6.0.4, 2026-11-20)
+# y los de pydantic-core, httptools, mariadb y pyodbc. Al adelantarlo, no ejecutes `uv lock --upgrade` sin revisar a
+# mano lo que entra.
+# Excepción (9 días): JPype1 1.8.1 (2026-11-30; la 1.8.0 del 29 es la primera con wheels cp315); solo la usa el extra hsqldb
+# (imagen WITH_HSQLDB=true). Retirar cuando el corte general pase del 2026-12-01.
+exclude-newer-package = { jpype1 = "2026-12-01T00:00:00Z" }
 
 [tool.uv.sources]
 util_bbdd = { url = "https://github.com/fmanza/util_bbdd/releases/download/v6.1.0/util_bbdd-6.1.0-py3-none-any.whl" }
 
 [tool.ruff]
 line-length = 120
-target-version = "py312"
+target-version = "py315"
 
 [tool.ruff.lint]
 # C901 y PLR0915: la complejidad no crece (D10); el máximo es el de las funciones más complejas de hoy.
@@ -81,7 +83,7 @@ known-first-party = ["app"]
 known-third-party = ["alembic"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.15"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "."
