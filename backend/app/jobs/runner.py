@@ -60,7 +60,7 @@ def _template_inputs(directory: Path | None) -> dict[str, Any]:
         return {}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         logger.warning("inputs/templates.json ilegible")
         return {}
     return data if isinstance(data, dict) else {}

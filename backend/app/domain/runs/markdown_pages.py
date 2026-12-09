@@ -86,7 +86,7 @@ def load_pages(db: Session, run: Run, settings: Settings) -> MarkdownPages:
     try:
         _, path = service.get_artifact_by_path(db, run, MANIFEST, settings)
         entries = _entries(json.loads(path.read_text(encoding="utf-8")))
-    except (ArtifactNotFoundError, OSError, ValueError):
+    except ArtifactNotFoundError, OSError, ValueError:
         logger.warning("manifest.json de la documentación ilegible", extra={"run_id": run.id})
         return MarkdownPages("paths")
     if entries is None:

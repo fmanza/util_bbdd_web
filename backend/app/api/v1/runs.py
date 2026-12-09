@@ -111,7 +111,7 @@ def _error_message(run: Run) -> str | None:
     if run.error_detail:
         try:
             return Msg.from_dict(run.error_detail).render()
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             logger.warning("error_detail ilegible", extra={"run_id": run.id})
     return run.error_message
 

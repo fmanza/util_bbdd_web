@@ -105,7 +105,7 @@ def _copy_template(ctx: JobContext, project: Project | None, template_id: str, k
         db.expunge(template)
     try:
         data = template_file(template, ctx.settings).read_bytes()
-    except (TemplateNotFoundError, OSError, ValueError):
+    except TemplateNotFoundError, OSError, ValueError:
         return None
     if hashlib.sha256(data).hexdigest() != template.sha256:
         return None

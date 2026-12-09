@@ -3,7 +3,7 @@ applyTo: "backend/**/*.py"
 ---
 # Backend (FastAPI + SQLAlchemy) — reglas
 
-> **TL;DR** — Python 3.12, `mypy --strict`, ruff. Routers finos → servicios de dominio → integraciones. Pydantic en
+> **TL;DR** — Python 3.15, `mypy --strict`, ruff. Routers finos → servicios de dominio → integraciones. Pydantic en
 > todo lo que cruza HTTP. util_bbdd solo desde `app/integrations/util_bbdd/`. Operaciones pesadas como jobs.
 
 ## Capas y dependencias
