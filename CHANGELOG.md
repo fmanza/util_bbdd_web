@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- Backend: util_bbdd 7.0.0 (antes 6.1.0). Solo sube el mínimo de Python a 3.15, que el backend ya usa desde la
+  2.11.0; la API de util_bbdd no cambia (ADR-006).
+
 ## [2.11.0] - 2026-12-09
 
 SemVer: MINOR. Python 3.15 en el backend y la imagen, sin cambios en la API ni migraciones de Alembic. Basta con
