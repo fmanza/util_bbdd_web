@@ -60,6 +60,8 @@ ARG WITH_ORACLE_THICK=false
 # `upgrade`: parches de seguridad de Debian publicados después de la imagen base (Trivy los exige si tienen arreglo).
 # APT_REFRESH (la fecha del día en el CI y al publicar) invalida la caché de esta capa: sin ella, una build con caché
 # reutiliza el `upgrade` de otro día y no recoge los parches nuevos (CVE de zlib1g en el PR #36).
+# pip del Python del sistema (y su copia en ensurepip): la aplicación corre desde /opt/venv y no lo usa; sus
+# dependencias internas (urllib3, msgpack, setuptools) daban 5 HIGH en Trivy con la base 3.15.2 (PR #47).
 ARG APT_REFRESH=
 RUN echo "Parches de Debian a ${APT_REFRESH:-caché}"  && apt-get update \
  && apt-get upgrade -y --no-install-recommends \
@@ -74,6 +76,7 @@ RUN echo "Parches de Debian a ${APT_REFRESH:-caché}"  && apt-get update \
       && apt-get purge -y curl gnupg; \
     fi \
  && rm -rf /var/lib/apt/lists/* \
+ && python -m pip uninstall -y -q pip && rm -rf /usr/local/lib/python3.*/ensurepip/_bundled \
  && groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app \
  && mkdir -p /data /workspace \
