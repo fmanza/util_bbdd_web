@@ -5,6 +5,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-09
+
+SemVer: MINOR. Python 3.15 en el backend y la imagen, sin cambios en la API ni migraciones de Alembic. Basta con
+reconstruir la imagen (`docker compose up -d --build`); la vuelta atrás es la imagen de la 2.10.0.
+
+### Security
+
+- Frontend: DOMPurify 3.5.0 (antes 3.4.17) corrige dos bypass de `SAFE_FOR_TEMPLATES` (GHSA-qm7q-q8h9-jg8q y
+  GHSA-hrxw-jjj6-2g2j), que hacían fallar el job `audit` del CI desde el 2026-12-07. Mermaid 12.3.0 usa la misma
+  copia.
+- Imagen: sin `pip` en el Python del sistema (ni su copia de `ensurepip`). La aplicación corre desde `/opt/venv` y no
+  lo usa; sus dependencias internas (urllib3, msgpack, setuptools) daban 5 avisos HIGH en Trivy con la base 3.15.2.
+
 ### Changed
 
 - Backend en **Python 3.15** (antes 3.12): `requires-python = ">=3.15,<3.16"`, imagen base
@@ -12,6 +25,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - `uv.lock`: corte `exclude-newer` al 2026-11-25 y subidas mínimas para tener wheels cp315: pydantic 2.14.4
   (pydantic-core 2.50.5), PyYAML 6.0.4, httptools 0.9.0, mariadb 1.1.15, pyodbc 5.5.0 y JPype1 1.8.1 (excepción
   `exclude-newer-package` justificada en `pyproject.toml`); ruff 0.17.6 (soporte estable de 3.15).
+- Docs: la excepción `PYSEC-2026-217` de `pip-audit` cita mariadb 1.1.15, que sigue afectada (sin versión
+  corregida); revisión el 2027-02-26.
 
 ## [2.10.0] - 2026-12-01
 
