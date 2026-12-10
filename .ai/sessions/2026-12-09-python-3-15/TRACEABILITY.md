@@ -34,6 +34,9 @@ util_bbdd_web a 3.15, arreglar el CI, revisar la excepción de mariadb y cerrar 
   los tests de versión de health y del manifiesto) y release 2.11.1 (PATCH).
 - 2026-12-10: dependencias npm del frontend (PR #48, puesta al día con develop), `.trivyignore` sin excepciones
   (PR #53: Trivy sin el fichero da 0 hallazgos HIGH/CRITICAL con la base 3.15.2) y release 2.11.2 (PATCH).
+- 2026-12-10: actualización a las últimas versiones con excepción única a la regla de las dos semanas (PR #55): Node
+  26.15.0, Python 3.15.3, uv 0.13.13, `setup-uv` v10.4.2, `uv lock --upgrade` (FastAPI 0.166, cryptography 51.0.1,
+  pwdlib 0.4.2…), npm al día, fix de hash mal formado en `passwords.py`; util_bbdd 7.0.1 y release 2.12.0 (MINOR).
 
 ## Artefactos generados
 | Artefacto | Ruta | Estado |
@@ -46,6 +49,8 @@ util_bbdd_web a 3.15, arreglar el CI, revisar la excepción de mariadb y cerrar 
 | Dependencias npm | PR #48 | fusionado |
 | `.trivyignore` sin excepciones | PR #53 | fusionado |
 | Release 2.11.2 | `CHANGELOG.md` § 2.11.2 | completado |
+| Últimas versiones (Node 26, FastAPI 0.166) | PR #55 | fusionado |
+| Release 2.12.0 | `CHANGELOG.md` § 2.12.0 | completado |
 
 ## Directrices para Futuras IAs
 - **[python]**: el backend solo admite Python 3.15 desde la 2.11.0 (`requires-python >=3.15,<3.16`); util_bbdd 6.1.0 funciona en 3.15 y la 7.0.0 (solo 3.15, sin cambios de API) es opcional.
@@ -56,9 +61,13 @@ util_bbdd_web a 3.15, arreglar el CI, revisar la excepción de mariadb y cerrar 
 - **[tests]**: `pytest` sin `-m "not integration"` en local se queda colgado en `tests/integration` (bench con BD reales); el CI no los ejecuta.
 - **[trivy]**: en Git Bash, monta `.trivyignore` con `MSYS_NO_PATHCONV=1`; si no, Trivy no lo encuentra y sale con código 1 sin hallazgos.
 - **[trivy]**: `.trivyignore` está vacío (solo comentarios) desde la 2.11.2 y no se borra: el job `image` del CI lo monta. Una excepción nueva va con su fila en `onboarding_dev.md` › Auditoría de dependencias.
+- **[ci]**: `astral-sh/setup-uv` no publica etiqueta de versión mayor desde la v8: hay que fijar la versión completa (`@v10.4.2`); `@v10` no resuelve.
+- **[frontend]**: TypeScript no puede pasar de 5.x mientras `openapi-typescript` (7.13) declare `peer typescript ^5.x`; además `typescript-eslint` 8.75 exige `<6.1`.
+- **[seguridad]**: pwdlib ≥ 0.4 lanza `HashVerificationError` con un hash Argon2 mal formado y `UnknownHashError` con uno no reconocido; `verify_password` los trata como contraseña no válida.
+- **[dependencias]**: la regla de las dos semanas se saltó una sola vez (2026-12-10, decisión del responsable); en la siguiente actualización el corte vuelve a ser hoy menos 14 días.
 - **[frontend]**: en este equipo Vitest completo da fallos por timeout que cambian en cada ejecución y pasan al lanzar el fichero solo; no son regresiones (el CI pasa).
 
 ## Veredicto final
 Veredicto: CLOSED
 Pendientes al cierre:
-- Desplegar la 2.11.2 en los servidores (`publicar_version.md` § 8): basta reconstruir la imagen.
+- Desplegar la 2.12.0 en los servidores (`publicar_version.md` § 8): basta reconstruir la imagen.

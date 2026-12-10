@@ -5,6 +5,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-10
+
+SemVer: MINOR. Node 26 en la imagen, FastAPI 0.166 y el resto de dependencias al día; sin migraciones de Alembic ni
+cambios en los endpoints (solo `format: binary` en el contrato). Basta con reconstruir la imagen; la vuelta atrás es la
+imagen de la 2.11.2.
+
 Actualización a las últimas versiones del 2026-12-10. **Excepción única a la regla de las dos semanas**
 (SHARED § Dependencias), decidida por el responsable: el corte `exclude-newer` y `npm --before` son el propio día.
 En la próxima actualización vuelve a aplicarse la regla.
@@ -19,6 +25,7 @@ En la próxima actualización vuelve a aplicarse la regla.
   (la 51.0.0 tenía dos regresiones en Fernet).
 - Contrato: FastAPI marca los campos de fichero de los formularios con `format: binary` (`openapi.json` y
   `schema.d.ts`); sin cambios en los endpoints.
+- Backend: util_bbdd 7.0.1 (antes 7.0.0): solo sube los mínimos de sus dependencias; la API no cambia (ADR-006).
 - Frontend: dependencias npm al día (Mantine 9.9, Vite 8.4, DOMPurify 3.5.1, mermaid 12.4, marked 18.4, eslint
   10.16…). TypeScript sigue en 5.9.3: `openapi-typescript` 7.13 solo admite TypeScript 5 y `typescript-eslint`
   8.75, `<6.1`.
