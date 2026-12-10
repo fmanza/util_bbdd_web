@@ -2048,6 +2048,7 @@ export interface components {
         Body_create_global_api_v1_admin_document_templates_post: {
             /**
              * File
+             * Format: binary
              * @description Plantilla .docx, .dotx, .xlsx o .xltx, o mapa de trazabilidad .toml o .json
              */
             file: string;
@@ -2061,6 +2062,7 @@ export interface components {
         Body_create_project_template_api_v1_projects__project_id__document_templates_post: {
             /**
              * File
+             * Format: binary
              * @description Plantilla .docx, .dotx, .xlsx o .xltx, o mapa de trazabilidad .toml o .json
              */
             file: string;
@@ -2074,6 +2076,7 @@ export interface components {
         Body_create_upload_api_v1_projects__project_id__uploads_post: {
             /**
              * File
+             * Format: binary
              * @description Fichero .csv o .xlsx
              */
             file: string;

@@ -5,6 +5,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+Actualización a las últimas versiones del 2026-12-10. **Excepción única a la regla de las dos semanas**
+(SHARED § Dependencias), decidida por el responsable: el corte `exclude-newer` y `npm --before` son el propio día.
+En la próxima actualización vuelve a aplicarse la regla.
+
+### Changed
+
+- Imagen y CI: Node 26.15.0 (LTS activa; antes 24.21.0, ya en mantenimiento), Python 3.15.3 y uv 0.13.13
+  (`setup-uv` v10). `engines.node` pasa a `>=26`.
+- Backend: dependencias al día, entre ellas FastAPI 0.166 (antes 0.142), Starlette 1.10, Uvicorn 0.56,
+  cryptography 51.0.1, pwdlib 0.4.2, SQLAlchemy 2.1.10, pandas 3.1.2, python-dateutil 4.0 (ya sin `six`) y
+  Zensical 0.1.6. Mínimos nuevos: `fastapi>=0.166`, `uvicorn>=0.56`, `pwdlib>=0.4.2`, `cryptography>=51.0.1`
+  (la 51.0.0 tenía dos regresiones en Fernet).
+- Contrato: FastAPI marca los campos de fichero de los formularios con `format: binary` (`openapi.json` y
+  `schema.d.ts`); sin cambios en los endpoints.
+- Frontend: dependencias npm al día (Mantine 9.9, Vite 8.4, DOMPurify 3.5.1, mermaid 12.4, marked 18.4, eslint
+  10.16…). TypeScript sigue en 5.9.3: `openapi-typescript` 7.13 solo admite TypeScript 5 y `typescript-eslint`
+  8.75, `<6.1`.
+
+### Fixed
+
+- Inicio de sesión: un hash de contraseña guardado mal formado o desconocido cuenta como contraseña no válida en vez
+  de dar un error 500 (pwdlib 0.4 lanza `HashVerificationError`; `UnknownHashError` ya existía).
+
+### Security
+
+- Frontend (solo herramientas de desarrollo): `cross-spawn` 7.1.2 (inyección de comandos en Windows) y `minimatch`
+  11.0.12.
+
 ## [2.11.2] - 2026-12-10
 
 SemVer: PATCH. Dependencias del frontend y escaneo de la imagen; sin cambios en la API ni migraciones de Alembic.

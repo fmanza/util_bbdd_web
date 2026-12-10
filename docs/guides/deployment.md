@@ -72,7 +72,7 @@ raíz del proyecto (donde está `docker-compose.yml`; si no, `no configuration f
    del usuario `app` (uid 10001). El volumen se llama `<proyecto>_data` (`docker volume ls`):
 
     ```bash
-    docker run --rm -v util_bbdd_web_data:/data -v "$PWD:/in:ro" python:3.15.2-slim-bookworm sh -c \
+    docker run --rm -v util_bbdd_web_data:/data -v "$PWD:/in:ro" python:3.15.3-slim-bookworm sh -c \
       'apt-get update -qq && apt-get install -y -qq unzip &&
         unzip -q /in/instantclient-basic-linux.x64-19.32.0.0.0dbru.zip -d /data/files &&
         chown -R 10001:10001 /data/files/instantclient_19_32'

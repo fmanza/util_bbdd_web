@@ -5,9 +5,9 @@
 #            --build-arg WITH_ORACLE_THICK=true (libaio1; el Instant Client lo copia el admin a UBW_FILES_DIR y se
 #            indica en UBW_ORACLE_CLIENT_DIR)
 
-ARG PYTHON_IMAGE=python:3.15.2-slim-bookworm
-ARG NODE_IMAGE=node:24.21.0-alpine
-ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.12.22
+ARG PYTHON_IMAGE=python:3.15.3-slim-bookworm
+ARG NODE_IMAGE=node:26.15.0-alpine
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.13
 
 FROM ${UV_IMAGE} AS uv
 

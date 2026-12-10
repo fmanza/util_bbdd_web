@@ -72,6 +72,9 @@ def test_project_templates_crud_and_roles(
     assert hashlib.sha256(file.read_bytes()).hexdigest() == body["sha256"]
 
     assert upload(user_client, url, "otra.docx", word_template(), name="corporativa").status_code == 409
+    unnamed = upload(user_client, url, "Sin nombre.docx", word_template(), name="")  # vacío = el del fichero
+    assert unnamed.status_code == 201 and unnamed.json()["name"] == "Sin nombre", unnamed.text
+    assert user_client.delete(f"{url}/{unnamed.json()['id']}").status_code == 204
     renamed = user_client.patch(f"{url}/{body['id']}", json={"name": "Marca", "table_style": "Light Grid Accent 1"})
     assert renamed.status_code == 200 and renamed.json()["table_style"] == "Light Grid Accent 1"
     assert user_client.patch(f"{url}/{body['id']}", json={"table_style": "Inventado"}).status_code == 422
