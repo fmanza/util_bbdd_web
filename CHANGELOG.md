@@ -5,8 +5,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.11.2] - 2026-12-10
+
+SemVer: PATCH. Dependencias del frontend y escaneo de la imagen; sin cambios en la API ni migraciones de Alembic.
+Basta con reconstruir la imagen; la vuelta atrás es la imagen de la 2.11.1.
+
 ### Changed
 
+- Frontend: 18 dependencias npm al día (PR #48), entre ellas Mantine 9.8.2, TanStack Query 5.108.4, react-router
+  8.5.3, i18next 27.2.9, marked 18.3.0, eslint 10.15.0 y vitest 5.1.2. `@testing-library/jest-dom` 8 (MAJOR) solo
+  quita el soporte de vitest anterior a la 5 y se usa únicamente en tests.
 - Imagen: `.trivyignore` sin excepciones. CVE-2026-84782 (openssl) y CVE-2026-109518 (apt) ya no aparecen con la
   base 3.15.2 y los parches de Debian del día (Trivy sin el fichero: 0 hallazgos HIGH/CRITICAL).
 
