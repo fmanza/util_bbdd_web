@@ -32,6 +32,8 @@ util_bbdd_web a 3.15, arreglar el CI, revisar la excepción de mariadb y cerrar 
 
 - 2026-12-10: util_bbdd 7.0.0 en el backend (PR #51: dependencia, URL del wheel, `uv.lock` con el hash de la release y
   los tests de versión de health y del manifiesto) y release 2.11.1 (PATCH).
+- 2026-12-10: dependencias npm del frontend (PR #48, puesta al día con develop), `.trivyignore` sin excepciones
+  (PR #53: Trivy sin el fichero da 0 hallazgos HIGH/CRITICAL con la base 3.15.2) y release 2.11.2 (PATCH).
 
 ## Artefactos generados
 | Artefacto | Ruta | Estado |
@@ -41,6 +43,9 @@ util_bbdd_web a 3.15, arreglar el CI, revisar la excepción de mariadb y cerrar 
 | Release 2.11.0 | `CHANGELOG.md` § 2.11.0 | completado |
 | util_bbdd 7.0.0 | PR #51 | fusionado |
 | Release 2.11.1 | `CHANGELOG.md` § 2.11.1 | completado |
+| Dependencias npm | PR #48 | fusionado |
+| `.trivyignore` sin excepciones | PR #53 | fusionado |
+| Release 2.11.2 | `CHANGELOG.md` § 2.11.2 | completado |
 
 ## Directrices para Futuras IAs
 - **[python]**: el backend solo admite Python 3.15 desde la 2.11.0 (`requires-python >=3.15,<3.16`); util_bbdd 6.1.0 funciona en 3.15 y la 7.0.0 (solo 3.15, sin cambios de API) es opcional.
@@ -50,8 +55,10 @@ util_bbdd_web a 3.15, arreglar el CI, revisar la excepción de mariadb y cerrar 
 - **[seguridad]**: PYSEC-2026-217 marca todas las versiones del paquete `mariadb` (rango sin versión corregida); el fallo está en la biblioteca C (`libmariadb3` de Debian en la imagen). Revisión de la excepción: 2027-02-26.
 - **[tests]**: `pytest` sin `-m "not integration"` en local se queda colgado en `tests/integration` (bench con BD reales); el CI no los ejecuta.
 - **[trivy]**: en Git Bash, monta `.trivyignore` con `MSYS_NO_PATHCONV=1`; si no, Trivy no lo encuentra y sale con código 1 sin hallazgos.
+- **[trivy]**: `.trivyignore` está vacío (solo comentarios) desde la 2.11.2 y no se borra: el job `image` del CI lo monta. Una excepción nueva va con su fila en `onboarding_dev.md` › Auditoría de dependencias.
+- **[frontend]**: en este equipo Vitest completo da fallos por timeout que cambian en cada ejecución y pasan al lanzar el fichero solo; no son regresiones (el CI pasa).
 
 ## Veredicto final
 Veredicto: CLOSED
 Pendientes al cierre:
-- Desplegar la 2.11.1 en los servidores (`publicar_version.md` § 8): basta reconstruir la imagen.
+- Desplegar la 2.11.2 en los servidores (`publicar_version.md` § 8): basta reconstruir la imagen.
