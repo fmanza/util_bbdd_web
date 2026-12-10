@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- Imagen: `.trivyignore` sin excepciones. CVE-2026-84782 (openssl) y CVE-2026-109518 (apt) ya no aparecen con la
+  base 3.15.2 y los parches de Debian del día (Trivy sin el fichero: 0 hallazgos HIGH/CRITICAL).
+
 ## [2.11.1] - 2026-12-10
 
 SemVer: PATCH. Solo cambia la versión de util_bbdd; sin cambios en la API ni migraciones de Alembic. Basta con
