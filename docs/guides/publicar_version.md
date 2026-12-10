@@ -48,7 +48,7 @@ git status                                   # «nothing to commit, working tree
 ## 3. Subir util_bbdd (si toca)
 
 Antes, la release `vA.B.C` de util_bbdd debe tener el wheel y su `.sha256`. Usa la **misma versión de uv que la
-imagen** (`UV_IMAGE` en `docker/Dockerfile`, hoy 0.12.22): otra versión cambia el formato de `uv.lock`.
+imagen** (`UV_IMAGE` en `docker/Dockerfile`, hoy 0.13.13): otra versión cambia el formato de `uv.lock`.
 
 ```bash
 grep -n "UV_IMAGE=" docker/Dockerfile

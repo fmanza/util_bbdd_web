@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from pwdlib import PasswordHash
+from pwdlib.exceptions import HashVerificationError, UnknownHashError
 from pwdlib.hashers.argon2 import Argon2Hasher
 
 from app.domain.identity.errors import PasswordPolicyError
@@ -43,9 +44,13 @@ def verify_password(password: str, password_hash: str) -> tuple[bool, str | None
 
     Returns:
         ``(válida, hash_nuevo)``; ``hash_nuevo`` no es ``None`` si los parámetros de Argon2 han cambiado y conviene
-        guardar el hash recalculado.
+        guardar el hash recalculado. Un hash guardado mal formado o desconocido cuenta como contraseña no válida
+        (pwdlib lanza ``HashVerificationError`` desde la 0.4 y ``UnknownHashError``) y no como error 500.
     """
-    return _HASHER.verify_and_update(password, password_hash)
+    try:
+        return _HASHER.verify_and_update(password, password_hash)
+    except HashVerificationError, UnknownHashError:
+        return False, None
 
 
 def burn_verification(password: str) -> None:

@@ -42,7 +42,7 @@ comando.
 | Para | Necesitas |
 |---|---|
 | Ejecutar (local o servidor) | Docker Engine o Docker Desktop con Compose v2, Python 3 (solo para `scripts/generate_secrets.py`), acceso a PyPI, npm y `github.com` al construir la imagen |
-| Desarrollar sin Docker | Además: [uv](https://docs.astral.sh/uv/) 0.12.x y Node.js 24 LTS |
+| Desarrollar sin Docker | Además: [uv](https://docs.astral.sh/uv/) 0.13.x y Node.js 26 LTS |
 | Producción | Un servidor Linux con Docker, un nombre DNS interno, un certificado TLS y un proxy inverso (nginx, Caddy o Traefik) |
 
 Espacio en disco: la imagen ocupa ≈ 790 MB en la 1.21.0 (las variantes HSQLDB y ODBC, medidas en la 1.0.0,

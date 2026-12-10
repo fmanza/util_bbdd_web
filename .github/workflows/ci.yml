@@ -26,9 +26,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Dependencias nativas (MariaDB Connector/C y Graphviz para los grafos)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmariadb-dev graphviz
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          version: "0.12.22"
+          version: "0.13.13"
           python-version: "3.15"
       - run: uv sync --frozen
       - run: uv run --frozen ruff format --check .
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "24.21.0"
+          node-version: "26.15.0"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
@@ -63,9 +63,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          version: "0.12.22"
+          version: "0.13.13"
           python-version: "3.15"
       - name: Sitio de documentación (Zensical, estricto)
         run: uv run --frozen --project backend --only-group docs zensical build --strict
@@ -117,9 +117,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          version: "0.12.22"
+          version: "0.13.13"
           python-version: "3.15"
       - name: Python (pip-audit sobre backend/uv.lock)
         working-directory: backend
@@ -132,7 +132,7 @@ jobs:
             --ignore-vuln PYSEC-2026-217
       - uses: actions/setup-node@v7
         with:
-          node-version: "24.21.0"
+          node-version: "26.15.0"
       - name: npm de producción
         working-directory: frontend
         run: npm audit --omit=dev
@@ -194,9 +194,9 @@ jobs:
           UBW_E2E_ADMIN_PASSWORD="$password" bash scripts/e2e_prepare.sh
       - name: Dependencias nativas del backend (MariaDB Connector/C)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmariadb-dev
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          version: "0.12.22"
+          version: "0.13.13"
           python-version: "3.15"
       - name: Tablas de origen de la migración en el bench
         working-directory: backend
@@ -209,7 +209,7 @@ jobs:
           uv run --frozen python -m tests.integration.e2e_migrate_fixture setup
       - uses: actions/setup-node@v7
         with:
-          node-version: "24.21.0"
+          node-version: "26.15.0"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Playwright

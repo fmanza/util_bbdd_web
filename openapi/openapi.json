@@ -398,6 +398,7 @@
           "file": {
             "contentMediaType": "application/octet-stream",
             "description": "Plantilla .docx, .dotx, .xlsx o .xltx, o mapa de trazabilidad .toml o .json",
+            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -426,6 +427,7 @@
           "file": {
             "contentMediaType": "application/octet-stream",
             "description": "Plantilla .docx, .dotx, .xlsx o .xltx, o mapa de trazabilidad .toml o .json",
+            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -454,6 +456,7 @@
           "file": {
             "contentMediaType": "application/octet-stream",
             "description": "Fichero .csv o .xlsx",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }

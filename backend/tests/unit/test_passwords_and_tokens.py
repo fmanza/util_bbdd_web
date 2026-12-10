@@ -31,6 +31,11 @@ def test_verify_accepts_right_and_rejects_wrong_password() -> None:
     assert verify_password("incorrecto", stored)[0] is False
 
 
+@pytest.mark.parametrize("stored", ["$argon2id$v=19$m=65536,t=3,p=4$c2FsdA$!!", "$argon2id$v=19$roto", "texto"])
+def test_verify_rejects_a_malformed_stored_hash(stored: str) -> None:
+    assert verify_password("correcto-caballo-bateria", stored) == (False, None)
+
+
 @pytest.mark.parametrize(
     ("password", "fragment"),
     [
