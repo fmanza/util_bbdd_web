@@ -533,6 +533,15 @@ def run_bulk(
         prepared["manager"].close()
 
 
+def _prefetch(engine: Any, options: BulkOptions) -> bool:
+    """``BatchOptions(prefetch_blocks=True)`` solo donde se midió al menos un 5 % (2026-12-11, 200 000 filas, 3
+    repeticiones alternas): INSERT en SQL Server con pymssql (−8 %). MySQL, MariaDB, pyodbc y los UPDATE quedaron en el
+    ruido (de −4 a +7 %).
+    """
+    dialect = engine.dialect
+    return bool(dialect.name == "mssql" and dialect.driver == "pymssql" and options.operation == "insert")
+
+
 def _bulk_crud(engine: Any, options: BulkOptions, outputs_dir: Path) -> tuple[Any, Any]:
     """``BulkCrud`` de la carga y su auditoría: rechazos y auditoría JSON Lines en ``outputs_dir``.
 
@@ -549,7 +558,7 @@ def _bulk_crud(engine: Any, options: BulkOptions, outputs_dir: Path) -> tuple[An
     sink = JsonLinesAuditSink(audit_path)
     crud = BulkCrud(
         engine,
-        batch=BatchOptions(chunk_size=options.chunk_size),
+        batch=BatchOptions(chunk_size=options.chunk_size, prefetch_blocks=_prefetch(engine, options)),
         audit=AuditOptions(sink=sink, warn_if_disabled=False),
         rejects=RejectOptions(
             on_error=options.on_error,

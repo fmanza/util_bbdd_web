@@ -431,6 +431,32 @@ def test_previews_saved_before_the_hints_still_read() -> None:
     assert BulkPreviewOut.model_validate(saved).performance_hints == []
 
 
+@pytest.mark.parametrize(
+    ("name", "driver", "operation", "prefetch"),
+    [
+        ("mssql", "pymssql", "insert", True),
+        ("mssql", "pymssql", "update", False),
+        ("mssql", "pyodbc", "insert", False),
+        ("mysql", "pymysql", "insert", False),
+        ("mariadb", "mariadbconnector", "insert", False),
+    ],
+)
+def test_prefetch_only_where_it_was_measured_to_win(name: str, driver: str, operation: str, prefetch: bool) -> None:
+    """``prefetch_blocks`` solo en el INSERT con pymssql: el único caso con al menos un 5 % en 3 repeticiones."""
+    from app.integrations.util_bbdd.bulk import BulkOptions, _prefetch
+
+    engine = SimpleNamespace(dialect=SimpleNamespace(name=name, driver=driver))
+    assert _prefetch(engine, BulkOptions(table="t", operation=operation)) is prefetch  # type: ignore[arg-type]
+
+
+def test_the_load_passes_prefetch_to_util_bbdd(tmp_path: Path) -> None:
+    from app.integrations.util_bbdd.bulk import BulkOptions, _bulk_crud
+
+    crud, sink = _bulk_crud(create_engine("sqlite://"), BulkOptions(table="t", operation="insert"), tmp_path)
+    sink.close()
+    assert crud.options.batch.prefetch_blocks is False
+
+
 def test_override_identity_is_passed_only_to_the_insert() -> None:
     from app.integrations.util_bbdd.bulk import BulkOptions, _call
 
