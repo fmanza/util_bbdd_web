@@ -10,8 +10,10 @@
 - El fichero lo lee la web (``domain/uploads/files.py``) y llega aquí como ``DataFrame`` o como función que lo abre y
   da sus bloques (``Frames``): un CSV grande nunca está entero en memoria. La vista previa lo recorre por bloques
   (filas y coincidencias por PK) y genera el SQL solo de las primeras ``SQL_SAMPLE_ROWS`` filas; la carga sin plan
-  paralelo usa ``bulk_*_from_chunks`` (una sola transacción, rechazos ``isolate`` incluidos). Con plan paralelo los
-  bloques se juntan en un ``DataFrame`` (``bulk_*_from_df``; ``*_from_chunks`` no reparte en hilos).
+  paralelo usa ``bulk_*_from_chunks`` (una sola transacción, rechazos ``isolate`` incluidos). Solo con un plan
+  paralelo de más de un hilo (y sin ``require_atomic``) los bloques se juntan en un ``DataFrame``
+  (``bulk_*_from_df``; ``*_from_chunks`` no reparte en hilos): con un hilo juntarlos solo gastaría memoria (2,3× el
+  CSV, medido el 2026-12-11) sin ganar tiempo.
 - La carga cuenta de nuevo las coincidencias por PK solo en update/delete, donde decide (``MatchesChangedError``,
   ``verify``); en insert es informativo y ya lo contó la vista previa: medido, del 10 al 40 % de la carga.
 - Progreso por lote y cancelación **entre lotes** (``on_progress``/``cancel_token``, util_bbdd 4.5.0, G1) con
@@ -414,13 +416,15 @@ def run_bulk(
     expected_structure: str,
     outputs_dir: Path,
     expected_matches: int | None = None,
+    expected_rows: int | None = None,
     progress: RunProgress | None = None,
 ) -> dict[str, Any]:
     """Vuelve a validar, exige la misma estructura y ejecuta la operación (``dry_run=False``).
 
-    ``source`` es un ``DataFrame`` o ``Frames``. Sin plan paralelo carga por bloques (``bulk_*_from_chunks``); con él,
-    junta los bloques en memoria. Con ``progress`` emite el avance por lote y para entre lotes si se cancela su token
-    (``cancelled`` en el resultado).
+    ``source`` es un ``DataFrame`` o ``Frames``. Carga por bloques (``bulk_*_from_chunks``) salvo con un plan paralelo
+    de más de un hilo para ``expected_rows`` (las filas de la vista previa; sin ellas, las del recuento de
+    update/delete), que junta los bloques en memoria. Con ``progress`` emite el avance por lote y para entre lotes si
+    se cancela su token (``cancelled`` en el resultado).
 
     Returns:
         Resultado: filas del fichero, filas confirmadas según util_bbdd, coincidencias por PK (``None`` en insert: las
@@ -441,17 +445,18 @@ def run_bulk(
         frame, table, pk, engine = prepared["frame"], prepared["table"], prepared["pk"], prepared["engine"]
         # Solo update/delete: ahí las coincidencias deciden (``MatchesChangedError``, ``verify``). Como en la vista
         # previa, sin la PK en el fichero no se cuentan.
-        matches = (
-            _scan(frames, prepared, options, True)[1]
+        scanned, matches = (
+            _scan(frames, prepared, options, True)
             if options.operation != "insert" and _counts_pk(table, options, frame, pk)
-            else None
+            else (None, None)
         )
         if options.operation != "insert" and expected_matches is not None and matches != expected_matches:
             raise MatchesChangedError(f"{matches}")
         before = _count(engine, table)
         crud, sink = _bulk_crud(engine, options, outputs_dir)
         try:
-            rows, error, cancelled = _load(crud, frames, prepared, options, progress)
+            planned = expected_rows if expected_rows is not None else scanned
+            rows, error, cancelled = _load(crud, frames, prepared, options, progress, planned)
         finally:
             sink.close()
         plan = crud.parallel_plan(options.operation, rows)
@@ -525,8 +530,23 @@ def _bulk_crud(engine: Any, options: BulkOptions, outputs_dir: Path) -> tuple[An
     return crud, sink
 
 
+def _whole(crud: Any, options: BulkOptions, planned_rows: int | None) -> bool:
+    """Si la carga junta el fichero en un ``DataFrame``: solo si el plan paralelo reparte en más de un hilo.
+
+    Sin las filas (``planned_rows`` None) no se puede saber: se junta, como antes, si se pidió el plan paralelo.
+    """
+    if not options.parallel:
+        return False
+    return planned_rows is None or crud.parallel_plan(options.operation, planned_rows).workers > 1
+
+
 def _load(
-    crud: Any, frames: Any, prepared: dict[str, Any], options: BulkOptions, progress: RunProgress | None
+    crud: Any,
+    frames: Any,
+    prepared: dict[str, Any],
+    options: BulkOptions,
+    progress: RunProgress | None,
+    planned_rows: int | None = None,
 ) -> tuple[int, str | None, bool]:
     """Ejecuta la carga. Un fallo o una cancelación no se propagan: el resultado los cuenta.
 
@@ -539,7 +559,7 @@ def _load(
     tracking = {"on_progress": progress, "cancel_token": progress.token if progress is not None else None}
     rows = [0]
     try:
-        if options.parallel:  # el reparto en hilos necesita el DataFrame entero (acotado por bulk_max_rows)
+        if _whole(crud, options, planned_rows):  # el reparto en hilos necesita el DataFrame entero (bulk_max_rows)
             with closing(_mapped_chunks(frames, prepared, options, rows)) as chunks:
                 whole = pd.concat(list(chunks), ignore_index=True)
             _call(crud, options, whole, table_name, dry_run=False, **tracking)

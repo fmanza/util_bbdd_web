@@ -34,7 +34,8 @@ from app.integrations.util_bbdd.progress import RunProgress
 from app.jobs.context import JobContext, JobError
 from app.jobs.operations.documentation import library_msg
 
-#: Con plan paralelo la carga junta el fichero en memoria: por encima de este tamaño la vista previa lo avisa (D-4).
+#: Con plan paralelo de más de un hilo la carga junta el fichero en memoria: por encima de este tamaño la vista previa
+#: lo avisa (D-4).
 PARALLEL_MEMORY_WARNING_BYTES: Final = 200 * 1024 * 1024
 
 
@@ -130,7 +131,10 @@ def run_preview(ctx: JobContext) -> None:
         ctx.logger.error("Vista previa de carga fallida", extra={"exc_type": type(exc).__name__})
         raise _job_error(exc) from None
     preview.update(fixed, target_engine=db_type)
-    preview["memory_warning"] = params.parallel and path.stat().st_size > PARALLEL_MEMORY_WARNING_BYTES
+    # Solo un plan de más de un hilo junta el fichero en memoria; con uno, la carga va por bloques.
+    preview["memory_warning"] = (
+        params.parallel and preview["parallel"]["workers"] > 1 and path.stat().st_size > PARALLEL_MEMORY_WARNING_BYTES
+    )
     _write(ctx.run_dir / PREVIEW_PATH, preview)
     problems = f", {len(preview['errors'])} errores de validación" if preview["errors"] else ""
     ctx.progress("reporting", f"{preview['rows']} filas en el fichero{problems}", 100)
@@ -189,7 +193,7 @@ def run_apply(ctx: JobContext) -> None:
             # Sin aceptar que no sea atómica, util_bbdd lo garantiza aunque su plan haya cambiado (G36).
             _options(preview_params, require_atomic=not params.accept_non_atomic),
             expected_structure=preview["structure_hash"], outputs_dir=ctx.run_dir / "outputs",
-            expected_matches=params.confirm_rows, progress=progress,
+            expected_matches=params.confirm_rows, expected_rows=preview["rows"], progress=progress,
         )  # fmt: skip
     except StructureChangedError:
         raise JobError("preview_changed", Msg("jobs.bulk.structure_changed")) from None

@@ -360,6 +360,37 @@ def test_an_excel_is_read_once_per_run_and_left_untouched(tmp_path: Path, monkey
     assert opened == ["xlsx", "csv", "csv"] and database.exists()
 
 
+@pytest.mark.parametrize(("workers", "warned"), [(1, False), (4, True)])
+def test_memory_warning_only_with_a_plan_of_several_threads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workers: int, warned: bool
+) -> None:
+    """Con un plan de un hilo la carga va por bloques aunque se marque «Paralelo»: no hay nada que avisar."""
+    import json
+    import logging
+
+    from app.domain.runs.bulks import PREVIEW_PATH
+    from app.jobs.operations import bulk as job
+
+    path = tmp_path / "f.csv"
+    path.write_text("id\n1\n", encoding="utf-8")
+    monkeypatch.setattr(job, "PARALLEL_MEMORY_WARNING_BYTES", 0)
+    monkeypatch.setattr(job, "_source", lambda ctx, p: (path, "csv", {}))
+    monkeypatch.setattr(job, "_frames", lambda *a: None)
+    monkeypatch.setattr(
+        job, "build_bulk_preview", lambda *a, **k: {"rows": 1, "errors": [], "parallel": {"workers": workers}}
+    )
+    ctx = SimpleNamespace(
+        params={"upload": "01ARZ3NDEKTSV4RRFFQ69G5FAV", "target_connection": "destino", "table": "t",
+                "operation": "insert", "parallel": True},
+        run_dir=tmp_path, logger=logging.getLogger("test"), progress=lambda *a, **k: None,
+        connection_params=lambda alias: ("sqlite", {}),
+    )  # fmt: skip
+
+    job.run_preview(ctx)  # type: ignore[arg-type]
+
+    assert json.loads((tmp_path / PREVIEW_PATH).read_text(encoding="utf-8"))["memory_warning"] is warned
+
+
 def test_override_identity_is_passed_only_to_the_insert() -> None:
     from app.integrations.util_bbdd.bulk import BulkOptions, _call
 
