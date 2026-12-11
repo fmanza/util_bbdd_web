@@ -5,6 +5,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.13.1] - 2026-12-11
+
+SemVer: PATCH. Sin migraciones ni cambios en los endpoints; basta con reconstruir la imagen (vuelta atrás: 2.13.0).
+
+### Fixed
+
+- **backend**: en la carga bulk (y en los demás formularios que leen el catálogo), una conexión privada de otro
+  usuario vinculada al proyecto daba «No se pudo leer el catálogo de la conexión»: los endpoints de schemas, árbol y
+  tabla solo admitían conexiones propias o compartidas (404). Ahora también las de los proyectos de los que se es
+  miembro (`get_readable`); DDL, queries nombradas, invalidar caché y SQL libre siguen exigiendo verla.
+
 ## [2.13.0] - 2026-12-11
 
 SemVer: MINOR. util_bbdd 7.1.0, que asume lo que la web resolvía por su cuenta (G62-G68); sin migraciones de Alembic
