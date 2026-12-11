@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import io
 import re
-import subprocess
 import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -13,7 +12,6 @@ from pathlib import Path
 
 import docx
 import pytest
-from docx.opc.exceptions import PackageNotFoundError
 from openpyxl import Workbook
 from openpyxl.writer.theme import theme_xml
 
@@ -316,12 +314,13 @@ def _wrapped(inner: BaseException) -> RuntimeError:
         return outer
 
 
-def test_word_template_failures_are_recognized() -> None:
-    assert word_template_failed(_wrapped(KeyError("no style with name 'Heading 1'")))
-    assert word_template_failed(_wrapped(zipfile.BadZipFile("File is not a zip file")))
-    assert word_template_failed(_wrapped(PackageNotFoundError("Package not found at 'p.docx'")))
-    assert not word_template_failed(_wrapped(KeyError("tabla")))
-    assert not word_template_failed(_wrapped(subprocess.CalledProcessError(1, ["dot"])))
+def test_word_template_failures_are_recognized_only_by_code() -> None:
+    """Desde util_bbdd 7.1.0 (G64) todo fallo de plantilla lleva ``DOC_WORD_TEMPLATE_*``: sin código no cuenta."""
+    from util_bbdd.exceptions import GraphvizRenderError
+
+    assert not word_template_failed(_wrapped(KeyError("no style with name 'Heading 1'")))
+    assert not word_template_failed(_wrapped(zipfile.BadZipFile("File is not a zip file")))
+    assert not word_template_failed(_wrapped(GraphvizRenderError("dot")))
     assert not word_template_failed(RuntimeError("conexión rechazada"))
 
 

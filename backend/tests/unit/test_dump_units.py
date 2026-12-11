@@ -38,6 +38,7 @@ CREATE TABLE sueltas (id INTEGER PRIMARY KEY, v TEXT);
 def _endpoints(tmp_path: Path, source_sql: str, target_sql: str) -> tuple[Endpoint, Endpoint]:
     from app.integrations.util_bbdd.catalog import build_params
 
+    tmp_path.mkdir(parents=True, exist_ok=True)
     endpoints = []
     for name, script in (("o.db", source_sql), ("d.db", target_sql)):
         con = sqlite3.connect(tmp_path / name)
@@ -78,26 +79,19 @@ def test_preview_columns_come_from_the_plan(tmp_path: Path, on_error: Literal["r
     assert table["outside_references"] == ["fuera"]
 
 
-def test_structure_hash_ignores_rows_but_not_columns() -> None:
-    base: dict[str, Any] = {
-        "tables": [{"table": "t", "target_table": "t", "skipped_columns": [], "missing_target_columns": [],
-                    "position": 0, "source_rows": 1, "target_rows": 0}],
-        "cycles": [], "source_schema": None, "target_schema": None,
-    }  # fmt: skip
-    more_rows = {**base, "tables": [{**base["tables"][0], "source_rows": 99, "target_rows": 5}]}
-    fewer_columns = {**base, "tables": [{**base["tables"][0], "skipped_columns": ["x"]}]}
+def test_structure_hash_ignores_rows_but_not_columns(tmp_path: Path) -> None:
+    """Huella de ``DumpPlan.fingerprint()`` (util_bbdd 7.1.0, G66) y los schemas: las filas no cuentan."""
+    ddl = "CREATE TABLE t (id INTEGER PRIMARY KEY, nombre TEXT);"
+    base = build_preview(*_endpoints(tmp_path / "a", ddl, ddl), DumpOptions())
+    more_rows = build_preview(*_endpoints(tmp_path / "b", ddl + "INSERT INTO t VALUES (1, 'x');", ddl), DumpOptions())
+    extra = build_preview(
+        *_endpoints(tmp_path / "c", "CREATE TABLE t (id INTEGER PRIMARY KEY, nombre TEXT, extra TEXT);", ddl),
+        DumpOptions(),
+    )
 
-    assert structure_hash(base) == structure_hash(more_rows)
-    assert structure_hash(base) != structure_hash(fewer_columns)
-
-
-def test_structure_hash_ignores_the_order_inside_cycles() -> None:
-    """G47: util_bbdd da las tablas de un ciclo en un orden que depende de la semilla de hash del proceso."""
-    base: dict[str, Any] = {"tables": [], "cycles": [["a", "b", "c"], ["x", "y"]], "source_schema": None,
-                            "target_schema": None}  # fmt: skip
-
-    assert structure_hash(base) == structure_hash({**base, "cycles": [["y", "x"], ["c", "a", "b"]]})
-    assert structure_hash(base) != structure_hash({**base, "cycles": [["a", "b", "d"], ["x", "y"]]})
+    assert base["structure_hash"] == more_rows["structure_hash"]
+    assert base["structure_hash"] != extra["structure_hash"]
+    assert structure_hash("f", None, None) != structure_hash("f", "main", None)
 
 
 _HASH_IN_SUBPROCESS = """
@@ -403,14 +397,14 @@ def test_restore_constraints_reports_sanitised_results(tmp_path: Path, monkeypat
     ],
 )
 def test_messages_already_sanitised_by_util_bbdd_pass_unchanged(message: str) -> None:
-    from app.integrations.util_bbdd.dump import _clean
+    from app.integrations.util_bbdd.dump import clean_message as _clean
 
     assert _clean(message) == message
 
 
 def test_raw_pk_sync_messages_are_still_cleaned() -> None:
     """El ``error_msg`` de los contadores PK viene de ``bulk`` y util_bbdd no lo sanea: la web sí."""
-    from app.integrations.util_bbdd.dump import _clean
+    from app.integrations.util_bbdd.dump import clean_message as _clean
 
     raw = (
         '(psycopg2.errors.InvalidTextRepresentation) invalid input syntax for type integer: "secreto" '

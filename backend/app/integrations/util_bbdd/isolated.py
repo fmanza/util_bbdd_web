@@ -20,7 +20,7 @@ import sys
 import time
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from app.i18n import LocalizedError, Msg
 
@@ -59,19 +59,33 @@ class TaskResult:
         return self.error is None
 
 
-def classify(exc: BaseException) -> ErrorCode:
-    """Código estable a partir del tipo de excepción (nunca de su mensaje)."""
-    from util_bbdd import exceptions as e
+#: Código de la web por ``category`` de util_bbdd (7.1.0, G63); ``other`` sigue al respaldo por tipo.
+_BY_CATEGORY: Final[dict[str, ErrorCode]] = {
+    "driver": "driver_missing",
+    "timeout": "timeout",
+    "config": "invalid_config",
+    "connection": "connection_failed",
+}
 
+
+def classify(exc: BaseException) -> ErrorCode:
+    """Código estable a partir de la familia del error (nunca de su mensaje).
+
+    Las excepciones de util_bbdd traen su familia (``category``, 7.1.0); las demás, y las de familia ``other``, se
+    clasifican por su tipo de Python.
+    """
     if isinstance(exc, PublicError):
         return exc.code
-    if isinstance(exc, e.DriverError | ImportError | ModuleNotFoundError):
+    code = _BY_CATEGORY.get(str(getattr(exc, "category", "")))
+    if code is not None:
+        return code
+    if isinstance(exc, ImportError):  # incluye ModuleNotFoundError
         return "driver_missing"
-    if isinstance(exc, e.QueryTimeoutError | e.PoolTimeoutError | TimeoutError):
+    if isinstance(exc, TimeoutError):
         return "timeout"
-    if isinstance(exc, e.ValidationError | e.InvalidConnectionConfig | ValueError | TypeError | KeyError):
+    if isinstance(exc, ValueError | TypeError | KeyError):
         return "invalid_config"
-    if isinstance(exc, e.ConnectionError | e.PoolConnectionError | e.DatabaseConfigurationError | OSError):
+    if isinstance(exc, OSError):
         return "connection_failed"
     return "unknown"
 

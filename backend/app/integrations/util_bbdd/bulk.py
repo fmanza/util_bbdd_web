@@ -23,8 +23,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import logging
 import shutil
 from collections.abc import Callable, Generator, Iterable, Iterator
@@ -35,9 +33,8 @@ from typing import Any, Final, Literal
 
 from app.i18n import LocalizedError, Msg
 from app.integrations.util_bbdd.compare import resolve_schema
-from app.integrations.util_bbdd.dump import redact_values
+from app.integrations.util_bbdd.dump import clean_message
 from app.integrations.util_bbdd.progress import RunProgress, is_cancellation
-from app.integrations.util_bbdd.sql import _engine_message
 
 Operation = Literal["insert", "update", "delete"]
 logger = logging.getLogger(__name__)
@@ -110,67 +107,35 @@ def _parallel(options: BulkOptions) -> Any:
 
 
 def _clean(message: str) -> str:
-    return redact_values(_engine_message(RuntimeError(message)))
+    """Mensaje del motor sin datos de filas: el saneado de util_bbdd (7.1.0, G68) y ``redact_values`` como defensa."""
+    return clean_message(message) or ""
 
 
 def _qualified(schema: str | None, table: str) -> str:
     return f"{schema}.{table}" if schema else table
 
 
-def _resolve_mapping(frame_columns: list[str], table_columns: list[str], mapping: dict[str, str]) -> dict[str, Any]:
-    """Columnas del fichero → columnas de la tabla (nombre real). Sin mapeo explícito, por nombre sin distinguir caja."""
-    by_lower = {c.lower(): c for c in table_columns}
-    resolved: dict[str, str] = {}
-    unknown: list[str] = []
-    missing_in_file = [c for c in mapping if c not in frame_columns]
-    pairs = mapping.items() if mapping else ((c, c) for c in frame_columns)
-    for source, target in pairs:
-        if source not in frame_columns:
-            continue
-        real = by_lower.get(target.lower())
-        if real is None:
-            if mapping:
-                unknown.append(target)
-            continue
-        resolved[source] = real
-    ignored = [c for c in frame_columns if c not in resolved]
-    return {"resolved": resolved, "unknown": unknown, "ignored": ignored, "missing_in_file": missing_in_file}
+#: Mensaje de cada problema de ``BulkPreview`` (``{columns}``: los nombres, separados por comas).
+_ISSUE_MESSAGES: Final[dict[str, str]] = {
+    "BULK_PREVIEW_UNKNOWN_COLUMNS": "Columnas que no existen en la tabla: {columns}.",
+    "BULK_PREVIEW_MAPPING_NOT_IN_FRAME": "Columnas del mapeo que no están en el fichero: {columns}.",
+    "BULK_PREVIEW_NO_COLUMNS": "Ninguna columna del fichero corresponde a la tabla.",
+    "BULK_PREVIEW_MISSING_REQUIRED": "Faltan columnas obligatorias: {columns}.",
+    "BULK_PREVIEW_NO_PRIMARY_KEY": "La tabla no tiene clave primaria: no se puede actualizar ni borrar por fichero.",
+    "BULK_PREVIEW_MISSING_PRIMARY_KEY": "Falta la clave primaria en el fichero: {columns}.",
+    "BULK_PREVIEW_NOTHING_TO_UPDATE": "No hay columnas que actualizar además de la clave primaria.",
+    "BULK_PREVIEW_IDENTITY_CONFLICT": (
+        "«Que la BD asigne los ids» y «Conservar los valores de columnas identity» son incompatibles: elige una."
+    ),
+    "BULK_PREVIEW_IDENTITY_ALWAYS": (
+        "Columnas GENERATED ALWAYS AS IDENTITY: {columns}. Activa «Conservar los valores de columnas identity» o "
+        "ponlas en «(no cargar)» para que las asigne la BD."
+    ),
+}
 
 
-def _required_columns(table: Any) -> list[str]:
-    """Columnas obligatorias en un INSERT: no nulas, sin valor por defecto ni autoincremento."""
-    required: list[str] = []
-    for column in table.columns:
-        auto = column.autoincrement is True or (column.primary_key and column.autoincrement == "auto"
-                                                and len(table.primary_key.columns) == 1)  # fmt: skip
-        if not column.nullable and column.server_default is None and column.default is None and not auto:
-            required.append(column.name)
-    return required
-
-
-def _count_matches(engine: Any, table: Any, keys: list[tuple[Any, ...]], pk: list[str]) -> int:
-    """Filas **distintas** del destino cuya PK está en ``keys`` (por lotes; ``OR`` de ``AND`` si la PK es compuesta).
-
-    Las claves se deduplican antes de partir en lotes: una clave repetida en el fichero en lotes distintos contaría
-    la misma fila varias veces.
-    """
-    from sqlalchemy import and_, func, or_, select
-
-    keys = list(dict.fromkeys(keys))
-    if not keys:
-        return 0
-    columns = [table.c[name] for name in pk]
-    total = 0
-    batch = _PK_BATCH if len(pk) == 1 else _COMPOSITE_BATCH
-    with engine.connect() as connection:
-        for start in range(0, len(keys), batch):
-            part = keys[start : start + batch]
-            if len(pk) == 1:
-                condition = columns[0].in_([k[0] for k in part])
-            else:
-                condition = or_(*(and_(*(c == v for c, v in zip(columns, k, strict=True))) for k in part))
-            total += int(connection.execute(select(func.count()).select_from(table).where(condition)).scalar_one())
-    return total
+def _issue_message(code: str, columns: list[str]) -> str:
+    return _ISSUE_MESSAGES.get(code, code).format(columns=", ".join(columns))
 
 
 def _count(engine: Any, table: Any) -> int:
@@ -232,42 +197,23 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     except Exception:
         manager.close()
         raise TableNotFoundError(Msg("integrations.bulk.table_not_found", table=options.table)) from None
-    columns = [c.name for c in table.columns]
     pk = [c.name for c in table.primary_key.columns]
-    mapping = _resolve_mapping(list(frame.columns), columns, options.mapping)
-    errors: list[str] = []
-    if mapping["unknown"]:
-        errors.append(f"Columnas que no existen en la tabla: {', '.join(mapping['unknown'])}.")
-    if mapping["missing_in_file"]:
-        errors.append(f"Columnas del mapeo que no están en el fichero: {', '.join(mapping['missing_in_file'])}.")
-    if not mapping["resolved"]:
-        errors.append("Ninguna columna del fichero corresponde a la tabla.")
-    loaded = set(mapping["resolved"].values())
-    if options.operation == "insert":
-        absent = [c for c in _required_columns(table) if c not in loaded]
-        if absent:
-            errors.append(f"Faltan columnas obligatorias: {', '.join(absent)}.")
-    else:
-        if not pk:
-            errors.append("La tabla no tiene clave primaria: no se puede actualizar ni borrar por fichero.")
-        elif missing_pk := [c for c in pk if c not in loaded]:
-            errors.append(f"Falta la clave primaria en el fichero: {', '.join(missing_pk)}.")
-        if options.operation == "update" and not (loaded - set(pk)):
-            errors.append("No hay columnas que actualizar además de la clave primaria.")
-    if options.operation == "insert" and options.exclude_autoincrement_pk and options.override_identity:
-        errors.append(
-            "«Que la BD asigne los ids» y «Conservar los valores de columnas identity» son incompatibles: elige una."
-        )
-    # util_bbdd las rechaza también en el modo seco (ValueError): mejor como error de validación, con la salida.
-    sent = loaded - _excluded(table, options)
-    if options.operation == "insert" and not options.override_identity and (always := _identity_always(table, sent)):
-        errors.append(
-            f"Columnas GENERATED ALWAYS AS IDENTITY: {', '.join(always)}. Activa «Conservar los valores de columnas "
-            "identity» o ponlas en «(no cargar)» para que las asigne la BD."
-        )
+    # util_bbdd 7.1.0 (G67): mapeo, columnas obligatorias, PK e identity los resuelve ``BulkCrud.preview``; las
+    # coincidencias se cuentan aparte, recorriendo el fichero entero por bloques (``_scan``).
+    preview = crud.preview(
+        frame,
+        _qualified(schema, options.table),
+        operation=options.operation,
+        mapping=options.mapping or None,
+        override_identity=options.override_identity,
+        exclude_autoincrement_pk=options.exclude_autoincrement_pk,
+        count_matches=False,
+    )
+    mapping = {"resolved": dict(preview.mapping), "ignored": list(preview.ignored_columns)}
+    errors = [_issue_message(issue.code, list(issue.params.get("columns", []))) for issue in preview.issues]
     prepared = {
         "crud": crud, "manager": manager, "engine": engine, "table": table, "pk": pk,
-        "schema": schema, "mapping": mapping, "errors": errors,
+        "schema": schema, "mapping": mapping, "errors": errors, "fingerprint": preview.fingerprint(),
     }  # fmt: skip
     prepared["frame"] = _mapped(frame, prepared, options)
     return prepared
@@ -301,13 +247,15 @@ def _scan(
     Las claves se deduplican dentro de cada bloque, no entre bloques (un fichero de millones de claves no cabe en
     memoria): una clave repetida en bloques distintos cuenta dos veces. Con un solo bloque el recuento es exacto.
     """
+    from util_bbdd.bulk.preview import count_matches as count_pk_matches
+
     rows = [0]
     matches = 0
     table, pk = prepared["table"], prepared["pk"]
     with closing(_mapped_chunks(frames, prepared, options, rows)) as chunks:
         for chunk in chunks:
             if count_matches:
-                matches += _count_matches(prepared["engine"], table, _keys(chunk, pk), pk)
+                matches += count_pk_matches(prepared["engine"], table, _keys(chunk, pk), pk)
     return rows[0], matches if count_matches else None
 
 
@@ -316,12 +264,9 @@ def _keys(frame: Any, pk: list[str]) -> list[tuple[Any, ...]]:
 
 
 def structure_hash(prepared: dict[str, Any], options: BulkOptions) -> str:
-    """Huella de lo que se cargará: operación, tabla, columnas y PK de la tabla y mapeo resuelto (no los datos)."""
-    payload = json.dumps(
-        [options.operation, prepared["schema"], options.table, [c.name for c in prepared["table"].columns],
-         prepared["pk"], sorted(prepared["mapping"]["resolved"].items())]
-    )  # fmt: skip
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    """Huella de lo que se cargará: ``BulkPreview.fingerprint()`` de util_bbdd 7.1.0 (G66): operación, tabla con su
+    schema, columnas y PK de la tabla y mapeo resuelto (no los datos). ``options`` ya va en ella."""
+    return str(prepared["fingerprint"])
 
 
 def build_bulk_preview(

@@ -29,13 +29,10 @@ from __future__ import annotations
 import logging
 import re
 import shutil
-import subprocess
-import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final, Literal
-
-from docx.opc.exceptions import PackageNotFoundError
 
 from app.i18n import LocalizedError, Msg
 from app.integrations.util_bbdd.progress import RunProgress
@@ -81,20 +78,25 @@ class TableNotFoundError(LocalizedError, LookupError):
     """La tabla pedida para el grafo no existe en el schema."""
 
 
-def graphviz_failed(exc: BaseException) -> bool:
-    """Si ``exc`` viene de un ``dot`` que terminó con error (``graphviz.CalledProcessError``).
-
-    util_bbdd solo captura ``OSError`` y ``RuntimeError`` por diagrama: el fallo de uno llega envuelto en el error del
-    formato entero (``DocumentationRenderError``), con el de Graphviz en la cadena de causas (GAPS G39).
-    """
+def _chain_code(exc: BaseException, matches: Callable[[str], bool]) -> bool:
+    """Si alguna excepción de la cadena de causas de ``exc`` lleva un ``code`` de util_bbdd que cumple ``matches``."""
     seen: set[int] = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
-        if isinstance(current, subprocess.CalledProcessError):
+        if matches(_code_of(current)):
             return True
         seen.add(id(current))
         current = current.__cause__ or current.__context__
     return False
+
+
+def graphviz_failed(exc: BaseException) -> bool:
+    """Si ``exc`` viene de un ``dot`` que terminó con error: ``code`` ``DOC_GRAPHVIZ_FAILED`` (util_bbdd 7.1.0, G62).
+
+    Puede llegar envuelto en el error del formato entero (``DocumentationRenderError``), con el de Graphviz en la
+    cadena de causas.
+    """
+    return _chain_code(exc, lambda code: code == "DOC_GRAPHVIZ_FAILED")
 
 
 def target_schema(db_type: str, schema: str | None) -> str | None:
@@ -319,45 +321,16 @@ class _Outcome:
 
 
 def word_template_failed(exc: BaseException) -> bool:
-    """Si ``exc`` viene de la plantilla Word: estilo ausente (G41), fichero que no es un Word o plantilla no encontrada.
-
-    Los fallos de Graphviz no cuentan: generar sin plantilla no los arregla.
+    """Si ``exc`` viene de la plantilla Word: ``code`` ``DOC_WORD_TEMPLATE_*`` (util_bbdd 6.1.0; garantizado para
+    todo fallo de plantilla desde 7.1.0, G64). Los fallos de Graphviz no cuentan: generar sin plantilla no los arregla.
     """
-    from util_bbdd.exceptions import DocumentationConfigError
-
-    if graphviz_failed(exc):
-        return False
-    seen: set[int] = set()
-    current: BaseException | None = exc
-    while current is not None and id(current) not in seen:
-        message = str(current)
-        if (
-            (isinstance(current, KeyError) and "style" in message)
-            or isinstance(current, zipfile.BadZipFile)
-            or isinstance(current, PackageNotFoundError)
-            or (isinstance(current, ValueError) and "not a Word file" in message)
-            # util_bbdd 6.1.0 (G58): plantilla que no existe, no es un Word o le faltan estilos
-            or (isinstance(current, DocumentationConfigError) and _code_of(current).startswith("DOC_WORD_TEMPLATE_"))
-        ):
-            return True
-        seen.add(id(current))
-        current = current.__cause__ or current.__context__
-    return False
+    return _chain_code(exc, lambda code: code.startswith("DOC_WORD_TEMPLATE_"))
 
 
 def excel_template_failed(exc: BaseException) -> bool:
     """Si ``exc`` viene de la plantilla Excel: no existe, no es un libro, sin hojas o con un tema que referencia otros
-    ficheros (``DocumentationConfigError`` con ``code`` ``DOC_EXCEL_TEMPLATE_*``, util_bbdd 6.1.0)."""
-    from util_bbdd.exceptions import DocumentationConfigError
-
-    seen: set[int] = set()
-    current: BaseException | None = exc
-    while current is not None and id(current) not in seen:
-        if isinstance(current, DocumentationConfigError) and _code_of(current).startswith("DOC_EXCEL_TEMPLATE_"):
-            return True
-        seen.add(id(current))
-        current = current.__cause__ or current.__context__
-    return False
+    ficheros (``code`` ``DOC_EXCEL_TEMPLATE_*``, util_bbdd 6.1.0)."""
+    return _chain_code(exc, lambda code: code.startswith("DOC_EXCEL_TEMPLATE_"))
 
 
 def build_imprimir(

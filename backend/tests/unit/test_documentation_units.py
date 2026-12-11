@@ -290,13 +290,13 @@ def test_job_errors_never_echo_driver_text() -> None:
 
 
 def test_job_error_graphviz_crash_inside_render_error() -> None:
-    """Hotfix 2026-10-25: un ``dot`` abortado llega como ``DocumentationRenderError`` y salía con ``unknown``."""
-    from util_bbdd.exceptions import DocumentationRenderError
+    """Un ``dot`` abortado llega como ``DocumentationRenderError`` con ``GraphvizRenderError`` en la causa (7.1.0, G62)."""
+    from util_bbdd.exceptions import DocumentationRenderError, GraphvizRenderError
 
     try:
         try:
-            raise subprocess.CalledProcessError(-6, ["dot", "-Kdot", "-Tsvg"], stderr=b"newtrap: Trapezoid-table")
-        except subprocess.CalledProcessError as crash:
+            raise GraphvizRenderError("Graphviz (dot) terminó por la señal 6: newtrap: Trapezoid-table")
+        except GraphvizRenderError as crash:
             raise DocumentationRenderError(
                 "Error generando la documentación html", operation="DOCUMENTATION"
             ) from crash
