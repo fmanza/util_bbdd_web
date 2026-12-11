@@ -258,6 +258,37 @@ describe('pestaña Carga', () => {
     });
   });
 
+  it('mientras lee el fichero lo indica y explica por qué no se puede lanzar la vista previa', async () => {
+    let release: () => void = () => undefined;
+    const slowInfo = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    stubTab([UPLOAD], {
+      [`GET /api/v1/projects/5/uploads/${UPLOAD.id}/info`]: async () => {
+        await slowInfo;
+        return { body: INFO };
+      },
+    });
+    const user = userEvent.setup();
+
+    await openTab(user);
+    expect(await screen.findByText('Elige o sube un fichero.')).toBeInTheDocument();
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Fichero' }), UPLOAD.id);
+
+    expect(await screen.findByText('Leyendo el fichero…')).toBeInTheDocument();
+    expect(screen.getByText('Esperando a leer las columnas del fichero…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vista previa' })).toBeDisabled();
+
+    release();
+    expect(await screen.findByText('Elige la conexión destino.')).toBeInTheDocument();
+    expect(screen.queryByText('Leyendo el fichero…')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Conexión destino' }), 'destino');
+    expect(await screen.findByText('Escribe o elige la tabla.')).toBeInTheDocument();
+    await user.type(screen.getByRole('combobox', { name: 'Tabla destino' }), 'clientes');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Vista previa' })).toBeEnabled());
+    expect(screen.queryByText('Escribe o elige la tabla.')).not.toBeInTheDocument();
+  });
+
   it('ofrece los schemas y las tablas de la conexión destino', async () => {
     const fetchMock = stubApi({
       ...Object.fromEntries(stubRoutes()),

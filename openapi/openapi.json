@@ -7345,7 +7345,7 @@
   },
   "info": {
     "title": "util_bbdd_web",
-    "version": "2.13.1"
+    "version": "2.13.2"
   },
   "openapi": "3.1.0",
   "paths": {

@@ -1536,7 +1536,16 @@
       "isolate": "Set aside rows the target does not accept (rechazos.csv)",
       "parallel": "Automatic parallel plan",
       "parallelHint": "Faster on large tables, but no longer atomic (one transaction per partition).",
-      "preview": "Preview"
+      "preview": "Preview",
+      "readingFile": "Reading the file…",
+      "readingTable": "Reading the table's columns…",
+      "blockedBy": {
+        "chooseFile": "Choose or upload a file.",
+        "readingFile": "Waiting to read the file's columns…",
+        "noFileColumns": "The file has no readable columns: check the sheet, delimiter or encoding.",
+        "chooseConnection": "Choose the target connection.",
+        "chooseTable": "Type or choose the table."
+      }
     },
     "preview": {
       "title": "Bulk load preview",

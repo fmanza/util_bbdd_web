@@ -1536,7 +1536,16 @@
       "isolate": "Apartar las filas que el destino no admita (rechazos.csv)",
       "parallel": "Plan paralelo automático",
       "parallelHint": "Más rápido en tablas grandes, pero deja de ser atómico (una transacción por partición).",
-      "preview": "Vista previa"
+      "preview": "Vista previa",
+      "readingFile": "Leyendo el fichero…",
+      "readingTable": "Leyendo las columnas de la tabla…",
+      "blockedBy": {
+        "chooseFile": "Elige o sube un fichero.",
+        "readingFile": "Esperando a leer las columnas del fichero…",
+        "noFileColumns": "El fichero no tiene columnas legibles: revisa la hoja, el separador o la codificación.",
+        "chooseConnection": "Elige la conexión destino.",
+        "chooseTable": "Escribe o elige la tabla."
+      }
     },
     "preview": {
       "title": "Vista previa de la carga",
