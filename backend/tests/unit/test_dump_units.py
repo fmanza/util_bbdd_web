@@ -403,14 +403,14 @@ def test_restore_constraints_reports_sanitised_results(tmp_path: Path, monkeypat
     ],
 )
 def test_messages_already_sanitised_by_util_bbdd_pass_unchanged(message: str) -> None:
-    from app.integrations.util_bbdd.dump import _clean
+    from app.integrations.util_bbdd.dump import clean_message as _clean
 
     assert _clean(message) == message
 
 
 def test_raw_pk_sync_messages_are_still_cleaned() -> None:
     """El ``error_msg`` de los contadores PK viene de ``bulk`` y util_bbdd no lo sanea: la web sí."""
-    from app.integrations.util_bbdd.dump import _clean
+    from app.integrations.util_bbdd.dump import clean_message as _clean
 
     raw = (
         '(psycopg2.errors.InvalidTextRepresentation) invalid input syntax for type integer: "secreto" '

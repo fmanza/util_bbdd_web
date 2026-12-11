@@ -35,9 +35,8 @@ from typing import Any, Final, Literal
 
 from app.i18n import LocalizedError, Msg
 from app.integrations.util_bbdd.compare import resolve_schema
-from app.integrations.util_bbdd.dump import redact_values
+from app.integrations.util_bbdd.dump import clean_message
 from app.integrations.util_bbdd.progress import RunProgress, is_cancellation
-from app.integrations.util_bbdd.sql import _engine_message
 
 Operation = Literal["insert", "update", "delete"]
 logger = logging.getLogger(__name__)
@@ -110,7 +109,8 @@ def _parallel(options: BulkOptions) -> Any:
 
 
 def _clean(message: str) -> str:
-    return redact_values(_engine_message(RuntimeError(message)))
+    """Mensaje del motor sin datos de filas: el saneado de util_bbdd (7.1.0, G68) y ``redact_values`` como defensa."""
+    return clean_message(message) or ""
 
 
 def _qualified(schema: str | None, table: str) -> str:
