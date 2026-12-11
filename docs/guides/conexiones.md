@@ -45,7 +45,8 @@ Notas por motor:
 - **HSQLDB** necesita la imagen con Java (`WITH_HSQLDB=true`) y el JAR en la carpeta de ficheros.
 - **SQL Server** usa `pymssql` por defecto; `pyodbc` requiere la imagen `WITH_ODBC=true`. Desde la 1.18.0, con
   `pyodbc` y sin `driver_name` se usa el «ODBC Driver NN for SQL Server» más reciente instalado (en esa imagen, el
-  18), así que `driver_name` solo hace falta para elegir otro.
+  18), así que `driver_name` solo hace falta para elegir otro. Para la **carga bulk**, `pyodbc` es mucho más rápido:
+  6 veces al insertar y 18 al actualizar ([rendimiento de la carga](carga.md#rendimiento-por-motor)).
 - Los certificados TLS (`ssl_ca`, `ssl_cert`, `ssl_key`) también deben estar en la carpeta de ficheros.
 - `init_command` (MariaDB) no se admite: ejecutaría SQL arbitrario al conectar.
 

@@ -310,6 +310,31 @@ la sesión `.ai/sessions/2026-11-06-gaps-g50-g51/` (`PLAN.md` y `AUDIT_PLAN.md`)
 Orden: U-11.1 y U-11.2 independientes → `release: v5.4.0`. En la web, W-11.0 → (W-11.1, W-11.2) → W-11.3 →
 `release: v1.13.0` (D11-7).
 
+### Grupo 13 — util_bbdd 7.2.0: rendimiento de la carga bulk (ola 13)
+
+Salió de medir por fases la carga de la web 2.13.2 con util_bbdd 7.1.0 en los 5 motores del bench (sesión
+`.ai/sessions/2026-12-11-rendimiento-carga/`, `PLAN.md`). La web 2.14.0 ya hizo lo que no necesita la librería.
+MINOR: solo parámetros opcionales y mejoras internas. Las fases «a medir» solo se hacen si el banco de util_bbdd
+(`scripts/bench_bulk.py`, 1M filas) da al menos un 15 %. Planificada, sin empezar.
+
+| Id | Commit | Huecos | Cambio | Tests |
+|---|---|---|---|---|
+| U-13.1 | `perf(bulk): recuento de coincidencias por PK con una consulta por motor` | G73 | `count_matches` por bloques con `= ANY`/`unnest`, OPENJSON o `IN` de filas; el resto como ahora | Mismo recuento que hoy en los 7 motores (PK simple y compuesta, nulos, claves repetidas); banco antes/después |
+| U-13.2 | `feat(bulk): estrategia del UPDATE en la vista previa` | G72 | `BulkPreview.update_strategy` y su motivo, comprobando los privilegios sin escribir | Con y sin `TEMP` / `CREATE TEMPORARY TABLES`; motores sin tabla temporal |
+| U-13.3 | `feat(bulk): índices secundarios desactivados en la carga por bloques` | G71 | `bulk_insert_from_chunks(disable_indexes=…)` y resultado por índice | Índices restaurados tras éxito, error y cancelación; Oracle `UNUSABLE` reconstruido; banco |
+| U-13.4 | `perf(bulk): UPDATE y DELETE por conjuntos en Oracle` | G74 | Tabla temporal global + `MERGE` / `DELETE … IN (SELECT …)` | Mismos resultados y rechazos; banco con y sin índices |
+| U-13.5 | `perf(bulk): COPY con override_identity en PostgreSQL` | G75 | COPY también con columnas identity | Identity `ALWAYS` y `BY DEFAULT`; banco |
+| U-13.6 | `perf(bulk): UPDATE de SQL Server con tabla temporal` | G76 | `#tmp` + `UPDATE … FROM` | Mismos resultados con pymssql y pyodbc; banco |
+
+| Id | Commit | Huecos | Cambio en la web | Rodeo | Tests |
+|---|---|---|---|---|---|
+| W-15.0 | `chore(backend): util_bbdd 7.2.0` | — | Pin, URL del wheel y lock | — | Suite completa |
+| W-15.1 | `feat: aviso de UPDATE fila a fila en la vista previa de la carga` | G72 | Código `update_row_by_row` en `performance_hints` | — | Vista previa con y sin el privilegio (bench) |
+| W-15.2 | `feat: desactivar los índices secundarios durante la carga` | G71 | Opción de INSERT con aviso por motor en la vista previa (bloqueo de la tabla; en Oracle, DDL que confirma e índices `UNUSABLE` si se mata el subproceso) y resultado por índice; enmienda de ADR-010 (regla 6) | — | Bench en los 5 motores; cancelación |
+
+G73-G76 no cambian la web: llegan con W-15.0. Orden: U-13.1 a U-13.3, después las «a medir» → `release: v7.2.0`.
+W-15.0 → W-15.1 → W-15.2 con su propio AUDIT_PLAN (DDL en el destino).
+
 ## 3. Orden de ejecución simultáneo
 
 Los dos repositorios avanzan **en tubería**: mientras la web adapta la ola *n* (ya publicada), util_bbdd implementa

@@ -276,6 +276,10 @@ Verificado en la 1.0.0 contra el bench: HSQLDB 2.7.4 por JDBC (el JAR del driver
 Desde la 1.18.0 (util_bbdd 5.7.0) `driver_name` es opcional: sin él se usa el «ODBC Driver NN for SQL Server» más
 reciente instalado (en la imagen con `WITH_ODBC`, el 18). Un `driver_name` explícito manda siempre.
 
+Si se hacen **cargas bulk en SQL Server**, conviene la imagen con `WITH_ODBC=true` y conexiones con `pyodbc`: con
+`pymssql` la carga es de 6 a 18 veces más lenta ([rendimiento de la carga](carga.md#rendimiento-por-motor)). La
+imagen por defecto no lo incluye por la licencia de `msodbcsql18` (hay que aceptarla al construir) y el tamaño.
+
 ## Copias de seguridad
 
 ```bash
