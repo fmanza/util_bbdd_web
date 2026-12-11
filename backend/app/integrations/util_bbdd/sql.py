@@ -42,12 +42,6 @@ DIALECTS: Final[dict[str, str]] = {
 #: Motores sin transacción de solo lectura: la UI avisa de que dependen del guardián.
 WITHOUT_READ_ONLY_TRANSACTION: Final = frozenset({"sqlserver"})
 
-_FORBIDDEN_NODES: Final = (
-    "Insert", "Update", "Delete", "Merge", "Create", "Drop", "Alter", "Command", "Into", "Lock", "Copy", "Execute",
-    "Pragma", "Set", "Transaction", "Commit", "Rollback", "Grant", "Revoke", "TruncateTable", "Use", "LoadData",
-    "Refresh", "Cache", "Uncache", "Analyze", "Kill",
-)  # fmt: skip
-_ALLOWED_ROOTS: Final = ("Select", "Union", "Intersect", "Except", "Subquery")
 MAX_CELL_CHARS: Final = 2000
 MAX_ENGINE_MESSAGE: Final = 300
 #: Valores admitidos en los parámetros de una query nombrada (``str.format`` de util_bbdd los interpola en crudo,
@@ -63,32 +57,34 @@ class InvalidTemplateError(LocalizedError, ValueError):
     """Plantilla de query nombrada mal formada (``msg``: el motivo para el usuario)."""
 
 
+#: Mensaje para el usuario de cada código de ``validate_read_only`` (util_bbdd 7.1.0, G65).
+_READ_ONLY_MESSAGES: Final[dict[str, str]] = {
+    "SQL_READ_ONLY_PARSE_ERROR": "integrations.sql.parse_error",
+    "SQL_READ_ONLY_SINGLE_STATEMENT": "integrations.sql.single_statement",
+    "SQL_READ_ONLY_NOT_A_QUERY": "integrations.sql.select_only",
+    "SQL_READ_ONLY_FORBIDDEN_NODE": "integrations.sql.forbidden_node",
+}
+
+
 def check_read_only(sql: str, db_type: str) -> None:
-    """Valida que ``sql`` sea una única sentencia de lectura.
+    """Valida que ``sql`` sea una única sentencia de lectura (``validate_read_only`` de util_bbdd 7.1.0, G65).
+
+    Es la primera defensa: el SQL se ejecuta además en una transacción de solo lectura donde el motor la tiene.
 
     Raises:
         ReadOnlyViolation: Con un motivo para el usuario.
     """
-    import sqlglot
-    from sqlglot import expressions as exp
-    from sqlglot.errors import ParseError
+    from util_bbdd.exceptions import InvalidArgumentError
+    from util_bbdd.validators import validate_read_only
 
-    dialect = DIALECTS.get(db_type)
-    if dialect is None:
+    if db_type not in DIALECTS:
         raise ReadOnlyViolation(Msg("integrations.sql.engine_unsupported", db_type=db_type))
     try:
-        statements = [s for s in sqlglot.parse(sql, read=dialect) if s is not None]
-    except ParseError:
-        raise ReadOnlyViolation(Msg("integrations.sql.parse_error")) from None
-    if len(statements) != 1:
-        raise ReadOnlyViolation(Msg("integrations.sql.single_statement"))
-    root = statements[0]
-    if not isinstance(root, tuple(getattr(exp, n) for n in _ALLOWED_ROOTS)):
-        raise ReadOnlyViolation(Msg("integrations.sql.select_only"))
-    forbidden = tuple(getattr(exp, n) for n in _FORBIDDEN_NODES if hasattr(exp, n))
-    for node in root.walk():
-        if isinstance(node, forbidden):
-            raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=type(node).__name__))
+        validate_read_only(sql, db_type)
+    except InvalidArgumentError as exc:
+        key = _READ_ONLY_MESSAGES.get(exc.code, "integrations.sql.select_only")
+        node = str(exc.params.get("node", ""))
+        raise ReadOnlyViolation(Msg(key, node=node) if key.endswith("forbidden_node") else Msg(key)) from None
 
 
 def template_params(sql_template: str) -> list[str]:
