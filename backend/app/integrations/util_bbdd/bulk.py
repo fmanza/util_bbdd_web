@@ -16,6 +16,9 @@
   CSV, medido el 2026-12-11) sin ganar tiempo.
 - La carga cuenta de nuevo las coincidencias por PK solo en update/delete, donde decide (``MatchesChangedError``,
   ``verify``); en insert es informativo y ya lo contó la vista previa: medido, del 10 al 40 % de la carga.
+- La vista previa da avisos de rendimiento (``performance_hints``, informativos; medidos el 2026-12-11 con 200 000
+  filas): SQL Server con pymssql (6 veces más lento que pyodbc en INSERT y 18 en UPDATE) y, sin «Paralelo», los hilos
+  en que util_bbdd repartiría la carga (de 1,35 a 2,4 veces más rápida en MySQL, MariaDB y SQL Server).
 - Progreso por lote y cancelación **entre lotes** (``on_progress``/``cancel_token``, util_bbdd 4.5.0, G1) con
   ``RunProgress``: util_bbdd deshace la transacción en curso y lanza ``OperationCancelledError``. En una carga de una
   sola transacción eso deshace **toda** la operación; en paralelo, las particiones terminadas quedan. ``result.json``
@@ -322,9 +325,32 @@ def build_bulk_preview(
                 else []
             ),
             "autoincrement_pk": _autoincrement_pk(table),
+            "performance_hints": [] if prepared["errors"] else performance_hints(prepared["engine"], options, rows),
         }
     finally:
         prepared["manager"].close()
+
+
+def performance_hints(engine: Any, options: BulkOptions, rows: int) -> list[dict[str, Any]]:
+    """Avisos de rendimiento de la vista previa: ``{"code", "params"}``. No bloquean ni cambian lo que se carga.
+
+    - ``sqlserver_pymssql``: INSERT o UPDATE en SQL Server con pymssql (el driver de la imagen por defecto). Medido:
+      6 veces más lento que pyodbc en INSERT y 18 en UPDATE (en DELETE, parecido).
+    - ``parallel_available`` (``params.workers``): sin «Paralelo», util_bbdd repartiría la carga en más de un hilo
+      (``ParallelOptions(mode="auto")``, el mismo plan que daría marcarlo). No sería atómica.
+    """
+    from util_bbdd.bulk import AuditOptions, BulkCrud, ParallelOptions
+
+    hints: list[dict[str, Any]] = []
+    dialect = engine.dialect
+    if dialect.name == "mssql" and dialect.driver == "pymssql" and options.operation != "delete":
+        hints.append({"code": "sqlserver_pymssql", "params": {}})
+    if not options.parallel:
+        crud = BulkCrud(engine, audit=AuditOptions(warn_if_disabled=False), parallel=ParallelOptions(mode="auto"))
+        workers = crud.parallel_plan(options.operation, rows).workers
+        if workers > 1:
+            hints.append({"code": "parallel_available", "params": {"workers": workers}})
+    return hints
 
 
 def _call(crud: Any, options: BulkOptions, frame: Any, table: str, **kwargs: Any) -> None:

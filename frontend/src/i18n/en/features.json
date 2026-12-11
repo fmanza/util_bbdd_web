@@ -1571,6 +1571,16 @@
       "parallelTitle": "Parallel plan with {{workers}} threads: not atomic",
       "memoryTitle": "The parallel plan reads the whole file into memory",
       "memory": "This is a large file: without a parallel plan it is loaded in blocks, in a single transaction and without reading it whole. If the worker has little memory, repeat the preview without a parallel plan.",
+      "hints": {
+        "sqlserver_pymssql": {
+          "title": "SQL Server with pymssql: the load will be slow",
+          "text": "The connection uses pymssql, the SQL Server driver of the default image. With 200,000 rows it was 6 times slower than pyodbc on INSERT and 18 on UPDATE. For large loads, build the image with WITH_ODBC=true and choose pyodbc as the connection driver."
+        },
+        "parallel_available": {
+          "title": "With a parallel plan, {{workers}} threads",
+          "text": "util_bbdd would split this load into {{workers}} threads if you repeat the preview with “Automatic parallel plan”. With 200,000 rows it was 1.35 to 2.4 times faster on MySQL, MariaDB and SQL Server, but it is no longer atomic: one transaction per partition."
+        }
+      },
       "sqlSample": "Sample SQL: the first {{sample}} of {{rows}} rows. Validation, rows and matches cover the whole file.",
       "sample": "First rows",
       "sql": "SQL to be executed",

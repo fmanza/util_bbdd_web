@@ -2090,6 +2090,24 @@ export interface components {
             /** Value */
             value: boolean;
         };
+        /**
+         * BulkHintOut
+         * @description Aviso de rendimiento de la vista previa: informativo, no bloquea ni cambia lo que se carga.
+         */
+        BulkHintOut: {
+            /**
+             * Code
+             * @description sqlserver_pymssql (SQL Server con pymssql: mucho más lento que pyodbc en INSERT y UPDATE) o parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica); la interfaz ignora los códigos que no conoce
+             */
+            code: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: number | string;
+            };
+        };
         /** BulkPartitionOut */
         BulkPartitionOut: {
             /** Error */
@@ -2174,7 +2192,7 @@ export interface components {
             matches: number | null;
             /**
              * Memory Warning
-             * @description Plan paralelo con un fichero grande: la carga lo leerá entero en memoria
+             * @description Plan paralelo de más de un hilo con un fichero grande: la carga no atómica lo leerá entero en memoria
              * @default false
              */
             memory_warning: boolean;
@@ -2184,6 +2202,12 @@ export interface components {
              */
             operation: "insert" | "update" | "delete";
             parallel: components["schemas"]["BulkPlanOut"];
+            /**
+             * Performance Hints
+             * @description Avisos de rendimiento (2.14.0); vacío en vistas previas anteriores
+             * @default []
+             */
+            performance_hints: components["schemas"]["BulkHintOut"][];
             /**
              * Primary Key
              * @default []

@@ -391,6 +391,40 @@ def test_memory_warning_only_with_a_plan_of_several_threads(
     assert json.loads((tmp_path / PREVIEW_PATH).read_text(encoding="utf-8"))["memory_warning"] is warned
 
 
+def test_performance_hints(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Avisos de la vista previa: pymssql en INSERT/UPDATE de SQL Server y, sin «Paralelo», el plan que daría util_bbdd."""
+    from util_bbdd.bulk import BulkCrud
+
+    from app.integrations.util_bbdd.bulk import BulkOptions, performance_hints
+
+    sqlite = create_engine("sqlite://")
+    insert, ticked = (
+        BulkOptions(table="t", operation="insert"),
+        BulkOptions(table="t", operation="insert", parallel=True),
+    )
+    pymssql = SimpleNamespace(dialect=SimpleNamespace(name="mssql", driver="pymssql"))
+    pyodbc = SimpleNamespace(dialect=SimpleNamespace(name="mssql", driver="pyodbc"))
+
+    assert performance_hints(sqlite, insert, 1_000_000) == []  # SQLite: siempre en serie
+    assert performance_hints(pymssql, ticked, 10) == [{"code": "sqlserver_pymssql", "params": {}}]
+    assert performance_hints(pymssql, BulkOptions(table="t", operation="delete", parallel=True), 10) == []
+    assert performance_hints(pyodbc, ticked, 10) == []
+    monkeypatch.setattr(BulkCrud, "parallel_plan", lambda self, operation, rows: SimpleNamespace(workers=4))
+    assert performance_hints(sqlite, insert, 10) == [{"code": "parallel_available", "params": {"workers": 4}}]
+    assert performance_hints(sqlite, ticked, 10) == []  # marcado: el plan ya está en la vista previa
+
+
+def test_previews_saved_before_the_hints_still_read() -> None:
+    from app.api.v1.schemas_bulk import BulkPreviewOut
+
+    saved = {
+        "table": "t", "operation": "insert", "rows": 1, "columns": ["id"], "mapping": {"id": "id"}, "errors": [],
+        "matches": 0, "target_rows": 0, "parallel": {"workers": 1}, "sample": [["1"]], "sql_file": None,
+        "target_engine": "sqlite", "structure_hash": "h",
+    }  # fmt: skip
+    assert BulkPreviewOut.model_validate(saved).performance_hints == []
+
+
 def test_override_identity_is_passed_only_to_the_insert() -> None:
     from app.integrations.util_bbdd.bulk import BulkOptions, _call
 

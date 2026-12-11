@@ -66,6 +66,8 @@ def test_insert_update_delete(engine: str, tmp_path: Path) -> None:
 
     assert preview["errors"] == [] and preview["sql_file"]
     assert preview["count_after_preview"] == 1  # el modo seco no escribe
+    # SQL Server va con pymssql, el driver por defecto (y el de la imagen): la vista previa lo avisa.
+    assert [h["code"] for h in preview["performance_hints"]] == (["sqlserver_pymssql"] if engine == "sqlserver" else [])
     sql = (tmp_path / "i" / "out" / preview["sql_file"]).read_text(encoding="utf-8")
     assert "o''brien" in sql
     assert (result["error"], result["rejected"], result["target_rows_after"]) == (None, 1, 3), result
