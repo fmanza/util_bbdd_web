@@ -21,7 +21,7 @@ from app.api.v1.schemas_explorer import (
     TableDetail,
 )
 from app.db.models import NamedQuery
-from app.domain.connections.service import get_visible
+from app.domain.connections.service import get_readable, get_visible
 from app.domain.explorer import metadata, sql
 from app.domain.explorer.sql import QueryResult
 from app.domain.projects.service import get_membership, list_project_connections
@@ -69,7 +69,7 @@ def named_query_out(query: NamedQuery) -> NamedQueryOut:
 def list_schemas(connection_id: int, user: CurrentUser, db: DbSession, settings: SettingsDep) -> SchemaList:
     """Schemas visibles para el usuario de la conexión; ``system`` marca los del motor y ``cached`` los que ya tienen
     snapshot."""
-    connection = get_visible(db, user, connection_id)
+    connection = get_readable(db, user, connection_id)
     data = metadata.list_schemas(db, connection, settings)
     cached = set(metadata.cached_schemas(db, connection))
     return SchemaList(
@@ -88,7 +88,7 @@ def get_schema(
     refresh: Annotated[bool, Query(description="Vuelve a leer el catálogo aunque haya caché")] = False,
 ) -> SchemaSummary:
     """Tablas, vistas y rutinas del schema desde la caché (o leídas con ``get_schema_metadata``)."""
-    connection = get_visible(db, user, connection_id)
+    connection = get_readable(db, user, connection_id)
     snapshot = metadata.get_snapshot(db, connection, schema, settings, refresh=refresh)
     data = metadata.summary(snapshot)
     return SchemaSummary(
@@ -124,7 +124,7 @@ def get_table(
     connection_id: int, schema: SchemaName, table: SchemaName, user: CurrentUser, db: DbSession, settings: SettingsDep
 ) -> TableDetail:
     """Columnas, claves, índices y FK salientes y entrantes de una tabla, del snapshot del schema (cacheado o leído)."""
-    connection = get_visible(db, user, connection_id)
+    connection = get_readable(db, user, connection_id)
     snapshot = metadata.get_snapshot(db, connection, schema, settings)
     return TableDetail.model_validate(metadata.table_detail(snapshot, table))
 

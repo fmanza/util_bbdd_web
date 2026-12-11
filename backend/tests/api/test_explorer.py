@@ -119,6 +119,30 @@ def test_explorer_requires_visible_connection(
     assert other.delete(f"{base}/metadata/schemas/main").status_code == 404
 
 
+def test_project_member_reads_the_catalog_of_a_linked_private_connection(
+    user_client: TestClient, connection_id: int, make_user: Callable[..., User]
+) -> None:
+    """Un miembro del proyecto lee schemas, árbol y tabla de una conexión privada de otro vinculada al proyecto (carga
+    bulk, volcado…), pero no su DDL, sus queries nombradas ni puede invalidar la caché; quien no es miembro, nada."""
+    project = new_project(user_client, "Compartido")
+    link = {"connection_id": connection_id, "alias": "destino"}
+    assert user_client.post(f"/api/v1/projects/{project['id']}/connections", json=link).status_code == 201
+    member = login_as(user_client, make_user, "marta")
+    user_client.post(f"/api/v1/projects/{project['id']}/members", json={"username": "marta"})
+    outsider = login_as(user_client, make_user, "oscar")
+    base = f"/api/v1/connections/{connection_id}"
+
+    for path in ["/metadata/schemas", "/metadata/schemas/main", "/metadata/schemas/main/tables/pedidos"]:
+        assert member.get(base + path).status_code == 200, path
+        assert outsider.get(base + path).status_code == 404, path
+    assert (
+        member.get(f"{base}/metadata/schemas/main/ddl", params={"kind": "table", "name": "pedidos"}).status_code == 404
+    )
+    assert member.get(f"{base}/queries").status_code == 404
+    assert member.delete(f"{base}/metadata/schemas/main").status_code == 404
+    assert "pedidos" in {t["name"] for t in member.get(f"{base}/metadata/schemas/main").json()["tables"]}
+
+
 def test_missing_database_file_is_sanitized_502(user_client: TestClient, settings: Settings) -> None:
     connection = user_client.post(
         "/api/v1/connections", json={"name": "Nada", "db_type": "sqlite", "params": {"database": "no/existe.db"}}

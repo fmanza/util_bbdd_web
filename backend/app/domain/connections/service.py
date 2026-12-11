@@ -21,7 +21,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.db.models import Connection, MetadataCache, User, Visibility, utcnow
+from app.db.models import Connection, MetadataCache, ProjectConnection, ProjectMember, User, Visibility, utcnow
 from app.domain.connections import allowlist
 from app.domain.connections.crypto import SecretDecryptError, secret_box
 from app.domain.connections.errors import (
@@ -154,6 +154,27 @@ def get_visible(db: Session, user: User, connection_id: int) -> Connection:
         ConnectionNotFoundError: No existe o es privada de otro usuario.
     """
     connection = db.scalar(select(Connection).where(Connection.id == connection_id, _visible(user)))
+    if connection is None:
+        raise ConnectionNotFoundError()
+    return connection
+
+
+def get_readable(db: Session, user: User, connection_id: int) -> Connection:
+    """Conexión cuyo catálogo puede leer ``user``: visible (:func:`get_visible`) o vinculada a un proyecto del que es
+    miembro. Los miembros ya lanzan ejecuciones contra ella (también de escritura); leer sus schemas y tablas es menos.
+    Solo para leer metadatos, nunca para editarla, probarla ni ejecutar SQL.
+
+    Raises:
+        ConnectionNotFoundError: No existe, o es privada de otro usuario y no está en ninguno de sus proyectos.
+    """
+    in_my_projects = (
+        select(ProjectConnection.connection_id)
+        .join(ProjectMember, ProjectMember.project_id == ProjectConnection.project_id)
+        .where(ProjectMember.user_id == user.id)
+    )
+    connection = db.scalar(
+        select(Connection).where(Connection.id == connection_id, or_(_visible(user), Connection.id.in_(in_my_projects)))
+    )
     if connection is None:
         raise ConnectionNotFoundError()
     return connection
