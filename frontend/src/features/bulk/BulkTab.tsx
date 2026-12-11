@@ -175,6 +175,20 @@ export function BulkTab({ project }: { project: Project }) {
   const setMapping = (column: string, target: string) => setOverrides({ ...overrides, [column]: target });
 
   const ready = Boolean(uploadId && alias && table.trim() && info.data && info.data.columns.length > 0);
+  // Lo que falta para poder lanzar la vista previa (texto bajo el botón deshabilitado), en el orden del formulario.
+  const readingFile = Boolean(uploadId) && info.isFetching;
+  const readingTable = Boolean(connection && lookupSchema && lookupTable) && detail.isFetching;
+  const blockedBy = !uploadId
+    ? 'chooseFile'
+    : readingFile
+      ? 'readingFile'
+      : !info.data || info.data.columns.length === 0
+        ? 'noFileColumns'
+        : !alias
+          ? 'chooseConnection'
+          : !table.trim()
+            ? 'chooseTable'
+            : null;
   const submit = () =>
     launch.mutate(
       {
@@ -393,6 +407,18 @@ export function BulkTab({ project }: { project: Project }) {
               {t('bulk.form.emptySheet', { sheet: read.sheet ?? sheets[0] ?? '' })}
             </Alert>
           )}
+          {readingFile && (
+            <Group gap="xs" role="status">
+              <Loader size="xs" />
+              <Text size="sm">{t('bulk.form.readingFile')}</Text>
+            </Group>
+          )}
+          {readingTable && (
+            <Group gap="xs" role="status">
+              <Loader size="xs" />
+              <Text size="sm">{t('bulk.form.readingTable')}</Text>
+            </Group>
+          )}
           {fileColumns.length > 0 && (
             <Stack gap="xs">
               <Title order={4}>{t('bulk.form.mapping')}</Title>
@@ -492,11 +518,16 @@ export function BulkTab({ project }: { project: Project }) {
             )}
           </Group>
           {launch.isError && <ErrorAlert error={launch.error} />}
-          <Group justify="flex-end">
+          <Stack gap={4} align="flex-end">
             <Button disabled={!ready} loading={launch.isPending} onClick={submit}>
               {t('bulk.form.preview')}
             </Button>
-          </Group>
+            {!ready && blockedBy && (
+              <Text size="xs" c="dimmed" role="status">
+                {t(`bulk.form.blockedBy.${blockedBy}`)}
+              </Text>
+            )}
+          </Stack>
         </Stack>
       </Card>
     </Stack>

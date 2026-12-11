@@ -5,6 +5,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.13.2] - 2026-12-11
+
+SemVer: PATCH. Solo frontend; sin migraciones ni cambios en los endpoints (vuelta atrás: 2.13.1).
+
+### Fixed
+
+- **frontend**: en la carga bulk, mientras se leían las columnas del fichero el botón «Vista previa» quedaba
+  deshabilitado sin ningún aviso. Ahora se indica «Leyendo el fichero…» (y «Leyendo las columnas de la tabla…» al
+  consultar el destino), y bajo el botón deshabilitado aparece lo que falta: fichero, columnas, conexión o tabla.
+
 ## [2.13.1] - 2026-12-11
 
 SemVer: PATCH. Sin migraciones ni cambios en los endpoints; basta con reconstruir la imagen (vuelta atrás: 2.13.0).
