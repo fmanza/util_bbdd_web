@@ -5,6 +5,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-11
+
+SemVer: MINOR. util_bbdd 7.1.0, que asume lo que la web resolvía por su cuenta (G62-G68); sin migraciones de Alembic
+ni cambios en los endpoints. Basta con reconstruir la imagen; la vuelta atrás es la imagen de la 2.12.0.
+
+**Al actualizar**: las vistas previas de volcado y de carga bulk hechas con la 2.12 y sin aplicar tienen otra huella;
+al aplicarlas se pide repetirlas (no se escribe nada).
+
+### Changed
+
+- **backend**: util_bbdd 7.1.0.
+- **backend**: los fallos de Graphviz y de las plantillas Word y Excel se reconocen por el código de util_bbdd
+  (`DOC_GRAPHVIZ_FAILED`, `DOC_WORD_TEMPLATE_*`, `DOC_EXCEL_TEMPLATE_*`), sin leer textos (G62, G64).
+- **backend**: los errores se clasifican por la familia que da util_bbdd (`category`); lo demás, por su tipo, como
+  antes (G63).
+- **backend**: los mensajes de error del motor se sanean con `sanitize_error_message` de util_bbdd; el filtro de
+  valores propio se mantiene como defensa (G68).
+- **backend**: el guardián de SQL libre usa `validate_read_only` de util_bbdd, con los mismos mensajes; se mantiene
+  la transacción de solo lectura (G65).
+- **backend**: la vista previa de carga bulk usa `BulkCrud.preview` (mapeo, columnas obligatorias, clave primaria,
+  identity) y las huellas de volcado y carga salen de los `fingerprint()` de util_bbdd (G66, G67).
+- **docs**: huecos G62-G70 en `UTIL_BBDD_GAPS.md`; G69 y G70 siguen como defensas (D12-5).
+
 ## [2.12.0] - 2026-12-10
 
 SemVer: MINOR. Node 26 en la imagen, FastAPI 0.166 y el resto de dependencias al día; sin migraciones de Alembic ni

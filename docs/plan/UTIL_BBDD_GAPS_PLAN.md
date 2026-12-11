@@ -903,3 +903,22 @@ Sesión de util_bbdd: `.ai/sessions/2026-11-06-gaps-g50-g51/`. Tag `v5.4.0`, pub
 | W-13.0 | `919603b` | Pin 5.8.0 (incluye 5.7.0); en el lock solo cambian util_bbdd y los metadatos de su extra `dev-full`, con el hash del `.sha256` de la release (`fb236ab7…c75f70`), lock con uv 0.12.22. Suite 801 passed, 2 skipped |
 | W-13.1 | `9931145` | G49: `trace_map_error` (capa anticorrupción) llama a `validate_trace_map` al subir un mapa; un mapa no válido da 422 con todos los errores, el nombre del usuario y sin rutas, y no se guarda. El job conserva `invalid_trace_map` para los mapas subidos antes. `markdown_input_error` se mantiene |
 | W-13.2 | `4ea423f` | G49 resuelto en GAPS; guía de documentación (validación al subir) y de despliegue (`driver_name` opcional con pyodbc, util_bbdd 5.7.0); CHANGELOG |
+
+### Ola 12 — util_bbdd 7.1.0 (2026-12-11, PR fmanza/util_bbdd#30)
+
+G62-G68 en la librería, un commit por fase (U-12.1 a U-12.7) y el cierre `release: v7.1.0`. Decisiones D12-1 a D12-4
+como se propusieron: categorías `driver`, `timeout`, `config`, `connection` y `other`; `validate_read_only` en
+`validators/` con el extra `migrate`; huellas estables entre versiones menores; un solo release. U-12.2 (G64) solo
+añadió tests: la librería ya cumplía.
+
+### W-14 — util_bbdd_web con util_bbdd 7.1.0 (2026-12-11, rama `feat/w14-util-bbdd-7-1`)
+
+| Fase | Commit | Notas |
+|---|---|---|
+| W-14.0 | `c05d6b3` | Pin 7.1.0 (wheel por URL, hash en `uv.lock`) |
+| W-14.1 | `45b5adc` | G62, G64: Graphviz y plantillas por código en la cadena de causas |
+| W-14.2 | `6d1e853` | G63: `classify` por `category`; respaldo por tipo para el resto (mismos códigos que antes) |
+| W-14.3 | `1c619ad` | G68: `clean_message` con `sanitize_error_message`; `redact_values` se mantiene (patrones más amplios) |
+| W-14.4 | `5dad774` | G65: `check_read_only` delega en `validate_read_only`; se mantiene la transacción de solo lectura |
+| W-14.5 | `a7b73dd` | G66, G67: huellas de la librería; las vistas previas de la 2.12 sin aplicar hay que repetirlas |
+| W-14.6 | — | D12-5 cambiada (2026-12-11, decisión del usuario): G69 y G70 se mantienen. Retirar G69 era un cambio de contrato (API y frontend) y G70 también detecta escrituras concurrentes |
