@@ -8,6 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine
+from util_bbdd.bulk.preview import count_matches as _count_matches
+from util_bbdd.bulk.preview import required_columns as _required_columns
+from util_bbdd.bulk.preview import resolve_mapping
 
 from app.core.errors import AppError
 from app.domain.runs.errors import RunParamsError
@@ -15,7 +18,7 @@ from app.domain.runs.operations import get_operation, validate_params
 from app.domain.uploads.errors import UploadContentError, UploadTypeError
 from app.domain.uploads.files import ReadOptions, display_name, kind_for, read_frame
 from app.i18n import Msg
-from app.integrations.util_bbdd.bulk import _count_matches, _required_columns, _resolve_mapping, verify
+from app.integrations.util_bbdd.bulk import verify
 
 
 def _text(exc: AppError) -> str:
@@ -91,12 +94,15 @@ def test_describe_an_empty_excel_sheet_still_lists_the_sheets(tmp_path: Path) ->
 
 
 def test_resolve_mapping_by_name_and_explicit() -> None:
-    by_name = _resolve_mapping(["ID", "Nombre", "otra"], ["id", "nombre", "email"], {})
-    explicit = _resolve_mapping(["cliente", "mail"], ["id", "nombre", "email"], {"cliente": "NOMBRE", "mail": "x"})
+    """Contrato de util_bbdd 7.1.0 (G67) del que depende la vista previa de la web."""
+    resolved, unknown, missing = resolve_mapping(["ID", "Nombre", "otra"], ["id", "nombre", "email"], {})
+    assert resolved == {"ID": "id", "Nombre": "nombre"} and unknown == [] and missing == []
 
-    assert by_name["resolved"] == {"ID": "id", "Nombre": "nombre"} and by_name["ignored"] == ["otra"]
-    assert explicit["resolved"] == {"cliente": "nombre"} and explicit["unknown"] == ["x"]
-    assert _resolve_mapping(["a"], ["a"], {"b": "a"})["missing_in_file"] == ["b"]
+    resolved, unknown, _ = resolve_mapping(
+        ["cliente", "mail"], ["id", "nombre", "email"], {"cliente": "NOMBRE", "mail": "x"}
+    )
+    assert resolved == {"cliente": "nombre"} and unknown == ["x"]
+    assert resolve_mapping(["a"], ["a"], {"b": "a"})[2] == ["b"]
 
 
 def test_required_columns_skip_defaults_nullables_and_autoincrement() -> None:
@@ -434,7 +440,23 @@ def test_identity_always_without_override_is_a_validation_error(
     from app.integrations.util_bbdd.bulk import BulkOptions, build_bulk_preview
 
     target, _ = _sqlite_target(tmp_path)
-    # SQLite no tiene columnas identity: se simula que «id» es GENERATED ALWAYS (PostgreSQL).
+    # SQLite no tiene columnas identity: se simula que «id» es GENERATED ALWAYS (PostgreSQL), tanto en la vista previa
+    # de util_bbdd (7.1.0, G67) como en el aviso de la web.
+    import dataclasses
+    from typing import Any
+
+    from util_bbdd.bulk import BulkCrud, BulkPreviewIssue
+
+    original = BulkCrud.preview
+
+    def preview_with_identity(self: Any, *args: Any, **kwargs: Any) -> Any:
+        result = original(self, *args, **kwargs)
+        if kwargs.get("override_identity"):
+            return result
+        issue = BulkPreviewIssue("BULK_PREVIEW_IDENTITY_ALWAYS", {"columns": ["id"]})
+        return dataclasses.replace(result, issues=(*result.issues, issue))
+
+    monkeypatch.setattr(BulkCrud, "preview", preview_with_identity)
     monkeypatch.setattr(bulk, "_identity_always", lambda table, columns: [c for c in ["id"] if c in set(columns)])
     frame = pd.DataFrame({"id": [7], "nombre": ["eva"]})
     options = BulkOptions(table="clientes", operation="insert", override_identity=override)

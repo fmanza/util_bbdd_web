@@ -209,23 +209,14 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions) -> d
         "cycles": [list(c) for c in plan.cycles],
         "load_order": list(plan.load_order),
     }
-    data["structure_hash"] = structure_hash(data)
+    data["structure_hash"] = structure_hash(plan.fingerprint(), src_schema, dst_schema)
     return data
 
 
-def structure_hash(preview: dict[str, Any]) -> str:
-    """Huella de lo que se va a cargar: tablas, destino, columnas omitidas y orden (no las filas, que cambian).
-
-    Los ciclos se ordenan: hasta la 5.2.0, util_bbdd daba sus tablas en un orden que dependía de la semilla de hash
-    del proceso (GAPS G47), y la vista previa y el volcado corren en subprocesos distintos. Se mantiene como defensa
-    (D10-2): quitarlo cambiaría la huella de las vistas previas guardadas. El orden de carga sale de ``position``.
-    """
-    shape = [
-        (t["table"], t["target_table"], t["skipped_columns"], t["missing_target_columns"], t["position"])
-        for t in preview["tables"]
-    ]
-    cycles = sorted(sorted(component) for component in preview["cycles"])
-    payload = json.dumps([shape, cycles, preview["source_schema"], preview["target_schema"]])
+def structure_hash(fingerprint: str, source_schema: str | None, target_schema: str | None) -> str:
+    """Huella de lo que se va a cargar: la de ``DumpPlan.fingerprint()`` (util_bbdd 7.1.0, G66: tablas, destino,
+    columnas, orden y ciclos ordenados; no las filas) con los dos schemas, que el plan no lleva."""
+    payload = json.dumps([fingerprint, source_schema, target_schema])
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -396,7 +387,12 @@ def restore_constraints(target: Endpoint, journal: Path) -> dict[str, Any]:
         results = restore(manager.get_sqlalchemy_engine(), journal)
     return {
         "constraints": [
-            {"table": r.table_name, "constraint": r.constraint_name, "status": r.status, "error": clean_message(r.error_msg)}
+            {
+                "table": r.table_name,
+                "constraint": r.constraint_name,
+                "status": r.status,
+                "error": clean_message(r.error_msg),
+            }
             for r in results
         ],
         "pending": journal.exists(),
@@ -452,7 +448,12 @@ def result_to_dict(result: Any, report_ok: bool) -> dict[str, Any]:
             for t in result.table_results
         ],
         "constraints": [
-            {"table": c.table_name, "constraint": c.constraint_name, "status": c.status, "error": clean_message(c.error_msg)}
+            {
+                "table": c.table_name,
+                "constraint": c.constraint_name,
+                "status": c.status,
+                "error": clean_message(c.error_msg),
+            }
             for c in result.constraint_results
         ],
         "pk_sync": [
