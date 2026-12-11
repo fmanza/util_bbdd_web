@@ -5,6 +5,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.13.1] - 2026-12-11
+
+SemVer: PATCH. Sin migraciones ni cambios en los endpoints; basta con reconstruir la imagen (vuelta atrás: 2.13.0).
+
 ### Fixed
 
 - **backend**: en la carga bulk (y en los demás formularios que leen el catálogo), una conexión privada de otro
