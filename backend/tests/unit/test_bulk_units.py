@@ -320,6 +320,46 @@ def test_failed_count_after_the_load_leaves_it_unverified(tmp_path: Path, monkey
         con.close()
 
 
+def test_an_excel_is_read_once_per_run_and_left_untouched(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """La vista previa y la carga recorren el fichero 2 o 3 veces. Un Excel se lee una vez (medido el 2026-12-11: 5 s
+    por lectura de 100 000 filas) y la carga no modifica el ``DataFrame`` que se reutiliza; un CSV se vuelve a abrir."""
+    from openpyxl import Workbook
+
+    from app.domain.runs.operations import BulkPreviewParams
+    from app.integrations.util_bbdd.bulk import build_bulk_preview, run_bulk
+    from app.jobs.operations import bulk as job
+
+    book = Workbook()
+    for row in (["ID", "Nombre"], [1, "ANA"], [2, "eva"]):
+        book.active.append(row)
+    path = tmp_path / "libro.xlsx"
+    book.save(path)
+    target, database = _sqlite_target(tmp_path)
+    opened: list[str] = []
+    real_iter = job.iter_frames
+    monkeypatch.setattr(job, "iter_frames", lambda p, kind, *a, **k: opened.append(kind) or real_iter(p, kind, *a, **k))
+    params = BulkPreviewParams.model_validate({
+        "upload": "01ARZ3NDEKTSV4RRFFQ69G5FAV", "target_connection": "destino", "table": "clientes",
+        "operation": "insert", "mapping": {"ID": "id", "Nombre": "nombre"}, "on_error": "isolate",
+    })  # fmt: skip
+    ctx = SimpleNamespace(settings=SimpleNamespace(bulk_max_rows=10))
+    frames = job._frames(ctx, params, path, "xlsx")  # type: ignore[arg-type]
+    options = job._options(params)
+
+    preview = build_bulk_preview(target, frames, options, outputs_dir=tmp_path / "p", work_dir=tmp_path / "w")  # type: ignore[arg-type]
+    result = run_bulk(target, frames, options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "o")  # type: ignore[arg-type]
+
+    assert opened == ["xlsx"]
+    (kept,) = list(frames())
+    assert kept.equals(read_frame(path, "xlsx", ReadOptions(), max_rows=10)) and list(kept.columns) == ["ID", "Nombre"]
+    assert (preview["matches"], result["rows"], result["rejected"], result["target_rows_after"]) == (1, 2, 1, 2)
+    csv = tmp_path / "f.csv"
+    csv.write_text("ID,Nombre\n3,leo\n", encoding="utf-8")
+    again = job._frames(ctx, params, csv, "csv")  # type: ignore[arg-type]
+    list(again()), list(again())
+    assert opened == ["xlsx", "csv", "csv"] and database.exists()
+
+
 def test_override_identity_is_passed_only_to_the_insert() -> None:
     from app.integrations.util_bbdd.bulk import BulkOptions, _call
 

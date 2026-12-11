@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Final
 
@@ -93,9 +94,25 @@ def _source(ctx: JobContext, params: BulkPreviewParams) -> tuple[Path, str, dict
 
 
 def _frames(ctx: JobContext, params: BulkPreviewParams, path: Path, kind: str) -> Frames:
-    """Bloques del fichero; cada llamada lo vuelve a abrir (la integración lo recorre para contar y para cargar)."""
+    """Bloques del fichero (la integración lo recorre de 2 a 3 veces: columnas, recuento y carga).
+
+    Un CSV se vuelve a abrir en cada pasada (por bloques, nunca entero). Un Excel se lee entero de todos modos: se lee
+    una vez y las pasadas siguientes reutilizan el ``DataFrame`` (medido el 2026-12-11: cada lectura de 100 000 filas
+    son 5 s, el 92-94 % de la ejecución). Nadie lo modifica: la integración trabaja sobre las columnas mapeadas, una
+    copia.
+    """
     options = ReadOptions(sheet=params.sheet, delimiter=params.delimiter, encoding=params.encoding)
-    return lambda: iter_frames(path, kind, options, max_rows=ctx.settings.bulk_max_rows)  # type: ignore[arg-type]
+    max_rows = ctx.settings.bulk_max_rows
+    if kind == "csv":
+        return lambda: iter_frames(path, kind, options, max_rows=max_rows)  # type: ignore[arg-type]
+    read: list[Any] = []
+
+    def frames() -> Iterator[Any]:
+        if not read:
+            read.extend(iter_frames(path, kind, options, max_rows=max_rows))  # type: ignore[arg-type]
+        return iter(read)
+
+    return frames
 
 
 def run_preview(ctx: JobContext) -> None:
