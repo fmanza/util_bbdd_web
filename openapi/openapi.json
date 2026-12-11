@@ -490,6 +490,36 @@
         "title": "BoolSettingOut",
         "type": "object"
       },
+      "BulkHintOut": {
+        "description": "Aviso de rendimiento de la vista previa: informativo, no bloquea ni cambia lo que se carga.",
+        "properties": {
+          "code": {
+            "description": "sqlserver_pymssql (SQL Server con pymssql: mucho más lento que pyodbc en INSERT y UPDATE) o parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica); la interfaz ignora los códigos que no conoce",
+            "title": "Code",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "BulkHintOut",
+        "type": "object"
+      },
       "BulkPartitionOut": {
         "properties": {
           "error": {
@@ -666,7 +696,7 @@
           },
           "memory_warning": {
             "default": false,
-            "description": "Plan paralelo con un fichero grande: la carga lo leerá entero en memoria",
+            "description": "Plan paralelo de más de un hilo con un fichero grande: la carga no atómica lo leerá entero en memoria",
             "title": "Memory Warning",
             "type": "boolean"
           },
@@ -681,6 +711,15 @@
           },
           "parallel": {
             "$ref": "#/components/schemas/BulkPlanOut"
+          },
+          "performance_hints": {
+            "default": [],
+            "description": "Avisos de rendimiento (2.14.0); vacío en vistas previas anteriores",
+            "items": {
+              "$ref": "#/components/schemas/BulkHintOut"
+            },
+            "title": "Performance Hints",
+            "type": "array"
           },
           "primary_key": {
             "default": [],
@@ -7345,7 +7384,7 @@
   },
   "info": {
     "title": "util_bbdd_web",
-    "version": "2.13.2"
+    "version": "2.14.0"
   },
   "openapi": "3.1.0",
   "paths": {

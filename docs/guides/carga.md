@@ -16,7 +16,8 @@ En el proyecto, pestaña **Carga** (rol editor) → *Ficheros*: elige un `.csv` 
 - La subida muestra su **progreso** y se puede **cancelar**. Al terminar de enviarse se comprueba el contenido, que en
   un fichero grande lleva unos segundos.
 - **Ficheros grandes: CSV.** Un CSV se lee y se carga por bloques, sin tenerlo entero en memoria; un Excel se lee
-  entero.
+  entero, una vez en la vista previa y otra en la carga (desde la 2.14.0; antes, 2 y 3 veces), y es lento: unos 5 s
+  cada 100 000 filas ([rendimiento](#rendimiento-por-motor)).
 - Se comprueba el **contenido real**: un `.xlsx` con macros, un fichero binario con extensión `.csv` o un zip que no
   es Excel se rechazan.
 - Los ficheros se borran a los **7 días** (`UBW_UPLOAD_RETENTION_DAYS`) salvo que una carga los use. Contienen datos
@@ -44,6 +45,10 @@ como se cargarán, las columnas ignoradas, el plan paralelo y el **SQL** que se 
 validaciones, las filas y las filas afectadas cubren el fichero entero. En un fichero grande, las filas afectadas se
 cuentan por bloques de 50 000 filas: una clave repetida en bloques distintos del fichero cuenta dos veces.
 
+Desde la 2.14.0 la vista previa da también **avisos de rendimiento**, que no impiden cargar: SQL Server con el driver
+`pymssql` (mucho más lento que `pyodbc` al insertar y actualizar) y, sin plan paralelo, cuántos hilos usaría util_bbdd
+si lo marcas ([rendimiento por motor](#rendimiento-por-motor)).
+
 Errores que impiden cargar: columnas que no existen en la tabla, columnas obligatorias sin valor en un insert, tabla
 sin clave primaria o fichero sin ella en update/delete, o un update sin columnas además de la clave.
 
@@ -64,13 +69,15 @@ borrar**, también el **número de filas afectadas**; si el plan no es atómico 
 lo aceptas, util_bbdd carga en un solo hilo y en una sola transacción aunque el plan cambie al ejecutar.
 
 Sin plan paralelo, la carga lee el fichero por bloques y lo envía en **una sola transacción** (con «Apartar filas»
-incluido). Con plan paralelo junta el fichero en memoria para repartirlo: la vista previa avisa si es grande (más de
-200 MB).
+incluido). Con un plan paralelo de más de un hilo, si aceptas que no sea atómica, junta el fichero en memoria para
+repartirlo: la vista previa avisa si es grande (más de 200 MB). Desde la 2.14.0, si el plan es de un hilo o no lo
+aceptas, va por bloques como sin plan paralelo.
 
 La carga usa el fichero y los parámetros de la vista previa. Antes de escribir comprueba de nuevo el fichero, la
 conexión, la estructura de la tabla y, en actualizar y borrar, que las filas afectadas sigan siendo las confirmadas:
-si algo cambió, falla con `preview_changed` sin tocar nada. No se puede cargar mientras haya otra escritura
-(migración, volcado o carga) sobre el mismo destino.
+si algo cambió, falla con `preview_changed` sin tocar nada. Al insertar no las vuelve a contar (desde la 2.14.0): ya
+las contó la vista previa y no deciden nada; `result.json` las deja en `null`. No se puede cargar mientras haya otra
+escritura (migración, volcado o carga) sobre el mismo destino.
 
 Mientras carga, el detalle muestra las filas enviadas («Filas: 5000 de 20000 (clientes)»).
 
@@ -98,6 +105,42 @@ avisa. Artefactos: `result.json`, la auditoría de util_bbdd `carga.jsonl` y, si
 > «Filas después» en «—», las filas aplicadas son las que util_bbdd confirmó y un aviso pide comprobar el destino. No
 > repitas la carga sin contarlo. Para tablas de millones de filas, sube `read_timeout` (p. ej. `600`) en la conexión
 > destino.
+
+## Rendimiento por motor
+
+Medido el 2026-12-11 (2.13.2, util_bbdd 7.1.0) con la vista previa y la carga de la web: un CSV de 200 000 filas,
+tabla de 10 columnas con 2 índices secundarios, contenedores Docker locales y una repetición. Sirve para comparar
+motores y opciones; tu servidor, la red y la tabla cambian las cifras. Filas por segundo escritas en el destino:
+
+| Motor (driver) | Insertar | Actualizar | Borrar |
+|---|---|---|---|
+| PostgreSQL (psycopg) | 118 000 | 44 000 | 476 000 |
+| MySQL (PyMySQL) | 49 000 | 29 000 | 83 000 |
+| MariaDB | 66 000 | 36 000 | 87 000 |
+| SQL Server con `pymssql` (imagen por defecto) | 5 700 | 1 250 | 83 000 |
+| SQL Server con `pyodbc` (imagen `WITH_ODBC=true`) | 42 000 | 26 000 | 142 000 |
+| Oracle 23 Free | 27 000 | 8 700 | 8 100 |
+| SQLite | 100 000 | 48 000 | 92 000 |
+
+A eso se suman la lectura del fichero y las comprobaciones: en la 2.13.2, de 0,5 a 1,5 s por cada 200 000 filas
+(4 s al actualizar o borrar en Oracle); la 2.14.0 quita casi todo al insertar.
+
+- **SQL Server**: con `pymssql` la carga es 6 veces más lenta que con `pyodbc` al insertar y 18 al actualizar (161 s
+  frente a 9 s). Para cargas grandes, construye la imagen con `WITH_ODBC=true`
+  ([variantes de imagen](deployment.md#variantes-de-imagen)) y elige `pyodbc` en la conexión
+  ([conexiones](conexiones.md)). La vista previa lo avisa.
+- **Plan paralelo**: al insertar, util_bbdd reparte en 4 hilos en MySQL (1,35 veces más rápido), MariaDB (2),
+  SQL Server con `pyodbc` (1,7) y con `pymssql` (2,4); en PostgreSQL, Oracle y SQLite deja un hilo. Al actualizar
+  200 000 filas deja un hilo en todos. Si no lo marcas, la vista previa avisa cuando util_bbdd lo repartiría. Con más
+  de un hilo **no es atómico**.
+- **Excel**: se lee a unas 20 000 filas/s (5 s cada 100 000 filas), más despacio de lo que escriben casi todos los
+  motores. Para ficheros grandes, mejor CSV.
+- **Clave primaria compuesta**: contar las filas afectadas cuesta de 7 a 11 veces más por clave que con una simple
+  (en PostgreSQL, unos 45 s por millón de claves). Lo hace la vista previa y, al actualizar o borrar, también la carga.
+- **Oracle**: actualizar y borrar ejecutan una sentencia por fila (`executemany`) en util_bbdd 7.1.0.
+- **Índices secundarios**: cada índice encarece insertar. util_bbdd puede desactivarlos durante la carga (en sus
+  pruebas, Oracle −88 %, PostgreSQL −25 %, SQL Server −22 %), pero aún no con la carga por bloques que usa la web:
+  pendiente en util_bbdd (G71 de los [huecos de util_bbdd](../plan/UTIL_BBDD_GAPS.md)).
 
 ## Errores frecuentes
 

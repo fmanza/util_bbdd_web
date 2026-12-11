@@ -147,3 +147,31 @@ presente (411) y no mayor que `upload_max_mb` efectivo o `template_max_mb` más 
 comprobaciones (membresía, rol, cuota, tamaño real y contenido). Al responder sin leer el cuerpo, uvicorn cierra la
 conexión: un navegador que siga enviando puede ver un error de red en lugar del *problem details*; la pantalla ya
 avisa del tamaño antes de subir.
+
+## Enmienda (2026-12-11): rendimiento de la carga
+
+Medición por fases de la vista previa y la carga reales en los 5 motores del bench y SQLite (200 000 filas, tabla con
+2 índices secundarios; sesión `2026-12-11-rendimiento-carga`, cifras en
+[la guía](../guides/carga.md#rendimiento-por-motor)). Cambios de la 2.14.0, sin cambiar la atomicidad ni las
+comprobaciones de esta ADR:
+
+- **Excel leído una vez**: el job (`jobs/operations/bulk.py`, `_frames`) lee el `.xlsx` en la primera pasada y las
+  siguientes reutilizan el `DataFrame` (la vista previa lo leía 2 veces y la carga 3: el 92-94 % del tiempo). El CSV
+  sigue por bloques en cada pasada.
+- **La carga INSERT no vuelve a contar** las coincidencias por PK (del 10 al 40 % de la carga): solo deciden en
+  update/delete (`MatchesChangedError`, `verify`). `result.json` las deja en `null` en un insert.
+- **Plan de un hilo, por bloques**: la carga junta el fichero en un `DataFrame` solo si el plan paralelo para las filas
+  de la vista previa es de más de un hilo; con «Paralelo» y un plan de un hilo, o con `require_atomic`, usa
+  `*_from_chunks` como sin paralelo (mismo resultado y transacción, sin 2,3 veces el CSV en memoria).
+  `memory_warning` solo con un plan de más de un hilo.
+- **Prefetch de bloques** (`BatchOptions(prefetch_blocks=True)`) solo en el INSERT de SQL Server con `pymssql`: con 3
+  repeticiones alternas es el único caso que gana al menos un 5 % (−8 %); en MySQL, MariaDB, `pyodbc` y los UPDATE
+  queda en el ruido (de −4 a +7 %).
+- **Avisos de rendimiento** en la vista previa (`performance_hints`, informativos): `sqlserver_pymssql` (6 veces más
+  lento que `pyodbc` en INSERT y 18 en UPDATE) y `parallel_available` (sin «Paralelo», el plan de
+  `ParallelOptions(mode="auto")` da más de un hilo).
+
+Descartado por la medición: cachear la detección de codificación del CSV (0,1 s por millón de filas) y quitar los
+recuentos del destino (D12-5). Lo que necesita util_bbdd (desactivar índices en la carga por bloques, decir si el
+UPDATE irá fila a fila, recuento de coincidencias por motor, UPDATE/DELETE por conjuntos en Oracle) queda como G71-G76
+en [huecos de util_bbdd](../plan/UTIL_BBDD_GAPS.md), Ola 13.

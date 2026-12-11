@@ -42,6 +42,7 @@ const PREVIEW: BulkPreview = {
   identity_always: [],
   autoincrement_pk: [],
   memory_warning: false,
+  performance_hints: [],
 }; // prettier-ignore
 
 const SQL_ARTIFACT = {
@@ -137,6 +138,21 @@ describe('vista previa de la carga', () => {
 
     expect(await screen.findByText(/SQL de muestra: las primeras 1000 de 2000000 filas/)).toBeInTheDocument();
     expect(screen.getByText('El plan paralelo lee el fichero entero en memoria')).toBeInTheDocument();
+  });
+
+  it('avisos de rendimiento: driver lento y plan paralelo disponible; los desconocidos se ignoran', async () => {
+    const hints = [
+      { code: 'sqlserver_pymssql', params: {} },
+      { code: 'parallel_available', params: { workers: 4 } },
+      { code: 'futuro', params: {} },
+    ];
+    stubPreview({ preview: { ...PREVIEW, performance_hints: hints } });
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    expect(await screen.findByText('SQL Server con pymssql: la carga será lenta')).toBeInTheDocument();
+    expect(screen.getByText('Con plan paralelo, 4 hilos')).toBeInTheDocument();
+    expect(screen.getByText(/repartiría esta carga en 4 hilos/)).toBeInTheDocument();
+    expect(screen.queryByText(/futuro/)).not.toBeInTheDocument();
   });
 
   it('sin PK autoincremental en el fichero no avisa de los ids', async () => {

@@ -320,6 +320,143 @@ def test_failed_count_after_the_load_leaves_it_unverified(tmp_path: Path, monkey
         con.close()
 
 
+def test_an_excel_is_read_once_per_run_and_left_untouched(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """La vista previa y la carga recorren el fichero 2 o 3 veces. Un Excel se lee una vez (medido el 2026-12-11: 5 s
+    por lectura de 100 000 filas) y la carga no modifica el ``DataFrame`` que se reutiliza; un CSV se vuelve a abrir."""
+    from openpyxl import Workbook
+
+    from app.domain.runs.operations import BulkPreviewParams
+    from app.integrations.util_bbdd.bulk import build_bulk_preview, run_bulk
+    from app.jobs.operations import bulk as job
+
+    book = Workbook()
+    for row in (["ID", "Nombre"], [1, "ANA"], [2, "eva"]):
+        book.active.append(row)
+    path = tmp_path / "libro.xlsx"
+    book.save(path)
+    target, database = _sqlite_target(tmp_path)
+    opened: list[str] = []
+    real_iter = job.iter_frames
+    monkeypatch.setattr(job, "iter_frames", lambda p, kind, *a, **k: opened.append(kind) or real_iter(p, kind, *a, **k))
+    params = BulkPreviewParams.model_validate({
+        "upload": "01ARZ3NDEKTSV4RRFFQ69G5FAV", "target_connection": "destino", "table": "clientes",
+        "operation": "insert", "mapping": {"ID": "id", "Nombre": "nombre"}, "on_error": "isolate",
+    })  # fmt: skip
+    ctx = SimpleNamespace(settings=SimpleNamespace(bulk_max_rows=10))
+    frames = job._frames(ctx, params, path, "xlsx")  # type: ignore[arg-type]
+    options = job._options(params)
+
+    preview = build_bulk_preview(target, frames, options, outputs_dir=tmp_path / "p", work_dir=tmp_path / "w")  # type: ignore[arg-type]
+    result = run_bulk(target, frames, options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "o")  # type: ignore[arg-type]
+
+    assert opened == ["xlsx"]
+    (kept,) = list(frames())
+    assert kept.equals(read_frame(path, "xlsx", ReadOptions(), max_rows=10)) and list(kept.columns) == ["ID", "Nombre"]
+    assert (preview["matches"], result["rows"], result["rejected"], result["target_rows_after"]) == (1, 2, 1, 2)
+    csv = tmp_path / "f.csv"
+    csv.write_text("ID,Nombre\n3,leo\n", encoding="utf-8")
+    again = job._frames(ctx, params, csv, "csv")  # type: ignore[arg-type]
+    list(again()), list(again())
+    assert opened == ["xlsx", "csv", "csv"] and database.exists()
+
+
+@pytest.mark.parametrize(("workers", "warned"), [(1, False), (4, True)])
+def test_memory_warning_only_with_a_plan_of_several_threads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workers: int, warned: bool
+) -> None:
+    """Con un plan de un hilo la carga va por bloques aunque se marque «Paralelo»: no hay nada que avisar."""
+    import json
+    import logging
+
+    from app.domain.runs.bulks import PREVIEW_PATH
+    from app.jobs.operations import bulk as job
+
+    path = tmp_path / "f.csv"
+    path.write_text("id\n1\n", encoding="utf-8")
+    monkeypatch.setattr(job, "PARALLEL_MEMORY_WARNING_BYTES", 0)
+    monkeypatch.setattr(job, "_source", lambda ctx, p: (path, "csv", {}))
+    monkeypatch.setattr(job, "_frames", lambda *a: None)
+    monkeypatch.setattr(
+        job, "build_bulk_preview", lambda *a, **k: {"rows": 1, "errors": [], "parallel": {"workers": workers}}
+    )
+    ctx = SimpleNamespace(
+        params={"upload": "01ARZ3NDEKTSV4RRFFQ69G5FAV", "target_connection": "destino", "table": "t",
+                "operation": "insert", "parallel": True},
+        run_dir=tmp_path, logger=logging.getLogger("test"), progress=lambda *a, **k: None,
+        connection_params=lambda alias: ("sqlite", {}),
+    )  # fmt: skip
+
+    job.run_preview(ctx)  # type: ignore[arg-type]
+
+    assert json.loads((tmp_path / PREVIEW_PATH).read_text(encoding="utf-8"))["memory_warning"] is warned
+
+
+def test_performance_hints(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Avisos de la vista previa: pymssql en INSERT/UPDATE de SQL Server y, sin «Paralelo», el plan que daría util_bbdd."""
+    from util_bbdd.bulk import BulkCrud
+
+    from app.integrations.util_bbdd.bulk import BulkOptions, performance_hints
+
+    sqlite = create_engine("sqlite://")
+    insert, ticked = (
+        BulkOptions(table="t", operation="insert"),
+        BulkOptions(table="t", operation="insert", parallel=True),
+    )
+    pymssql = SimpleNamespace(dialect=SimpleNamespace(name="mssql", driver="pymssql"))
+    pyodbc = SimpleNamespace(dialect=SimpleNamespace(name="mssql", driver="pyodbc"))
+
+    assert performance_hints(sqlite, insert, 1_000_000) == []  # SQLite: siempre en serie
+    assert performance_hints(pymssql, ticked, 10) == [{"code": "sqlserver_pymssql", "params": {}}]
+    assert performance_hints(pymssql, BulkOptions(table="t", operation="delete", parallel=True), 10) == []
+    assert performance_hints(pyodbc, ticked, 10) == []
+    monkeypatch.setattr(BulkCrud, "parallel_plan", lambda self, operation, rows: SimpleNamespace(workers=4))
+    assert performance_hints(sqlite, insert, 10) == [{"code": "parallel_available", "params": {"workers": 4}}]
+    assert performance_hints(sqlite, ticked, 10) == []  # marcado: el plan ya está en la vista previa
+
+    def failing(self: object, operation: str, rows: int) -> object:
+        raise ConnectionError("host:5432")
+
+    monkeypatch.setattr(BulkCrud, "parallel_plan", failing)
+    assert performance_hints(sqlite, insert, 10) == []  # un aviso no hace fallar la vista previa
+
+
+def test_previews_saved_before_the_hints_still_read() -> None:
+    from app.api.v1.schemas_bulk import BulkPreviewOut
+
+    saved = {
+        "table": "t", "operation": "insert", "rows": 1, "columns": ["id"], "mapping": {"id": "id"}, "errors": [],
+        "matches": 0, "target_rows": 0, "parallel": {"workers": 1}, "sample": [["1"]], "sql_file": None,
+        "target_engine": "sqlite", "structure_hash": "h",
+    }  # fmt: skip
+    assert BulkPreviewOut.model_validate(saved).performance_hints == []
+
+
+@pytest.mark.parametrize(
+    ("name", "driver", "operation", "prefetch"),
+    [
+        ("mssql", "pymssql", "insert", True),
+        ("mssql", "pymssql", "update", False),
+        ("mssql", "pyodbc", "insert", False),
+        ("mysql", "pymysql", "insert", False),
+        ("mariadb", "mariadbconnector", "insert", False),
+    ],
+)
+def test_prefetch_only_where_it_was_measured_to_win(name: str, driver: str, operation: str, prefetch: bool) -> None:
+    """``prefetch_blocks`` solo en el INSERT con pymssql: el único caso con al menos un 5 % en 3 repeticiones."""
+    from app.integrations.util_bbdd.bulk import BulkOptions, _prefetch
+
+    engine = SimpleNamespace(dialect=SimpleNamespace(name=name, driver=driver))
+    assert _prefetch(engine, BulkOptions(table="t", operation=operation)) is prefetch  # type: ignore[arg-type]
+
+
+def test_the_load_passes_prefetch_to_util_bbdd(tmp_path: Path) -> None:
+    from app.integrations.util_bbdd.bulk import BulkOptions, _bulk_crud
+
+    crud, sink = _bulk_crud(create_engine("sqlite://"), BulkOptions(table="t", operation="insert"), tmp_path)
+    sink.close()
+    assert crud.options.batch.prefetch_blocks is False
+
+
 def test_override_identity_is_passed_only_to_the_insert() -> None:
     from app.integrations.util_bbdd.bulk import BulkOptions, _call
 

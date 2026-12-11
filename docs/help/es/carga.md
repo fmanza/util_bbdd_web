@@ -25,6 +25,9 @@ Separador y codificación del CSV, hoja del Excel, qué hacer con las filas que 
 Filas del fichero, filas en la tabla, cuántas se insertarán, actualizarán o borrarán, el plan paralelo, avisos y una
 muestra del **SQL** que se ejecutaría. `preview.json` guarda todo para revisarlo.
 
+Los avisos de **rendimiento** no impiden cargar: SQL Server con `pymssql` es mucho más lento que con `pyodbc`, y si no
+marcaste la carga en paralelo dicen cuántos hilos usaría. Para ficheros grandes, mejor CSV que Excel.
+
 <a id="cargar"></a>
 
 ## Cargar

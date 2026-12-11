@@ -130,7 +130,8 @@ def test_chunked_insert_isolates_the_rejected_rows_in_one_transaction(tmp_path: 
         progress=progress,
     )  # fmt: skip
 
-    assert (result["rows"], result["rejected"], result["error"], result["matches"]) == (5, 1, None, 1)
+    # La carga INSERT no vuelve a contar las coincidencias (las contó la vista previa): ``matches`` None.
+    assert (result["rows"], result["rejected"], result["error"], result["matches"]) == (5, 1, None, None)
     assert (result["target_rows_before"], result["target_rows_after"]) == (2, 6)
     assert _rows(database)[2:] == [(3, "eva"), (4, "leo"), (5, "max"), (6, "sol")]
     assert (tmp_path / "o" / "rejects" / "rechazos.csv").read_text(encoding="utf-8").count("repetido") == 1
@@ -138,7 +139,7 @@ def test_chunked_insert_isolates_the_rejected_rows_in_one_transaction(tmp_path: 
 
 
 def test_chunked_delete_and_parallel_update(tmp_path: Path) -> None:
-    """Borrado por bloques (``bulk_delete_from_chunks``) y, con plan paralelo, el fichero junto en memoria."""
+    """Borrado por bloques (``bulk_delete_from_chunks``) y actualización con «Paralelo» (en SQLite, un hilo)."""
     target, database = _target(tmp_path)
     path = _csv(tmp_path, "id,nombre\n1,ANA\n2,LUIS\n")
     frames = partial(iter_frames, path, "csv", ReadOptions(), max_rows=10, chunk_rows=1)
@@ -153,6 +154,80 @@ def test_chunked_delete_and_parallel_update(tmp_path: Path) -> None:
 
     deleted = apply(BulkOptions(table="clientes", operation="delete"))
     assert (deleted["rows"], deleted["matches"], deleted["verified"], _rows(database)) == (2, 2, True, [])
+
+
+def test_only_update_and_delete_count_the_matches_again_when_loading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Al cargar, las coincidencias por PK se cuentan solo donde deciden (update/delete: ``MatchesChangedError`` y
+    ``verify``); en un insert ya las contó la vista previa (medido el 2026-12-11: del 10 al 40 % de la carga)."""
+    target, database = _target(tmp_path)
+    frames = partial(iter_frames, _csv(tmp_path, "id,nombre\n3,eva\n4,leo\n"), "csv", ReadOptions(), max_rows=10)
+    scans: list[str] = []
+    real_scan = bulk._scan
+
+    def scan(*args: object) -> tuple[int, int | None]:
+        scans.append(args[2].operation)  # type: ignore[attr-defined]
+        return real_scan(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(bulk, "_scan", scan)
+    loaded: dict[str, tuple[list[str], object, object]] = {}
+    for operation in ("insert", "update", "delete"):
+        options = BulkOptions(table="clientes", operation=operation)  # type: ignore[arg-type]
+        out = tmp_path / operation
+        preview = build_bulk_preview(target, frames, options, outputs_dir=out / "p", work_dir=out / "w")
+        scans.clear()
+        result = run_bulk(
+            target, frames, options, expected_structure=preview["structure_hash"], outputs_dir=out / "o",
+            expected_matches=preview["matches"],
+        )  # fmt: skip
+        loaded[operation] = (list(scans), result["matches"], result["verified"])
+
+    assert loaded == {"insert": ([], None, True), "update": (["update"], 2, True), "delete": (["delete"], 2, True)}
+    assert _rows(database) == [(1, "ana"), (2, "luis")]
+
+
+def test_parallel_with_a_one_thread_plan_loads_by_chunks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Paralelo» con un plan de un hilo (SQLite; también con ``require_atomic``) carga por bloques: juntar el fichero
+    solo gastaría memoria (medido el 2026-12-11: 2,3× el CSV, sin ganar tiempo)."""
+    target, database = _target(tmp_path)
+    path = _csv(tmp_path, "id,nombre\n3,eva\n4,leo\n5,max\n")
+    frames = partial(iter_frames, path, "csv", ReadOptions(), max_rows=10, chunk_rows=1)
+    options = BulkOptions(table="clientes", operation="insert", parallel=True)
+    preview = build_bulk_preview(target, frames, options, outputs_dir=tmp_path / "p", work_dir=tmp_path / "w")
+    used: list[str] = []
+    real_stream, real_call = bulk._stream, bulk._call
+
+    def stream(*args: object, **kwargs: object) -> None:
+        used.append("chunks")
+        real_stream(*args, **kwargs)  # type: ignore[arg-type]
+
+    def call(*args: object, **kwargs: object) -> None:
+        used.append("whole")
+        real_call(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(bulk, "_stream", stream)
+    monkeypatch.setattr(bulk, "_call", call)
+    result = run_bulk(
+        target, frames, options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "o",
+        expected_rows=preview["rows"],
+    )  # fmt: skip
+
+    assert preview["parallel"]["workers"] == 1 and used == ["chunks"]
+    assert (result["rows"], result["error"], result["verified"]) == (3, None, True)
+    assert [row[0] for row in _rows(database)] == [1, 2, 3, 4, 5]
+
+
+@pytest.mark.parametrize(
+    ("parallel", "workers", "rows", "whole"),
+    [(False, 4, 10, False), (True, 4, 10, True), (True, 1, 10, False), (True, 1, None, True)],
+)
+def test_only_a_plan_of_several_threads_joins_the_file(
+    parallel: bool, workers: int, rows: int | None, whole: bool
+) -> None:
+    """Sin las filas de la vista previa no se sabe el plan: se junta, como antes, si se pidió «Paralelo»."""
+    crud = SimpleNamespace(parallel_plan=lambda operation, n: SimpleNamespace(workers=workers))
+    assert bulk._whole(crud, BulkOptions(table="t", operation="insert", parallel=parallel), rows) is whole
 
 
 def test_run_progress_uses_the_known_total_when_util_bbdd_has_none() -> None:

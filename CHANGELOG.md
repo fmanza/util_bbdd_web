@@ -5,6 +5,39 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-11
+
+SemVer: MINOR. Rendimiento de la carga bulk, medido por fases en los 5 motores del bench y SQLite (sesión
+`2026-12-11-rendimiento-carga`). Sin migraciones de Alembic; basta con reconstruir la imagen. La vista previa trae un
+campo nuevo con valor por defecto y el resultado de un insert deja `matches` en `null`, que el campo ya admitía. La
+vuelta atrás es la imagen de la 2.13.2, que lee las vistas previas y los resultados de la 2.14.0 (ignora el campo
+nuevo).
+
+### Added
+
+- **backend, frontend**: avisos de rendimiento en la vista previa de la carga (`performance_hints`, informativos):
+  SQL Server con `pymssql`, el driver de la imagen por defecto (con 200 000 filas, 6 veces más lento que `pyodbc` al
+  insertar y 18 al actualizar), y, sin «Paralelo», los hilos en que util_bbdd repartiría la carga.
+- **docs**: «Rendimiento por motor» en la guía de la carga (filas/s por motor y operación, plan paralelo, Excel, PK
+  compuesta, índices secundarios); notas en conexiones, despliegue y la ayuda; enmienda de ADR-010; huecos G71-G76 de
+  util_bbdd y su ola 13 (7.2.0).
+
+### Changed
+
+- **backend**: un Excel se lee una vez por vista previa y por carga (antes 2 y 3 veces: el 92-94 % del tiempo con
+  100 000 filas).
+- **backend**: la carga INSERT ya no vuelve a contar las coincidencias por clave primaria (del 10 al 40 % de la
+  carga): las contó la vista previa y solo deciden al actualizar o borrar.
+- **backend**: con «Paralelo» y un plan de un hilo, o sin aceptar la carga no atómica, la carga va por bloques en vez
+  de juntar el fichero en memoria (2,3 veces el tamaño del CSV, sin ganar tiempo). El aviso de memoria solo sale con
+  un plan de más de un hilo.
+- **backend**: el INSERT en SQL Server con `pymssql` prepara el lote siguiente mientras envía el actual
+  (`prefetch_blocks`, −8 %); en los demás motores y drivers no ganaba.
+
+### Fixed
+
+- **frontend**: el test de cierre de sesión ya no depende del instante en que el menú de usuario es visible en jsdom.
+
 ## [2.13.2] - 2026-12-11
 
 SemVer: PATCH. Solo frontend; sin migraciones ni cambios en los endpoints (vuelta atrás: 2.13.1).

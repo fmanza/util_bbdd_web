@@ -21,6 +21,17 @@ class BulkPlanOut(_Bulk):
     )
 
 
+class BulkHintOut(_Bulk):
+    """Aviso de rendimiento de la vista previa: informativo, no bloquea ni cambia lo que se carga."""
+
+    code: str = Field(
+        description="sqlserver_pymssql (SQL Server con pymssql: mucho más lento que pyodbc en INSERT y UPDATE) o "
+        "parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica); "
+        "la interfaz ignora los códigos que no conoce",
+    )
+    params: dict[str, int | str] = {}
+
+
 class BulkPreviewOut(_Bulk):
     """Validación del fichero contra la tabla, filas afectadas, plan paralelo y SQL generado (sin ejecutar)."""
 
@@ -42,7 +53,12 @@ class BulkPreviewOut(_Bulk):
         default=None, description="El SQL es de muestra: solo las primeras N filas del fichero (null = SQL completo)"
     )
     memory_warning: bool = Field(
-        default=False, description="Plan paralelo con un fichero grande: la carga lo leerá entero en memoria"
+        default=False,
+        description="Plan paralelo de más de un hilo con un fichero grande: la carga no atómica lo leerá entero en "
+        "memoria",
+    )
+    performance_hints: list[BulkHintOut] = Field(
+        default=[], description="Avisos de rendimiento (2.14.0); vacío en vistas previas anteriores"
     )
     upload_filename: str | None = None
     target_engine: str

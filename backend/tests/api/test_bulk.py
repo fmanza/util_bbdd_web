@@ -234,6 +234,7 @@ def test_insert_preview_generates_sql_without_touching_the_target_and_apply_inse
     assert body["errors"] == [] and body["rows"] == 3
     assert body["mapping"] == {"ID": "id", "Nombre": "nombre", "Email": "email"}
     assert body["ignored_columns"] == ["extra"] and body["matches"] == 0
+    assert body["performance_hints"] == []  # SQLite: en serie y sin aviso de driver
     sql = (run_dir(settings.workspace_dir, str(run.workspace_path)) / "outputs" / body["sql_file"]).read_text()
     assert "INSERT INTO clientes" in sql and "'o''brien'" in sql
     assert _rows(settings) == [(1, "ana", "a@x"), (2, "luis", None)]  # el modo seco no escribe

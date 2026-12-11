@@ -5,6 +5,7 @@ import {
   Group,
   List,
   Loader,
+  type MantineColor,
   Modal,
   NumberInput,
   SimpleGrid,
@@ -31,6 +32,12 @@ import { operationTopic } from '../../../help/helpMap';
 /** Antigüedad máxima de la vista previa que permite cargar (la API lo vuelve a comprobar). */
 const PREVIEW_MAX_AGE_MS = 60 * 60 * 1000;
 const SQL_LINES = 200;
+
+/** Avisos de rendimiento que conoce la interfaz (`performance_hints`, 2.14.0) y su color; los demás se ignoran. */
+const HINT_COLORS: Readonly<Record<string, MantineColor>> = {
+  sqlserver_pymssql: 'yellow',
+  parallel_available: 'blue',
+};
 
 /**
  * Si la carga irá en una sola transacción (`ParallelPlan.atomic`, G36). Las vistas previas anteriores a la 1.5.0 no lo
@@ -306,6 +313,17 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
               {t('bulk.preview.memory')}
             </Alert>
           )}
+          {(data.performance_hints ?? [])
+            .filter((hint) => Object.hasOwn(HINT_COLORS, hint.code))
+            .map((hint) => (
+              <Alert
+                key={hint.code}
+                color={HINT_COLORS[hint.code] ?? 'blue'}
+                title={t(`bulk.preview.hints.${hint.code}.title`, hint.params)}
+              >
+                {t(`bulk.preview.hints.${hint.code}.text`, hint.params)}
+              </Alert>
+            ))}
           <Table striped withTableBorder aria-label={t('bulk.preview.sample')}>
             <Table.Thead>
               <Table.Tr>

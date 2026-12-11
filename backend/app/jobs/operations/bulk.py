@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Final
 
@@ -33,7 +34,8 @@ from app.integrations.util_bbdd.progress import RunProgress
 from app.jobs.context import JobContext, JobError
 from app.jobs.operations.documentation import library_msg
 
-#: Con plan paralelo la carga junta el fichero en memoria: por encima de este tamaño la vista previa lo avisa (D-4).
+#: Con plan paralelo de más de un hilo la carga junta el fichero en memoria: por encima de este tamaño la vista previa
+#: lo avisa (D-4).
 PARALLEL_MEMORY_WARNING_BYTES: Final = 200 * 1024 * 1024
 
 
@@ -93,9 +95,25 @@ def _source(ctx: JobContext, params: BulkPreviewParams) -> tuple[Path, str, dict
 
 
 def _frames(ctx: JobContext, params: BulkPreviewParams, path: Path, kind: str) -> Frames:
-    """Bloques del fichero; cada llamada lo vuelve a abrir (la integración lo recorre para contar y para cargar)."""
+    """Bloques del fichero (la integración lo recorre de 2 a 3 veces: columnas, recuento y carga).
+
+    Un CSV se vuelve a abrir en cada pasada (por bloques, nunca entero). Un Excel se lee entero de todos modos: se lee
+    una vez y las pasadas siguientes reutilizan el ``DataFrame`` (medido el 2026-12-11: cada lectura de 100 000 filas
+    son 5 s, el 92-94 % de la ejecución). Nadie lo modifica: la integración trabaja sobre las columnas mapeadas, una
+    copia.
+    """
     options = ReadOptions(sheet=params.sheet, delimiter=params.delimiter, encoding=params.encoding)
-    return lambda: iter_frames(path, kind, options, max_rows=ctx.settings.bulk_max_rows)  # type: ignore[arg-type]
+    max_rows = ctx.settings.bulk_max_rows
+    if kind == "csv":
+        return lambda: iter_frames(path, kind, options, max_rows=max_rows)  # type: ignore[arg-type]
+    read: list[Any] = []
+
+    def frames() -> Iterator[Any]:
+        if not read:
+            read.extend(iter_frames(path, kind, options, max_rows=max_rows))  # type: ignore[arg-type]
+        return iter(read)
+
+    return frames
 
 
 def run_preview(ctx: JobContext) -> None:
@@ -113,7 +131,10 @@ def run_preview(ctx: JobContext) -> None:
         ctx.logger.error("Vista previa de carga fallida", extra={"exc_type": type(exc).__name__})
         raise _job_error(exc) from None
     preview.update(fixed, target_engine=db_type)
-    preview["memory_warning"] = params.parallel and path.stat().st_size > PARALLEL_MEMORY_WARNING_BYTES
+    # Solo un plan de más de un hilo junta el fichero en memoria; con uno, la carga va por bloques.
+    preview["memory_warning"] = (
+        params.parallel and preview["parallel"]["workers"] > 1 and path.stat().st_size > PARALLEL_MEMORY_WARNING_BYTES
+    )
     _write(ctx.run_dir / PREVIEW_PATH, preview)
     problems = f", {len(preview['errors'])} errores de validación" if preview["errors"] else ""
     ctx.progress("reporting", f"{preview['rows']} filas en el fichero{problems}", 100)
@@ -172,7 +193,7 @@ def run_apply(ctx: JobContext) -> None:
             # Sin aceptar que no sea atómica, util_bbdd lo garantiza aunque su plan haya cambiado (G36).
             _options(preview_params, require_atomic=not params.accept_non_atomic),
             expected_structure=preview["structure_hash"], outputs_dir=ctx.run_dir / "outputs",
-            expected_matches=params.confirm_rows, progress=progress,
+            expected_matches=params.confirm_rows, expected_rows=preview["rows"], progress=progress,
         )  # fmt: skip
     except StructureChangedError:
         raise JobError("preview_changed", Msg("jobs.bulk.structure_changed")) from None

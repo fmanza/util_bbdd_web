@@ -24,6 +24,10 @@ atomic) and, when inserting, letting the database assign the ids.
 File rows, rows in the table, how many will be inserted, updated or deleted, the parallel plan, warnings and a sample
 of the **SQL** that would run. `preview.json` keeps everything for review.
 
+The **performance** warnings do not block the load: SQL Server with `pymssql` is much slower than with `pyodbc`, and
+if you did not tick the parallel load they say how many threads it would use. For large files, CSV is better than
+Excel.
+
 <a id="cargar"></a>
 
 ## Load

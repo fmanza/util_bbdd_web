@@ -10,8 +10,15 @@
 - El fichero lo lee la web (``domain/uploads/files.py``) y llega aquí como ``DataFrame`` o como función que lo abre y
   da sus bloques (``Frames``): un CSV grande nunca está entero en memoria. La vista previa lo recorre por bloques
   (filas y coincidencias por PK) y genera el SQL solo de las primeras ``SQL_SAMPLE_ROWS`` filas; la carga sin plan
-  paralelo usa ``bulk_*_from_chunks`` (una sola transacción, rechazos ``isolate`` incluidos). Con plan paralelo los
-  bloques se juntan en un ``DataFrame`` (``bulk_*_from_df``; ``*_from_chunks`` no reparte en hilos).
+  paralelo usa ``bulk_*_from_chunks`` (una sola transacción, rechazos ``isolate`` incluidos). Solo con un plan
+  paralelo de más de un hilo (y sin ``require_atomic``) los bloques se juntan en un ``DataFrame``
+  (``bulk_*_from_df``; ``*_from_chunks`` no reparte en hilos): con un hilo juntarlos solo gastaría memoria (2,3× el
+  CSV, medido el 2026-12-11) sin ganar tiempo.
+- La carga cuenta de nuevo las coincidencias por PK solo en update/delete, donde decide (``MatchesChangedError``,
+  ``verify``); en insert es informativo y ya lo contó la vista previa: medido, del 10 al 40 % de la carga.
+- La vista previa da avisos de rendimiento (``performance_hints``, informativos; medidos el 2026-12-11 con 200 000
+  filas): SQL Server con pymssql (6 veces más lento que pyodbc en INSERT y 18 en UPDATE) y, sin «Paralelo», los hilos
+  en que util_bbdd repartiría la carga (de 1,35 a 2,4 veces más rápida en MySQL, MariaDB y SQL Server).
 - Progreso por lote y cancelación **entre lotes** (``on_progress``/``cancel_token``, util_bbdd 4.5.0, G1) con
   ``RunProgress``: util_bbdd deshace la transacción en curso y lanza ``OperationCancelledError``. En una carga de una
   sola transacción eso deshace **toda** la operación; en paralelo, las particiones terminadas quedan. ``result.json``
@@ -318,9 +325,37 @@ def build_bulk_preview(
                 else []
             ),
             "autoincrement_pk": _autoincrement_pk(table),
+            "performance_hints": [] if prepared["errors"] else performance_hints(prepared["engine"], options, rows),
         }
     finally:
         prepared["manager"].close()
+
+
+def performance_hints(engine: Any, options: BulkOptions, rows: int) -> list[dict[str, Any]]:
+    """Avisos de rendimiento de la vista previa: ``{"code", "params"}``. No bloquean ni cambian lo que se carga.
+
+    - ``sqlserver_pymssql``: INSERT o UPDATE en SQL Server con pymssql (el driver de la imagen por defecto). Medido:
+      6 veces más lento que pyodbc en INSERT y 18 en UPDATE (en DELETE, parecido).
+    - ``parallel_available`` (``params.workers``): sin «Paralelo», util_bbdd repartiría la carga en más de un hilo
+      (``ParallelOptions(mode="auto")``, el mismo plan que daría marcarlo). No sería atómica. Si el plan falla (en el
+      UPDATE de PostgreSQL consulta el privilegio ``TEMP``), no hay aviso: un aviso no hace fallar la vista previa.
+    """
+    from util_bbdd.bulk import AuditOptions, BulkCrud, ParallelOptions
+
+    hints: list[dict[str, Any]] = []
+    dialect = engine.dialect
+    if dialect.name == "mssql" and dialect.driver == "pymssql" and options.operation != "delete":
+        hints.append({"code": "sqlserver_pymssql", "params": {}})
+    if not options.parallel:
+        crud = BulkCrud(engine, audit=AuditOptions(warn_if_disabled=False), parallel=ParallelOptions(mode="auto"))
+        try:
+            workers = crud.parallel_plan(options.operation, rows).workers
+        except Exception as exc:  # frontera del motor: solo el tipo, el mensaje puede llevar el host
+            logger.warning("Plan paralelo del aviso de rendimiento fallido", extra={"exc_type": type(exc).__name__})
+            workers = 1
+        if workers > 1:
+            hints.append({"code": "parallel_available", "params": {"workers": workers}})
+    return hints
 
 
 def _call(crud: Any, options: BulkOptions, frame: Any, table: str, **kwargs: Any) -> None:
@@ -412,17 +447,20 @@ def run_bulk(
     expected_structure: str,
     outputs_dir: Path,
     expected_matches: int | None = None,
+    expected_rows: int | None = None,
     progress: RunProgress | None = None,
 ) -> dict[str, Any]:
     """Vuelve a validar, exige la misma estructura y ejecuta la operación (``dry_run=False``).
 
-    ``source`` es un ``DataFrame`` o ``Frames``. Sin plan paralelo carga por bloques (``bulk_*_from_chunks``); con él,
-    junta los bloques en memoria. Con ``progress`` emite el avance por lote y para entre lotes si se cancela su token
-    (``cancelled`` en el resultado).
+    ``source`` es un ``DataFrame`` o ``Frames``. Carga por bloques (``bulk_*_from_chunks``) salvo con un plan paralelo
+    de más de un hilo para ``expected_rows`` (las filas de la vista previa; sin ellas, las del recuento de
+    update/delete), que junta los bloques en memoria. Con ``progress`` emite el avance por lote y para entre lotes si
+    se cancela su token (``cancelled`` en el resultado).
 
     Returns:
-        Resultado: filas del fichero, filas confirmadas según util_bbdd, coincidencias por PK, filas del destino antes y
-        después y su verificación, rechazadas, plan paralelo y particiones (con errores saneados).
+        Resultado: filas del fichero, filas confirmadas según util_bbdd, coincidencias por PK (``None`` en insert: las
+        contó la vista previa), filas del destino antes y después y su verificación, rechazadas, plan paralelo y
+        particiones (con errores saneados).
 
     Raises:
         StructureChangedError: La tabla o el mapeo cambiaron. ``MatchesChangedError``: en update/delete, las filas
@@ -436,14 +474,20 @@ def run_bulk(
         if prepared["errors"]:
             raise FileInvalidError(Msg("integrations.bulk.file_invalid", reason="; ".join(prepared["errors"])))
         frame, table, pk, engine = prepared["frame"], prepared["table"], prepared["pk"], prepared["engine"]
-        # Como en la vista previa: sin la PK en el fichero, o excluida, no se cuentan coincidencias.
-        matches = _scan(frames, prepared, options, True)[1] if _counts_pk(table, options, frame, pk) else None
+        # Solo update/delete: ahí las coincidencias deciden (``MatchesChangedError``, ``verify``). Como en la vista
+        # previa, sin la PK en el fichero no se cuentan.
+        scanned, matches = (
+            _scan(frames, prepared, options, True)
+            if options.operation != "insert" and _counts_pk(table, options, frame, pk)
+            else (None, None)
+        )
         if options.operation != "insert" and expected_matches is not None and matches != expected_matches:
             raise MatchesChangedError(f"{matches}")
         before = _count(engine, table)
         crud, sink = _bulk_crud(engine, options, outputs_dir)
         try:
-            rows, error, cancelled = _load(crud, frames, prepared, options, progress)
+            planned = expected_rows if expected_rows is not None else scanned
+            rows, error, cancelled = _load(crud, frames, prepared, options, progress, planned)
         finally:
             sink.close()
         plan = crud.parallel_plan(options.operation, rows)
@@ -489,6 +533,15 @@ def run_bulk(
         prepared["manager"].close()
 
 
+def _prefetch(engine: Any, options: BulkOptions) -> bool:
+    """``BatchOptions(prefetch_blocks=True)`` solo donde se midió al menos un 5 % (2026-12-11, 200 000 filas, 3
+    repeticiones alternas): INSERT en SQL Server con pymssql (−8 %). MySQL, MariaDB, pyodbc y los UPDATE quedaron en el
+    ruido (de −4 a +7 %).
+    """
+    dialect = engine.dialect
+    return bool(dialect.name == "mssql" and dialect.driver == "pymssql" and options.operation == "insert")
+
+
 def _bulk_crud(engine: Any, options: BulkOptions, outputs_dir: Path) -> tuple[Any, Any]:
     """``BulkCrud`` de la carga y su auditoría: rechazos y auditoría JSON Lines en ``outputs_dir``.
 
@@ -505,7 +558,7 @@ def _bulk_crud(engine: Any, options: BulkOptions, outputs_dir: Path) -> tuple[An
     sink = JsonLinesAuditSink(audit_path)
     crud = BulkCrud(
         engine,
-        batch=BatchOptions(chunk_size=options.chunk_size),
+        batch=BatchOptions(chunk_size=options.chunk_size, prefetch_blocks=_prefetch(engine, options)),
         audit=AuditOptions(sink=sink, warn_if_disabled=False),
         rejects=RejectOptions(
             on_error=options.on_error,
@@ -517,8 +570,23 @@ def _bulk_crud(engine: Any, options: BulkOptions, outputs_dir: Path) -> tuple[An
     return crud, sink
 
 
+def _whole(crud: Any, options: BulkOptions, planned_rows: int | None) -> bool:
+    """Si la carga junta el fichero en un ``DataFrame``: solo si el plan paralelo reparte en más de un hilo.
+
+    Sin las filas (``planned_rows`` None) no se puede saber: se junta, como antes, si se pidió el plan paralelo.
+    """
+    if not options.parallel:
+        return False
+    return planned_rows is None or crud.parallel_plan(options.operation, planned_rows).workers > 1
+
+
 def _load(
-    crud: Any, frames: Any, prepared: dict[str, Any], options: BulkOptions, progress: RunProgress | None
+    crud: Any,
+    frames: Any,
+    prepared: dict[str, Any],
+    options: BulkOptions,
+    progress: RunProgress | None,
+    planned_rows: int | None = None,
 ) -> tuple[int, str | None, bool]:
     """Ejecuta la carga. Un fallo o una cancelación no se propagan: el resultado los cuenta.
 
@@ -531,7 +599,7 @@ def _load(
     tracking = {"on_progress": progress, "cancel_token": progress.token if progress is not None else None}
     rows = [0]
     try:
-        if options.parallel:  # el reparto en hilos necesita el DataFrame entero (acotado por bulk_max_rows)
+        if _whole(crud, options, planned_rows):  # el reparto en hilos necesita el DataFrame entero (bulk_max_rows)
             with closing(_mapped_chunks(frames, prepared, options, rows)) as chunks:
                 whole = pd.concat(list(chunks), ignore_index=True)
             _call(crud, options, whole, table_name, dry_run=False, **tracking)
