@@ -12,6 +12,8 @@
   (filas y coincidencias por PK) y genera el SQL solo de las primeras ``SQL_SAMPLE_ROWS`` filas; la carga sin plan
   paralelo usa ``bulk_*_from_chunks`` (una sola transacción, rechazos ``isolate`` incluidos). Con plan paralelo los
   bloques se juntan en un ``DataFrame`` (``bulk_*_from_df``; ``*_from_chunks`` no reparte en hilos).
+- La carga cuenta de nuevo las coincidencias por PK solo en update/delete, donde decide (``MatchesChangedError``,
+  ``verify``); en insert es informativo y ya lo contó la vista previa: medido, del 10 al 40 % de la carga.
 - Progreso por lote y cancelación **entre lotes** (``on_progress``/``cancel_token``, util_bbdd 4.5.0, G1) con
   ``RunProgress``: util_bbdd deshace la transacción en curso y lanza ``OperationCancelledError``. En una carga de una
   sola transacción eso deshace **toda** la operación; en paralelo, las particiones terminadas quedan. ``result.json``
@@ -421,8 +423,9 @@ def run_bulk(
     (``cancelled`` en el resultado).
 
     Returns:
-        Resultado: filas del fichero, filas confirmadas según util_bbdd, coincidencias por PK, filas del destino antes y
-        después y su verificación, rechazadas, plan paralelo y particiones (con errores saneados).
+        Resultado: filas del fichero, filas confirmadas según util_bbdd, coincidencias por PK (``None`` en insert: las
+        contó la vista previa), filas del destino antes y después y su verificación, rechazadas, plan paralelo y
+        particiones (con errores saneados).
 
     Raises:
         StructureChangedError: La tabla o el mapeo cambiaron. ``MatchesChangedError``: en update/delete, las filas
@@ -436,8 +439,13 @@ def run_bulk(
         if prepared["errors"]:
             raise FileInvalidError(Msg("integrations.bulk.file_invalid", reason="; ".join(prepared["errors"])))
         frame, table, pk, engine = prepared["frame"], prepared["table"], prepared["pk"], prepared["engine"]
-        # Como en la vista previa: sin la PK en el fichero, o excluida, no se cuentan coincidencias.
-        matches = _scan(frames, prepared, options, True)[1] if _counts_pk(table, options, frame, pk) else None
+        # Solo update/delete: ahí las coincidencias deciden (``MatchesChangedError``, ``verify``). Como en la vista
+        # previa, sin la PK en el fichero no se cuentan.
+        matches = (
+            _scan(frames, prepared, options, True)[1]
+            if options.operation != "insert" and _counts_pk(table, options, frame, pk)
+            else None
+        )
         if options.operation != "insert" and expected_matches is not None and matches != expected_matches:
             raise MatchesChangedError(f"{matches}")
         before = _count(engine, table)

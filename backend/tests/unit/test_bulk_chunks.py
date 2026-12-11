@@ -130,7 +130,8 @@ def test_chunked_insert_isolates_the_rejected_rows_in_one_transaction(tmp_path: 
         progress=progress,
     )  # fmt: skip
 
-    assert (result["rows"], result["rejected"], result["error"], result["matches"]) == (5, 1, None, 1)
+    # La carga INSERT no vuelve a contar las coincidencias (las contó la vista previa): ``matches`` None.
+    assert (result["rows"], result["rejected"], result["error"], result["matches"]) == (5, 1, None, None)
     assert (result["target_rows_before"], result["target_rows_after"]) == (2, 6)
     assert _rows(database)[2:] == [(3, "eva"), (4, "leo"), (5, "max"), (6, "sol")]
     assert (tmp_path / "o" / "rejects" / "rechazos.csv").read_text(encoding="utf-8").count("repetido") == 1
@@ -153,6 +154,37 @@ def test_chunked_delete_and_parallel_update(tmp_path: Path) -> None:
 
     deleted = apply(BulkOptions(table="clientes", operation="delete"))
     assert (deleted["rows"], deleted["matches"], deleted["verified"], _rows(database)) == (2, 2, True, [])
+
+
+def test_only_update_and_delete_count_the_matches_again_when_loading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Al cargar, las coincidencias por PK se cuentan solo donde deciden (update/delete: ``MatchesChangedError`` y
+    ``verify``); en un insert ya las contó la vista previa (medido el 2026-12-11: del 10 al 40 % de la carga)."""
+    target, database = _target(tmp_path)
+    frames = partial(iter_frames, _csv(tmp_path, "id,nombre\n3,eva\n4,leo\n"), "csv", ReadOptions(), max_rows=10)
+    scans: list[str] = []
+    real_scan = bulk._scan
+
+    def scan(*args: object) -> tuple[int, int | None]:
+        scans.append(args[2].operation)  # type: ignore[attr-defined]
+        return real_scan(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(bulk, "_scan", scan)
+    loaded: dict[str, tuple[list[str], object, object]] = {}
+    for operation in ("insert", "update", "delete"):
+        options = BulkOptions(table="clientes", operation=operation)  # type: ignore[arg-type]
+        out = tmp_path / operation
+        preview = build_bulk_preview(target, frames, options, outputs_dir=out / "p", work_dir=out / "w")
+        scans.clear()
+        result = run_bulk(
+            target, frames, options, expected_structure=preview["structure_hash"], outputs_dir=out / "o",
+            expected_matches=preview["matches"],
+        )  # fmt: skip
+        loaded[operation] = (list(scans), result["matches"], result["verified"])
+
+    assert loaded == {"insert": ([], None, True), "update": (["update"], 2, True), "delete": (["delete"], 2, True)}
+    assert _rows(database) == [(1, "ana"), (2, "luis")]
 
 
 def test_run_progress_uses_the_known_total_when_util_bbdd_has_none() -> None:
