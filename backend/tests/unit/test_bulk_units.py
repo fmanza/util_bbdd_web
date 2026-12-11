@@ -413,6 +413,12 @@ def test_performance_hints(monkeypatch: pytest.MonkeyPatch) -> None:
     assert performance_hints(sqlite, insert, 10) == [{"code": "parallel_available", "params": {"workers": 4}}]
     assert performance_hints(sqlite, ticked, 10) == []  # marcado: el plan ya está en la vista previa
 
+    def failing(self: object, operation: str, rows: int) -> object:
+        raise ConnectionError("host:5432")
+
+    monkeypatch.setattr(BulkCrud, "parallel_plan", failing)
+    assert performance_hints(sqlite, insert, 10) == []  # un aviso no hace fallar la vista previa
+
 
 def test_previews_saved_before_the_hints_still_read() -> None:
     from app.api.v1.schemas_bulk import BulkPreviewOut

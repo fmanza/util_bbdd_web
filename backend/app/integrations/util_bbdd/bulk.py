@@ -337,7 +337,8 @@ def performance_hints(engine: Any, options: BulkOptions, rows: int) -> list[dict
     - ``sqlserver_pymssql``: INSERT o UPDATE en SQL Server con pymssql (el driver de la imagen por defecto). Medido:
       6 veces más lento que pyodbc en INSERT y 18 en UPDATE (en DELETE, parecido).
     - ``parallel_available`` (``params.workers``): sin «Paralelo», util_bbdd repartiría la carga en más de un hilo
-      (``ParallelOptions(mode="auto")``, el mismo plan que daría marcarlo). No sería atómica.
+      (``ParallelOptions(mode="auto")``, el mismo plan que daría marcarlo). No sería atómica. Si el plan falla (en el
+      UPDATE de PostgreSQL consulta el privilegio ``TEMP``), no hay aviso: un aviso no hace fallar la vista previa.
     """
     from util_bbdd.bulk import AuditOptions, BulkCrud, ParallelOptions
 
@@ -347,7 +348,11 @@ def performance_hints(engine: Any, options: BulkOptions, rows: int) -> list[dict
         hints.append({"code": "sqlserver_pymssql", "params": {}})
     if not options.parallel:
         crud = BulkCrud(engine, audit=AuditOptions(warn_if_disabled=False), parallel=ParallelOptions(mode="auto"))
-        workers = crud.parallel_plan(options.operation, rows).workers
+        try:
+            workers = crud.parallel_plan(options.operation, rows).workers
+        except Exception as exc:  # frontera del motor: solo el tipo, el mensaje puede llevar el host
+            logger.warning("Plan paralelo del aviso de rendimiento fallido", extra={"exc_type": type(exc).__name__})
+            workers = 1
         if workers > 1:
             hints.append({"code": "parallel_available", "params": {"workers": workers}})
     return hints
