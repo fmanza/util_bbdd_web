@@ -328,7 +328,7 @@ MINOR: solo parámetros opcionales y mejoras internas. Las fases «a medir» sol
 
 | Id | Commit | Huecos | Cambio en la web | Rodeo | Tests |
 |---|---|---|---|---|---|
-| W-15.0 | `chore(backend): util_bbdd 7.2.0` | — | Pin, URL del wheel y lock | — | Suite completa |
+| W-15.0 | `chore(backend): util_bbdd 7.2.1` | G76 | Pin, URL del wheel y lock (7.2.1: 7.2.0 + volcado a PostgreSQL con identity `GENERATED ALWAYS`); el aviso `sqlserver_pymssql` solo en el INSERT | — | Suite completa |
 | W-15.1 | `feat: aviso de UPDATE fila a fila en la vista previa de la carga` | G72 | Código `update_row_by_row` en `performance_hints` | — | Vista previa con y sin el privilegio (bench) |
 | W-15.2 | `feat: desactivar los índices secundarios durante la carga` | G71 | Opción de INSERT con aviso por motor en la vista previa (bloqueo de la tabla; en Oracle, DDL que confirma e índices `UNUSABLE` si se mata el subproceso) y resultado por índice; enmienda de ADR-010 (regla 6) | — | Bench en los 5 motores; cancelación |
 
