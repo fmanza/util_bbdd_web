@@ -739,13 +739,15 @@
         "chunk_size": "Rows per batch",
         "override_identity": "Keep the file’s IDENTITY values",
         "exclude_autoincrement_pk": "Let the database assign the ids",
-        "sync_pk_sequences": "Sync the PK counter"
+        "sync_pk_sequences": "Sync the PK counter",
+        "disable_indexes": "Disable secondary indexes"
       },
       "bulk_apply": {
         "preview_run": "Preview",
         "confirm": "Confirmation (typed alias)",
         "confirm_rows": "Confirmed rows",
-        "accept_non_atomic": "Accepts it is not atomic"
+        "accept_non_atomic": "Accepts it is not atomic",
+        "accept_index_ddl": "Accepts the index DDL"
       },
       "dump_apply": {
         "preview_run": "Preview",
@@ -1536,6 +1538,8 @@
       "isolate": "Set aside rows the target does not accept (rechazos.csv)",
       "parallel": "Automatic parallel plan",
       "parallelHint": "Faster on large tables, but no longer atomic (one transaction per partition).",
+      "disableIndexes": "Disable secondary indexes during the load",
+      "disableIndexesHint": "Non-unique indexes are disabled before inserting and rebuilt at the end: faster on tables with indexes (up to 85% on Oracle), but it changes the target structure while it runs. It cannot be combined with the parallel plan.",
       "preview": "Preview",
       "readingFile": "Reading the file…",
       "readingTable": "Reading the table's columns…",
@@ -1579,6 +1583,38 @@
         "parallel_available": {
           "title": "With a parallel plan, {{workers}} threads",
           "text": "util_bbdd would split this load into {{workers}} threads if you repeat the preview with “Automatic parallel plan”. With 200,000 rows it was 1.35 to 2.4 times faster on MySQL, MariaDB and SQL Server, but it is no longer atomic: one transaction per partition."
+        },
+        "update_row_by_row": {
+          "title": "The UPDATE will go row by row: the {{privilege}} privilege is missing",
+          "text": "The connection user cannot create temporary tables, so each row will be updated with its own statement: 2 to 12 times slower than in batches. For large loads, ask the database administrator to grant {{privilege}} to that user and repeat the preview."
+        },
+        "update_privilege_unverified": {
+          "title": "The {{privilege}} privilege could not be checked",
+          "text": "The user gets its privileges through a role and they cannot be checked without writing. If it has them, the UPDATE will go in batches through a temporary table; if not, the load will find out when it starts and continue row by row, 2 to 12 times slower."
+        },
+        "update_openjson_unavailable": {
+          "title": "The UPDATE will go row by row: the database does not support OPENJSON",
+          "text": "The database compatibility level is below 130 (SQL Server 2016), so each row will be updated with its own statement. If the applications allow it, the administrator can raise it with ALTER DATABASE … SET COMPATIBILITY_LEVEL."
+        },
+        "indexes_postgresql": {
+          "title": "{{indexes}} secondary indexes will be disabled",
+          "text": "PostgreSQL drops them before inserting and creates them again at the end, in the same transaction: if the load fails or is cancelled, they come back as they were. While it runs, the table is locked for any other query (ACCESS EXCLUSIVE)."
+        },
+        "indexes_sqlserver": {
+          "title": "{{indexes}} secondary indexes will be disabled",
+          "text": "SQL Server disables them before inserting and rebuilds them at the end, in the same transaction. While it runs, the table is locked (Sch-M)."
+        },
+        "indexes_oracle": {
+          "title": "{{indexes}} secondary indexes will be disabled",
+          "text": "Oracle marks them UNUSABLE before inserting and rebuilds them at the end, also if the load fails or is cancelled. That DDL commits the transaction before and after. If the run is cut off by the time limit, the indexes stay UNUSABLE: the load first leaves sql/reconstruir_indices.sql in Artifacts to repair them."
+        },
+        "indexes_no_effect": {
+          "title": "Disabling indexes will change nothing on this engine",
+          "text": "On MySQL and MariaDB (InnoDB) dropping an index commits the transaction, so util_bbdd does not do it in an atomic load; SQLite does not support it. The load will run as without the option."
+        },
+        "indexes_none": {
+          "title": "The table has no secondary indexes to disable",
+          "text": "The primary key and unique indexes are never disabled. The load will run as without the option."
         }
       },
       "sqlSample": "Sample SQL: the first {{sample}} of {{rows}} rows. Validation, rows and matches cover the whole file.",
@@ -1611,6 +1647,7 @@
       "cancel": "It writes to “{{alias}}”. If you cancel, it stops between batches: without a parallel plan it is rolled back entirely; with a parallel plan, finished partitions remain.",
       "understand": "I have reviewed the preview and the generated SQL",
       "nonAtomic": "I understand that with {{workers}} threads it is not atomic: if one partition fails, the others remain",
+      "indexDdl": "I understand that the load disables and rebuilds indexes of the target table (DDL) and that the table may stay locked while it runs",
       "typeAlias": "Type “{{alias}}” to confirm",
       "typeRows": "Type the number of affected rows",
       "submit": "Load now"
@@ -1659,6 +1696,18 @@
         "unsupported": "Not supported on this engine",
         "error": "Could not be synced"
       },
+      "indexes": "Indexes disabled during the load",
+      "indexesName": "Index",
+      "indexesState": "Restore",
+      "indexesAction": {
+        "rebuilt": "Rebuilt",
+        "recreated": "Created again",
+        "failed": "Could not be restored",
+        "unsupported": "Not supported on this engine",
+        "skipped": "Not disabled"
+      },
+      "indexesFailedTitle": "Some indexes were not restored",
+      "indexesFailed": "The rows are loaded, but an index could not be rebuilt: queries that use it will be slow or fail until it is repaired. Rebuild it on the target (on Oracle, with sql/reconstruir_indices.sql from Artifacts).",
       "error": "Error"
     }
   },

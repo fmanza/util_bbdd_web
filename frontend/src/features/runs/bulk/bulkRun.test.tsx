@@ -43,6 +43,7 @@ const PREVIEW: BulkPreview = {
   autoincrement_pk: [],
   memory_warning: false,
   performance_hints: [],
+  disable_indexes: false,
 }; // prettier-ignore
 
 const SQL_ARTIFACT = {
@@ -155,6 +156,26 @@ describe('vista previa de la carga', () => {
     expect(screen.queryByText(/futuro/)).not.toBeInTheDocument();
   });
 
+  it('avisos de la estrategia del UPDATE: fila a fila, privilegio sin comprobar y sin OPENJSON', async () => {
+    const hints = [
+      { code: 'update_row_by_row', params: { privilege: 'TEMP' } },
+      { code: 'update_privilege_unverified', params: { privilege: 'CREATE TEMPORARY TABLES' } },
+      { code: 'update_openjson_unavailable', params: {} },
+    ];
+    stubPreview({ preview: { ...PREVIEW, operation: 'update', performance_hints: hints } });
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    expect(
+      await screen.findByText('El UPDATE irá fila a fila: falta el privilegio TEMP'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('No se pudo comprobar el privilegio CREATE TEMPORARY TABLES'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('El UPDATE irá fila a fila: la base de datos no admite OPENJSON'),
+    ).toBeInTheDocument();
+  });
+
   it('sin PK autoincremental en el fichero no avisa de los ids', async () => {
     stubPreview();
     renderRoute(`/runs/${PREVIEW_ID}`);
@@ -219,6 +240,29 @@ describe('lanzar la carga', () => {
     });
   });
 
+  it('con índices desactivados: aviso del motor y casilla del DDL', async () => {
+    const hints = [{ code: 'indexes_oracle', params: { indexes: 2 } }];
+    const fetchMock = stubPreview({
+      preview: { ...PREVIEW, target_engine: 'oracle', disable_indexes: true, performance_hints: hints },
+    });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+    expect(await screen.findByText('Se desactivarán 2 índices secundarios')).toBeInTheDocument();
+    expect(screen.getByText(/sql\/reconstruir_indices.sql/)).toBeInTheDocument();
+    const dialog = await confirmBase(user, /Insertar en «destino»/);
+    const submit = within(dialog).getByRole('button', { name: 'Cargar ahora' });
+    expect(submit).toBeDisabled();
+    await user.click(within(dialog).getByRole('checkbox', { name: /desactiva y reconstruye índices/ }));
+    await user.click(submit);
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
+    expect(await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()).toEqual({
+      operation: 'bulk_apply',
+      params: { preview_run: PREVIEW_ID, confirm: 'destino', accept_index_ddl: true },
+    });
+  });
+
   it.each([
     ['ParallelPlan.atomic', { workers: 4, reasons: ['Más de 100 000 filas'], atomic: false }],
     ['vista previa anterior a la 1.5.0', { workers: 4, reasons: ['Más de 100 000 filas'] }],
@@ -275,6 +319,7 @@ describe('resultado de la carga', () => {
       { index: 1, rows: 1, error: 'duplicate key' },
     ],
     pk_sync: [],
+    index_results: [],
   };
 
   it('muestra filas antes y después, apartadas y particiones, sin relanzar', async () => {
@@ -403,6 +448,32 @@ describe('resultado de la carga', () => {
     expect(table).toHaveTextContent('1000400');
     expect(table).toHaveTextContent('Ajustado');
     expect(table).toHaveTextContent('No se pudo ajustar: permission denied for sequence');
+  });
+
+  it('muestra los índices desactivados y avisa de los que no se restauraron', async () => {
+    stubEventSource();
+    stubApi({
+      ...session(ALLOWED),
+      [`GET /api/v1/runs/${APPLY_ID}`]: {
+        body: {
+          ...FINISHED, id: APPLY_ID, operation: 'bulk_apply', status: 'succeeded', my_role: 'owner',
+          params: { preview_run: PREVIEW_ID, confirm: 'destino' }, artifacts: [],
+        },
+      },
+      [`GET /api/v1/runs/${APPLY_ID}/bulk-result`]: {
+        body: { ...RESULT, rejected: 0, partitions: [], index_results: [
+          { index: 'ix_nombre', action: 'recreated', error: null },
+          { index: 'ix_alta', action: 'failed', error: 'ORA-01652: unable to extend temp segment' },
+        ] },
+      },
+    }); // prettier-ignore
+
+    renderRoute(`/runs/${APPLY_ID}`);
+
+    const table = await screen.findByRole('table', { name: 'Índices desactivados durante la carga' });
+    expect(table).toHaveTextContent('Vuelto a crear');
+    expect(table).toHaveTextContent('No se pudo restaurar: ORA-01652');
+    expect(screen.getByText('Hay índices sin restaurar')).toBeInTheDocument();
   });
 
   it('una carga cancelada dice si se deshizo entera o qué particiones quedan', async () => {

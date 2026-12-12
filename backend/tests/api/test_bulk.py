@@ -444,3 +444,46 @@ def test_parallel_plan_needs_accepting_non_atomic(
 
     assert refused.status_code == 422 and "atómica" in refused.text
     assert accepted.status_code == 202, accepted.text
+
+
+def test_disable_indexes_insert_only_with_ddl_acceptance(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,  # noqa: F811
+    db: Session,
+    settings: Settings,
+    allowed: User,
+) -> None:
+    """W-15.2: solo insert y sin «Paralelo»; la vista previa avisa por motor y la carga exige ``accept_index_ddl``."""
+    con = sqlite3.connect(settings.files_dir / "destino.db")
+    con.execute("CREATE INDEX ix_clientes_nombre ON clientes (nombre)")
+    con.commit()
+    con.close()
+    upload_id = upload(user_client, project["id"], "c.csv", INSERT_CSV).json()["id"]
+
+    def refused(**params: object) -> list[str]:
+        body = {"upload": upload_id, "target_connection": "destino", "table": "clientes", **params}
+        response = user_client.post(
+            f"/api/v1/projects/{project['id']}/runs", json={"operation": "bulk_preview", "params": body}
+        )
+        assert response.status_code == 422, response.text
+        return [str(e["code"]) for e in response.json()["errors"]]
+
+    assert "runs.bulk.disable_indexes_insert_only" in refused(operation="update", disable_indexes=True)
+    assert "runs.bulk.disable_indexes_parallel" in refused(operation="insert", disable_indexes=True, parallel=True)
+
+    run = preview(user_client, project, worker, db, upload_id, on_error="isolate", disable_indexes=True)
+    assert run.status == "succeeded", (run.error_code, run.error_message)
+    body = user_client.get(f"/api/v1/runs/{run.id}/bulk-preview").json()
+    assert body["disable_indexes"] is True
+    # SQLite: util_bbdd no desactiva índices; la vista previa lo dice.
+    assert body["performance_hints"] == [{"code": "indexes_no_effect", "params": {"engine": "sqlite"}}]
+
+    missing = apply(user_client, project, run.id)
+    assert missing.status_code == 422 and missing.json()["code"] == "runs.bulk.accept_index_ddl"
+    accepted = apply(user_client, project, run.id, accept_index_ddl=True)
+    assert accepted.status_code == 202, accepted.text
+    loaded = wait_for(worker, db, accepted.json()["id"], timeout=120)
+    assert loaded.status == "succeeded", (loaded.error_code, loaded.error_message)
+    result = user_client.get(f"/api/v1/runs/{loaded.id}/bulk-result").json()
+    assert result["index_results"] == [] and result["rows"] == 3

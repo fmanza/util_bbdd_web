@@ -35,6 +35,7 @@ En *Nueva carga*:
 | Columnas | Columna de la tabla para cada columna del fichero, o «no cargar». Si se puede leer la tabla, se ofrecen sus columnas y se propone la del mismo nombre |
 | Apartar filas | Las que el destino no admita van a `rechazos.csv` en vez de hacer fallar la carga |
 | Plan paralelo | util_bbdd reparte las filas en hilos si compensa; con más de un hilo **deja de ser atómica** |
+| Desactivar los índices secundarios (solo insertar, 2.15.0) | Los índices **no únicos** de la tabla se desactivan antes de insertar y se reconstruyen al terminar, en la misma transacción. Más rápido con índices (en util_bbdd: Oracle −85 %, PostgreSQL −25 %, SQL Server −21 %), pero es **DDL en el destino**: ver [índices durante la carga](#indices-durante-la-carga). No se combina con el plan paralelo |
 | Ids (solo insertar) | **Ajustar el contador de la clave primaria** (activado): tras cargar, lleva la secuencia, IDENTITY o AUTO_INCREMENT al máximo de la tabla, para que el siguiente alta no repita un id cargado. **Conservar los valores de columnas identity** (solo PostgreSQL): inserta los valores del fichero en columnas `GENERATED ALWAYS AS IDENTITY`; sin activarlo, la vista previa lo da como error. **Que la BD asigne los ids**: no envía las columnas de la clave primaria autoincrementales (AUTO_INCREMENT, SERIAL, IDENTITY) aunque vengan en el fichero (también vale ponerlas en «(no cargar)»); es incompatible con conservar los valores. El mapeo marca la clave primaria que asigna la BD y avisa si se va a cargar; la vista previa lo confirma (en SQLite, util_bbdd no la considera autoincremental y no la excluye) |
 
 **Vista previa** lanza una ejecución que no escribe nada. Su detalle muestra las filas del fichero y de la tabla, las
@@ -46,8 +47,12 @@ validaciones, las filas y las filas afectadas cubren el fichero entero. En un fi
 cuentan por bloques de 50 000 filas: una clave repetida en bloques distintos del fichero cuenta dos veces.
 
 Desde la 2.14.0 la vista previa da también **avisos de rendimiento**, que no impiden cargar: SQL Server con el driver
-`pymssql` (mucho más lento que `pyodbc` al insertar y actualizar) y, sin plan paralelo, cuántos hilos usaría util_bbdd
-si lo marcas ([rendimiento por motor](#rendimiento-por-motor)).
+`pymssql` (mucho más lento que `pyodbc` al insertar) y, sin plan paralelo, cuántos hilos usaría util_bbdd si lo marcas
+([rendimiento por motor](#rendimiento-por-motor)). Desde la 2.15.0, al **actualizar**, avisa también si el UPDATE irá
+**fila a fila** (de 2 a 12 veces más lento): al usuario de la conexión le falta el privilegio `TEMP` (PostgreSQL) o
+`CREATE TEMPORARY TABLES` (MySQL/MariaDB) para la tabla temporal, no se pudo comprobar porque lo recibe por un rol
+(MySQL/MariaDB), o la base de SQL Server tiene un nivel de compatibilidad inferior a 130 (sin `OPENJSON`). Con
+«Desactivar los índices», dice cuántos se desactivarán y qué supone en ese motor.
 
 Errores que impiden cargar: columnas que no existen en la tabla, columnas obligatorias sin valor en un insert, tabla
 sin clave primaria o fichero sin ella en update/delete, o un update sin columnas además de la clave.
@@ -66,7 +71,27 @@ vista previa **sin errores** y de **menos de 60 minutos**.
 
 La confirmación pide marcar que has revisado la vista previa y escribir el alias del destino; en **actualizar y
 borrar**, también el **número de filas afectadas**; si el plan no es atómico (más de un hilo), aceptarlo. Si no
-lo aceptas, util_bbdd carga en un solo hilo y en una sola transacción aunque el plan cambie al ejecutar.
+lo aceptas, util_bbdd carga en un solo hilo y en una sola transacción aunque el plan cambie al ejecutar. Si la vista
+previa desactiva índices, también hay que aceptar el DDL sobre la tabla destino.
+
+<a id="indices-durante-la-carga"></a>
+
+### Índices durante la carga
+
+Con «Desactivar los índices secundarios», util_bbdd (`bulk_insert_from_chunks(disable_indexes="secondary")`) trata
+solo los índices **no únicos**; la clave primaria y los únicos se mantienen. Lo que pasa en cada motor:
+
+| Motor | Qué hace | Mientras dura | Si falla o se cancela |
+|---|---|---|---|
+| PostgreSQL | Borra los índices y los vuelve a crear desde su DDL | Tabla bloqueada (`ACCESS EXCLUSIVE`): ni lecturas de otras sesiones | Se deshace con la transacción: los índices vuelven como estaban |
+| SQL Server | `DISABLE` y `REBUILD` | Tabla bloqueada (`Sch-M`) | Igual que PostgreSQL |
+| Oracle | `UNUSABLE` y `REBUILD` | El DDL **confirma** la transacción antes de cargar y al reconstruir | util_bbdd los reconstruye; si la ejecución se **corta por el límite de tiempo**, quedan `UNUSABLE`: ejecuta `sql/reconstruir_indices.sql` (en Artefactos, escrito antes de cargar) |
+| MySQL, MariaDB (InnoDB) | Nada: borrar un índice confirmaría la transacción y la carga de la web es atómica | — | — |
+| SQLite | Nada (no lo admite) | — | — |
+
+El resultado lista cada índice y cómo quedó (reconstruido, vuelto a crear, no se pudo restaurar, no se desactivó). Si
+alguno **no se pudo restaurar**, las filas están cargadas pero las consultas que usan ese índice irán lentas o
+fallarán hasta reconstruirlo: el resultado lo avisa en rojo.
 
 Sin plan paralelo, la carga lee el fichero por bloques y lo envía en **una sola transacción** (con «Apartar filas»
 incluido). Con un plan paralelo de más de un hilo, si aceptas que no sea atómica, junta el fichero en memoria para
@@ -125,8 +150,9 @@ motores y opciones; tu servidor, la red y la tabla cambian las cifras. Filas por
 A eso se suman la lectura del fichero y las comprobaciones: en la 2.13.2, de 0,5 a 1,5 s por cada 200 000 filas
 (4 s al actualizar o borrar en Oracle); la 2.14.0 quita casi todo al insertar.
 
-- **SQL Server**: con `pymssql` la carga es 6 veces más lenta que con `pyodbc` al insertar y 18 al actualizar (161 s
-  frente a 9 s). Para cargas grandes, construye la imagen con `WITH_ODBC=true`
+- **SQL Server**: con `pymssql` la carga es 6 veces más lenta que con `pyodbc` al insertar y lo era 18 al actualizar
+  (161 s frente a 9 s); desde util_bbdd 7.2.0 (web 2.15.0) el UPDATE va por `OPENJSON` con los dos drivers (pymssql
+  −96 %) si el nivel de compatibilidad de la base es 130 o más. Para cargas grandes, construye la imagen con `WITH_ODBC=true`
   ([variantes de imagen](deployment.md#variantes-de-imagen)) y elige `pyodbc` en la conexión
   ([conexiones](conexiones.md)). La vista previa lo avisa.
 - **Plan paralelo**: al insertar, util_bbdd reparte en 4 hilos en MySQL (1,35 veces más rápido), MariaDB (2),
@@ -138,9 +164,11 @@ A eso se suman la lectura del fichero y las comprobaciones: en la 2.13.2, de 0,5
 - **Clave primaria compuesta**: contar las filas afectadas cuesta de 7 a 11 veces más por clave que con una simple
   (en PostgreSQL, unos 45 s por millón de claves). Lo hace la vista previa y, al actualizar o borrar, también la carga.
 - **Oracle**: actualizar y borrar ejecutan una sentencia por fila (`executemany`) en util_bbdd 7.1.0.
-- **Índices secundarios**: cada índice encarece insertar. util_bbdd puede desactivarlos durante la carga (en sus
-  pruebas, Oracle −88 %, PostgreSQL −25 %, SQL Server −22 %), pero aún no con la carga por bloques que usa la web:
-  pendiente en util_bbdd (G71 de los [huecos de util_bbdd](../plan/UTIL_BBDD_GAPS.md)).
+- **Índices secundarios**: cada índice encarece insertar. Desde la 2.15.0 (util_bbdd 7.2.0, G71) se pueden
+  desactivar durante la carga ([índices durante la carga](#indices-durante-la-carga)); util_bbdd midió −85 % en
+  Oracle, −25 % en PostgreSQL y −21 % en SQL Server, y ningún cambio en InnoDB.
+- **UPDATE fila a fila**: sin el privilegio de la tabla temporal (`TEMP` en PostgreSQL, `CREATE TEMPORARY TABLES` en
+  MySQL/MariaDB) el UPDATE va fila a fila, de 2 a 12 veces más lento; la vista previa lo avisa desde la 2.15.0.
 
 ## Errores frecuentes
 

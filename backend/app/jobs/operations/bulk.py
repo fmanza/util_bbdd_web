@@ -52,6 +52,7 @@ def _options(params: BulkPreviewParams, *, require_atomic: bool = False) -> Bulk
         override_identity=params.override_identity,
         sync_pk_sequences=params.sync_pk_sequences,
         exclude_autoincrement_pk=params.exclude_autoincrement_pk,
+        disable_indexes=params.disable_indexes,
     )
 
 
@@ -262,4 +263,7 @@ def result_message(result: dict[str, Any]) -> str:
         check = "; no se pudo contar el destino tras la carga (¿read_timeout de la conexión?): compruébalo en la tabla"
     sync_errors = [s["error"] or s["status"] for s in result.get("pk_sync", []) if s["status"] == "error"]
     sync = f"; no se pudo ajustar el contador de la PK: {sync_errors[0]}" if sync_errors else ""
-    return f"{operation} terminado: {applied_rows(result)} filas {_DONE[result['operation']]}{extra}{check}{sync}"
+    failed_indexes = [i["index"] for i in result.get("index_results", []) if i["action"] == "failed"]
+    indexes = f"; {len(failed_indexes)} índices sin reconstruir: revisa el resultado" if failed_indexes else ""
+    done = _DONE[result["operation"]]
+    return f"{operation} terminado: {applied_rows(result)} filas {done}{extra}{check}{sync}{indexes}"

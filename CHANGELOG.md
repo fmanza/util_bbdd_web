@@ -5,6 +5,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-12
+
+SemVer: MINOR. Carga bulk con util_bbdd 7.2.1: estrategia del UPDATE en la vista previa (W-15.1, G72) y opción de
+desactivar los índices secundarios durante la carga (W-15.2, G71); sesión `2026-12-12-parametros-readiness`. Sin
+migraciones de Alembic; basta con reconstruir la imagen. La vista previa y el resultado traen campos nuevos con valor
+por defecto (`disable_indexes`, `index_results`) y la carga admite `accept_index_ddl`. La vuelta atrás es la imagen de
+la 2.14.0, que lee las vistas previas y los resultados de la 2.15.0 (ignora los campos nuevos); una vista previa con
+índices desactivados se cargaría en la 2.14.0 sin desactivarlos.
+
+### Added
+
+- **backend, frontend**: la vista previa de un UPDATE avisa si irá fila a fila (`update_row_by_row`: falta `TEMP` o
+  `CREATE TEMPORARY TABLES`, de 2 a 12 veces más lento), si el privilegio no se pudo comprobar
+  (`update_privilege_unverified`, MySQL/MariaDB con roles) o si SQL Server no tiene `OPENJSON`
+  (`update_openjson_unavailable`, nivel de compatibilidad < 130). Lo lee de `BulkPreview.update_strategy`, sin
+  escribir en el destino.
+- **backend, frontend**: «Desactivar los índices secundarios» en la carga (solo insertar, sin plan paralelo; 422
+  `runs.bulk.disable_indexes_insert_only` / `runs.bulk.disable_indexes_parallel`): util_bbdd desactiva los índices no
+  únicos antes del primer bloque y los reconstruye al terminar, en la misma transacción. La vista previa avisa del
+  coste por motor (`indexes_postgresql`, `indexes_sqlserver`, `indexes_oracle`, `indexes_no_effect` en InnoDB y
+  SQLite, `indexes_none`); la carga exige además aceptar el DDL (`accept_index_ddl`, regla 6); el resultado lista cada
+  índice (`index_results`) y avisa en rojo de los que no se restauraron. En Oracle, la carga escribe antes
+  `sql/reconstruir_indices.sql` por si se corta por tiempo con los índices `UNUSABLE` (la web no lo ejecuta).
+- **docs**: guía de la carga («Índices durante la carga», «Rendimiento por motor» al día), ayuda es/en, enmienda de
+  ADR-010; huecos G77-G82 de util_bbdd (parámetros de conexión y readiness) y su ola 14 (8.0.0).
+
 ### Changed
 
 - **backend**: util_bbdd 7.2.1 (W-15.0). Llegan sin cambios en la web: el recuento de coincidencias por PK con una

@@ -16,7 +16,8 @@ fichero.
 ## Opciones
 
 Separador y codificación del CSV, hoja del Excel, qué hacer con las filas que el destino no admite, carga en paralelo
-(más rápida pero no atómica) y, al insertar, que la base de datos asigne los ids.
+(más rápida pero no atómica) y, al insertar, que la base de datos asigne los ids o **desactivar los índices
+secundarios** durante la carga (más rápido con tablas con índices; no se combina con la carga en paralelo).
 
 <a id="resultado"></a>
 
@@ -26,12 +27,16 @@ Filas del fichero, filas en la tabla, cuántas se insertarán, actualizarán o b
 muestra del **SQL** que se ejecutaría. `preview.json` guarda todo para revisarlo.
 
 Los avisos de **rendimiento** no impiden cargar: SQL Server con `pymssql` es mucho más lento que con `pyodbc`, y si no
-marcaste la carga en paralelo dicen cuántos hilos usaría. Para ficheros grandes, mejor CSV que Excel.
+marcaste la carga en paralelo dicen cuántos hilos usaría. Al actualizar, avisan si irá **fila a fila** (falta un
+privilegio para la tabla temporal, que puede conceder el administrador de la base de datos). Con los índices
+desactivados, dicen cuántos y qué supone en ese motor: en PostgreSQL y SQL Server la tabla queda bloqueada mientras
+dura; en Oracle, si la carga se corta por tiempo, `sql/reconstruir_indices.sql` los repara. Para ficheros grandes,
+mejor CSV que Excel.
 
 <a id="cargar"></a>
 
 ## Cargar
 
 El **propietario** con el permiso *Escribir datos* pulsa el botón de la operación, confirma, escribe el alias y el
-número de filas afectadas. El resultado dice cuántas se aplicaron y cuántas se apartaron (`rechazos.csv`, con datos
+número de filas afectadas y, si desactivas índices, acepta el cambio en la tabla. El resultado dice cuántas se aplicaron y cuántas se apartaron (`rechazos.csv`, con datos
 de negocio). `carga.jsonl` es el registro de la carga: un evento JSON por línea.

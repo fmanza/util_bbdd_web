@@ -739,13 +739,15 @@
         "chunk_size": "Filas por lote",
         "override_identity": "Conservar los valores IDENTITY del fichero",
         "exclude_autoincrement_pk": "Que la BD asigne los ids",
-        "sync_pk_sequences": "Ajustar el contador de la PK"
+        "sync_pk_sequences": "Ajustar el contador de la PK",
+        "disable_indexes": "Desactivar los índices secundarios"
       },
       "bulk_apply": {
         "preview_run": "Vista previa",
         "confirm": "Confirmación (alias escrito)",
         "confirm_rows": "Filas confirmadas",
-        "accept_non_atomic": "Acepta que no es atómica"
+        "accept_non_atomic": "Acepta que no es atómica",
+        "accept_index_ddl": "Acepta el DDL de los índices"
       },
       "dump_apply": {
         "preview_run": "Vista previa",
@@ -1536,6 +1538,8 @@
       "isolate": "Apartar las filas que el destino no admita (rechazos.csv)",
       "parallel": "Plan paralelo automático",
       "parallelHint": "Más rápido en tablas grandes, pero deja de ser atómico (una transacción por partición).",
+      "disableIndexes": "Desactivar los índices secundarios durante la carga",
+      "disableIndexesHint": "Los índices no únicos se desactivan antes de insertar y se reconstruyen al terminar: más rápido en tablas con índices (hasta un 85 % en Oracle), pero cambia la estructura del destino mientras dura. No se combina con el plan paralelo.",
       "preview": "Vista previa",
       "readingFile": "Leyendo el fichero…",
       "readingTable": "Leyendo las columnas de la tabla…",
@@ -1579,6 +1583,38 @@
         "parallel_available": {
           "title": "Con plan paralelo, {{workers}} hilos",
           "text": "util_bbdd repartiría esta carga en {{workers}} hilos si repites la vista previa con «Plan paralelo automático». Con 200 000 filas fue de 1,35 a 2,4 veces más rápida en MySQL, MariaDB y SQL Server, pero deja de ser atómica: una transacción por partición."
+        },
+        "update_row_by_row": {
+          "title": "El UPDATE irá fila a fila: falta el privilegio {{privilege}}",
+          "text": "El usuario de la conexión no puede crear tablas temporales, así que cada fila se actualizará con su propia sentencia: de 2 a 12 veces más lento que por lotes. Para cargas grandes, pide al administrador de la base de datos el privilegio {{privilege}} para ese usuario y repite la vista previa."
+        },
+        "update_privilege_unverified": {
+          "title": "No se pudo comprobar el privilegio {{privilege}}",
+          "text": "El usuario recibe sus privilegios por un rol y no se pueden comprobar sin escribir. Si los tiene, el UPDATE irá por lotes con una tabla temporal; si no, la carga lo descubrirá al empezar y seguirá fila a fila, de 2 a 12 veces más lento."
+        },
+        "update_openjson_unavailable": {
+          "title": "El UPDATE irá fila a fila: la base de datos no admite OPENJSON",
+          "text": "El nivel de compatibilidad de la base de datos es inferior a 130 (SQL Server 2016), así que cada fila se actualizará con su propia sentencia. Si las aplicaciones lo permiten, el administrador puede subirlo con ALTER DATABASE … SET COMPATIBILITY_LEVEL."
+        },
+        "indexes_postgresql": {
+          "title": "Se desactivarán {{indexes}} índices secundarios",
+          "text": "PostgreSQL los borra antes de insertar y los vuelve a crear al terminar, en la misma transacción: si la carga falla o se cancela, vuelven tal como estaban. Mientras dura, la tabla queda bloqueada para cualquier otra consulta (ACCESS EXCLUSIVE)."
+        },
+        "indexes_sqlserver": {
+          "title": "Se desactivarán {{indexes}} índices secundarios",
+          "text": "SQL Server los deshabilita antes de insertar y los reconstruye al terminar, en la misma transacción. Mientras dura, la tabla queda bloqueada (Sch-M)."
+        },
+        "indexes_oracle": {
+          "title": "Se desactivarán {{indexes}} índices secundarios",
+          "text": "Oracle los marca UNUSABLE antes de insertar y los reconstruye al terminar, también si la carga falla o se cancela. Ese DDL confirma la transacción antes y después. Si la ejecución se corta por el límite de tiempo, los índices quedan UNUSABLE: la carga deja antes sql/reconstruir_indices.sql en Artefactos para repararlos."
+        },
+        "indexes_no_effect": {
+          "title": "Desactivar índices no cambiará nada en este motor",
+          "text": "En MySQL y MariaDB (InnoDB) borrar un índice confirma la transacción, así que util_bbdd no lo hace en una carga atómica; SQLite no lo admite. La carga irá igual que sin la opción."
+        },
+        "indexes_none": {
+          "title": "La tabla no tiene índices secundarios que desactivar",
+          "text": "La clave primaria y los índices únicos no se desactivan nunca. La carga irá igual que sin la opción."
         }
       },
       "sqlSample": "SQL de muestra: las primeras {{sample}} de {{rows}} filas. La validación, las filas y las coincidencias cubren el fichero entero.",
@@ -1611,6 +1647,7 @@
       "cancel": "Escribe en «{{alias}}». Si la cancelas, para entre lotes: sin plan paralelo se deshace entera; con plan paralelo, las particiones terminadas quedan.",
       "understand": "He revisado la vista previa y el SQL generado",
       "nonAtomic": "Entiendo que con {{workers}} hilos no es atómica: si una partición falla, las demás quedan",
+      "indexDdl": "Entiendo que la carga desactiva y reconstruye índices de la tabla destino (DDL) y que la tabla puede quedar bloqueada mientras dura",
       "typeAlias": "Escribe «{{alias}}» para confirmar",
       "typeRows": "Escribe el número de filas afectadas",
       "submit": "Cargar ahora"
@@ -1659,6 +1696,18 @@
         "unsupported": "No soportado en este motor",
         "error": "No se pudo ajustar"
       },
+      "indexes": "Índices desactivados durante la carga",
+      "indexesName": "Índice",
+      "indexesState": "Restauración",
+      "indexesAction": {
+        "rebuilt": "Reconstruido",
+        "recreated": "Vuelto a crear",
+        "failed": "No se pudo restaurar",
+        "unsupported": "No soportado en este motor",
+        "skipped": "No se desactivó"
+      },
+      "indexesFailedTitle": "Hay índices sin restaurar",
+      "indexesFailed": "Las filas están cargadas, pero algún índice no se pudo reconstruir: las consultas que lo usan irán lentas o fallarán hasta repararlo. Reconstrúyelo en el destino (en Oracle, con sql/reconstruir_indices.sql de Artefactos).",
       "error": "Error"
     }
   },

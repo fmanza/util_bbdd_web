@@ -422,6 +422,37 @@ def test_performance_hints(monkeypatch: pytest.MonkeyPatch) -> None:
     assert performance_hints(sqlite, insert, 10) == []  # un aviso no hace fallar la vista previa
 
 
+def test_performance_hints_update_strategy() -> None:
+    """W-15.1 (G72): la estrategia del UPDATE de ``BulkPreview.update_strategy`` da su aviso; solo en el UPDATE."""
+    from util_bbdd.bulk import BulkUpdateStrategy
+
+    from app.integrations.util_bbdd.bulk import BulkOptions, performance_hints
+
+    pg = SimpleNamespace(dialect=SimpleNamespace(name="postgresql", driver="psycopg"))
+    update = BulkOptions(table="t", operation="update", parallel=True)
+
+    def hints(strategy: BulkUpdateStrategy | None, options: BulkOptions = update) -> list[dict[str, object]]:
+        return performance_hints(pg, options, 10, update_strategy=strategy)
+
+    missing = BulkUpdateStrategy("row_by_row", "BULK_UPDATE_TEMP_PRIVILEGE_MISSING", privilege="TEMP")
+    assert hints(missing) == [{"code": "update_row_by_row", "params": {"privilege": "TEMP"}}]
+    unverified = BulkUpdateStrategy(
+        "staging", "BULK_UPDATE_PRIVILEGE_UNVERIFIED", verified=False, privilege="CREATE TEMPORARY TABLES"
+    )
+    assert hints(unverified) == [
+        {"code": "update_privilege_unverified", "params": {"privilege": "CREATE TEMPORARY TABLES"}}
+    ]
+    assert hints(BulkUpdateStrategy("executemany", "BULK_UPDATE_OPENJSON_UNAVAILABLE")) == [
+        {"code": "update_openjson_unavailable", "params": {}}
+    ]
+    # Por conjuntos, o sin otra vía (Oracle, SQLite): sin aviso.
+    assert hints(BulkUpdateStrategy("staging", "BULK_UPDATE_STAGING_AVAILABLE", privilege="TEMP")) == []
+    assert hints(BulkUpdateStrategy("executemany", "BULK_UPDATE_DIALECT_WITHOUT_STAGING")) == []
+    assert hints(None) == []
+    # Solo en el UPDATE, aunque llegara una estrategia.
+    assert hints(missing, BulkOptions(table="t", operation="delete", parallel=True)) == []
+
+
 def test_previews_saved_before_the_hints_still_read() -> None:
     from app.api.v1.schemas_bulk import BulkPreviewOut
 
@@ -759,3 +790,83 @@ def test_apply_job_ends_cancelled(
         assert calls[0]["progress"] is not None
         written = json.loads((tmp_path / "outputs" / "bulk" / "result.json").read_text(encoding="utf-8"))
         assert written["cancelled"] is True
+
+
+def _indexed_table(*, unique: bool = False, schema: str | None = None) -> Table:
+    from sqlalchemy import Index
+
+    table = Table("t", MetaData(), Column("id", Integer, primary_key=True), Column("a", String), schema=schema)
+    Index("ix_t_a", table.c.a, unique=unique)
+    return table
+
+
+def test_index_hints_by_engine() -> None:
+    """W-15.2: aviso de lo que hará cada motor al desactivar índices; nada si no se pidió."""
+    from app.integrations.util_bbdd.bulk import BulkOptions, index_hints
+
+    def engine(name: str) -> SimpleNamespace:
+        return SimpleNamespace(dialect=SimpleNamespace(name=name))
+
+    on = BulkOptions(table="t", operation="insert", disable_indexes=True)
+    table = _indexed_table()
+    assert index_hints(engine("postgresql"), table, BulkOptions(table="t", operation="insert")) == []
+    assert index_hints(engine("postgresql"), table, on) == [{"code": "indexes_postgresql", "params": {"indexes": 1}}]
+    assert index_hints(engine("mssql"), table, on) == [{"code": "indexes_sqlserver", "params": {"indexes": 1}}]
+    assert index_hints(engine("oracle"), table, on) == [{"code": "indexes_oracle", "params": {"indexes": 1}}]
+    assert index_hints(engine("mysql"), table, on) == [{"code": "indexes_no_effect", "params": {"engine": "mysql"}}]
+    # Los únicos no se desactivan: sin secundarios no únicos, la opción no cambia nada.
+    assert index_hints(engine("postgresql"), _indexed_table(unique=True), on) == [
+        {"code": "indexes_none", "params": {}}
+    ]
+
+
+def test_oracle_rebuild_script_only_for_oracle(tmp_path: Path) -> None:
+    """W-15.2 (D16-8): en Oracle se escribe antes de cargar el ``ALTER INDEX … REBUILD`` de los índices afectados."""
+    from sqlalchemy.dialects import oracle, postgresql
+
+    from app.integrations.util_bbdd.bulk import REBUILD_FILE, _rebuild_script
+
+    _rebuild_script(SimpleNamespace(dialect=postgresql.dialect()), _indexed_table(), tmp_path)
+    assert not (tmp_path / REBUILD_FILE).exists()
+    _rebuild_script(SimpleNamespace(dialect=oracle.dialect()), _indexed_table(unique=True), tmp_path)
+    assert not (tmp_path / REBUILD_FILE).exists()
+
+    _rebuild_script(SimpleNamespace(dialect=oracle.dialect()), _indexed_table(schema="app"), tmp_path)
+    script = (tmp_path / REBUILD_FILE).read_text(encoding="utf-8")
+    assert script.splitlines()[-1] == "ALTER INDEX app.ix_t_a REBUILD;"
+    assert script.startswith("-- ")
+
+
+def test_index_results_and_message() -> None:
+    """W-15.2: el resultado por índice sale de ``last_maintenance_result``; un ``failed`` se dice en el mensaje."""
+    from app.integrations.util_bbdd.bulk import _index_results
+    from app.jobs.operations.bulk import result_message
+
+    assert _index_results(SimpleNamespace(last_maintenance_result=None)) == []
+    maintenance = SimpleNamespace(
+        index_results=[
+            SimpleNamespace(index_name="ix_a", action="recreated", error_msg=None),
+            SimpleNamespace(index_name="ix_b", action="failed", error_msg="ORA-01652: unable to extend\n[SQL: x]"),
+        ]
+    )
+    results = _index_results(SimpleNamespace(last_maintenance_result=maintenance))
+    assert results[0] == {"index": "ix_a", "action": "recreated", "error": None}
+    assert results[1]["action"] == "failed" and results[1]["error"].startswith("ORA-01652")
+    assert "[SQL" not in results[1]["error"]
+
+    result = {
+        "operation": "insert", "rows": 2, "committed": 2, "rejected": 0, "verified": True,
+        "target_rows_before": 0, "target_rows_after": 2, "pk_sync": [], "index_results": results,
+    }  # fmt: skip
+    assert result_message(result).endswith("; 1 índices sin reconstruir: revisa el resultado")
+
+
+def test_stream_passes_disable_indexes() -> None:
+    """W-15.2: el insert por bloques pide ``disable_indexes="secondary"`` solo con la opción."""
+    from app.integrations.util_bbdd.bulk import BulkOptions, _stream
+
+    calls: list[object] = []
+    crud = SimpleNamespace(bulk_insert_from_chunks=lambda *a, **k: calls.append(k["disable_indexes"]))
+    _stream(crud, BulkOptions(table="t", operation="insert"), iter([]), "t")
+    _stream(crud, BulkOptions(table="t", operation="insert", disable_indexes=True), iter([]), "t")
+    assert calls == [False, "secondary"]

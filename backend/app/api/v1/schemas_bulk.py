@@ -25,8 +25,13 @@ class BulkHintOut(_Bulk):
     """Aviso de rendimiento de la vista previa: informativo, no bloquea ni cambia lo que se carga."""
 
     code: str = Field(
-        description="sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc) o "
-        "parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica); "
+        description="sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), "
+        "parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), "
+        "update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), "
+        "update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o "
+        "update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); con "
+        "disable_indexes, indexes_postgresql/indexes_sqlserver/indexes_oracle (params.indexes), indexes_no_effect "
+        "(params.engine: InnoDB en carga atómica o SQLite) o indexes_none; "
         "la interfaz ignora los códigos que no conoce",
     )
     params: dict[str, int | str] = {}
@@ -60,6 +65,10 @@ class BulkPreviewOut(_Bulk):
     performance_hints: list[BulkHintOut] = Field(
         default=[], description="Avisos de rendimiento (2.14.0); vacío en vistas previas anteriores"
     )
+    disable_indexes: bool = Field(
+        default=False,
+        description="La carga desactivará los índices secundarios no únicos (2.15.0): al cargar, accept_index_ddl",
+    )
     upload_filename: str | None = None
     target_engine: str
     structure_hash: str
@@ -85,6 +94,17 @@ class BulkPkSyncOut(_Bulk):
     column: str
     status: Literal["synced", "skipped", "no_rows", "unsupported", "error"]
     max_value: int | None = None
+    error: str | None = Field(default=None, description="Primera línea del error del motor, sin valores")
+
+
+class BulkIndexResultOut(_Bulk):
+    """Un índice desactivado y restaurado en la carga (``IndexActionResult`` de util_bbdd, W-15.2)."""
+
+    index: str
+    action: Literal["rebuilt", "recreated", "failed", "unsupported", "skipped"] = Field(
+        description="rebuilt (SQL Server, Oracle), recreated (PostgreSQL; InnoDB), failed (ver error: el índice "
+        "quedó por reconstruir), unsupported o skipped (no se desactivó; ver error)"
+    )
     error: str | None = Field(default=None, description="Primera línea del error del motor, sin valores")
 
 
@@ -121,4 +141,7 @@ class BulkResultOut(_Bulk):
     partitions: list[BulkPartitionOut] = []
     pk_sync: list[BulkPkSyncOut] = Field(
         default=[], description="Ajuste del contador de la PK tras un insert; vacío si no se pidió o no hubo insert"
+    )
+    index_results: list[BulkIndexResultOut] = Field(
+        default=[], description="Índices desactivados durante la carga (2.15.0); vacío si no se pidió"
     )

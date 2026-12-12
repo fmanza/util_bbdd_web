@@ -2097,7 +2097,7 @@ export interface components {
         BulkHintOut: {
             /**
              * Code
-             * @description sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc) o parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica); la interfaz ignora los códigos que no conoce
+             * @description sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); con disable_indexes, indexes_postgresql/indexes_sqlserver/indexes_oracle (params.indexes), indexes_no_effect (params.engine: InnoDB en carga atómica o SQLite) o indexes_none; la interfaz ignora los códigos que no conoce
              */
             code: string;
             /**
@@ -2107,6 +2107,25 @@ export interface components {
             params: {
                 [key: string]: number | string;
             };
+        };
+        /**
+         * BulkIndexResultOut
+         * @description Un índice desactivado y restaurado en la carga (``IndexActionResult`` de util_bbdd, W-15.2).
+         */
+        BulkIndexResultOut: {
+            /**
+             * Action
+             * @description rebuilt (SQL Server, Oracle), recreated (PostgreSQL; InnoDB), failed (ver error: el índice quedó por reconstruir), unsupported o skipped (no se desactivó; ver error)
+             * @enum {string}
+             */
+            action: "rebuilt" | "recreated" | "failed" | "unsupported" | "skipped";
+            /**
+             * Error
+             * @description Primera línea del error del motor, sin valores
+             */
+            error?: string | null;
+            /** Index */
+            index: string;
         };
         /** BulkPartitionOut */
         BulkPartitionOut: {
@@ -2165,6 +2184,12 @@ export interface components {
             autoincrement_pk: string[];
             /** Columns */
             columns: string[];
+            /**
+             * Disable Indexes
+             * @description La carga desactivará los índices secundarios no únicos (2.15.0): al cargar, accept_index_ddl
+             * @default false
+             */
+            disable_indexes: boolean;
             /**
              * Errors
              * @description Errores de validación: con alguno no se puede cargar
@@ -2261,6 +2286,12 @@ export interface components {
              * @description Primera línea del error del motor, sin valores de filas
              */
             error?: string | null;
+            /**
+             * Index Results
+             * @description Índices desactivados durante la carga (2.15.0); vacío si no se pidió
+             * @default []
+             */
+            index_results: components["schemas"]["BulkIndexResultOut"][];
             /** Matches */
             matches?: number | null;
             /**
