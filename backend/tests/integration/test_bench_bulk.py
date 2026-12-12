@@ -93,3 +93,88 @@ def test_failure_message_hides_the_row_values(engine: str, tmp_path: Path) -> No
     assert "secreto" not in result["error"] and "[SQL" not in result["error"], result["error"]
     assert result["target_rows_after"] == 1
     assert (result["committed"], result["verified"]) == (0, None), result  # atómica y fallida: no suma
+
+
+#: Aviso de la vista previa con «Desactivar índices» (W-15.2): coste propio del motor o sin efecto (InnoDB atómico).
+INDEX_HINTS = {
+    "postgresql": "indexes_postgresql",
+    "sqlserver": "indexes_sqlserver",
+    "oracle": "indexes_oracle",
+    "mysql": "indexes_no_effect",
+    "mariadb": "indexes_no_effect",
+}
+INDEX = "ubw_it_ix_nombre"
+
+
+def _index_state(engine: str) -> dict[str, str]:
+    """Índices de ``PARENT`` (nombre en minúsculas → estado; en Oracle el de ``user_indexes``, en el resto «ok»)."""
+    from sqlalchemy import inspect, text
+    from util_bbdd import SyncDatabaseManager
+
+    with SyncDatabaseManager(engine, _params(engine), use_pool=False) as manager:
+        sa_engine = manager.get_sqlalchemy_engine()
+        names = {str(i["name"]).lower() for i in inspect(sa_engine).get_indexes(PARENT, schema=SCHEMAS[engine])}
+        if engine != "oracle":
+            return dict.fromkeys(names, "ok")
+        with sa_engine.connect() as connection:
+            rows = connection.execute(text("SELECT index_name, status FROM user_indexes WHERE table_name = :t"),
+                                      {"t": PARENT.upper()})  # fmt: skip
+            status = {str(name).lower(): str(state) for name, state in rows}
+        return {name: "ok" if status.get(name) == "VALID" else status.get(name, "?") for name in names}
+
+
+@pytest.fixture
+def indexed(engine: str) -> str:
+    _execute(engine, [f"CREATE INDEX {INDEX} ON {PARENT} (nombre)"])
+    return engine
+
+
+def test_insert_with_secondary_indexes_disabled(indexed: str, tmp_path: Path) -> None:
+    """W-15.2: aviso por motor, índices restaurados tal como estaban y resultado por índice."""
+    engine = indexed
+    before = _index_state(engine)
+    assert before.get(INDEX) == "ok", before
+    options = BulkOptions(table=PARENT, operation="insert", disable_indexes=True)
+    frame = pd.DataFrame({"id": [2, 3, 4], "nombre": ["eva", "luis", "o'brien"]})
+
+    preview, result = _run(engine, frame, options, tmp_path)
+
+    hints = [h for h in preview["performance_hints"] if h["code"].startswith("indexes_")]
+    assert [h["code"] for h in hints] == [INDEX_HINTS[engine]], preview["performance_hints"]
+    assert (result["error"], result["target_rows_after"]) == (None, 4), result
+    assert _index_state(engine) == before
+    actions = {r["index"].lower(): r["action"] for r in result["index_results"]}
+    if engine in ("postgresql", "sqlserver", "oracle"):
+        assert actions == {INDEX: "recreated" if engine == "postgresql" else "rebuilt"}, result["index_results"]
+    else:  # InnoDB en la carga atómica: util_bbdd no los toca
+        assert set(actions.values()) <= {"skipped", "unsupported"}, result["index_results"]
+    script = tmp_path / "apply" / "sql" / "reconstruir_indices.sql"
+    assert script.exists() is (engine == "oracle")
+    if engine == "oracle":
+        assert INDEX.upper() in script.read_text(encoding="utf-8").upper()
+
+
+def test_cancelled_insert_restores_the_indexes(indexed: str, tmp_path: Path) -> None:
+    """W-15.2: cancelar entre lotes deshace la carga y deja los índices como estaban (Oracle: VALID)."""
+    from app.integrations.util_bbdd.progress import RunProgress
+
+    engine = indexed
+    before = _index_state(engine)
+    options = BulkOptions(table=PARENT, operation="insert", disable_indexes=True, chunk_size=100)
+    chunks = [pd.DataFrame({"id": range(start, start + 200), "nombre": "x"}) for start in (10, 210, 410)]
+
+    def frames() -> Iterator[pd.DataFrame]:
+        return iter([c.copy() for c in chunks])
+
+    target = Target(engine, _params(engine), SCHEMAS[engine])
+    preview = build_bulk_preview(target, frames, options, outputs_dir=tmp_path / "out", work_dir=tmp_path / "work")
+    polls = iter(range(1_000))
+    progress = RunProgress(lambda message, pct: None, lambda: next(polls) >= 1, ["rows"], poll_seconds=0, total=600)
+    result = run_bulk(
+        target, frames, options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "apply",
+        progress=progress,
+    )  # fmt: skip
+
+    assert result["cancelled"] is True, result
+    assert _count(engine) == 1
+    assert _index_state(engine) == before
