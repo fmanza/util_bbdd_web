@@ -33,10 +33,16 @@ import { operationTopic } from '../../../help/helpMap';
 const PREVIEW_MAX_AGE_MS = 60 * 60 * 1000;
 const SQL_LINES = 200;
 
-/** Avisos de rendimiento que conoce la interfaz (`performance_hints`, 2.14.0) y su color; los demás se ignoran. */
+/**
+ * Avisos de rendimiento que conoce la interfaz (`performance_hints`, 2.14.0; estrategia del UPDATE, 2.15.0) y su
+ * color; los demás se ignoran.
+ */
 const HINT_COLORS: Readonly<Record<string, MantineColor>> = {
   sqlserver_pymssql: 'yellow',
   parallel_available: 'blue',
+  update_row_by_row: 'yellow',
+  update_privilege_unverified: 'blue',
+  update_openjson_unavailable: 'yellow',
 };
 
 /**

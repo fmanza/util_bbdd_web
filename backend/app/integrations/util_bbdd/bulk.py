@@ -19,7 +19,9 @@
 - La vista previa da avisos de rendimiento (``performance_hints``, informativos; medidos el 2026-12-11 con 200 000
   filas): INSERT en SQL Server con pymssql (6 veces más lento que pyodbc; el UPDATE ya no, util_bbdd 7.2.0) y, sin
   «Paralelo», los hilos
-  en que util_bbdd repartiría la carga (de 1,35 a 2,4 veces más rápida en MySQL, MariaDB y SQL Server).
+  en que util_bbdd repartiría la carga (de 1,35 a 2,4 veces más rápida en MySQL, MariaDB y SQL Server). En un UPDATE,
+  además, la estrategia que dará util_bbdd (``BulkPreview.update_strategy``, 7.2.0, G72): fila a fila sin el privilegio
+  de la tabla temporal, privilegio sin comprobar o SQL Server sin ``OPENJSON``.
 - Progreso por lote y cancelación **entre lotes** (``on_progress``/``cancel_token``, util_bbdd 4.5.0, G1) con
   ``RunProgress``: util_bbdd deshace la transacción en curso y lanza ``OperationCancelledError``. En una carga de una
   sola transacción eso deshace **toda** la operación; en paralelo, las particiones terminadas quedan. ``result.json``
@@ -222,6 +224,7 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     prepared = {
         "crud": crud, "manager": manager, "engine": engine, "table": table, "pk": pk,
         "schema": schema, "mapping": mapping, "errors": errors, "fingerprint": preview.fingerprint(),
+        "update_strategy": preview.update_strategy,
     }  # fmt: skip
     prepared["frame"] = _mapped(frame, prepared, options)
     return prepared
@@ -326,13 +329,47 @@ def build_bulk_preview(
                 else []
             ),
             "autoincrement_pk": _autoincrement_pk(table),
-            "performance_hints": [] if prepared["errors"] else performance_hints(prepared["engine"], options, rows),
+            "performance_hints": (
+                []
+                if prepared["errors"]
+                else performance_hints(prepared["engine"], options, rows, update_strategy=prepared["update_strategy"])
+            ),
         }
     finally:
         prepared["manager"].close()
 
 
-def performance_hints(engine: Any, options: BulkOptions, rows: int) -> list[dict[str, Any]]:
+#: ``BulkUpdateStrategy.reason`` (util_bbdd 7.2.0, G72) → aviso de la vista previa. ``row_by_row`` va por ``kind``.
+_UPDATE_HINTS: Final[dict[str, str]] = {
+    "BULK_UPDATE_PRIVILEGE_UNVERIFIED": "update_privilege_unverified",
+    "BULK_UPDATE_OPENJSON_UNAVAILABLE": "update_openjson_unavailable",
+}
+
+
+def _update_hint(strategy: Any) -> dict[str, Any] | None:
+    """Aviso de la estrategia del UPDATE (G72), o ``None`` si irá por conjuntos o el motor no tiene otra vía.
+
+    - ``update_row_by_row`` (``params.privilege``): el motor admite la tabla temporal pero falta el privilegio
+      (``TEMP`` en PostgreSQL, ``CREATE TEMPORARY TABLES`` en MySQL/MariaDB): de 2 a 12 veces más lento.
+    - ``update_privilege_unverified`` (``params.privilege``): no se pudo comprobar sin escribir (MySQL/MariaDB con
+      roles); la carga lo descubrirá y, si falta, seguirá fila a fila.
+    - ``update_openjson_unavailable``: SQL Server con nivel de compatibilidad < 130, sin ``OPENJSON``: fila a fila.
+    - ``executemany`` de Oracle, SQLite o HSQLDB (``BULK_UPDATE_DIALECT_WITHOUT_STAGING``): sin aviso, no hay otra vía.
+    """
+    if strategy is None:
+        return None
+    privilege = {"privilege": str(strategy.privilege)} if getattr(strategy, "privilege", None) else {}
+    if strategy.kind == "row_by_row":
+        return {"code": "update_row_by_row", "params": privilege}
+    code = _UPDATE_HINTS.get(str(strategy.reason))
+    if code is None:
+        return None
+    return {"code": code, "params": privilege if code == "update_privilege_unverified" else {}}
+
+
+def performance_hints(
+    engine: Any, options: BulkOptions, rows: int, *, update_strategy: Any = None
+) -> list[dict[str, Any]]:
     """Avisos de rendimiento de la vista previa: ``{"code", "params"}``. No bloquean ni cambian lo que se carga.
 
     - ``sqlserver_pymssql``: INSERT en SQL Server con pymssql (el driver de la imagen por defecto). Medido: 6 veces
@@ -341,6 +378,7 @@ def performance_hints(engine: Any, options: BulkOptions, rows: int) -> list[dict
     - ``parallel_available`` (``params.workers``): sin «Paralelo», util_bbdd repartiría la carga en más de un hilo
       (``ParallelOptions(mode="auto")``, el mismo plan que daría marcarlo). No sería atómica. Si el plan falla (en el
       UPDATE de PostgreSQL consulta el privilegio ``TEMP``), no hay aviso: un aviso no hace fallar la vista previa.
+    - Estrategia del UPDATE (``update_strategy``, ``BulkPreview.update_strategy``): ver :func:`_update_hint`.
     """
     from util_bbdd.bulk import AuditOptions, BulkCrud, ParallelOptions
 
@@ -348,6 +386,8 @@ def performance_hints(engine: Any, options: BulkOptions, rows: int) -> list[dict
     dialect = engine.dialect
     if dialect.name == "mssql" and dialect.driver == "pymssql" and options.operation == "insert":
         hints.append({"code": "sqlserver_pymssql", "params": {}})
+    if options.operation == "update" and (update_hint := _update_hint(update_strategy)) is not None:
+        hints.append(update_hint)
     if not options.parallel:
         crud = BulkCrud(engine, audit=AuditOptions(warn_if_disabled=False), parallel=ParallelOptions(mode="auto"))
         try:

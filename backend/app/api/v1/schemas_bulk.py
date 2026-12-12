@@ -25,8 +25,11 @@ class BulkHintOut(_Bulk):
     """Aviso de rendimiento de la vista previa: informativo, no bloquea ni cambia lo que se carga."""
 
     code: str = Field(
-        description="sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc) o "
-        "parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica); "
+        description="sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), "
+        "parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), "
+        "update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), "
+        "update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o "
+        "update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); "
         "la interfaz ignora los códigos que no conoce",
     )
     params: dict[str, int | str] = {}

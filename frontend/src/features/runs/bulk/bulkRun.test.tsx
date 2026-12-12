@@ -155,6 +155,26 @@ describe('vista previa de la carga', () => {
     expect(screen.queryByText(/futuro/)).not.toBeInTheDocument();
   });
 
+  it('avisos de la estrategia del UPDATE: fila a fila, privilegio sin comprobar y sin OPENJSON', async () => {
+    const hints = [
+      { code: 'update_row_by_row', params: { privilege: 'TEMP' } },
+      { code: 'update_privilege_unverified', params: { privilege: 'CREATE TEMPORARY TABLES' } },
+      { code: 'update_openjson_unavailable', params: {} },
+    ];
+    stubPreview({ preview: { ...PREVIEW, operation: 'update', performance_hints: hints } });
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    expect(
+      await screen.findByText('El UPDATE irá fila a fila: falta el privilegio TEMP'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('No se pudo comprobar el privilegio CREATE TEMPORARY TABLES'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('El UPDATE irá fila a fila: la base de datos no admite OPENJSON'),
+    ).toBeInTheDocument();
+  });
+
   it('sin PK autoincremental en el fichero no avisa de los ids', async () => {
     stubPreview();
     renderRoute(`/runs/${PREVIEW_ID}`);

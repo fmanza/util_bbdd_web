@@ -1579,6 +1579,18 @@
         "parallel_available": {
           "title": "Con plan paralelo, {{workers}} hilos",
           "text": "util_bbdd repartiría esta carga en {{workers}} hilos si repites la vista previa con «Plan paralelo automático». Con 200 000 filas fue de 1,35 a 2,4 veces más rápida en MySQL, MariaDB y SQL Server, pero deja de ser atómica: una transacción por partición."
+        },
+        "update_row_by_row": {
+          "title": "El UPDATE irá fila a fila: falta el privilegio {{privilege}}",
+          "text": "El usuario de la conexión no puede crear tablas temporales, así que cada fila se actualizará con su propia sentencia: de 2 a 12 veces más lento que por lotes. Para cargas grandes, pide al administrador de la base de datos el privilegio {{privilege}} para ese usuario y repite la vista previa."
+        },
+        "update_privilege_unverified": {
+          "title": "No se pudo comprobar el privilegio {{privilege}}",
+          "text": "El usuario recibe sus privilegios por un rol y no se pueden comprobar sin escribir. Si los tiene, el UPDATE irá por lotes con una tabla temporal; si no, la carga lo descubrirá al empezar y seguirá fila a fila, de 2 a 12 veces más lento."
+        },
+        "update_openjson_unavailable": {
+          "title": "El UPDATE irá fila a fila: la base de datos no admite OPENJSON",
+          "text": "El nivel de compatibilidad de la base de datos es inferior a 130 (SQL Server 2016), así que cada fila se actualizará con su propia sentencia. Si las aplicaciones lo permiten, el administrador puede subirlo con ALTER DATABASE … SET COMPATIBILITY_LEVEL."
         }
       },
       "sqlSample": "SQL de muestra: las primeras {{sample}} de {{rows}} filas. La validación, las filas y las coincidencias cubren el fichero entero.",

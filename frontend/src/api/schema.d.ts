@@ -2097,7 +2097,7 @@ export interface components {
         BulkHintOut: {
             /**
              * Code
-             * @description sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc) o parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica); la interfaz ignora los códigos que no conoce
+             * @description sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); la interfaz ignora los códigos que no conoce
              */
             code: string;
             /**

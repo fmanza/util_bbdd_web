@@ -1579,6 +1579,18 @@
         "parallel_available": {
           "title": "With a parallel plan, {{workers}} threads",
           "text": "util_bbdd would split this load into {{workers}} threads if you repeat the preview with “Automatic parallel plan”. With 200,000 rows it was 1.35 to 2.4 times faster on MySQL, MariaDB and SQL Server, but it is no longer atomic: one transaction per partition."
+        },
+        "update_row_by_row": {
+          "title": "The UPDATE will go row by row: the {{privilege}} privilege is missing",
+          "text": "The connection user cannot create temporary tables, so each row will be updated with its own statement: 2 to 12 times slower than in batches. For large loads, ask the database administrator to grant {{privilege}} to that user and repeat the preview."
+        },
+        "update_privilege_unverified": {
+          "title": "The {{privilege}} privilege could not be checked",
+          "text": "The user gets its privileges through a role and they cannot be checked without writing. If it has them, the UPDATE will go in batches through a temporary table; if not, the load will find out when it starts and continue row by row, 2 to 12 times slower."
+        },
+        "update_openjson_unavailable": {
+          "title": "The UPDATE will go row by row: the database does not support OPENJSON",
+          "text": "The database compatibility level is below 130 (SQL Server 2016), so each row will be updated with its own statement. If the applications allow it, the administrator can raise it with ALTER DATABASE … SET COMPATIBILITY_LEVEL."
         }
       },
       "sqlSample": "Sample SQL: the first {{sample}} of {{rows}} rows. Validation, rows and matches cover the whole file.",

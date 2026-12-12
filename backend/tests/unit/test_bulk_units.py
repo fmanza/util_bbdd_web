@@ -422,6 +422,37 @@ def test_performance_hints(monkeypatch: pytest.MonkeyPatch) -> None:
     assert performance_hints(sqlite, insert, 10) == []  # un aviso no hace fallar la vista previa
 
 
+def test_performance_hints_update_strategy() -> None:
+    """W-15.1 (G72): la estrategia del UPDATE de ``BulkPreview.update_strategy`` da su aviso; solo en el UPDATE."""
+    from util_bbdd.bulk import BulkUpdateStrategy
+
+    from app.integrations.util_bbdd.bulk import BulkOptions, performance_hints
+
+    pg = SimpleNamespace(dialect=SimpleNamespace(name="postgresql", driver="psycopg"))
+    update = BulkOptions(table="t", operation="update", parallel=True)
+
+    def hints(strategy: BulkUpdateStrategy | None, options: BulkOptions = update) -> list[dict[str, object]]:
+        return performance_hints(pg, options, 10, update_strategy=strategy)
+
+    missing = BulkUpdateStrategy("row_by_row", "BULK_UPDATE_TEMP_PRIVILEGE_MISSING", privilege="TEMP")
+    assert hints(missing) == [{"code": "update_row_by_row", "params": {"privilege": "TEMP"}}]
+    unverified = BulkUpdateStrategy(
+        "staging", "BULK_UPDATE_PRIVILEGE_UNVERIFIED", verified=False, privilege="CREATE TEMPORARY TABLES"
+    )
+    assert hints(unverified) == [
+        {"code": "update_privilege_unverified", "params": {"privilege": "CREATE TEMPORARY TABLES"}}
+    ]
+    assert hints(BulkUpdateStrategy("executemany", "BULK_UPDATE_OPENJSON_UNAVAILABLE")) == [
+        {"code": "update_openjson_unavailable", "params": {}}
+    ]
+    # Por conjuntos, o sin otra vía (Oracle, SQLite): sin aviso.
+    assert hints(BulkUpdateStrategy("staging", "BULK_UPDATE_STAGING_AVAILABLE", privilege="TEMP")) == []
+    assert hints(BulkUpdateStrategy("executemany", "BULK_UPDATE_DIALECT_WITHOUT_STAGING")) == []
+    assert hints(None) == []
+    # Solo en el UPDATE, aunque llegara una estrategia.
+    assert hints(missing, BulkOptions(table="t", operation="delete", parallel=True)) == []
+
+
 def test_previews_saved_before_the_hints_still_read() -> None:
     from app.api.v1.schemas_bulk import BulkPreviewOut
 
