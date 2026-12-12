@@ -1574,7 +1574,7 @@
       "hints": {
         "sqlserver_pymssql": {
           "title": "SQL Server with pymssql: the load will be slow",
-          "text": "The connection uses pymssql, the SQL Server driver of the default image. With 200,000 rows it was 6 times slower than pyodbc on INSERT and 18 on UPDATE. For large loads, build the image with WITH_ODBC=true and choose pyodbc as the connection driver."
+          "text": "The connection uses pymssql, the SQL Server driver of the default image. With 200,000 rows, inserting was 6 times slower than with pyodbc. For large loads, build the image with WITH_ODBC=true and choose pyodbc as the connection driver."
         },
         "parallel_available": {
           "title": "With a parallel plan, {{workers}} threads",

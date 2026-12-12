@@ -392,7 +392,7 @@ def test_memory_warning_only_with_a_plan_of_several_threads(
 
 
 def test_performance_hints(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Avisos de la vista previa: pymssql en INSERT/UPDATE de SQL Server y, sin «Paralelo», el plan que daría util_bbdd."""
+    """Avisos de la vista previa: pymssql en el INSERT de SQL Server y, sin «Paralelo», el plan que daría util_bbdd."""
     from util_bbdd.bulk import BulkCrud
 
     from app.integrations.util_bbdd.bulk import BulkOptions, performance_hints
@@ -408,6 +408,8 @@ def test_performance_hints(monkeypatch: pytest.MonkeyPatch) -> None:
     assert performance_hints(sqlite, insert, 1_000_000) == []  # SQLite: siempre en serie
     assert performance_hints(pymssql, ticked, 10) == [{"code": "sqlserver_pymssql", "params": {}}]
     assert performance_hints(pymssql, BulkOptions(table="t", operation="delete", parallel=True), 10) == []
+    # util_bbdd 7.2.0 (G76): el UPDATE de pymssql va por OPENJSON, a la par que pyodbc; ya no avisa.
+    assert performance_hints(pymssql, BulkOptions(table="t", operation="update", parallel=True), 10) == []
     assert performance_hints(pyodbc, ticked, 10) == []
     monkeypatch.setattr(BulkCrud, "parallel_plan", lambda self, operation, rows: SimpleNamespace(workers=4))
     assert performance_hints(sqlite, insert, 10) == [{"code": "parallel_available", "params": {"workers": 4}}]
