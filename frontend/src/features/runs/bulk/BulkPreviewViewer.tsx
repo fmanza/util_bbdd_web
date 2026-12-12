@@ -43,6 +43,12 @@ const HINT_COLORS: Readonly<Record<string, MantineColor>> = {
   update_row_by_row: 'yellow',
   update_privilege_unverified: 'blue',
   update_openjson_unavailable: 'yellow',
+  // «Desactivar índices» (2.15.0): coste propio de cada motor, o por qué no cambia nada.
+  indexes_postgresql: 'yellow',
+  indexes_sqlserver: 'yellow',
+  indexes_oracle: 'yellow',
+  indexes_no_effect: 'blue',
+  indexes_none: 'blue',
 };
 
 /**
@@ -69,20 +75,23 @@ function ConfirmBulk({
   pending: boolean;
   error: unknown;
   onClose: () => void;
-  onConfirm: (rows: number | null, nonAtomic: boolean) => void;
+  onConfirm: (rows: number | null, nonAtomic: boolean, indexDdl: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [understood, setUnderstood] = useState(false);
   const [typed, setTyped] = useState('');
   const [rows, setRows] = useState<number | string>('');
   const [nonAtomic, setNonAtomic] = useState(false);
+  const [indexDdl, setIndexDdl] = useState(false);
   const counted = preview.operation !== 'insert';
   const notAtomic = !planAtomic(preview);
+  const disablesIndexes = preview.disable_indexes ?? false;
   const ready =
     understood &&
     typed === alias &&
     (!counted || Number(rows) === preview.matches) &&
-    (!notAtomic || nonAtomic);
+    (!notAtomic || nonAtomic) &&
+    (!disablesIndexes || indexDdl);
   return (
     <Modal opened={opened} onClose={onClose} title={t('bulk.apply.confirmTitle')}>
       <Stack>
@@ -103,6 +112,13 @@ function ConfirmBulk({
             label={t('bulk.apply.nonAtomic', { workers: preview.parallel.workers })}
             checked={nonAtomic}
             onChange={(event) => setNonAtomic(event.currentTarget.checked)}
+          />
+        )}
+        {disablesIndexes && (
+          <Checkbox
+            label={t('bulk.apply.indexDdl')}
+            checked={indexDdl}
+            onChange={(event) => setIndexDdl(event.currentTarget.checked)}
           />
         )}
         <TextInput
@@ -128,7 +144,7 @@ function ConfirmBulk({
             color="red"
             disabled={!ready}
             loading={pending}
-            onClick={() => onConfirm(counted ? Number(rows) : null, nonAtomic)}
+            onClick={() => onConfirm(counted ? Number(rows) : null, nonAtomic, indexDdl)}
           >
             {t('bulk.apply.submit')}
           </Button>
@@ -184,7 +200,7 @@ function ApplyPanel({ run, preview }: { run: RunDetail; preview: BulkPreview }) 
               setConfirming(false);
               launch.reset();
             }}
-            onConfirm={(rows, nonAtomic) =>
+            onConfirm={(rows, nonAtomic, indexDdl) =>
               launch.mutate(
                 {
                   operation: 'bulk_apply',
@@ -193,6 +209,7 @@ function ApplyPanel({ run, preview }: { run: RunDetail; preview: BulkPreview }) 
                     confirm: alias,
                     ...(rows !== null ? { confirm_rows: rows } : {}),
                     ...(nonAtomic ? { accept_non_atomic: true } : {}),
+                    ...(indexDdl ? { accept_index_ddl: true } : {}),
                   },
                 },
                 { onSuccess: (created) => void navigate(`/runs/${created.id}`) },

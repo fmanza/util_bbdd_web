@@ -125,6 +125,34 @@ export function BulkResultView({ run }: { run: RunDetail }) {
               </Table.Tbody>
             </Table>
           )}
+          {(data.index_results ?? []).some((i) => i.action === 'failed') && (
+            <Alert color="red" title={t('bulk.result.indexesFailedTitle')}>
+              {t('bulk.result.indexesFailed')}
+            </Alert>
+          )}
+          {(data.index_results ?? []).length > 0 && (
+            <Table striped withTableBorder aria-label={t('bulk.result.indexes')}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>{t('bulk.result.indexesName')}</Table.Th>
+                  <Table.Th>{t('bulk.result.indexesState')}</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {(data.index_results ?? []).map((i) => (
+                  <Table.Tr key={i.index}>
+                    <Table.Td>{i.index}</Table.Td>
+                    <Table.Td>
+                      <Text size="sm" {...(i.action === 'failed' ? { c: 'red' } : {})}>
+                        {t(`bulk.result.indexesAction.${i.action}`)}
+                        {i.error ? `: ${i.error}` : ''}
+                      </Text>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          )}
           {(data.partitions ?? []).length > 0 && (
             <Table striped withTableBorder aria-label={t('bulk.result.partitions')}>
               <Table.Thead>

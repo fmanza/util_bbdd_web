@@ -494,7 +494,7 @@
         "description": "Aviso de rendimiento de la vista previa: informativo, no bloquea ni cambia lo que se carga.",
         "properties": {
           "code": {
-            "description": "sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); la interfaz ignora los códigos que no conoce",
+            "description": "sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); con disable_indexes, indexes_postgresql/indexes_sqlserver/indexes_oracle (params.indexes), indexes_no_effect (params.engine: InnoDB en carga atómica o SQLite) o indexes_none; la interfaz ignora los códigos que no conoce",
             "title": "Code",
             "type": "string"
           },
@@ -518,6 +518,45 @@
           "code"
         ],
         "title": "BulkHintOut",
+        "type": "object"
+      },
+      "BulkIndexResultOut": {
+        "description": "Un índice desactivado y restaurado en la carga (``IndexActionResult`` de util_bbdd, W-15.2).",
+        "properties": {
+          "action": {
+            "description": "rebuilt (SQL Server, Oracle), recreated (PostgreSQL; InnoDB), failed (ver error: el índice quedó por reconstruir), unsupported o skipped (no se desactivó; ver error)",
+            "enum": [
+              "rebuilt",
+              "recreated",
+              "failed",
+              "unsupported",
+              "skipped"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Primera línea del error del motor, sin valores",
+            "title": "Error"
+          },
+          "index": {
+            "title": "Index",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "action"
+        ],
+        "title": "BulkIndexResultOut",
         "type": "object"
       },
       "BulkPartitionOut": {
@@ -649,6 +688,12 @@
             },
             "title": "Columns",
             "type": "array"
+          },
+          "disable_indexes": {
+            "default": false,
+            "description": "La carga desactivará los índices secundarios no únicos (2.15.0): al cargar, accept_index_ddl",
+            "title": "Disable Indexes",
+            "type": "boolean"
           },
           "errors": {
             "description": "Errores de validación: con alguno no se puede cargar",
@@ -863,6 +908,15 @@
             ],
             "description": "Primera línea del error del motor, sin valores de filas",
             "title": "Error"
+          },
+          "index_results": {
+            "default": [],
+            "description": "Índices desactivados durante la carga (2.15.0); vacío si no se pidió",
+            "items": {
+              "$ref": "#/components/schemas/BulkIndexResultOut"
+            },
+            "title": "Index Results",
+            "type": "array"
           },
           "matches": {
             "anyOf": [

@@ -9,7 +9,7 @@ encolar** (y de nuevo en el worker):
 3. El mismo fichero (SHA-256) y la misma conexión destino (id), no ``read_only`` y del mismo motor.
 4. ``confirm`` = alias del destino; en update/delete, ``confirm_rows`` = filas afectadas de la vista previa; si el
    plan no es atómico (``ParallelPlan.atomic``, G36), ``accept_non_atomic``. Sin ella, la carga pide a util_bbdd
-   ``require_atomic`` (un hilo).
+   ``require_atomic`` (un hilo). Si la vista previa desactiva índices (``disable_indexes``, W-15.2), ``accept_index_ddl``.
 5. Ninguna otra escritura activa sobre ese destino (``targets.active_write``).
 """
 
@@ -136,6 +136,8 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
         raise params_error("confirm_rows", Msg("runs.bulk.confirm_rows"))
     if not plan_atomic(preview) and not params.get("accept_non_atomic"):
         raise params_error("accept_non_atomic", Msg("runs.bulk.accept_non_atomic"))
+    if preview_run.params.get("disable_indexes") and not params.get("accept_index_ddl"):
+        raise params_error("accept_index_ddl", Msg("runs.bulk.accept_index_ddl"))
     check_no_write(db, membership.project.id, alias, Msg("runs.write_in_progress"))
 
 

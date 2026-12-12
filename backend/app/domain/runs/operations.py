@@ -592,8 +592,23 @@ class BulkPreviewParams(BaseModel):
     sync_pk_sequences: bool = Field(
         default=True, description="Insert: ajustar el contador de la PK (secuencia/IDENTITY/AUTO_INCREMENT) al máximo."
     )
+    disable_indexes: bool = Field(
+        default=False,
+        description="Insert por bloques: desactivar los índices secundarios no únicos durante la carga y reconstruirlos "
+        "al terminar (DDL en el destino; no con «Paralelo»).",
+    )
 
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def _disable_indexes(self) -> BulkPreviewParams:
+        """Índices desactivados (W-15.2, G71): solo en el insert y sin plan paralelo (util_bbdd los desactiva en la
+        carga por bloques, atómica)."""
+        if self.disable_indexes and self.operation != "insert":
+            raise PydanticCustomError("runs.bulk.disable_indexes_insert_only", "runs.bulk.disable_indexes_insert_only")
+        if self.disable_indexes and self.parallel:
+            raise PydanticCustomError("runs.bulk.disable_indexes_parallel", "runs.bulk.disable_indexes_parallel")
+        return self
 
 
 class BulkApplyParams(BaseModel):
@@ -605,6 +620,11 @@ class BulkApplyParams(BaseModel):
         default=None, ge=0, description="Filas del destino afectadas (update/delete), escritas a mano."
     )
     accept_non_atomic: bool = Field(default=False, description="Acepta que la carga paralela no es atómica.")
+    accept_index_ddl: bool = Field(
+        default=False,
+        description="Acepta el DDL de los índices en el destino (vista previa con disable_indexes): bloqueo de la tabla "
+        "durante la carga y, en Oracle, índices UNUSABLE si la carga se corta.",
+    )
 
     model_config = ConfigDict(extra="forbid")
 

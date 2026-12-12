@@ -446,6 +446,34 @@ describe('pestaña Carga', () => {
     });
   });
 
+  it('desactivar índices: solo en el insert y excluyente con el plan paralelo', async () => {
+    const fetchMock = stubTab();
+    const user = userEvent.setup();
+
+    await openTab(user);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Fichero' }), UPLOAD.id);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Conexión destino' }), 'destino');
+    await user.type(screen.getByRole('combobox', { name: 'Tabla destino' }), 'clientes');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Operación' }), 'delete');
+    expect(screen.queryByRole('switch', { name: /^Desactivar los índices/ })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Operación' }), 'insert');
+
+    const indexes = screen.getByRole('switch', { name: /^Desactivar los índices secundarios/ });
+    const parallel = screen.getByRole('switch', { name: /^Plan paralelo automático/ });
+    await user.click(parallel);
+    await user.click(indexes);
+    expect(indexes).toBeChecked();
+    expect(parallel).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Vista previa' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
+    const body = (await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()) as {
+      params: Record<string, unknown>;
+    };
+    expect(body.params).toMatchObject({ operation: 'insert', parallel: false, disable_indexes: true });
+  });
+
   it('con un Excel, una hoja vacía (o que falla) deja elegir otra', async () => {
     const XLSX: Upload = {
       ...UPLOAD,

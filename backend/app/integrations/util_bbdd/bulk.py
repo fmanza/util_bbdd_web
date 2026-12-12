@@ -22,6 +22,11 @@
   en que util_bbdd repartiría la carga (de 1,35 a 2,4 veces más rápida en MySQL, MariaDB y SQL Server). En un UPDATE,
   además, la estrategia que dará util_bbdd (``BulkPreview.update_strategy``, 7.2.0, G72): fila a fila sin el privilegio
   de la tabla temporal, privilegio sin comprobar o SQL Server sin ``OPENJSON``.
+- «Desactivar índices» (W-15.2, util_bbdd 7.2.0, G71): solo insert por bloques. ``bulk_insert_from_chunks(
+  disable_indexes="secondary")`` desactiva los índices secundarios no únicos antes del primer bloque y los reconstruye
+  al terminar, dentro de la misma sesión; el resultado por índice sale de ``last_maintenance_result``. La vista previa
+  avisa de lo que hará cada motor y, en Oracle, la carga deja antes ``sql/reconstruir_indices.sql`` por si el
+  subproceso muere con los índices ``UNUSABLE``.
 - Progreso por lote y cancelación **entre lotes** (``on_progress``/``cancel_token``, util_bbdd 4.5.0, G1) con
   ``RunProgress``: util_bbdd deshace la transacción en curso y lanza ``OperationCancelledError``. En una carga de una
   sola transacción eso deshace **toda** la operación; en paralelo, las particiones terminadas quedan. ``result.json``
@@ -55,6 +60,7 @@ SQL_SAMPLE_ROWS: Final = 1_000
 _PK_BATCH: Final = 500
 _COMPOSITE_BATCH: Final = 200  # SQL Server admite 2100 parámetros por sentencia
 SQL_FILE: Final = "carga_{op}.sql"
+REBUILD_FILE: Final = "sql/reconstruir_indices.sql"
 REJECTS_FILE: Final = "rechazos.csv"
 AUDIT_FILE: Final = "carga.jsonl"
 
@@ -108,6 +114,8 @@ class BulkOptions:
     sync_pk_sequences: bool = True
     #: Insert: la BD asigna los ids; util_bbdd quita del INSERT las columnas de PK autoincrementales/identity.
     exclude_autoincrement_pk: bool = False
+    #: Insert por bloques: índices secundarios no únicos desactivados durante la carga (W-15.2, G71).
+    disable_indexes: bool = False
 
 
 def _parallel(options: BulkOptions) -> Any:
@@ -333,7 +341,9 @@ def build_bulk_preview(
                 []
                 if prepared["errors"]
                 else performance_hints(prepared["engine"], options, rows, update_strategy=prepared["update_strategy"])
+                + index_hints(prepared["engine"], table, options)
             ),
+            "disable_indexes": options.disable_indexes,
         }
     finally:
         prepared["manager"].close()
@@ -400,6 +410,69 @@ def performance_hints(
     return hints
 
 
+#: Lo que hará util_bbdd con los índices en cada motor (``bulk_insert_from_chunks(disable_indexes=...)``, 7.2.0).
+_INDEX_HINTS: Final[dict[str, str]] = {
+    "postgresql": "indexes_postgresql",  # DROP y recreación; la tabla queda bloqueada (ACCESS EXCLUSIVE)
+    "mssql": "indexes_sqlserver",  # DISABLE y REBUILD; bloqueo Sch-M
+    "oracle": "indexes_oracle",  # UNUSABLE y REBUILD: DDL que confirma; UNUSABLE si el subproceso muere
+}
+
+
+def _secondary_indexes(table: Any) -> list[str]:
+    """Índices secundarios no únicos de la tabla reflejada: los que util_bbdd desactiva (la PK y los únicos, no)."""
+    return sorted(str(index.name) for index in table.indexes if not index.unique and index.name)
+
+
+def index_hints(engine: Any, table: Any, options: BulkOptions) -> list[dict[str, Any]]:
+    """Avisos de «Desactivar índices» (W-15.2): qué hará util_bbdd en este motor. Vacío si no se pidió.
+
+    - ``indexes_none``: la tabla no tiene índices secundarios no únicos; la opción no cambia nada.
+    - ``indexes_postgresql``/``indexes_sqlserver``/``indexes_oracle`` (``params.indexes``): cuántos y el coste propio
+      del motor (bloqueo de la tabla; en Oracle, DDL que confirma).
+    - ``indexes_no_effect`` (``params.engine``): MySQL/MariaDB InnoDB en la carga atómica (util_bbdd lo omite: ``DROP
+      INDEX`` confirmaría la transacción) y SQLite (sin soporte).
+    """
+    if not options.disable_indexes:
+        return []
+    names = _secondary_indexes(table)
+    if not names:
+        return [{"code": "indexes_none", "params": {}}]
+    code = _INDEX_HINTS.get(engine.dialect.name)
+    if code is None:
+        return [{"code": "indexes_no_effect", "params": {"engine": str(engine.dialect.name)}}]
+    return [{"code": code, "params": {"indexes": len(names)}}]
+
+
+def _rebuild_script(engine: Any, table: Any, outputs_dir: Path) -> None:
+    """Oracle: ``ALTER INDEX … REBUILD`` de los índices que la carga marcará ``UNUSABLE``, escrito **antes** de cargar.
+
+    util_bbdd los reconstruye al terminar, también ante un error o una cancelación; solo si el worker mata el
+    subproceso (límite de tiempo) quedan ``UNUSABLE`` y este script los repara. La web no lo ejecuta (D16-8).
+    """
+    names = _secondary_indexes(table)
+    if engine.dialect.name != "oracle" or not names:
+        return
+    preparer = engine.dialect.identifier_preparer
+    owner = f"{preparer.quote_schema(table.schema)}." if table.schema else ""
+    lines = [
+        "-- Índices secundarios que la carga marca UNUSABLE (Oracle). Si la carga terminó, con o sin error, util_bbdd",
+        "-- ya los reconstruyó: no hace falta ejecutar nada. Si se cortó (límite de tiempo), ejecútalo en el destino.",
+        *(f"ALTER INDEX {owner}{preparer.quote(name)} REBUILD;" for name in names),
+    ]
+    target = outputs_dir / REBUILD_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+
+
+def _index_results(crud: Any) -> list[dict[str, Any]]:
+    """Resultado por índice de una carga con índices desactivados (``last_maintenance_result``); vacío si no los hubo."""
+    maintenance = crud.last_maintenance_result
+    return [
+        {"index": r.index_name, "action": r.action, "error": _clean(r.error_msg) if r.error_msg else None}
+        for r in (maintenance.index_results if maintenance is not None else [])
+    ]
+
+
 def _call(crud: Any, options: BulkOptions, frame: Any, table: str, **kwargs: Any) -> None:
     if options.operation == "insert":
         crud.bulk_insert_from_df(
@@ -416,7 +489,8 @@ def _stream(crud: Any, options: BulkOptions, chunks: Iterator[Any], table: str, 
     if options.operation == "insert":
         crud.bulk_insert_from_chunks(
             chunks, table, override_identity=options.override_identity,
-            exclude_autoincrement_pk=options.exclude_autoincrement_pk, **kwargs,
+            exclude_autoincrement_pk=options.exclude_autoincrement_pk,
+            disable_indexes="secondary" if options.disable_indexes else False, **kwargs,
         )  # fmt: skip
         return
     method = {"update": crud.bulk_update_from_chunks, "delete": crud.bulk_delete_from_chunks}[options.operation]
@@ -526,6 +600,8 @@ def run_bulk(
         if options.operation != "insert" and expected_matches is not None and matches != expected_matches:
             raise MatchesChangedError(f"{matches}")
         before = _count(engine, table)
+        if options.disable_indexes:
+            _rebuild_script(engine, table, outputs_dir)
         crud, sink = _bulk_crud(engine, options, outputs_dir)
         try:
             planned = expected_rows if expected_rows is not None else scanned
@@ -570,6 +646,7 @@ def run_bulk(
             "parallel": {"workers": plan.workers, "reasons": list(plan.reasons), "atomic": plan.atomic},
             "partitions": partitions,
             "pk_sync": pk_sync,
+            "index_results": _index_results(crud) if options.disable_indexes else [],
         }
     finally:
         prepared["manager"].close()

@@ -175,3 +175,26 @@ Descartado por la medición: cachear la detección de codificación del CSV (0,1
 recuentos del destino (D12-5). Lo que necesita util_bbdd (desactivar índices en la carga por bloques, decir si el
 UPDATE irá fila a fila, recuento de coincidencias por motor, UPDATE/DELETE por conjuntos en Oracle) queda como G71-G76
 en [huecos de util_bbdd](../plan/UTIL_BBDD_GAPS.md), Ola 13.
+
+## Enmienda (2026-12-12): estrategia del UPDATE e índices desactivados (util_bbdd 7.2.x)
+
+Sesión `2026-12-12-parametros-readiness` (W-15.1 y W-15.2, G71 y G72; web 2.15.0).
+
+- **Estrategia del UPDATE en la vista previa** (G72): la vista previa lee `BulkPreview.update_strategy` (sin escribir
+  en el destino; también con `count_matches=False`) y añade a `performance_hints` `update_row_by_row` (falta `TEMP` o
+  `CREATE TEMPORARY TABLES`: de 2 a 12 veces más lento), `update_privilege_unverified` (MySQL/MariaDB con roles) o
+  `update_openjson_unavailable` (SQL Server con nivel de compatibilidad < 130). Informativos; no cambian la carga.
+- **Desactivar los índices secundarios** (G71), opción `disable_indexes` de la vista previa:
+  - Solo **insert** y **sin plan paralelo** (422 `runs.bulk.disable_indexes_insert_only` /
+    `runs.bulk.disable_indexes_parallel`): util_bbdd la aplica en `bulk_insert_from_chunks(disable_indexes="secondary")`,
+    dentro de la misma sesión atómica; los índices únicos y la PK no se tocan.
+  - Es **DDL en el destino**, así que la regla 6 gana una confirmación: con una vista previa que la pide, la carga
+    exige `accept_index_ddl` además del alias (422 `runs.bulk.accept_index_ddl`). La vista previa explica el coste de
+    cada motor: PostgreSQL bloquea la tabla (`ACCESS EXCLUSIVE`) y SQL Server (`Sch-M`) mientras dura; Oracle confirma
+    con el DDL antes y después; en MySQL/MariaDB InnoDB (carga atómica) y SQLite no cambia nada.
+  - Ante un error o una cancelación entre lotes util_bbdd restaura los índices antes de deshacer la sesión. Si el
+    worker **mata** el subproceso (límite de tiempo), PostgreSQL y SQL Server deshacen el DDL con la transacción, pero
+    en Oracle los índices quedan `UNUSABLE`: por eso la carga escribe **antes** `outputs/sql/reconstruir_indices.sql`
+    con su `ALTER INDEX … REBUILD`. La web no ejecuta la reparación (D16-8).
+  - `result.json` lleva `index_results` (índice, acción y error saneado); un índice `failed` deja la ejecución
+    terminada con aviso (las filas están cargadas).

@@ -113,6 +113,7 @@ export function BulkTab({ project }: { project: Project }) {
   const [syncPk, setSyncPk] = useState(true);
   const [overrideIdentity, setOverrideIdentity] = useState(false);
   const [excludePk, setExcludePk] = useState(false);
+  const [disableIndexes, setDisableIndexes] = useState(false);
 
   const info = useUploadInfo(project.id, uploadId || null, read);
   // Excel: el selector de hoja depende del tipo del fichero, no de que la última lectura fuera bien, y las hojas son
@@ -211,6 +212,8 @@ export function BulkTab({ project }: { project: Project }) {
                 sync_pk_sequences: syncPk,
                 override_identity: postgres && overrideIdentity,
                 exclude_autoincrement_pk: excludePk,
+                // W-15.2: solo por bloques, sin plan paralelo (la API lo rechaza con él).
+                disable_indexes: disableIndexes && !parallel,
               }
             : {}),
         },
@@ -484,8 +487,22 @@ export function BulkTab({ project }: { project: Project }) {
               label={t('bulk.form.parallel')}
               description={t('bulk.form.parallelHint')}
               checked={parallel}
-              onChange={(event) => setParallel(event.currentTarget.checked)}
+              onChange={(event) => {
+                setParallel(event.currentTarget.checked);
+                if (event.currentTarget.checked) setDisableIndexes(false);
+              }}
             />
+            {operation === 'insert' && (
+              <Switch
+                label={t('bulk.form.disableIndexes')}
+                description={t('bulk.form.disableIndexesHint')}
+                checked={disableIndexes}
+                onChange={(event) => {
+                  setDisableIndexes(event.currentTarget.checked);
+                  if (event.currentTarget.checked) setParallel(false);
+                }}
+              />
+            )}
             {operation === 'insert' && (
               <Switch
                 label={t('bulk.form.syncPk')}

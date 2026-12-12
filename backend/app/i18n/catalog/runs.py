@@ -90,6 +90,11 @@ ES: Final[dict[str, str]] = {
     "runs.bulk.preview_has_errors": "La vista previa tiene errores de validación: corrígelos y repítela.",
     "runs.bulk.confirm_rows": "Escribe el número de filas afectadas que indica la vista previa.",
     "runs.bulk.accept_non_atomic": "La carga paralela no es atómica: acéptalo para continuar.",
+    "runs.bulk.accept_index_ddl": (
+        "La carga desactiva y reconstruye índices de la tabla destino (DDL): acéptalo para continuar."
+    ),
+    "runs.bulk.disable_indexes_insert_only": "Los índices solo se pueden desactivar al insertar.",
+    "runs.bulk.disable_indexes_parallel": "Desactivar índices no se puede combinar con el plan paralelo.",
     "runs.bulk.upload_changed": "El fichero de la vista previa ya no está o ha cambiado.",
     "runs.dump.owner_only": "Solo el propietario del proyecto puede volcar datos.",
     "runs.dump.confirm_truncate": "Escribe «{word}» para confirmar que se vacía el destino.",
@@ -247,6 +252,11 @@ EN: Final[dict[str, str]] = {
     "runs.bulk.preview_has_errors": "The preview has validation errors: fix them and run it again.",
     "runs.bulk.confirm_rows": "Type the number of affected rows shown in the preview.",
     "runs.bulk.accept_non_atomic": "The parallel load is not atomic: accept this to continue.",
+    "runs.bulk.accept_index_ddl": (
+        "The load disables and rebuilds indexes of the target table (DDL): accept this to continue."
+    ),
+    "runs.bulk.disable_indexes_insert_only": "Indexes can only be disabled when inserting.",
+    "runs.bulk.disable_indexes_parallel": "Disabling indexes cannot be combined with the parallel plan.",
     "runs.bulk.upload_changed": "The preview file is gone or has changed.",
     "runs.dump.owner_only": "Only the project owner can dump data.",
     "runs.dump.confirm_truncate": "Type “{word}” to confirm that the target will be emptied.",
