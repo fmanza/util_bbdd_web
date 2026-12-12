@@ -167,8 +167,8 @@ comprobaciones de esta ADR:
 - **Prefetch de bloques** (`BatchOptions(prefetch_blocks=True)`) solo en el INSERT de SQL Server con `pymssql`: con 3
   repeticiones alternas es el único caso que gana al menos un 5 % (−8 %); en MySQL, MariaDB, `pyodbc` y los UPDATE
   queda en el ruido (de −4 a +7 %).
-- **Avisos de rendimiento** en la vista previa (`performance_hints`, informativos): `sqlserver_pymssql` (6 veces más
-  lento que `pyodbc` en INSERT y 18 en UPDATE) y `parallel_available` (sin «Paralelo», el plan de
+- **Avisos de rendimiento** en la vista previa (`performance_hints`, informativos): `sqlserver_pymssql` (INSERT 6 veces
+  más lento que `pyodbc`; desde util_bbdd 7.2.0 el UPDATE va por OPENJSON y ya no avisa) y `parallel_available` (sin «Paralelo», el plan de
   `ParallelOptions(mode="auto")` da más de un hilo).
 
 Descartado por la medición: cachear la detección de codificación del CSV (0,1 s por millón de filas) y quitar los

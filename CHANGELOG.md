@@ -5,6 +5,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- **backend**: util_bbdd 7.2.1 (W-15.0). Llegan sin cambios en la web: el recuento de coincidencias por PK con una
+  consulta por motor (vista previa y carga UPDATE/DELETE; con PK compuesta, de 5 a 360 veces más rápido según el motor),
+  el UPDATE de SQL Server por OPENJSON (con `pymssql`, de 1 300 a 36 000 filas/s), COPY también con «Conservar los valores IDENTITY del fichero»
+  en PostgreSQL y el volcado hacia PostgreSQL de tablas con identity `GENERATED ALWAYS`, que antes quedaban en error
+  sin cargar nada. Con `pymssql`, el UPDATE conserva ahora los microsegundos de las columnas `DATETIME2`.
+- **backend, frontend**: el aviso `sqlserver_pymssql` de la vista previa de la carga solo sale en el INSERT: el UPDATE
+  con `pymssql` ya va a la par que con `pyodbc`.
+
 ## [2.14.0] - 2026-12-11
 
 SemVer: MINOR. Rendimiento de la carga bulk, medido por fases en los 5 motores del bench y SQLite (sesión
