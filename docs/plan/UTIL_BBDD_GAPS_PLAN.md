@@ -335,6 +335,32 @@ MINOR: solo parámetros opcionales y mejoras internas. Las fases «a medir» sol
 G73-G76 no cambian la web: llegan con W-15.0. Orden: U-13.1 a U-13.3, después las «a medir» → `release: v7.2.0`.
 W-15.0 → W-15.1 → W-15.2 con su propio AUDIT_PLAN (DDL en el destino).
 
+### Grupo 14 — util_bbdd 8.0.0: parámetros de conexión y readiness (ola 14)
+
+Sesión `.ai/sessions/2026-12-12-parametros-readiness/` (`PLAN.md`, decisiones D16-1 a D16-8 aprobadas el 2026-12-12).
+MAJOR: nombres de parámetros nuevos, sin alias en tiempo de ejecución (`CONNECTION_PARAM_RENAMED` y
+`migrate_conn_params`). Planificada, sin empezar.
+
+| Id | Commit | Huecos | Cambio |
+|---|---|---|---|
+| U-14.1 | `feat(connection)!: catálogo tipado de parámetros por motor` | G78 | `get_connection_spec(db_type, locale)`: grupos, etiquetas y ayuda es/en, unidades, rangos, reglas y `validate()` |
+| U-14.2 | `feat(connection)!: vocabulario común de parámetros y migrate_conn_params` | G77, G79 | Nombres canónicos, retirada de alias y parámetros sin efecto, `migrate_conn_params` |
+| U-14.3 | `feat(connection): readiness en el idioma pedido y error_code` | G80 | `locale` en `get_engine_readiness`/`assess`; `error_code` |
+| U-14.4 | `feat(connection): categorías, propósitos y comprobaciones de escritura del readiness` | G81 | `category`, `purposes` y comprobaciones de solo lectura por motor |
+| U-14.5 | `feat(connection): readiness_catalog` | G82 | Catálogo estático de comprobaciones |
+| U-14.6 | `docs: guía de migración a 8.0.0 (parámetros de conexión)` | — | Guía, CHANGELOG, `zensical.toml` |
+
+| Id | Commit | Huecos | Cambio en la web |
+|---|---|---|---|
+| W-16.0 | `chore(backend)!: util_bbdd 8.0.0` | — | Pin, wheel, lock; `catalog.py` sobre `get_connection_spec` |
+| W-16.1 | `feat(backend)!: parámetros de conexión con el vocabulario de util_bbdd 8` | G77–G79 | Migración Alembic de `connections.params` (mapa congelado, comparado con `migrate_conn_params`); `/engines` con grupos, etiquetas y reglas |
+| W-16.2 | `feat(frontend): formulario de conexión por grupos` | G78 | Grupos, `one_of`, `applies_when`, unidades |
+| W-16.3 | `feat: readiness en el idioma del usuario, por categorías y propósito` | G80–G82 | Readiness localizado y filtrado; «Preparar la base de datos» en la ficha del motor |
+| W-16.4 | `docs: conexiones y preparación de la base de datos por motor` | — | Guías, ayuda es/en, ADR-004 |
+
+Orden: U-14.1 → U-14.2 → (U-14.3, U-14.4) → U-14.5 → U-14.6 → `release: v8.0.0`. En la web, W-16.0 a W-16.4 →
+`release: v3.0.0` (API HTTP incompatible).
+
 ## 3. Orden de ejecución simultáneo
 
 Los dos repositorios avanzan **en tubería**: mientras la web adapta la ola *n* (ya publicada), util_bbdd implementa
