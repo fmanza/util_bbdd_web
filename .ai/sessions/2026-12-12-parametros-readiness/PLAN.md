@@ -45,7 +45,7 @@ expone en `GET /connections/{id}/readiness` (`probe.py`, subproceso aislado) y l
 
 | Motor | Estáticas (`conn_params`) | Dinámicas (servidor) |
 |---|---|---|
-| MySQL/MariaDB | `autocommit`, `pool_size`, `pool_timeout`, `read/write_timeout` | umbrales de `SHOW VARIABLES`, `innodb_flush_log_at_trx_commit`, `innodb_redo_log_capacity`/`innodb_log_file_size`, `innodb_write_io_threads` |
+| MySQL/MariaDB | `autocommit`, `pool_size`, `pool_timeout`, `read/write_timeout` | umbrales de `SHOW VARIABLES` (`max_allowed_packet` ≥ 64 MB, `innodb_buffer_pool_size` ≥ 1 GB), `innodb_flush_log_at_trx_commit`, `innodb_redo_log_capacity`/`innodb_log_file_size`, `innodb_write_io_threads` |
 | PostgreSQL | `pool_size`, `keepalives`, `sslmode`, `pool_timeout` | `work_mem`, `maintenance_work_mem`, `synchronous_commit`, `shared_buffers`, `effective_cache_size`, `random_page_cost`, `max_connections` |
 | SQL Server | `use_mars`, `pool_size`, `max_overflow`, `pool_timeout`, `sql_server_driver` | MAXDOP, `cost threshold for parallelism`, `fill factor`, `recovery_model` |
 | Oracle | `pool_size`, `max_lifetime`, `arraysize/prefetchrows` | `v$parameter` (permiso), `cursor_sharing`, `db_writer_processes`, SGA/PGA, `undo_retention` |
@@ -61,7 +61,7 @@ Problemas:
   documenta ve avisos de escritura y viceversa.
 - **R3 — No comprueba lo que bloquea o degrada una escritura**: servidor en solo lectura (réplica), privilegios que
   los cambios recientes de bulk ya consultan (G72: `TEMP`, `CREATE TEMPORARY TABLES`), nivel de compatibilidad de
-  SQL Server para `OPENJSON` (G73/G76: `BULK_UPDATE_OPENJSON_UNAVAILABLE`), tamaño de paquete, modo estricto,
+  SQL Server para `OPENJSON` (G73/G76: `BULK_UPDATE_OPENJSON_UNAVAILABLE`), modo estricto,
   formatos de fecha de sesión (lección del banco 2026-12-11: Oracle interpreta las fechas de un CSV con
   `NLS_DATE_FORMAT`), codificación, cuota de tablespace, `foreign_keys` de SQLite.
 - **R4 — Sin catálogo estático**: la ficha del motor no puede decir qué se comprueba ni qué permiso hace falta (Oracle
@@ -91,8 +91,8 @@ Problemas:
 - PostgreSQL «Populating a Database»: subir `max_wal_size` temporalmente durante la carga; `maintenance_work_mem`
   acelera la recreación de índices; quitar índices antes de cargar ayuda pero frena a otros usuarios.
 - MySQL «Bulk Data Loading for InnoDB Tables»: `unique_checks`/`foreign_key_checks` de sesión, inserción en orden de
-  PK, INSERT de varias filas. `max_allowed_packet` limita el tamaño de cada sentencia (**PENDIENTE DE VERIFICAR** el
-  valor por defecto vigente en MySQL 8.4 y MariaDB 11 antes de fijar el umbral).
+  PK, INSERT de varias filas. `max_allowed_packet` limita el tamaño de cada sentencia; util_bbdd ya exige ≥ 64 MB
+  (`mariadb/_variables.py`; el MariaDB del banco tiene 64 MB): falta relacionarlo con el tamaño real del lote.
 - SQL Server «Prerequisites for Minimal Logging in Bulk Import»: con recuperación `FULL` todo se registra y el log
   puede llenarse; mínimo registro solo con `SIMPLE`/`BULK_LOGGED`, `TABLOCK` y tabla no replicada.
 - python-oracledb «Batch Statement and Bulk Copy Operations»: `batcherrors`, `batch_size` (3.4.0) y `setinputsizes`;
@@ -155,7 +155,7 @@ migrate_conn_params("postgresql", {"dbname": "app", "sslmode": "require"})
 |---|---|---|
 | Todos los de servidor | servidor/BD en solo lectura | Una carga contra una réplica falla al final; mejor saberlo antes |
 | PostgreSQL | `transaction_read_only`/`pg_is_in_recovery()`; privilegio `TEMP` (G72); `max_wal_size`; `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` ≠ 0; `server_encoding`; `DateStyle`/`TimeZone` (INFO) | UPDATE 2,35× más lento sin `TEMP`; checkpoints frecuentes; una carga larga cortada por un timeout de sesión |
-| MySQL/MariaDB | `read_only`/`super_read_only`; `CREATE TEMPORARY TABLES` (G72, con `verified`); `max_allowed_packet` frente al lote; `sql_mode` sin `STRICT_TRANS_TABLES`; `character_set_server`/colación; `net_read_timeout`/`net_write_timeout`/`wait_timeout`; `innodb_lock_wait_timeout`; `innodb_buffer_pool_size`; `log_bin` (INFO) | UPDATE 12,5× más lento sin el privilegio; sin modo estricto se truncan valores en silencio |
+| MySQL/MariaDB | `read_only`/`super_read_only`; `CREATE TEMPORARY TABLES` (G72, con `verified`); `max_allowed_packet` frente al tamaño del lote (hoy solo un umbral fijo de 64 MB); `sql_mode` sin `STRICT_TRANS_TABLES`; `character_set_server`/colación; `net_read_timeout`/`net_write_timeout`/`wait_timeout`; `innodb_lock_wait_timeout`; `innodb_buffer_pool_size`; `log_bin` (INFO) | UPDATE 12,5× más lento sin el privilegio; sin modo estricto se truncan valores en silencio |
 | SQL Server | `compatibility_level` < 130 (sin `OPENJSON`: recuento y UPDATE rápidos de 7.2.0 desactivados); BD `READ_ONLY`; uso y crecimiento del log (`sys.dm_db_log_space_usage`, crecimiento en %) junto a `recovery_model`; `is_read_committed_snapshot_on` (INFO) | G73/G76; log lleno con `FULL` en cargas grandes |
 | Oracle | `open_mode` (READ ONLY); `NLS_DATE_FORMAT`/`NLS_TIMESTAMP_FORMAT`/`NLS_NUMERIC_CHARACTERS` de sesión (`nls_session_parameters`, sin privilegios); `NLS_CHARACTERSET`; `MAX_STRING_SIZE`; cuota en el tablespace por defecto (`user_ts_quotas`); revisar `arraysize/prefetchrows` (no afecta al INSERT) | Fechas de CSV mal interpretadas; ORA-01536 a mitad de carga |
 | SQLite | `foreign_keys` desactivado; fichero o conexión de solo lectura (`query_only`) | Las FK no se comprueban en la carga |
