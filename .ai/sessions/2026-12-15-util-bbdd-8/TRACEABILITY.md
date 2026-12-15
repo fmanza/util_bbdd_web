@@ -5,7 +5,7 @@
 - fecha: 2026-12-15
 - rama: `feat/util-bbdd-8`
 - skill: new_feature
-- fase: PLAN + AUDIT_PLAN + IMPLEMENT + AUDIT_CODE (sin VERSION: la release es 3.0.0, tras W-16.4)
+- fase: PLAN + AUDIT_PLAN + IMPLEMENT + AUDIT_CODE + VERSION (`release: v3.0.0`)
 
 ## Prompt issued
 «actualiza util_bbdd_web a la v8.0.0» → alcance «W-16.0 + W-16.1 aquí» → «Aprobar e implementar».
@@ -85,5 +85,9 @@
 ## Veredicto final
 Veredicto: GO (AUDIT_CODE)
 Pendientes al cierre:
-- `release: v3.0.0`.
-- e2e de Playwright con la imagen nueva.
+- Push de `feat/util-bbdd-8`, PR a `develop`, etiqueta `v3.0.0` y release de GitHub (no pedidos aún).
+- VERSION: `release: v3.0.0` (MAJOR): versión en `backend/app/__init__.py`, `pyproject.toml`, `uv.lock`,
+  `package.json`, `package-lock.json` y `openapi.json`; CHANGELOG 3.0.0; G77-G82 resueltos en `UTIL_BBDD_GAPS.md`;
+  revisión `0018` y vuelta atrás en `deployment.md`. Validación: ruff, mypy, contrato, 349 tests del frontend,
+  `zensical build --strict`, tests de versión y migración (26); la suite completa con bench (1116) y la E2E (24/24)
+  se ejecutaron en W-16.3 y tras W-16.4, sin cambios de código después.
