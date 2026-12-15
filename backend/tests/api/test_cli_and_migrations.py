@@ -393,3 +393,54 @@ def test_migration_0018_converts_saved_params_to_util_bbdd_8(settings: Settings)
     run_migrations()
     assert stored()[1] == {"host": "db", "database": "app", "tls_mode": "require"}
     assert stored()[4] == {"host": "db", "tls_ca": "certs/ca.pem", "tls_mode": "verify-full"}
+
+
+def test_migration_0019_oracle_client_path_is_thick(settings: Settings) -> None:
+    """La 0019 corrige la 0018: un Oracle con ``oracle_client_path`` era thick en 7.x aunque no lo dijera."""
+    import json
+
+    from sqlalchemy import text
+
+    run_migrations("0017")
+    engine = get_engine()
+    net = {"host": "db", "service_name": "S"}
+    before = {
+        1: {**net, "oracle_client_path": "instantclient_19_32"},  # «modo legacy» de 7.x
+        2: {**net, "oracle_client_path": "/ic", "oracle_thick_mode": False},  # la 0018 lo dejaba en thin
+        3: {**net, "oracle_client_path": "/ic", "oracle_thick_mode": True},
+        4: {**net, "oracle_thick_mode": False},  # sin ruta: thin de verdad
+        5: {**net, "oracle_client_path": ""},
+    }
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (id, username, display_name, password_hash, is_active, failed_attempts, "
+                "password_changed_at, created_at, updated_at) "
+                "VALUES (1, 'jefa', 'Jefa', 'x', 1, 0, '2026-12-15', '2026-12-15', '2026-12-15')"
+            )
+        )
+        for connection_id, params in before.items():
+            connection.execute(
+                text(
+                    "INSERT INTO connections (id, owner_id, name, db_type, description, params, visibility, read_only, "
+                    "created_at, updated_at) VALUES (:id, 1, :name, 'oracle', '', :params, 'private', 1, "
+                    "'2026-12-15', '2026-12-15')"
+                ),
+                {"id": connection_id, "name": f"c{connection_id}", "params": json.dumps(params)},
+            )
+
+    run_migrations()
+    with engine.connect() as connection:
+        stored = {row[0]: json.loads(row[1]) for row in connection.execute(text("SELECT id, params FROM connections"))}
+        audits = connection.execute(
+            text("SELECT details FROM audit_log WHERE action = 'connection.params_migrate' ORDER BY id")
+        ).all()
+    assert stored == {
+        1: {**net, "oracle_client_path": "instantclient_19_32", "oracle_client_mode": "thick"},
+        2: {**net, "oracle_client_path": "/ic", "oracle_client_mode": "thick"},
+        3: {**net, "oracle_client_path": "/ic", "oracle_client_mode": "thick"},
+        4: {**net, "oracle_client_mode": "thin"},
+        5: {**net, "oracle_client_path": ""},
+    }
+    assert json.loads(audits[-1][0])["connections"] == {"oracle": 2}  # la 0019: 1 y 2 (la 3 ya la dejó la 0018)
+    assert "instantclient" not in audits[-1][0]  # sin valores
