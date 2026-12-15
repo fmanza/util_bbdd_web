@@ -36,7 +36,7 @@ class AuditAction:
     CONNECTION_DELETE: Final = "connection.delete"
     CONNECTION_TEST: Final = "connection.test"
     CONNECTION_READINESS: Final = "connection.readiness"
-    #: Migración 0018 (util_bbdd 8.0.0): solo la escribe Alembic, con recuentos y sin valores.
+    #: Migraciones 0018 (util_bbdd 8.0.0) y 0019 (Oracle thick): solo las escribe Alembic, con recuentos y sin valores.
     CONNECTION_PARAMS_MIGRATE: Final = "connection.params_migrate"
     ALLOWLIST_CREATE: Final = "allowlist.create"
     ALLOWLIST_DELETE: Final = "allowlist.delete"

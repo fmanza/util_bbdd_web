@@ -87,6 +87,11 @@ Se retiran (no tenían efecto o no se pueden ofrecer con seguridad): en PostgreS
 `fallback_application_name`, `tcp_keepalives_*` y `target_session_attrs`; en MariaDB `pool_name`; en SQL Server
 `as_dict`; en Oracle `encoding`; en SQLite `check_same_thread`, `cached_statements` y `pool_size`.
 
+Oracle con `oracle_client_path`: en util_bbdd 7.x la ruta bastaba para usar el cliente thick, aunque
+`oracle_thick_mode` no estuviera o fuera `False`. util_bbdd 8 solo lo usa con `oracle_client_mode = thick`. La 3.0.0
+dejaba esas conexiones sin modo o en `thin` y pasaban a thin sin aviso; desde la 3.0.1 la migración `0019` les pone
+`thick`, como funcionaban antes.
+
 Quien use la API con los nombres antiguos recibe un `422` que nombra el nuevo (««sslmode» ahora se llama
 «tls_mode» (util_bbdd 8)») o dice que el parámetro ya no existe.
 

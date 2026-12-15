@@ -355,6 +355,7 @@ anterior).
 | 2.1.0 – 2.1.1 | `0016` | `runs.error_detail` (motivo del fallo como clave y parámetros; ADR-015) |
 | 2.2.0 – 2.15.0 | `0017` | Quita `users.role` y `users.can_*` (sin uso desde ADR-014); recrea `users` sin tocar sus filas hijas |
 | 3.0.0 | `0018` | Parámetros de las conexiones guardadas con los nombres de util_bbdd 8 (no toca las contraseñas) |
+| 3.0.1 | `0019` | Oracle con `oracle_client_path`: `oracle_client_mode = thick`, el modo que usaba con util_bbdd 7.x (la bajada no cambia nada) |
 
 Los `downgrade` de `0016`, `0015`, `0014`, `0013`, `0012` y, desde la 1.21.1, de `0010`, `0007`, `0006` y `0005` usan
 `ALTER TABLE … DROP COLUMN`, que necesita SQLite 3.35 o posterior; la imagen de la 1.21.0 trae la 3.40.1. Si cambias
