@@ -44,7 +44,10 @@ test('el catálogo muestra los motores y la ficha de PostgreSQL', async ({ page 
   await expect(page.getByRole('rowheader', { name: 'SQL Server' })).toBeVisible();
   await page.getByRole('link', { name: 'PostgreSQL' }).click();
   await expect(page.getByRole('heading', { name: 'PostgreSQL' })).toBeVisible();
-  await expect(page.getByText('tls_mode')).toBeVisible();
+  await expect(page.getByText('tls_mode', { exact: true })).toBeVisible();
+  // util_bbdd 8 (W-16.3): qué revisa el readiness, sin conectar.
+  await expect(page.getByRole('heading', { name: 'Preparar la base de datos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Privilegios', level: 4 })).toBeVisible();
 });
 
 test('una conexión a un destino no permitido no se intenta y se puede borrar', async ({ page }) => {
@@ -95,7 +98,11 @@ test('prueba y readiness reales contra el bench PostgreSQL', async ({ page }) =>
   await expect(page.getByText('Conexión correcta')).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Readiness' }).click();
   await expect(page.getByRole('heading', { name: 'Readiness del motor' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'Recomendación' })).toBeVisible({ timeout: 30_000 });
+  // Hallazgos agrupados por categoría (util_bbdd 8, W-16.3) y filtrables por uso.
+  const server = page.getByRole('table', { name: 'Servidor' });
+  await expect(server.getByRole('columnheader', { name: 'Recomendación' })).toBeVisible({ timeout: 30_000 });
+  await page.locator('label', { hasText: /^Leer$/ }).click(); // SegmentedControl: el radio está oculto tras su etiqueta
+  await expect(page.getByRole('radio', { name: 'Leer' })).toBeChecked();
 
   await deleteCurrentConnection(page, name);
 });

@@ -49,6 +49,11 @@
   «Parámetros renombrados en la 3.0.0», readiness por categoría y propósito, «Preparar la base de datos»),
   `deployment.md` (`oracle_client_mode`, `driver`/`odbc_driver`), ayuda es/en de conexiones y notas 3.0.0 en
   ADR-004. `zensical build --strict` sin incidencias (`build/logs/w16_4_docs.txt`); tests de la ayuda (11) OK.
+- «Ejecutar los e2e»: imagen de la rama en un compose aislado (`-p ubw-e2e`, 127.0.0.1:18080, volúmenes propios;
+  la instancia 2.13.2 del usuario no se tocó) con el bench PostgreSQL + MySQL. Primera pasada 22/24: dos selectores
+  de `connections.spec.ts` ambiguos con la UI nueva (`tls_mode` también en la ayuda; una tabla por categoría).
+  Ajustados (y ahora comprueban «Preparar la base de datos» y el filtro de uso): **24/24** (`build/logs/w16_e2e_run3.txt`).
+  Compose, volúmenes e imagen `e2e` borrados después.
 
 ## Artefactos generados
 
@@ -71,11 +76,14 @@
 - **[formulario]**: las reglas de util_bbdd se evalúan en el cliente con `whenMatches` (valor efectivo = escrito o
   `default`; igual, lista o `*`), igual que `ParamRule`; la elección de cada `one_of` vive en `choices` (clave =
   posición de la regla en `engine.rules`) y los parámetros ocultos no se envían. El servidor sigue validando.
+- **[e2e]**: en Windows, `COMPOSE_FILE` necesita `COMPOSE_PATH_SEPARATOR=";"`; un proyecto compose aparte
+  (`COMPOSE_PROJECT_NAME`, `UBW_PORT`, `UBW_TAG`) permite la E2E sin tocar la instancia local. El `SegmentedControl`
+  de Mantine oculta el radio: en Playwright se pulsa su `label`.
 - **[tests]**: con `UTIL_BBDD_BENCH_PASSWORD` definida, `pytest` incluye `tests/integration`; con el banco parado da
   ~108 fallos de conexión que no son regresiones.
 
 ## Veredicto final
 Veredicto: GO (AUDIT_CODE)
 Pendientes al cierre:
-- `release: v3.0.0` (antes, e2e de Playwright con `docker compose up` y la imagen nueva).
+- `release: v3.0.0`.
 - e2e de Playwright con la imagen nueva.
