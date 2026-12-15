@@ -1,7 +1,8 @@
 # Motores y conexiones
 
 Guía de uso del catálogo de motores y de las conexiones. Disponible desde la versión 0.3.0 (Fase 2); vigente en
-1.21.0.
+3.0.0 (util_bbdd 8.0.0: parámetros con nombres comunes entre motores, formulario por grupos y readiness por
+categoría).
 
 ## Catálogo de motores
 
@@ -18,37 +19,76 @@ SQLite) en una matriz:
 
 Al pulsar un motor se abre su **ficha**: descripción, **operaciones que admite** (documentación, grafo, comparación,
 migración, volcado y si gestiona las constraints, carga, readiness y async; la matriz es de util_bbdd), requisitos del
-sistema, comando de instalación del driver, características y la tabla de **parámetros de conexión** (tipo, valor
-por defecto y descripción). *Nueva conexión con este motor* abre el formulario ya con el motor elegido.
+sistema, comando de instalación del driver, características, la tabla de **parámetros de conexión** (nombre, tipo,
+valor por defecto, etiqueta y ayuda, en el idioma del usuario) y
+[«Preparar la base de datos»](#preparar-la-base-de-datos). *Nueva conexión con este motor* abre el formulario ya con
+el motor elegido.
 
 ## Crear una conexión
 
 *Conexiones → Nueva conexión*:
 
-1. Elige el **motor**: el formulario se genera con sus parámetros.
+1. Elige el **motor**: el formulario se genera con sus parámetros, en bloques: *Destino*, *Credenciales*,
+   *Cifrado*, *Tiempos de espera*, *Controlador*, *Rendimiento (carga y volcado en paralelo)* y *Avanzado* (según el
+   motor). Cada campo lleva la etiqueta y la ayuda de util_bbdd, la unidad (segundos, conexiones…) y su nombre
+   técnico entre paréntesis.
 2. Rellena el **nombre** (único entre tus conexiones) y los parámetros obligatorios (marcados con `*`). Los menos
-   habituales están en *Opciones avanzadas*. Si dejas un campo vacío, se usa el valor por defecto de util_bbdd.
+   habituales de cada bloque están plegados en *Opciones avanzadas*. Si dejas un campo vacío, se usa el valor por
+   defecto de util_bbdd.
 3. Escribe la **contraseña**: se guarda **cifrada** y **nunca se vuelve a mostrar**, ni siquiera a ti. Al editar,
    déjala vacía para conservar la guardada.
 4. **Solo lectura** (activado por defecto): impide las operaciones que escriben en esa base de datos (migración
    aplicada, volcado, carga bulk). El [SQL libre](explorador.md#sql-libre) solo se permite sobre conexiones así.
+
+El formulario aplica las **reglas** de util_bbdd antes de guardar (el servidor las vuelve a validar):
+
+| Regla | Ejemplo |
+|---|---|
+| Uno de varios | Oracle: un selector elige *Nombre de servicio*, *SID* o *DSN*; solo se pide y se guarda el elegido |
+| Obligatorio si… | Oracle con `oracle_client_mode = thick` exige `oracle_client_path`; MySQL con `tls_mode = verify-full`, `tls_ca` |
+| Solo aplica si… | Un campo que no aplica se oculta y no se guarda; Oracle en modo thick no ofrece `tls_mode = verify-ca` |
+| Rango | Un valor fuera de su mínimo o máximo (p. ej. un tiempo negativo) se rechaza con el rango permitido |
 
 Notas por motor:
 
 - **SQLite**: `database` es la ruta del fichero **dentro de la carpeta de ficheros del servidor** (por ejemplo,
   `ventas.db`). El administrador copia ahí los ficheros
   ([despliegue](deployment.md#destinos-y-ficheros-de-las-conexiones)).
-- **Oracle**: indica `dsn` (`host:puerto/servicio`) o bien `host`, `port` y `service_name` (o `sid`). Para
-  Oracle 11g (modo thick), `oracle_client_path` es la carpeta del Instant Client **dentro de la carpeta de ficheros**
-  (p. ej. `instantclient_19_32`, la misma que `UBW_ORACLE_CLIENT_DIR`) y se activa `oracle_thick_mode`. El
-  administrador prepara la imagen y copia el cliente ([despliegue](deployment.md#oracle-en-modo-thick-instant-client)).
+- **Oracle**: elige el destino con el selector: `service_name` (con `host` y `port`), `sid` o `dsn`
+  (`host:puerto/servicio`). Para Oracle 11g, `oracle_client_mode = thick` y `oracle_client_path` con la carpeta del
+  Instant Client **dentro de la carpeta de ficheros** (p. ej. `instantclient_19_32`, la misma que
+  `UBW_ORACLE_CLIENT_DIR`). El administrador prepara la imagen y copia el cliente
+  ([despliegue](deployment.md#oracle-en-modo-thick-instant-client)).
 - **HSQLDB** necesita la imagen con Java (`WITH_HSQLDB=true`) y el JAR en la carpeta de ficheros.
-- **SQL Server** usa `pymssql` por defecto; `pyodbc` requiere la imagen `WITH_ODBC=true`. Desde la 1.18.0, con
-  `pyodbc` y sin `driver_name` se usa el «ODBC Driver NN for SQL Server» más reciente instalado (en esa imagen, el
-  18), así que `driver_name` solo hace falta para elegir otro. Para la **carga bulk**, `pyodbc` es mucho más rápido:
+- **SQL Server** usa `pymssql` por defecto (`driver`); `pyodbc` requiere la imagen `WITH_ODBC=true`. Con `pyodbc`
+  y sin `odbc_driver` se usa el «ODBC Driver NN for SQL Server» más reciente instalado (en esa imagen, el 18), así
+  que `odbc_driver` solo hace falta para elegir otro. Para la **carga bulk**, `pyodbc` es mucho más rápido:
   6 veces al insertar y 18 al actualizar ([rendimiento de la carga](carga.md#rendimiento-por-motor)).
-- Los certificados TLS (`ssl_ca`, `ssl_cert`, `ssl_key`) también deben estar en la carpeta de ficheros.
+- El cifrado se configura igual en todos los motores: `tls_mode` (`disable`, `require`, `verify-ca`, `verify-full`,
+  según el motor) y los certificados `tls_ca`, `tls_cert` y `tls_key`, que deben estar en la carpeta de ficheros.
 - `init_command` (MariaDB) no se admite: ejecutaría SQL arbitrario al conectar.
+
+### Parámetros renombrados en la 3.0.0
+
+util_bbdd 8.0.0 usa los mismos nombres en todos los motores. Al actualizar a la 3.0.0, la migración de base de datos
+`0018` reescribe los parámetros guardados de cada conexión (sin tocar la contraseña) y deja en *Auditoría* una
+entrada `connection.params_migrate` con los recuentos. No hay que hacer nada a mano.
+
+| Motor | Antes | Ahora |
+|---|---|---|
+| PostgreSQL | `dbname`, `sslmode` | `database`, `tls_mode` |
+| MySQL | `ssl_ca`, `ssl_cert`, `ssl_key`, `ssl_verify_cert`, `ssl_verify_identity` | `tls_ca`, `tls_cert`, `tls_key`, `tls_mode` |
+| MariaDB | `ssl`, `ssl_ca`, `ssl_cert`, `ssl_key`, `ssl_verify_cert` | `tls_mode`, `tls_ca`, `tls_cert`, `tls_key` |
+| SQL Server | `login_timeout`, `timeout`, `sql_server_driver`, `driver_name`, `encryption`, `trust_cert` | `connect_timeout`, `query_timeout`, `driver`, `odbc_driver`, `tls_mode` |
+| Oracle | `database`, `protocol`, `oracle_thick_mode`, `max_lifetime` | `service_name`, `tls_mode`, `oracle_client_mode`, `pool_recycle` |
+| SQLite | `timeout`, `filepath` | `lock_timeout`, `database` |
+
+Se retiran (no tenían efecto o no se pueden ofrecer con seguridad): en PostgreSQL `options`,
+`fallback_application_name`, `tcp_keepalives_*` y `target_session_attrs`; en MariaDB `pool_name`; en SQL Server
+`as_dict`; en Oracle `encoding`; en SQLite `check_same_thread`, `cached_statements` y `pool_size`.
+
+Quien use la API con los nombres antiguos recibe un `422` que nombra el nuevo (««sslmode» ahora se llama
+«tls_mode» (util_bbdd 8)») o dice que el parámetro ya no existe.
 
 ### Duplicar una conexión
 
@@ -77,11 +117,23 @@ En el detalle de una conexión:
     | El driver del motor no está instalado | Ver la ficha del motor; hace falta otra variante de la imagen |
     | Los parámetros de conexión no son válidos | Revisa la combinación de parámetros (p. ej. Oracle sin servicio) |
 
-- **Readiness** ejecuta las comprobaciones de util_bbdd sobre el motor (configuración del servidor y de la conexión)
-  y lista los hallazgos por nivel (`CRITICAL`, `WARNING`, `INFO`, `OK`) con su recomendación. Si no puede conectar,
-  muestra solo las comprobaciones estáticas.
+- **Readiness** ejecuta las comprobaciones de util_bbdd sobre el motor y muestra los hallazgos en una tabla por
+  **categoría** (Conexión, Pool de conexiones, Servidor, Sesión, Privilegios, Almacenamiento) con su nivel
+  (`CRITICAL`, `WARNING`, `INFO`, `OK`) y la recomendación, en el idioma del usuario. **Para qué la usas** (*Todo*,
+  *Leer*, *Escribir*, *Cargar*) deja solo lo que importa para ese uso, sin volver a conectar: *Leer* es documentar,
+  comparar o explorar; *Escribir*, aplicar una migración; *Cargar*, la carga bulk y el volcado. Si no puede conectar,
+  muestra solo las comprobaciones estáticas y explica por qué (solo el tipo de error, nunca datos del servidor).
 
 La lista de conexiones indica el resultado de la última prueba. Cambiar los parámetros o la contraseña lo borra.
+
+### Preparar la base de datos
+
+En la ficha de cada motor con readiness, **Preparar la base de datos** lista, sin conectar, qué comprueba el
+readiness y por qué, agrupado por categoría: el privilegio que necesita (p. ej. `TEMP` en PostgreSQL para la carga),
+si necesita conexión, la versión mínima del servidor y para qué usos importa. Sirve para que el DBA deje el servidor
+y el usuario listos antes de crear la conexión; el readiness de la conexión dice después cómo están de verdad.
+
+En la API: `GET /api/v1/engines/{db_type}/readiness-checks` (textos según `Accept-Language`).
 
 ## Conexiones compartidas
 

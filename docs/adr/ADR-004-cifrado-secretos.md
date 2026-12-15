@@ -29,3 +29,12 @@
   (`driver_missing`, `invalid_config`, `connection_failed`, `timeout`…) y el tipo de la excepción, nunca su mensaje.
 - Verificado en la Fase 2: la contraseña no aparece en respuestas, logs del contenedor, auditoría ni en
   `config.db` + WAL.
+
+## Notas de la 3.0.0 (util_bbdd 8.0.0)
+
+- Los parámetros secretos se reconocen por la clase `secret` del catálogo de util_bbdd (`get_connection_spec`); hoy
+  solo `password` en todos los motores que la usan.
+- La migración de base de datos `0018` (parámetros con los nombres de util_bbdd 8) reescribe solo `params`: nunca
+  lee ni escribe `secret_enc`, y la auditoría `connection.params_migrate` guarda recuentos, no valores.
+- El readiness oculta (`********`) el valor actual de cualquier hallazgo sobre un parámetro secreto, y su motivo de
+  «solo comprobaciones estáticas» solo incluye el tipo de la excepción.

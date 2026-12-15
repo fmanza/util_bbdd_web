@@ -111,7 +111,8 @@ raíz del proyecto (donde está `docker-compose.yml`; si no, `no configuration f
     Debe imprimir `/data/files/instantclient_19_32` y `(19, 32, 0, 0, 0)`. Repite con `worker` en lugar de `web`.
 
 5. **En la conexión Oracle**: `oracle_client_path = instantclient_19_32` (sin `/data/files/`, la misma carpeta que
-   `UBW_ORACLE_CLIENT_DIR`) y activa `oracle_thick_mode`. Guarda y pulsa *Probar conexión*.
+   `UBW_ORACLE_CLIENT_DIR`) y `oracle_client_mode = thick` (antes de la 3.0.0, `oracle_thick_mode`). Guarda y pulsa
+   *Probar conexión*.
 
 **Cambiar de versión**: descomprime la nueva (paso 2), cambia `UBW_ORACLE_CLIENT_DIR` y `docker compose up -d`, y
 actualiza `oracle_client_path` en las conexiones. Para borrar la antigua:
@@ -272,9 +273,9 @@ API, cada uno lleva su cuenta.
 | Con Oracle thick (`libaio1`; el Instant Client va aparte, [ver arriba](#oracle-en-modo-thick-instant-client)) | `WITH_ORACLE_THICK=true docker compose build` | Sin medir (solo añade `libaio1`) |
 
 Verificado en la 1.0.0 contra el bench: HSQLDB 2.7.4 por JDBC (el JAR del driver va en `UBW_FILES_DIR`, parámetro
-`jdbc_jar`) y SQL Server 2022 con `sql_server_driver = pyodbc` y `driver_name = ODBC Driver 18 for SQL Server`.
-Desde la 1.18.0 (util_bbdd 5.7.0) `driver_name` es opcional: sin él se usa el «ODBC Driver NN for SQL Server» más
-reciente instalado (en la imagen con `WITH_ODBC`, el 18). Un `driver_name` explícito manda siempre.
+`jdbc_jar`) y SQL Server 2022 con `driver = pyodbc` y `odbc_driver = ODBC Driver 18 for SQL Server` (antes de la
+3.0.0, `sql_server_driver` y `driver_name`). `odbc_driver` es opcional: sin él se usa el «ODBC Driver NN for SQL
+Server» más reciente instalado (en la imagen con `WITH_ODBC`, el 18). Un `odbc_driver` explícito manda siempre.
 
 Si se hacen **cargas bulk en SQL Server**, conviene la imagen con `WITH_ODBC=true` y conexiones con `pyodbc`: con
 `pymssql` la carga es de 6 a 18 veces más lenta ([rendimiento de la carga](carga.md#rendimiento-por-motor)). La

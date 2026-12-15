@@ -186,3 +186,21 @@ Pedido: «Seguir con W-16.3». API de util_bbdd 8.0.0 verificada: `get_engine_re
 Tests: API en inglés con `Accept-Language: en` (recomendación y catálogo), campos nuevos, catálogo de un motor
 desconocido → 404; UI agrupada, filtro de propósito, sección de la ficha. Banco: readiness real en los 5 motores
 con categorías. Riesgo: bajo (solo lectura). AUDIT_PLAN: **GO**.
+
+---
+
+# PLAN — W-16.4 `docs: conexiones y preparación de la base de datos por motor` (añadido el 2026-12-15)
+
+Pedido: «Seguir con W-16.4». Documentación de lo hecho en W-16.0 a W-16.3; sin código.
+
+- `docs/guides/conexiones.md`: formulario por grupos, `one_of` de Oracle, reglas, unidades; notas por motor con los
+  nombres de util_bbdd 8 (`tls_*`, `oracle_client_mode`, `odbc_driver`); nueva sección «Parámetros renombrados en la
+  3.0.0» (migración 0018, tabla de renombrados y retirados, errores 422); readiness por categoría y propósito y
+  «Preparar la base de datos».
+- `docs/guides/deployment.md`: `oracle_client_mode = thick`, `driver`/`odbc_driver` (antes `oracle_thick_mode`,
+  `sql_server_driver`, `driver_name`).
+- Ayuda `docs/help/{es,en}/conexiones.md`: grupos, elección de destino en Oracle, readiness filtrado, preparar la BD.
+- ADR-004: nota 3.0.0 — la migración 0018 solo reescribe `params`, nunca `secret_enc`; los secretos se reconocen por
+  `kind == "secret"` del catálogo de util_bbdd.
+
+Validación: `zensical build --strict` (sin pytest en paralelo; `uv sync --frozen` después). AUDIT_PLAN: **GO**.

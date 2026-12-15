@@ -44,6 +44,11 @@
   sección «Preparar la base de datos» en la ficha del motor; claves de consulta del catálogo con el idioma.
   Backend ruff, mypy, contrato y pytest con banco 1116 passed / 12 skipped (`build/logs/w16_3_run1.txt`, incluye
   readiness real es/en en los 5 motores); frontend format, lint, typecheck, 349 tests y build OK.
+- «Seguir con W-16.4»: plan añadido a `PLAN.md` (AUDIT_PLAN GO). W-16.4 `docs: conexiones y preparación de la base
+  de datos por motor`: `docs/guides/conexiones.md` (bloques, reglas, notas por motor con los nombres de util_bbdd 8,
+  «Parámetros renombrados en la 3.0.0», readiness por categoría y propósito, «Preparar la base de datos»),
+  `deployment.md` (`oracle_client_mode`, `driver`/`odbc_driver`), ayuda es/en de conexiones y notas 3.0.0 en
+  ADR-004. `zensical build --strict` sin incidencias (`build/logs/w16_4_docs.txt`); tests de la ayuda (11) OK.
 
 ## Artefactos generados
 
@@ -72,5 +77,5 @@
 ## Veredicto final
 Veredicto: GO (AUDIT_CODE)
 Pendientes al cierre:
-- W-16.4 (docs) y `release: v3.0.0`.
+- `release: v3.0.0` (antes, e2e de Playwright con `docker compose up` y la imagen nueva).
 - e2e de Playwright con la imagen nueva.

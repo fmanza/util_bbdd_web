@@ -8,8 +8,11 @@ vuelve a mostrar a nadie, tampoco a los administradores.
 ## Crear una conexión
 
 1. *Conexiones → Nueva conexión*.
-2. Elige el **motor**: el formulario cambia y pide sus parámetros (servidor, puerto, base de datos o servicio,
-   usuario…). Cada campo explica debajo qué espera.
+2. Elige el **motor**: el formulario cambia y pide sus parámetros en bloques (*Destino*, *Credenciales*, *Cifrado*,
+   *Tiempos de espera*…). Cada campo explica debajo qué espera y en qué unidad; lo menos habitual está plegado en
+   *Opciones avanzadas* dentro de cada bloque.
+   En **Oracle**, elige en *Destino* cómo localizar la base de datos: nombre de servicio, SID o DSN. Solo se guarda
+   el que elijas.
 3. Escribe la **contraseña** si el motor la usa.
 4. Marca **Solo lectura** si nunca debe escribirse en ella (recomendado para producción).
 5. **Crear conexión**.
@@ -31,7 +34,9 @@ solo lectura; la original no cambia.
 ## Probar y comprobar
 
 - **Probar conexión** abre una conexión de prueba y dice si funciona y con qué versión del motor.
-- **Readiness** comprueba qué necesita el motor en el servidor (drivers, librerías) y recomienda qué falta.
+- **Readiness** revisa la configuración del servidor, la conexión, los privilegios y el espacio, y recomienda qué
+  cambiar. Los resultados salen agrupados por tema; con **Para qué la usas** (*Leer*, *Escribir*, *Cargar*) ves solo
+  lo que importa para lo que vas a hacer.
 
 Si falla con «destino no permitido», el servidor no está en *Destinos permitidos*: un administrador debe añadirlo.
 
@@ -54,4 +59,11 @@ proyectos y las usan sin ver la contraseña. Las personales solo las ves tú.
 ## Motores
 
 *Motores* enseña cada motor con sus versiones, drivers (y si están instalados en el servidor), capacidades y los
-parámetros de conexión que admite, con su tipo y su valor por defecto.
+parámetros de conexión que admite, con su tipo, su valor por defecto y su explicación.
+
+<a id="preparar"></a>
+
+## Preparar la base de datos
+
+En la ficha de un motor, **Preparar la base de datos** explica qué revisa el readiness y por qué, y qué privilegios
+necesita el usuario. Pásaselo al administrador de la base de datos antes de crear la conexión.
