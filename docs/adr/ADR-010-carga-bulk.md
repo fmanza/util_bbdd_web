@@ -198,3 +198,29 @@ Sesión `2026-12-12-parametros-readiness` (W-15.1 y W-15.2, G71 y G72; web 2.15.
     con su `ALTER INDEX … REBUILD`. La web no ejecuta la reparación (D16-8).
   - `result.json` lleva `index_results` (índice, acción y error saneado); un índice `failed` deja la ejecución
     terminada con aviso (las filas están cargadas).
+
+## Enmienda (2026-12-15): Excel con calamine y recuento del destino opcional
+
+Sesión `2026-12-15-rendimiento-excel-recuentos` (web 3.1.0). Caso real: un INSERT de 400 filas tardaba 55 s, la vista
+previa 63 s y la lectura del fichero 47 s, con 0,23 s de INSERT. Las causas eran un Excel de 65 MB con una hoja de 1 M de
+filas que no se cargaba y una tabla destino de 23 M de filas en MariaDB.
+
+- **El Excel se abre una vez por lectura** (`domain/uploads/files.py`, `pd.ExcelFile`): `describe` lo abría 3 veces y
+  `read_frame` 2. Abrir un `.xlsx` lee entera la tabla de cadenas común del libro, también la de las hojas que no se
+  leen.
+- **Lector calamine** (`XLSX_ENGINE`, `python-calamine`). Medido con el libro real (65 MB, 3 M de cadenas): 14 s con
+  openpyxl y 1 s con calamine por apertura. Con 100 000 filas, 6 s y 1 s. Los DataFrame salen idénticos (columnas,
+  dtypes y valores). calamine no expande entidades XML: un libro con DOCTYPE de entidades se rechaza
+  (`UploadContentError`).
+- **«Comprobar el recuento del destino»** (`verify_counts`, activado por defecto). La defensa de D12-5 se mantiene por
+  defecto: `COUNT(*)` en la vista previa y antes y después de la carga, con `verify`.
+  - Ahora se puede desactivar por ejecución: el `COUNT(*)` exacto recorre la tabla (de 9 a 30 s con 23 M de filas).
+  - Sin la opción, `target_rows`, `target_rows_before` y `target_rows_after` son `null` y `verified` también. Las
+    filas aplicadas son `committed − rejected`, fiable desde util_bbdd 4.5.0 (G37).
+  - Se pierde la detección de escrituras concurrentes, y la decisión queda en `runs.params`.
+  - En update y delete se siguen contando las coincidencias por PK (`MatchesChangedError`).
+  - La vista previa avisa con `target_count_slow` cuando su recuento tarda 5 s o más.
+  - La regla 6 no cambia.
+
+Descartado: estimar las filas desde el catálogo. util_bbdd no lo ofrece y no sirve para `verified`, que necesita un
+recuento exacto.

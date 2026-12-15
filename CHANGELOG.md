@@ -5,6 +5,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+Sesión `2026-12-15-rendimiento-excel-recuentos`. Caso real: un INSERT de 400 filas desde un Excel tardaba 55 s, con
+0,23 s de INSERT. **Dependencia nueva**: `python-calamine` 0.10.0 (MIT). **Contrato**: `target_rows` (vista previa) y
+`target_rows_before` (resultado) pueden ser `null`.
+
+### Added
+
+- **Opción «Comprobar el recuento del destino»** (`verify_counts`, activada por defecto) en la carga bulk.
+  - Desactivada, no se hace el `COUNT(*)` de la tabla destino en la vista previa ni antes y después de la carga. Con
+    23 M de filas en MariaDB, cada recuento tardaba de 9 a 30 s.
+  - El resultado da lo que util_bbdd confirmó menos lo apartado, sin comprobarlo.
+  - La vista previa avisa (`target_count_slow`) cuando su recuento tarda 5 s o más.
+
+### Changed
+
+- **backend**: los `.xlsx` se leen con calamine en lugar de openpyxl, con los mismos datos. Medido el 2026-12-15:
+  - libro de 65 MB con 3 M de textos: 1 s por apertura (antes 14 s);
+  - 100 000 filas: 1 s (antes 6 s).
+- **backend**: un Excel se abre una sola vez por lectura (`describe` lo abría 3 veces y `read_frame` 2). Leer las
+  columnas del fichero de 400 filas tardaba 47 s (3 aperturas de unos 15 s); ahora es una apertura (1 s con
+  calamine).
+- **docs**: guía y ayuda de la carga (rendimiento del Excel y de las tablas destino grandes), enmienda de ADR-010 y
+  nota de D12-5 en G70.
+
+### Security
+
+- **backend**: un `.xlsx` con entidades XML en un DOCTYPE (*billion laughs*, entidad externa) se rechaza: calamine no
+  las expande.
+
 ## [3.0.1] - 2026-12-15
 
 SemVer: PATCH. Corrige la conversión de las conexiones Oracle de la 3.0.0. **Migración de Alembic `0019`**: al
