@@ -105,6 +105,74 @@ export const SQLITE_ENGINE: EngineDetail = {
   params: [param({ name: 'database', label: 'Fichero de la base de datos', required: true, kind: 'path' })],
 };
 
+/** Oracle con las reglas reales de util_bbdd 8: `one_of` de destino, `requires` de thick y `applies_when` de TLS. */
+export const ORACLE_ENGINE: EngineDetail = {
+  ...PG_ENGINE,
+  db_type: 'oracle',
+  name: 'Oracle',
+  default_port: 1521,
+  groups: [
+    { code: 'target', label: 'Destino' },
+    { code: 'auth', label: 'Credenciales' },
+    { code: 'tls', label: 'Cifrado' },
+    { code: 'timeouts', label: 'Tiempos' },
+    { code: 'driver', label: 'Controlador' },
+    { code: 'pool', label: 'Rendimiento' },
+  ],
+  params: [
+    param({ name: 'user', label: 'Usuario', group: 'auth', required: true }),
+    param({ name: 'password', label: 'Contraseña', group: 'auth', required: true, kind: 'secret' }),
+    param({ name: 'dsn', label: 'DSN', kind: 'host' }),
+    param({ name: 'host', label: 'Host', default: 'localhost', kind: 'host' }),
+    param({ name: 'service_name', label: 'Nombre de servicio' }),
+    param({ name: 'sid', label: 'SID' }),
+    param({
+      name: 'tls_mode',
+      label: 'Modo TLS',
+      group: 'tls',
+      default: 'disable',
+      options: [
+        option('disable', 'Sin cifrado'),
+        option('verify-ca', 'Cifrar y validar la CA'),
+        option('verify-full', 'Cifrar y validar la CA y el nombre del servidor'),
+      ],
+    }),
+    param({
+      name: 'connect_timeout',
+      label: 'Tiempo de conexión',
+      group: 'timeouts',
+      type: 'integer',
+      unit: 's',
+      min: 0,
+    }),
+    param({
+      name: 'oracle_client_mode',
+      label: 'Modo del cliente',
+      group: 'driver',
+      default: 'thin',
+      options: [option('thin', 'Thin'), option('thick', 'Thick')],
+    }),
+    param({ name: 'oracle_client_path', label: 'Ruta de Oracle Client', group: 'driver', kind: 'path' }),
+    param({
+      name: 'pool_size',
+      label: 'Tamaño del pool',
+      group: 'pool',
+      type: 'integer',
+      unit: 'connections',
+    }),
+  ],
+  rules: [
+    { kind: 'one_of', params: ['dsn', 'service_name', 'sid'], when: {}, values: [] },
+    { kind: 'requires', params: ['oracle_client_path'], when: { oracle_client_mode: 'thick' }, values: [] },
+    {
+      kind: 'applies_when',
+      params: ['tls_mode'],
+      when: { oracle_client_mode: 'thin' },
+      values: ['verify-ca'],
+    },
+  ],
+};
+
 export const HSQLDB_ENGINE: EngineDetail = {
   ...PG_ENGINE,
   db_type: 'hsqldb',

@@ -134,3 +134,31 @@ aprobadas desde el 2026-12-12. Lo único que se fija aquí: tipos del contrato c
 ## Veredicto de AUDIT_PLAN
 
 **GO** para W-16.0 + W-16.1 en `feat/util-bbdd-8`, tras aprobación.
+
+---
+
+# PLAN — W-16.2 `feat(frontend): formulario de conexión por grupos` (añadido el 2026-12-15)
+
+Pedido: «Seguir con W-16.2» tras W-16.0/W-16.1. Alcance del plan de ola (§3.4 de `2026-12-12-parametros-readiness`).
+Solo frontend: el contrato de `/engines` ya trae `groups`, `level`, `unit` y `rules` (W-16.1); sin cambios de API.
+
+Reglas reales de util_bbdd 8.0.0 (verificadas con `get_connection_spec`): Oracle `one_of(dsn, service_name, sid)`,
+`requires(oracle_client_path | oracle_client_mode=thick)`, `applies_when(tls_mode, values=[verify-ca] |
+oracle_client_mode=thin)`; MySQL `requires(tls_ca | tls_mode=verify-full)`. Unidades: `s`, `connections`, `count`.
+
+- **Grupos**: un `Fieldset` por grupo en el orden de `groups` (título de util_bbdd; `pool` se titula «Rendimiento
+  (carga y volcado en paralelo)»). Básicos visibles; avanzados en un acordeón «Opciones avanzadas (n)» dentro de su
+  grupo. La contraseña va en el grupo `auth`.
+- **`one_of`**: `SegmentedControl` con las etiquetas de los parámetros (Oracle: DSN / Nombre de servicio / SID); solo
+  se muestra y se envía el elegido. Elección inicial: el que tiene valor; si ninguno, el primero de clase `plain`.
+- **`applies_when`**: sin `values`, el campo se oculta y no se envía si no se cumple `when`; con `values`, esas
+  opciones desaparecen del selector y Zod rechaza el valor.
+- **`requires`**: Zod marca obligatorios los `params` cuando se cumple `when` («obligatorio con …»).
+- Condición `when`: valor efectivo (el escrito o, si está vacío, `default`), igual, en lista o `*` (cualquier valor),
+  como `ParamRule` de util_bbdd. util_bbdd vuelve a validar al guardar (`build_params`), así que el cliente solo
+  adelanta el error.
+- **Unidades**: sufijo en el campo (`s`, `conex.`) y «En segundos.» en la ayuda.
+
+Tests: Oracle con los tres modos (solo se envía el elegido), `requires` de Oracle thick y MySQL `verify-full`,
+`applies_when` con `values` (Oracle thick sin `verify-ca`), grupos y acordeón por grupo, unidad visible, es/en.
+Riesgo: bajo (solo presentación y validación previa; el servidor sigue siendo la autoridad). AUDIT_PLAN: **GO**.

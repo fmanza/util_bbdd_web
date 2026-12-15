@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { ADMIN, callsTo, session, stubApi, USER } from '../../test/api';
-import { CONNECTION, PG_ENGINE, SQLITE_ENGINE } from '../../test/fixtures';
+import { CONNECTION, ORACLE_ENGINE, PG_ENGINE, SQLITE_ENGINE } from '../../test/fixtures';
 import { renderRoute } from '../../test/render';
 
 const ENGINES = { 'GET /api/v1/engines': { body: [PG_ENGINE, SQLITE_ENGINE] } };
@@ -107,6 +107,47 @@ describe('formulario de conexión', () => {
       read_only: true,
       visibility: 'private',
     });
+  });
+
+  it('agrupa los parámetros y en Oracle elige servicio, SID o DSN y envía solo el elegido', async () => {
+    const fetchMock = stubApi({
+      ...session(USER),
+      'GET /api/v1/engines': { body: [PG_ENGINE, ORACLE_ENGINE] },
+      'GET /api/v1/engines/oracle': { body: ORACLE_ENGINE },
+      'POST /api/v1/connections': { status: 201, body: CONNECTION },
+      'GET /api/v1/connections/7': { body: CONNECTION },
+    });
+    const user = userEvent.setup();
+
+    renderRoute('/connections/new?db_type=oracle');
+    expect(await screen.findByRole('group', { name: 'Destino' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Credenciales' })).toContainElement(
+      screen.getByLabelText(/^Contraseña/),
+    );
+    expect(
+      screen.getByRole('group', { name: 'Rendimiento (carga y volcado en paralelo)' }),
+    ).toBeInTheDocument();
+    // Unidad como sufijo y en la ayuda.
+    expect(screen.getByText('En segundos. (connect_timeout)')).toBeInTheDocument();
+    expect(screen.getByText('conex.')).toBeInTheDocument();
+    // Destino: por defecto el nombre de servicio; SID y DSN no se muestran.
+    expect(screen.getByRole('radio', { name: 'Nombre de servicio' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: /^Nombre de servicio/ })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /^SID/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /^DSN/ })).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: /^Nombre de servicio/ }), 'FREEPDB1');
+    await user.click(screen.getByRole('radio', { name: 'SID' }));
+    await user.type(screen.getByRole('textbox', { name: /^SID/ }), 'ORCL');
+    await user.type(screen.getByRole('textbox', { name: /^Nombre/ }), 'Ora');
+    await user.type(screen.getByRole('textbox', { name: /^Usuario/ }), 'bench');
+    await user.type(screen.getByLabelText(/^Contraseña/), 'secreta');
+    await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/connections')).toHaveLength(1));
+    const [request] = callsTo(fetchMock, 'POST', '/api/v1/connections');
+    const body: unknown = await request?.json();
+    expect(body).toHaveProperty('params', { user: 'bench', sid: 'ORCL' });
   });
 
   it('SQLite no pide contraseña y explica la carpeta de ficheros', async () => {

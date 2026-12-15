@@ -30,6 +30,12 @@
   corregido: 7 passed) (`build/logs/w16_1_run1.txt`); `tests/integration/test_bench_engines.py` 11 passed;
   frontend format, lint, typecheck, 342 tests y build OK; `zensical build --strict` sin incidencias.
 - No ejecutado: e2e de Playwright (necesita `docker compose up` con la imagen nueva).
+- «Seguir con W-16.2»: plan añadido a `PLAN.md` (AUDIT_PLAN GO). W-16.2 `feat(frontend): formulario de conexión por
+  grupos`: un `Fieldset` por grupo de util_bbdd (`pool` = «Rendimiento (carga y volcado en paralelo)»), avanzados
+  en un acordeón por grupo, contraseña en el grupo del parámetro `secret`; `one_of` como `SegmentedControl` (Oracle:
+  servicio por defecto, solo se envía el elegido); `applies_when` oculta el campo o quita opciones; `requires` en
+  Zod; unidades como sufijo y en la ayuda. Tests: `connectionSchema.test.ts` (5) y formulario de Oracle en
+  `connections.test.tsx`; frontend format, lint, typecheck, 348 tests y build OK. Sin cambios de API ni backend.
 
 ## Artefactos generados
 
@@ -49,12 +55,14 @@
   `current_lang()`. La validación de conexiones no depende del idioma.
 - **[nombres 7.x]**: `catalog.legacy_param` (vía `migrate_params.renamed_to/is_removed`) da el 422
   `connections.param_renamed`/`param_removed`; no hay alias en tiempo de ejecución.
+- **[formulario]**: las reglas de util_bbdd se evalúan en el cliente con `whenMatches` (valor efectivo = escrito o
+  `default`; igual, lista o `*`), igual que `ParamRule`; la elección de cada `one_of` vive en `choices` (clave =
+  posición de la regla en `engine.rules`) y los parámetros ocultos no se envían. El servidor sigue validando.
 - **[tests]**: con `UTIL_BBDD_BENCH_PASSWORD` definida, `pytest` incluye `tests/integration`; con el banco parado da
   ~108 fallos de conexión que no son regresiones.
 
 ## Veredicto final
 Veredicto: GO (AUDIT_CODE)
 Pendientes al cierre:
-- W-16.2 (formulario por grupos, `one_of`, `applies_when`, unidades), W-16.3 (readiness localizado), W-16.4 (docs)
-  y `release: v3.0.0`.
+- W-16.3 (readiness localizado), W-16.4 (docs) y `release: v3.0.0`.
 - e2e de Playwright con la imagen nueva.
