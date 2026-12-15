@@ -6,11 +6,13 @@ from app.domain.connections.errors import EngineNotFoundError
 from app.i18n import Msg, current_lang
 from app.integrations.util_bbdd.catalog import (
     EngineDetail,
+    ReadinessCheck,
     TypeChoiceSpec,
     UnknownEngineError,
     engine_detail,
     list_engines,
     migration_type_choices,
+    readiness_checks,
 )
 
 
@@ -27,6 +29,18 @@ def get_engine(db_type: str) -> EngineDetail:
     """
     try:
         return engine_detail(db_type.strip().lower(), current_lang())
+    except UnknownEngineError:
+        raise EngineNotFoundError(Msg("engines.not_supported", db_type=db_type)) from None
+
+
+def get_readiness_checks(db_type: str) -> tuple[ReadinessCheck, ...]:
+    """Qué revisa el readiness en ``db_type`` y por qué, en el idioma de la petición (util_bbdd 8.0.0, G82).
+
+    Raises:
+        EngineNotFoundError: util_bbdd no lo soporta.
+    """
+    try:
+        return readiness_checks(db_type.strip().lower(), current_lang())
     except UnknownEngineError:
         raise EngineNotFoundError(Msg("engines.not_supported", db_type=db_type)) from None
 

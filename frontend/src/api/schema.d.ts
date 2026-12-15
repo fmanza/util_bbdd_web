@@ -860,6 +860,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engines/{db_type}/readiness-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comprobaciones del readiness de un motor
+         * @description Qué revisa el readiness del motor y por qué (``readiness_catalog`` de util_bbdd 8.0.0), sin conectar: sirve para
+         *     preparar la base de datos antes de crear la conexión.
+         */
+        get: operations["get_readiness_checks_api_v1_engines__db_type__readiness_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations": {
         parameters: {
             query?: never;
@@ -4030,22 +4051,89 @@ export interface components {
             truncated: boolean;
         };
         /**
+         * ReadinessCheckOut
+         * @description Comprobación del readiness de un motor (``readiness_catalog`` de util_bbdd 8.0.0); textos en el idioma de la
+         *     petición.
+         */
+        ReadinessCheckOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "connection" | "pool" | "server" | "session" | "privileges" | "storage";
+            /**
+             * Dynamic
+             * @description True si necesita conectar; False si solo lee los parámetros
+             */
+            dynamic: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Min Version
+             * @description Versión mínima del servidor en la que existe
+             */
+            min_version: string | null;
+            /**
+             * Param
+             * @description Parámetro o variable que revisa
+             */
+            param: string;
+            /**
+             * Privilege
+             * @description Privilegio que necesita la consulta, si no basta con conectar
+             */
+            privilege: string | null;
+            /** Purposes */
+            purposes: ("read" | "write" | "bulk")[];
+            /**
+             * What
+             * @description Qué se comprueba
+             */
+            what: string;
+            /**
+             * Why
+             * @description Por qué importa
+             */
+            why: string;
+        };
+        /**
          * ReadinessFindingOut
-         * @description Hallazgo de readiness.
+         * @description Hallazgo de readiness (util_bbdd 8.0.0); ``recommendation`` va en el idioma de la petición.
          */
         ReadinessFindingOut: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "connection" | "pool" | "server" | "session" | "privileges" | "storage";
+            /**
+             * Check
+             * @description Comprobación que lo emite (id de /engines/{db_type}/readiness-checks)
+             */
+            check: string;
+            /**
+             * Code
+             * @description Código estable del hallazgo
+             */
+            code: string;
             /** Current */
             current: string;
             /** Level */
             level: string;
             /** Param */
             param: string;
+            /**
+             * Purposes
+             * @description Para qué importa: leer, escribir o carga masiva
+             */
+            purposes: ("read" | "write" | "bulk")[];
             /** Recommendation */
             recommendation: string;
         };
         /**
          * ReadinessOut
-         * @description Informe de readiness; ``detail`` explica por qué no hubo checks dinámicos (solo el tipo de error).
+         * @description Informe de readiness. Sin checks dinámicos, ``reason`` dice por qué y ``detail`` lo explica en el idioma de la
+         *     petición (solo el tipo de error, nunca datos del servidor).
          */
         ReadinessOut: {
             /** Checked At */
@@ -4057,6 +4145,8 @@ export interface components {
             error: components["schemas"]["ProbeErrorOut"] | null;
             /** Findings */
             findings: components["schemas"]["ReadinessFindingOut"][];
+            /** Reason */
+            reason: ("READINESS_STATIC_ONLY" | "READINESS_NO_ENGINE" | "READINESS_NO_CONNECTION" | "READINESS_UNAVAILABLE" | "READINESS_INTERNAL_ERROR") | null;
             /** Supported */
             supported: boolean;
         };
@@ -7451,6 +7541,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngineDetailOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Motor no soportado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_readiness_checks_api_v1_engines__db_type__readiness_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                db_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessCheckOut"][];
                 };
             };
             /** @description No autenticado */

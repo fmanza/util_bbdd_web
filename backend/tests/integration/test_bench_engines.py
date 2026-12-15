@@ -58,6 +58,12 @@ def test_bench_readiness(db_type: str) -> None:
     assert report.supported
     assert report.dynamic, report.detail
     assert all(PASSWORD not in f.current for f in report.findings)
+    # W-16.3: cada hallazgo trae comprobación, categoría y propósitos; en inglés cambian los textos, no los checks.
+    assert all(f.check and f.category and f.purposes for f in report.findings)
+    english = engine_readiness(
+        db_type, build_params(db_type, {**BENCH[db_type], "password": PASSWORD}), timeout=60, locale="en"
+    )
+    assert {f.check for f in english.findings} == {f.check for f in report.findings}
 
 
 def test_bench_wrong_password_is_sanitized() -> None:

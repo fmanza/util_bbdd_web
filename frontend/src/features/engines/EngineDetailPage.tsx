@@ -20,6 +20,7 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 import { DriverBadges } from './DriverBadges';
 import { YesNo } from './EnginesPage';
 import { type Engine, useEngine } from './useEngines';
+import { PrepareDatabase } from './PrepareDatabase';
 
 /** Operaciones de la matriz de util_bbdd (``get_engine_capabilities``, GAPS G5), en el orden de la ficha. */
 const CAPABILITIES: { key: keyof Engine['capabilities']; label: string }[] = [
@@ -195,6 +196,7 @@ export function EngineDetailPage() {
           </Table>
         </Table.ScrollContainer>
       </Stack>
+      {engine.capabilities.readiness && <PrepareDatabase dbType={engine.db_type} />}
     </Stack>
   );
 }

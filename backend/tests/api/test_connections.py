@@ -286,6 +286,41 @@ def test_real_sqlite_test_and_readiness_in_subprocess(user_client: TestClient, s
     assert user_client.get(f"/api/v1/connections/{connection_id}").json()["last_test_ok"] is True
 
 
+def test_readiness_in_the_request_language_with_categories_and_purposes(
+    user_client: TestClient, sqlite_file: Path
+) -> None:
+    """W-16.3 (G80/G81): recomendaciones en el idioma de ``Accept-Language`` y cada hallazgo con su comprobación,
+    categoría y propósitos."""
+    connection_id = user_client.post(
+        "/api/v1/connections", json={"name": "Demo", "db_type": "sqlite", "params": {"database": sqlite_file.name}}
+    ).json()["id"]
+    url = f"/api/v1/connections/{connection_id}/readiness"
+
+    es = user_client.get(url).json()
+    en = user_client.get(url, headers={"Accept-Language": "en"}).json()
+
+    assert es["reason"] is None and es["detail"] is None
+    journal = {f["param"]: f for f in en["findings"]}["journal_mode"]
+    assert journal["check"].startswith("sqlite.") and journal["code"]
+    assert journal["category"] in {"connection", "pool", "server", "session", "privileges", "storage"}
+    assert set(journal["purposes"]) <= {"read", "write", "bulk"} and journal["purposes"]
+    es_texts = {f["check"]: f["recommendation"] for f in es["findings"] if f["recommendation"]}
+    en_texts = {f["check"]: f["recommendation"] for f in en["findings"] if f["recommendation"]}
+    assert es_texts.keys() == en_texts.keys() and es_texts != en_texts
+
+
+def test_engine_readiness_checks_without_connecting(user_client: TestClient) -> None:
+    """W-16.3 (G82): catálogo de comprobaciones por motor, con qué y por qué en el idioma de la petición."""
+    es = user_client.get("/api/v1/engines/postgresql/readiness-checks").json()
+    en = user_client.get("/api/v1/engines/PostgreSQL/readiness-checks", headers={"Accept-Language": "en"}).json()
+
+    assert [c["id"] for c in es] == [c["id"] for c in en] and len(es) > 5
+    temp = {c["id"]: c for c in en}["postgresql.temp_tables_privilege"]
+    assert (temp["privilege"], temp["dynamic"], temp["purposes"]) == ("TEMP", True, ["bulk"])
+    assert temp["what"] != {c["id"]: c for c in es}["postgresql.temp_tables_privilege"]["what"]
+    assert user_client.get("/api/v1/engines/db2/readiness-checks").status_code == 404
+
+
 def test_missing_sqlite_file_fails_with_sanitized_error(user_client: TestClient, settings: Settings) -> None:
     connection_id = user_client.post(
         "/api/v1/connections", json={"name": "Nada", "db_type": "sqlite", "params": {"database": "no/existe.db"}}

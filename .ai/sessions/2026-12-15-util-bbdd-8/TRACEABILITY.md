@@ -36,6 +36,14 @@
   servicio por defecto, solo se envía el elegido); `applies_when` oculta el campo o quita opciones; `requires` en
   Zod; unidades como sufijo y en la ayuda. Tests: `connectionSchema.test.ts` (5) y formulario de Oracle en
   `connections.test.tsx`; frontend format, lint, typecheck, 348 tests y build OK. Sin cambios de API ni backend.
+- «Seguir con W-16.3»: plan añadido a `PLAN.md` (AUDIT_PLAN GO). W-16.3 `feat: readiness en el idioma del usuario,
+  por categorías y propósito`: `readiness_task(locale)` con `current_lang()`; hallazgos con `code`, `check`,
+  `category` y `purposes`; `ReadinessOut.reason` (código `READINESS_*`) y `detail` = texto de util_bbdd en el idioma
+  de la petición; nuevo `GET /api/v1/engines/{db_type}/readiness-checks` (`readiness_catalog`, cacheado por motor e
+  idioma). Frontend: informe agrupado por categoría con filtro «Para qué la usas» (en cliente, sin reconectar) y
+  sección «Preparar la base de datos» en la ficha del motor; claves de consulta del catálogo con el idioma.
+  Backend ruff, mypy, contrato y pytest con banco 1116 passed / 12 skipped (`build/logs/w16_3_run1.txt`, incluye
+  readiness real es/en en los 5 motores); frontend format, lint, typecheck, 349 tests y build OK.
 
 ## Artefactos generados
 
@@ -64,5 +72,5 @@
 ## Veredicto final
 Veredicto: GO (AUDIT_CODE)
 Pendientes al cierre:
-- W-16.3 (readiness localizado), W-16.4 (docs) y `release: v3.0.0`.
+- W-16.4 (docs) y `release: v3.0.0`.
 - e2e de Playwright con la imagen nueva.

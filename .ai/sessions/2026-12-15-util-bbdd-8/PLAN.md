@@ -162,3 +162,27 @@ oracle_client_mode=thin)`; MySQL `requires(tls_ca | tls_mode=verify-full)`. Unid
 Tests: Oracle con los tres modos (solo se envía el elegido), `requires` de Oracle thick y MySQL `verify-full`,
 `applies_when` con `values` (Oracle thick sin `verify-ca`), grupos y acordeón por grupo, unidad visible, es/en.
 Riesgo: bajo (solo presentación y validación previa; el servidor sigue siendo la autoridad). AUDIT_PLAN: **GO**.
+
+---
+
+# PLAN — W-16.3 `feat: readiness en el idioma del usuario, por categorías y propósito` (añadido el 2026-12-15)
+
+Pedido: «Seguir con W-16.3». API de util_bbdd 8.0.0 verificada: `get_engine_readiness(*, locale, purpose)`;
+`AdvisoryFinding` con `code`, `check`, `category`, `purposes`; `EngineReadinessReport.error_code` (5 códigos
+`READINESS_*`) y `error` (texto en `locale`, solo con el tipo de la excepción); `readiness_catalog(db_type, locale)`
+→ `ReadinessCheckInfo(id, param, category, purposes, dynamic, privilege, min_version, what, why)`.
+
+- **Backend**: `readiness_task` recibe el idioma de la petición; `ReadinessFindingOut` gana `code`, `check`,
+  `category` y `purposes`; `ReadinessOut` gana `reason` (código `READINESS_*`) y `detail` pasa a ser el texto de
+  util_bbdd en el idioma del usuario. Nuevo `GET /engines/{db_type}/readiness-checks` (sin conexión, cacheado por
+  motor e idioma) con el catálogo.
+- **Decisión**: el filtro «Para qué la usas» se aplica en el cliente sobre `purposes` (mismo informe, sin volver a
+  conectar); la API no gana `purpose`. util_bbdd filtra igual (subconjunto por propósito).
+- **Frontend**: informe agrupado por categoría (conexión, pool, servidor, sesión, privilegios, almacenamiento) con
+  filtro Todo / Leer / Escribir / Cargar; ficha del motor con «Preparar la base de datos»: comprobaciones por
+  categoría con qué y por qué, privilegio necesario, «necesita conexión» y propósitos.
+- Contrato incompatible solo en campos añadidos y el significado de `detail` (3.0.0). OpenAPI + `gen:api`.
+
+Tests: API en inglés con `Accept-Language: en` (recomendación y catálogo), campos nuevos, catálogo de un motor
+desconocido → 404; UI agrupada, filtro de propósito, sección de la ficha. Banco: readiness real en los 5 motores
+con categorías. Riesgo: bajo (solo lectura). AUDIT_PLAN: **GO**.

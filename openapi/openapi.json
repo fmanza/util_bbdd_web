@@ -4900,9 +4900,121 @@
         "title": "QueryResultOut",
         "type": "object"
       },
-      "ReadinessFindingOut": {
-        "description": "Hallazgo de readiness.",
+      "ReadinessCheckOut": {
+        "description": "Comprobación del readiness de un motor (``readiness_catalog`` de util_bbdd 8.0.0); textos en el idioma de la\npetición.",
         "properties": {
+          "category": {
+            "enum": [
+              "connection",
+              "pool",
+              "server",
+              "session",
+              "privileges",
+              "storage"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "dynamic": {
+            "description": "True si necesita conectar; False si solo lee los parámetros",
+            "title": "Dynamic",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "min_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Versión mínima del servidor en la que existe",
+            "title": "Min Version"
+          },
+          "param": {
+            "description": "Parámetro o variable que revisa",
+            "title": "Param",
+            "type": "string"
+          },
+          "privilege": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Privilegio que necesita la consulta, si no basta con conectar",
+            "title": "Privilege"
+          },
+          "purposes": {
+            "items": {
+              "enum": [
+                "read",
+                "write",
+                "bulk"
+              ],
+              "type": "string"
+            },
+            "title": "Purposes",
+            "type": "array"
+          },
+          "what": {
+            "description": "Qué se comprueba",
+            "title": "What",
+            "type": "string"
+          },
+          "why": {
+            "description": "Por qué importa",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "param",
+          "category",
+          "purposes",
+          "dynamic",
+          "privilege",
+          "min_version",
+          "what",
+          "why"
+        ],
+        "title": "ReadinessCheckOut",
+        "type": "object"
+      },
+      "ReadinessFindingOut": {
+        "description": "Hallazgo de readiness (util_bbdd 8.0.0); ``recommendation`` va en el idioma de la petición.",
+        "properties": {
+          "category": {
+            "enum": [
+              "connection",
+              "pool",
+              "server",
+              "session",
+              "privileges",
+              "storage"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "check": {
+            "description": "Comprobación que lo emite (id de /engines/{db_type}/readiness-checks)",
+            "title": "Check",
+            "type": "string"
+          },
+          "code": {
+            "description": "Código estable del hallazgo",
+            "title": "Code",
+            "type": "string"
+          },
           "current": {
             "title": "Current",
             "type": "string"
@@ -4915,6 +5027,19 @@
             "title": "Param",
             "type": "string"
           },
+          "purposes": {
+            "description": "Para qué importa: leer, escribir o carga masiva",
+            "items": {
+              "enum": [
+                "read",
+                "write",
+                "bulk"
+              ],
+              "type": "string"
+            },
+            "title": "Purposes",
+            "type": "array"
+          },
           "recommendation": {
             "title": "Recommendation",
             "type": "string"
@@ -4924,13 +5049,17 @@
           "level",
           "param",
           "current",
-          "recommendation"
+          "recommendation",
+          "code",
+          "check",
+          "category",
+          "purposes"
         ],
         "title": "ReadinessFindingOut",
         "type": "object"
       },
       "ReadinessOut": {
-        "description": "Informe de readiness; ``detail`` explica por qué no hubo checks dinámicos (solo el tipo de error).",
+        "description": "Informe de readiness. Sin checks dinámicos, ``reason`` dice por qué y ``detail`` lo explica en el idioma de la\npetición (solo el tipo de error, nunca datos del servidor).",
         "properties": {
           "checked_at": {
             "anyOf": [
@@ -4976,6 +5105,24 @@
             "title": "Findings",
             "type": "array"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "READINESS_STATIC_ONLY",
+                  "READINESS_NO_ENGINE",
+                  "READINESS_NO_CONNECTION",
+                  "READINESS_UNAVAILABLE",
+                  "READINESS_INTERNAL_ERROR"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "supported": {
             "title": "Supported",
             "type": "boolean"
@@ -4984,6 +5131,7 @@
         "required": [
           "supported",
           "dynamic",
+          "reason",
           "detail",
           "checked_at",
           "findings",
@@ -10367,6 +10515,59 @@
           }
         },
         "summary": "Ficha de un motor",
+        "tags": [
+          "engines"
+        ]
+      }
+    },
+    "/api/v1/engines/{db_type}/readiness-checks": {
+      "get": {
+        "description": "Qué revisa el readiness del motor y por qué (``readiness_catalog`` de util_bbdd 8.0.0), sin conectar: sirve para\npreparar la base de datos antes de crear la conexión.",
+        "operationId": "get_readiness_checks_api_v1_engines__db_type__readiness_checks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "db_type",
+            "required": true,
+            "schema": {
+              "title": "Db Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReadinessCheckOut"
+                  },
+                  "title": "Response Get Readiness Checks Api V1 Engines  Db Type  Readiness Checks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "404": {
+            "description": "Motor no soportado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Comprobaciones del readiness de un motor",
         "tags": [
           "engines"
         ]

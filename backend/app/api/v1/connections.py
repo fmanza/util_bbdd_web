@@ -171,10 +171,20 @@ def readiness(
     return ReadinessOut(
         supported=report.supported if report else False,
         dynamic=report.dynamic if report else False,
+        reason=report.reason if report else None,  # código READINESS_* de util_bbdd
         detail=report.detail if report else None,
         checked_at=report.checked_at if report else None,
         findings=[
-            ReadinessFindingOut(level=f.level, param=f.param, current=f.current, recommendation=f.recommendation)
+            ReadinessFindingOut(
+                level=f.level,
+                param=f.param,
+                current=f.current,
+                recommendation=f.recommendation,
+                code=f.code,
+                check=f.check,
+                category=f.category,
+                purposes=list(f.purposes),
+            )
             for f in (report.findings if report else ())
         ],
         error=_error(outcome.error_code),

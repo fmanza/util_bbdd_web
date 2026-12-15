@@ -398,6 +398,21 @@ class EngineDetailOut(EngineOut):
     rules: list[ParamRuleOut]
 
 
+class ReadinessCheckOut(_Out):
+    """Comprobación del readiness de un motor (``readiness_catalog`` de util_bbdd 8.0.0); textos en el idioma de la
+    petición."""
+
+    id: str
+    param: str = Field(description="Parámetro o variable que revisa")
+    category: ReadinessCategory
+    purposes: list[ReadinessPurpose]
+    dynamic: bool = Field(description="True si necesita conectar; False si solo lee los parámetros")
+    privilege: str | None = Field(description="Privilegio que necesita la consulta, si no basta con conectar")
+    min_version: str | None = Field(description="Versión mínima del servidor en la que existe")
+    what: str = Field(description="Qué se comprueba")
+    why: str = Field(description="Por qué importa")
+
+
 # --- connections ------------------------------------------------------------------------------------------------
 
 ConnectionName = Annotated[str, Field(min_length=1, max_length=100)]
@@ -474,20 +489,39 @@ class ConnectionTestOut(BaseModel):
     error: ProbeErrorOut | None
 
 
+ReadinessCategory = Literal["connection", "pool", "server", "session", "privileges", "storage"]
+ReadinessPurpose = Literal["read", "write", "bulk"]
+
+
 class ReadinessFindingOut(BaseModel):
-    """Hallazgo de readiness."""
+    """Hallazgo de readiness (util_bbdd 8.0.0); ``recommendation`` va en el idioma de la petición."""
 
     level: str
     param: str
     current: str
     recommendation: str
+    code: str = Field(description="Código estable del hallazgo")
+    check: str = Field(description="Comprobación que lo emite (id de /engines/{db_type}/readiness-checks)")
+    category: ReadinessCategory
+    purposes: list[ReadinessPurpose] = Field(description="Para qué importa: leer, escribir o carga masiva")
 
 
 class ReadinessOut(BaseModel):
-    """Informe de readiness; ``detail`` explica por qué no hubo checks dinámicos (solo el tipo de error)."""
+    """Informe de readiness. Sin checks dinámicos, ``reason`` dice por qué y ``detail`` lo explica en el idioma de la
+    petición (solo el tipo de error, nunca datos del servidor)."""
 
     supported: bool
     dynamic: bool
+    reason: (
+        Literal[
+            "READINESS_STATIC_ONLY",
+            "READINESS_NO_ENGINE",
+            "READINESS_NO_CONNECTION",
+            "READINESS_UNAVAILABLE",
+            "READINESS_INTERNAL_ERROR",
+        ]
+        | None
+    )
     detail: str | None
     checked_at: datetime | None
     findings: list[ReadinessFindingOut]

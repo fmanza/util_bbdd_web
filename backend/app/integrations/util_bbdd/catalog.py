@@ -266,6 +266,47 @@ def engine_detail(db_type: str, lang: Lang = "es") -> EngineDetail:
     )
 
 
+@dataclass(frozen=True)
+class ReadinessCheck:
+    """Comprobación del readiness tal como la describe ``readiness_catalog`` (util_bbdd 8.0.0, G82)."""
+
+    id: str
+    param: str
+    category: str
+    purposes: tuple[str, ...]
+    dynamic: bool
+    privilege: str | None
+    min_version: str | None
+    what: str
+    why: str
+
+
+@cache
+def readiness_checks(db_type: str, lang: Lang = "es") -> tuple[ReadinessCheck, ...]:
+    """Comprobaciones del readiness de ``db_type`` con sus textos en ``lang``; no conecta (cacheadas).
+
+    Raises:
+        UnknownEngineError: Motor no soportado.
+    """
+    from util_bbdd.connection import readiness_catalog
+
+    _raw_info(db_type)  # UnknownEngineError para un motor desconocido
+    return tuple(
+        ReadinessCheck(
+            id=c.id,
+            param=c.param,
+            category=c.category,
+            purposes=tuple(sorted(c.purposes)),
+            dynamic=c.dynamic,
+            privilege=c.privilege,
+            min_version=c.min_version,
+            what=c.what,
+            why=c.why,
+        )
+        for c in readiness_catalog(db_type, locale=lang)
+    )
+
+
 def list_engines(lang: Lang = "es") -> list[EngineDetail]:
     """Todos los motores soportados, en el orden de util_bbdd."""
     from util_bbdd import SyncDatabaseManager

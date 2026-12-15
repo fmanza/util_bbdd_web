@@ -397,6 +397,7 @@ describe('ConnectionDetailPage', () => {
         body: {
           supported: true,
           dynamic: true,
+          reason: null,
           detail: null,
           checked_at: '2026-10-20T08:00:00Z',
           findings: [
@@ -406,6 +407,20 @@ describe('ConnectionDetailPage', () => {
               current: '128MB',
               recommendation:
                 'Subir a 25 % de la RAM del servidor y reiniciar el servicio en una ventana de mantenimiento',
+              code: 'PG_SHARED_BUFFERS_LOW',
+              check: 'postgresql.shared_buffers',
+              category: 'server',
+              purposes: ['bulk'],
+            },
+            {
+              level: 'CRITICAL',
+              param: 'TEMP',
+              current: 'false',
+              recommendation: 'GRANT TEMP ON DATABASE ventas TO lector',
+              code: 'PG_TEMP_PRIVILEGE',
+              check: 'postgresql.temp_tables_privilege',
+              category: 'privileges',
+              purposes: ['write'],
             },
           ],
           error: null,
@@ -423,6 +438,16 @@ describe('ConnectionDetailPage', () => {
     expect(await screen.findByText('shared_buffers')).toBeInTheDocument();
     // El nivel no se recorta con puntos suspensivos aunque la recomendación sea larga.
     expect(screen.getByText('WARNING')).toHaveStyle({ overflow: 'visible' });
+    // W-16.3: agrupado por categoría y filtrable por propósito.
+    expect(
+      within(screen.getByRole('table', { name: 'Servidor' })).getByText('shared_buffers'),
+    ).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Privilegios' })).getByText('TEMP')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Escribir' }));
+    expect(screen.queryByRole('table', { name: 'Servidor' })).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Privilegios' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Leer' }));
+    expect(screen.getByText('Nada que revisar para este uso.')).toBeInTheDocument();
   });
 
   it('borra tras confirmar repitiendo el nombre', async () => {
