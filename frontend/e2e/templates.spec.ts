@@ -66,7 +66,7 @@ test('documentar con una plantilla Word del proyecto y una Excel global', async 
   // Conexión SQLite y proyecto con alias `tienda`.
   await page.goto('/connections/new?db_type=sqlite');
   await page.getByRole('textbox', { name: /^Nombre/ }).fill(connection);
-  await page.getByRole('textbox', { name: /^database/ }).fill('e2e-tienda.db');
+  await page.getByRole('textbox', { name: /^Base de datos/ }).fill('e2e-tienda.db');
   await page.getByRole('button', { name: 'Crear conexión' }).click();
   await expect(page.getByRole('heading', { name: connection })).toBeVisible();
   const connectionUrl = page.url();

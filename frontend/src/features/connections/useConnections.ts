@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import { api, ensureOk, unwrap } from '../../api/client';
 import type { components, paths } from '../../api/schema';
@@ -93,8 +94,9 @@ export function useTestConnection(id: number) {
 
 /** Readiness bajo demanda: conecta con la BD, así que solo se pide al pulsar el botón. */
 export function useReadiness(id: number, enabled: boolean) {
+  const { i18n } = useTranslation();
   return useQuery({
-    queryKey: ['connections', id, 'readiness'],
+    queryKey: ['connections', id, 'readiness', { lang: i18n.language }],
     queryFn: async () =>
       unwrap(
         await api.GET('/api/v1/connections/{connection_id}/readiness', {

@@ -5,6 +5,46 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-15
+
+SemVer: MAJOR. util_bbdd 8.0.0 (ola 14, entrega C; sesión `2026-12-15-util-bbdd-8`): parámetros de conexión con
+nombres comunes entre motores, formulario por grupos con las reglas de util_bbdd y readiness en el idioma del usuario,
+por categoría y propósito. **Migración de Alembic `0018`**: al arrancar, reescribe los parámetros de las conexiones
+guardadas con los nombres nuevos (no toca las contraseñas) y lo deja en la auditoría (`connection.params_migrate`,
+solo recuentos). Haz una copia antes (`app.cli backup`). La vuelta atrás es `alembic downgrade 0017` con la imagen
+3.0.0 y después la imagen de la 2.15.0 ([despliegue](docs/guides/deployment.md#actualizar)); los parámetros retirados
+no vuelven.
+
+### Changed
+
+- **backend, frontend** (incompatible): los parámetros de conexión usan el vocabulario de util_bbdd 8: `tls_mode` y
+  `tls_ca`/`tls_cert`/`tls_key` en todos los motores, `connect_timeout`, `query_timeout`, `lock_timeout` (SQLite),
+  `pool_recycle`, `database` (PostgreSQL y SQLite), `service_name` (Oracle), `oracle_client_mode`, `driver` y
+  `odbc_driver` (SQL Server). La API rechaza los nombres antiguos con un `422` que nombra el nuevo
+  (`connections.param_renamed`) o dice que se retiró (`connections.param_removed`), y los valores fuera de rango
+  (`connections.param_range`). Tabla completa en la [guía de conexiones](docs/guides/conexiones.md) («Parámetros
+  renombrados en la 3.0.0»).
+- **backend** (incompatible): `GET /api/v1/engines` y `/engines/{db_type}` sirven el catálogo de
+  `get_connection_spec` en el idioma de la petición: cada parámetro con `group`, `level`, `label`, `help`, `unit`,
+  `min`, `max` y opciones con etiqueta (`description` desaparece), y el motor con `groups` y `rules`.
+- **backend** (incompatible): en el readiness, `detail` es el motivo de «solo comprobaciones estáticas» en el idioma
+  de la petición; el código estable pasa al nuevo `reason` (`READINESS_*`).
+- **frontend**: el alta y la edición de conexiones se agrupan en bloques (Destino, Credenciales, Cifrado, Tiempos de
+  espera, Controlador, Rendimiento, Avanzado) con los avanzados plegados en cada uno; Oracle elige servicio, SID o DSN
+  y solo guarda el elegido; el formulario aplica `requires` (thick pide la ruta del cliente; MySQL `verify-full`, la
+  CA) y `applies_when` (oculta campos y opciones que no aplican), y muestra las unidades.
+- **backend**: util_bbdd 8.0.0.
+
+### Added
+
+- **backend, frontend**: el readiness de una conexión llega en el idioma del usuario, con cada hallazgo en su
+  categoría (conexión, pool, servidor, sesión, privilegios, almacenamiento) y para qué usos importa; la interfaz lo
+  agrupa por categoría y filtra con «Para qué la usas» (leer, escribir, cargar) sin volver a conectar.
+- **backend, frontend**: «Preparar la base de datos» en la ficha de cada motor: qué revisa el readiness y por qué, el
+  privilegio que necesita y si hace falta conexión (`GET /api/v1/engines/{db_type}/readiness-checks`, sin conectar).
+- **docs**: guía de conexiones (bloques, reglas, parámetros renombrados, readiness, preparar la base de datos),
+  despliegue (revisión `0018` y vuelta atrás), ayuda es/en y notas 3.0.0 en ADR-004; huecos G77-G82 resueltos.
+
 ## [2.15.0] - 2026-12-12
 
 SemVer: MINOR. Carga bulk con util_bbdd 7.2.1: estrategia del UPDATE en la vista previa (W-15.1, G72) y opción de

@@ -318,3 +318,78 @@ def test_migration_0017_drops_legacy_columns_and_keeps_related_rows(settings: Se
     assert _related_rows() == RELATED_INTACT
     run_migrations()
     assert _related_rows() == RELATED_INTACT
+
+
+def test_migration_0018_converts_saved_params_to_util_bbdd_8(settings: Settings) -> None:
+    """W-16.1: la 0018 pasa ``connections.params`` al vocabulario de util_bbdd 8.0.0 (renombrados, TLS por su efecto,
+    descartados), deja una fila de auditoría de sistema solo con recuentos y la bajada vuelve a los nombres de 7.x."""
+    import json
+
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import text
+
+    from tests.conftest import BACKEND_DIR
+
+    run_migrations("0017")
+    engine = get_engine()
+    before = {
+        1: ("postgresql", {"host": "db", "dbname": "app", "sslmode": "require", "options": "-c search_path=x"}),
+        2: ("sqlserver", {"host": "db", "sql_server_driver": "pyodbc", "encryption": "mandatory", "login_timeout": 5}),
+        3: ("oracle", {"host": "db", "database": "ORCL", "protocol": "tcps", "oracle_thick_mode": True}),
+        4: ("mysql", {"host": "db", "ssl_ca": "certs/ca.pem"}),
+        5: ("postgresql", {"host": "db", "database": "app", "tls_mode": "disable"}),  # ya en 8.0: no cambia
+    }
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (id, username, display_name, password_hash, is_active, failed_attempts, "
+                "password_changed_at, created_at, updated_at) "
+                "VALUES (1, 'jefa', 'Jefa', 'x', 1, 0, '2026-12-15', '2026-12-15', '2026-12-15')"
+            )
+        )
+        for connection_id, (db_type, params) in before.items():
+            connection.execute(
+                text(
+                    "INSERT INTO connections (id, owner_id, name, db_type, description, params, visibility, read_only, "
+                    "created_at, updated_at) VALUES (:id, 1, :name, :db_type, '', :params, 'private', 1, "
+                    "'2026-12-15', '2026-12-15')"
+                ),
+                {"id": connection_id, "name": f"c{connection_id}", "db_type": db_type, "params": json.dumps(params)},
+            )
+
+    def stored() -> dict[int, dict[str, object]]:
+        with engine.connect() as connection:
+            rows = connection.execute(text("SELECT id, params FROM connections ORDER BY id")).all()
+        return {row[0]: json.loads(row[1]) for row in rows}
+
+    run_migrations()
+    assert stored() == {
+        1: {"host": "db", "database": "app", "tls_mode": "require"},
+        2: {"host": "db", "driver": "pyodbc", "tls_mode": "verify-full", "connect_timeout": 5},
+        3: {"host": "db", "service_name": "ORCL", "tls_mode": "verify-full", "oracle_client_mode": "thick"},
+        4: {"host": "db", "tls_ca": "certs/ca.pem", "tls_mode": "verify-full"},
+        5: before[5][1],
+    }
+    with engine.connect() as connection:
+        audit = connection.execute(
+            text("SELECT actor_user_id, actor_name, action, details FROM audit_log WHERE action LIKE 'connection.%'")
+        ).one()
+    details = json.loads(audit[3])
+    assert audit[:3] == (None, "system", "connection.params_migrate")
+    assert details["connections"] == {"mysql": 1, "oracle": 1, "postgresql": 1, "sqlserver": 1}
+    assert details["dropped"] == {"postgresql.options": 1}
+    assert "search_path" not in audit[3] and "certs/ca.pem" not in audit[3]  # sin valores
+
+    command.downgrade(Config(str(BACKEND_DIR / "alembic.ini")), "0017")
+    assert stored() == {
+        1: {"host": "db", "database": "app", "sslmode": "require"},
+        2: {"host": "db", "sql_server_driver": "pyodbc", "encryption": "mandatory", "login_timeout": 5},
+        3: {"host": "db", "service_name": "ORCL", "protocol": "tcps", "oracle_thick_mode": True},
+        4: {"host": "db", "ssl_ca": "certs/ca.pem", "ssl_verify_cert": True, "ssl_verify_identity": True},
+        5: {"host": "db", "database": "app", "sslmode": "disable"},
+    }
+
+    run_migrations()
+    assert stored()[1] == {"host": "db", "database": "app", "tls_mode": "require"}
+    assert stored()[4] == {"host": "db", "tls_ca": "certs/ca.pem", "tls_mode": "verify-full"}

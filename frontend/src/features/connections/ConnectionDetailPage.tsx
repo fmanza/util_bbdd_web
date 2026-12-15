@@ -6,8 +6,10 @@ import {
   Center,
   Code,
   Group,
+  Input,
   Loader,
   Modal,
+  SegmentedControl,
   Stack,
   Table,
   Text,
@@ -19,6 +21,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatDateTime } from '../../components/format';
+import { byCategory, READINESS_PURPOSES, type ReadinessPurpose } from '../engines/readiness';
 import { LastTestBadge } from './ConnectionsPage';
 import {
   type ConnectionTest,
@@ -52,8 +55,11 @@ function TestResult({ result }: { result: ConnectionTest }) {
   );
 }
 
+type PurposeFilter = 'all' | ReadinessPurpose;
+
 function ReadinessReport({ report }: { report: Readiness }) {
   const { t } = useTranslation();
+  const [purpose, setPurpose] = useState<PurposeFilter>('all');
   if (report.error) {
     return (
       <Alert color="red" title={t('connections.readinessFailed')}>
@@ -61,6 +67,8 @@ function ReadinessReport({ report }: { report: Readiness }) {
       </Alert>
     );
   }
+  const findings =
+    purpose === 'all' ? report.findings : report.findings.filter((f) => f.purposes.includes(purpose));
   return (
     <Stack gap="xs">
       {!report.supported && <Text c="dimmed">{t('connections.readinessUnsupported')}</Text>}
@@ -68,40 +76,58 @@ function ReadinessReport({ report }: { report: Readiness }) {
         <Alert color="yellow">{t('connections.readinessStatic', { detail: report.detail ?? '—' })}</Alert>
       )}
       {report.findings.length > 0 && (
-        <Table.ScrollContainer minWidth={640}>
-          <Table striped>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t('connections.level')}</Table.Th>
-                <Table.Th>{t('connections.param')}</Table.Th>
-                <Table.Th>{t('connections.current')}</Table.Th>
-                <Table.Th>{t('connections.recommendation')}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {report.findings.map((finding) => (
-                <Table.Tr key={`${finding.level}-${finding.param}`}>
-                  <Table.Td>
-                    {/* Sin overflow visible la etiqueta (flex item) mide 0 y la tabla la recorta («WA…»). */}
-                    <Badge
-                      color={LEVEL_COLORS[finding.level] ?? 'gray'}
-                      variant="light"
-                      styles={{ label: { overflow: 'visible' } }}
-                    >
-                      {finding.level}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    <Code>{finding.param}</Code>
-                  </Table.Td>
-                  <Table.Td>{finding.current}</Table.Td>
-                  <Table.Td>{finding.recommendation || '—'}</Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+        <Input.Wrapper label={t('connections.readinessPurpose')}>
+          <SegmentedControl
+            value={purpose}
+            onChange={(next) => setPurpose(next as PurposeFilter)}
+            data={[
+              { value: 'all', label: t('readiness.purposes.all') },
+              ...READINESS_PURPOSES.map((value) => ({ value, label: t(`readiness.purposes.${value}`) })),
+            ]}
+          />
+        </Input.Wrapper>
       )}
+      {report.findings.length > 0 && findings.length === 0 && (
+        <Text c="dimmed">{t('connections.readinessNoneForPurpose')}</Text>
+      )}
+      {byCategory(findings).map(([category, items]) => (
+        <Stack key={category} gap={4}>
+          <Title order={4}>{t(`readiness.categories.${category}`)}</Title>
+          <Table.ScrollContainer minWidth={640}>
+            <Table striped aria-label={t(`readiness.categories.${category}`)}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>{t('connections.level')}</Table.Th>
+                  <Table.Th>{t('connections.param')}</Table.Th>
+                  <Table.Th>{t('connections.current')}</Table.Th>
+                  <Table.Th>{t('connections.recommendation')}</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {items.map((finding) => (
+                  <Table.Tr key={`${finding.check}-${finding.level}-${finding.param}`}>
+                    <Table.Td>
+                      {/* Sin overflow visible la etiqueta (flex item) mide 0 y la tabla la recorta («WA…»). */}
+                      <Badge
+                        color={LEVEL_COLORS[finding.level] ?? 'gray'}
+                        variant="light"
+                        styles={{ label: { overflow: 'visible' } }}
+                      >
+                        {finding.level}
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td>
+                      <Code>{finding.param}</Code>
+                    </Table.Td>
+                    <Table.Td>{finding.current}</Table.Td>
+                    <Table.Td>{finding.recommendation || '—'}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Stack>
+      ))}
       {report.checked_at && (
         <Text size="xs" c="dimmed">
           {t('connections.checkedAt', { date: formatDateTime(report.checked_at) })}

@@ -13,7 +13,7 @@ from typing import Any
 from app.core.config import Settings
 from app.domain.connections.errors import ConnectionParamsError
 from app.i18n import Msg
-from app.integrations.util_bbdd.catalog import EngineDetail, ParamSpec
+from app.integrations.util_bbdd.catalog import EngineDetail, ParamSpec, legacy_param
 
 _SQLITE_MEMORY = ":memory:"
 _JDBC_HSQLDB = re.compile(r"^jdbc:hsqldb:(hsqls?|https?|file|mem):(.*)$", re.IGNORECASE)
@@ -29,13 +29,35 @@ def _check_type(spec: ParamSpec, value: Any) -> Any:
     }[spec.type]
     if not ok:
         raise ConnectionParamsError(Msg("connections.param_type", name=spec.name, type=spec.type), field=spec.name)
-    if spec.options is not None and spec.type == "string" and value not in spec.options:
-        options = ", ".join(o for o in spec.options if o)
-        key = "connections.param_options_or_empty" if "" in spec.options else "connections.param_options"
-        raise ConnectionParamsError(Msg(key, name=spec.name, options=options), field=spec.name)
+    if spec.options is not None and spec.type == "string" and value not in {o.value for o in spec.options}:
+        options = ", ".join(o.value for o in spec.options)
+        raise ConnectionParamsError(Msg("connections.param_options", name=spec.name, options=options), field=spec.name)
+    if spec.type in ("integer", "float") and (
+        (spec.min is not None and value < spec.min) or (spec.max is not None and value > spec.max)
+    ):
+        raise ConnectionParamsError(
+            Msg("connections.param_range", name=spec.name, min=_bound(spec.min), max=_bound(spec.max)),
+            field=spec.name,
+        )
     if spec.type == "string" and len(value) > 1024:
         raise ConnectionParamsError(Msg("connections.param_too_long", name=spec.name), field=spec.name)
     return value
+
+
+def _bound(value: float | None) -> str:
+    if value is None:
+        return "—"
+    return str(int(value)) if float(value).is_integer() else str(value)
+
+
+def _unknown(engine: EngineDetail, name: str) -> ConnectionParamsError:
+    """Parámetro que el motor no tiene; si es un nombre de util_bbdd 7.x, dice cuál lo sustituye (W-16.1)."""
+    legacy = legacy_param(engine.db_type, name)
+    if legacy:
+        return ConnectionParamsError(Msg("connections.param_renamed", name=name, replacement=legacy), field=name)
+    if legacy == "":
+        return ConnectionParamsError(Msg("connections.param_removed", name=name), field=name)
+    return ConnectionParamsError(Msg("connections.not_a_param", name=name, engine=engine.name), field=name)
 
 
 def _relative_inside(value: str, files_dir: Path, name: str) -> str:
@@ -82,7 +104,7 @@ def validate_params(engine: EngineDetail, params: dict[str, Any], settings: Sett
     for name, value in params.items():
         spec = specs.get(name)
         if spec is None:
-            raise ConnectionParamsError(Msg("connections.not_a_param", name=name, engine=engine.name), field=name)
+            raise _unknown(engine, name)
         if spec.kind == "secret":
             raise ConnectionParamsError(Msg("connections.password_in_params"), field=name)
         if spec.kind == "blocked":
@@ -121,7 +143,7 @@ _CONNECT_TIMEOUTS: dict[str, tuple[str, int]] = {
     "postgresql": ("connect_timeout", 10),
     "mariadb": ("connect_timeout", 10),
     "mysql": ("connect_timeout", 10),
-    "sqlserver": ("login_timeout", 10),
+    "sqlserver": ("connect_timeout", 10),
 }
 
 

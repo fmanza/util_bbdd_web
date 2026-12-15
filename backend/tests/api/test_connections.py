@@ -92,8 +92,49 @@ def test_engine_catalog_and_detail(user_client: TestClient) -> None:
     params = {p["name"]: p for p in detail["params"]}
     assert params["password"]["kind"] == "secret"
     assert params["host"] == {**params["host"], "required": True, "kind": "host"}
-    assert params["sslmode"]["options"][0] == "disable"
+    assert params["tls_mode"]["options"][0] == {"value": "disable", "label": "Sin cifrado"}
     assert user_client.get("/api/v1/engines/db2").status_code == 404
+
+
+def test_engine_params_follow_the_request_language(user_client: TestClient) -> None:
+    """W-16.1 (G78): grupos, etiquetas, ayuda, unidades, rangos y reglas de ``get_connection_spec``, en el idioma de
+    ``Accept-Language``."""
+    es = user_client.get("/api/v1/engines/postgresql").json()
+    en = user_client.get("/api/v1/engines/postgresql", headers={"Accept-Language": "en-GB,en;q=0.9"}).json()
+
+    assert [g["code"] for g in es["groups"]][:3] == ["target", "auth", "tls"]
+    assert {g["code"]: g["label"] for g in en["groups"]}["tls"] == "Encryption"
+    timeout = {p["name"]: p for p in en["params"]}["connect_timeout"]
+    assert {k: timeout[k] for k in ("group", "level", "unit", "min", "label")} == {
+        "group": "timeouts",
+        "level": "basic",
+        "unit": "s",
+        "min": 0,
+        "label": "Connection timeout",
+    }
+    assert {p["name"]: p for p in es["params"]}["connect_timeout"]["label"] != timeout["label"]
+    oracle = user_client.get("/api/v1/engines/oracle").json()
+    assert {"kind": "one_of", "params": ["dsn", "service_name", "sid"], "when": {}, "values": []} in oracle["rules"]
+
+
+@pytest.mark.parametrize(
+    ("change", "code", "fragment"),
+    [
+        ({"sslmode": "require"}, "connections.param_renamed", "tls_mode"),
+        ({"dbname": "app"}, "connections.param_renamed", "database"),
+        ({"options": "-c search_path=x"}, "connections.param_removed", "options"),
+        ({"connect_timeout": -1}, "connections.param_range", "connect_timeout"),
+    ],
+)
+def test_old_names_and_out_of_range_values_are_explained(
+    user_client: TestClient, change: dict[str, object], code: str, fragment: str
+) -> None:
+    """Una pestaña abierta durante el despliegue envía nombres de util_bbdd 7.x: 422 con el nombre nuevo."""
+    response = user_client.post("/api/v1/connections", json={**PG, "params": {**PG["params"], **change}})
+
+    assert response.status_code == 422, response.text
+    assert response.json()["code"] == code
+    assert fragment in response.json()["detail"]
 
 
 # --- CRUD y permisos ---------------------------------------------------------------------------------------------
@@ -243,6 +284,41 @@ def test_real_sqlite_test_and_readiness_in_subprocess(user_client: TestClient, s
     assert report["supported"] is True and report["dynamic"] is True
     assert {f["param"] for f in report["findings"]} >= {"journal_mode"}
     assert user_client.get(f"/api/v1/connections/{connection_id}").json()["last_test_ok"] is True
+
+
+def test_readiness_in_the_request_language_with_categories_and_purposes(
+    user_client: TestClient, sqlite_file: Path
+) -> None:
+    """W-16.3 (G80/G81): recomendaciones en el idioma de ``Accept-Language`` y cada hallazgo con su comprobación,
+    categoría y propósitos."""
+    connection_id = user_client.post(
+        "/api/v1/connections", json={"name": "Demo", "db_type": "sqlite", "params": {"database": sqlite_file.name}}
+    ).json()["id"]
+    url = f"/api/v1/connections/{connection_id}/readiness"
+
+    es = user_client.get(url).json()
+    en = user_client.get(url, headers={"Accept-Language": "en"}).json()
+
+    assert es["reason"] is None and es["detail"] is None
+    journal = {f["param"]: f for f in en["findings"]}["journal_mode"]
+    assert journal["check"].startswith("sqlite.") and journal["code"]
+    assert journal["category"] in {"connection", "pool", "server", "session", "privileges", "storage"}
+    assert set(journal["purposes"]) <= {"read", "write", "bulk"} and journal["purposes"]
+    es_texts = {f["check"]: f["recommendation"] for f in es["findings"] if f["recommendation"]}
+    en_texts = {f["check"]: f["recommendation"] for f in en["findings"] if f["recommendation"]}
+    assert es_texts.keys() == en_texts.keys() and es_texts != en_texts
+
+
+def test_engine_readiness_checks_without_connecting(user_client: TestClient) -> None:
+    """W-16.3 (G82): catálogo de comprobaciones por motor, con qué y por qué en el idioma de la petición."""
+    es = user_client.get("/api/v1/engines/postgresql/readiness-checks").json()
+    en = user_client.get("/api/v1/engines/PostgreSQL/readiness-checks", headers={"Accept-Language": "en"}).json()
+
+    assert [c["id"] for c in es] == [c["id"] for c in en] and len(es) > 5
+    temp = {c["id"]: c for c in en}["postgresql.temp_tables_privilege"]
+    assert (temp["privilege"], temp["dynamic"], temp["purposes"]) == ("TEMP", True, ["bulk"])
+    assert temp["what"] != {c["id"]: c for c in es}["postgresql.temp_tables_privilege"]["what"]
+    assert user_client.get("/api/v1/engines/db2/readiness-checks").status_code == 404
 
 
 def test_missing_sqlite_file_fails_with_sanitized_error(user_client: TestClient, settings: Settings) -> None:

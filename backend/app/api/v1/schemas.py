@@ -320,16 +320,47 @@ class CapabilitiesOut(_Out):
     bulk: bool = Field(description="Carga bulk desde fichero (BulkCrud)")
 
 
-class ParamOut(_Out):
-    """Parámetro de conexión del motor; ``kind`` indica cómo lo trata la aplicación."""
+class ParamOptionOut(_Out):
+    """Valor admitido de un parámetro, con su etiqueta en el idioma de la petición."""
 
-    name: str
+    value: str
+    label: str
+
+
+class ParamOut(_Out):
+    """Parámetro de conexión del motor (``get_connection_spec`` de util_bbdd 8.0.0); ``kind`` indica cómo lo trata la
+    aplicación. ``label`` y ``help`` van en el idioma de la petición (ADR-015)."""
+
+    name: str = Field(description="Nombre en params (vocabulario de util_bbdd 8)")
+    group: str = Field(description="Código del grupo (groups[].code)")
+    level: Literal["basic", "advanced"] = Field(description="basic: visible; advanced: plegado en su grupo")
     type: Literal["string", "integer", "float", "boolean", "object"]
     required: bool
     default: Any = None
-    options: list[str] | None
-    description: str
+    options: list[ParamOptionOut] | None
+    unit: str | None = Field(description="Unidad de un valor numérico (s, connections)")
+    min: float | None
+    max: float | None
     kind: Literal["plain", "secret", "host", "port", "path", "blocked"]
+    label: str
+    help: str
+
+
+class ParamGroupOut(_Out):
+    """Grupo de parámetros del formulario, en orden."""
+
+    code: str
+    label: str
+
+
+class ParamRuleOut(_Out):
+    """Regla entre parámetros: ``one_of`` (exactamente uno con valor), ``requires`` (si se cumple ``when``, todos con
+    valor) o ``applies_when`` (solo se admiten si se cumple ``when``; con ``values``, solo esos valores)."""
+
+    kind: Literal["one_of", "requires", "applies_when"]
+    params: list[str]
+    when: dict[str, Any] = Field(description='Condición {param: valor | [valores] | "*"} ("*": cualquier valor)')
+    values: list[str]
 
 
 class TypeChoiceOut(_Out):
@@ -362,7 +393,24 @@ class EngineDetailOut(EngineOut):
     driver_package: str | None
     install_command: str | None
     system_requirements: list[str]
+    groups: list[ParamGroupOut]
     params: list[ParamOut]
+    rules: list[ParamRuleOut]
+
+
+class ReadinessCheckOut(_Out):
+    """Comprobación del readiness de un motor (``readiness_catalog`` de util_bbdd 8.0.0); textos en el idioma de la
+    petición."""
+
+    id: str
+    param: str = Field(description="Parámetro o variable que revisa")
+    category: ReadinessCategory
+    purposes: list[ReadinessPurpose]
+    dynamic: bool = Field(description="True si necesita conectar; False si solo lee los parámetros")
+    privilege: str | None = Field(description="Privilegio que necesita la consulta, si no basta con conectar")
+    min_version: str | None = Field(description="Versión mínima del servidor en la que existe")
+    what: str = Field(description="Qué se comprueba")
+    why: str = Field(description="Por qué importa")
 
 
 # --- connections ------------------------------------------------------------------------------------------------
@@ -441,20 +489,39 @@ class ConnectionTestOut(BaseModel):
     error: ProbeErrorOut | None
 
 
+ReadinessCategory = Literal["connection", "pool", "server", "session", "privileges", "storage"]
+ReadinessPurpose = Literal["read", "write", "bulk"]
+
+
 class ReadinessFindingOut(BaseModel):
-    """Hallazgo de readiness."""
+    """Hallazgo de readiness (util_bbdd 8.0.0); ``recommendation`` va en el idioma de la petición."""
 
     level: str
     param: str
     current: str
     recommendation: str
+    code: str = Field(description="Código estable del hallazgo")
+    check: str = Field(description="Comprobación que lo emite (id de /engines/{db_type}/readiness-checks)")
+    category: ReadinessCategory
+    purposes: list[ReadinessPurpose] = Field(description="Para qué importa: leer, escribir o carga masiva")
 
 
 class ReadinessOut(BaseModel):
-    """Informe de readiness; ``detail`` explica por qué no hubo checks dinámicos (solo el tipo de error)."""
+    """Informe de readiness. Sin checks dinámicos, ``reason`` dice por qué y ``detail`` lo explica en el idioma de la
+    petición (solo el tipo de error, nunca datos del servidor)."""
 
     supported: bool
     dynamic: bool
+    reason: (
+        Literal[
+            "READINESS_STATIC_ONLY",
+            "READINESS_NO_ENGINE",
+            "READINESS_NO_CONNECTION",
+            "READINESS_UNAVAILABLE",
+            "READINESS_INTERNAL_ERROR",
+        ]
+        | None
+    )
     detail: str | None
     checked_at: datetime | None
     findings: list[ReadinessFindingOut]

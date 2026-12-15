@@ -407,7 +407,16 @@
       "path": "path",
       "blocked": "not supported"
     },
-    "search": "Search engines"
+    "search": "Search engines",
+    "prepare": {
+      "title": "Prepare the database",
+      "intro": "What the readiness checks on this engine and why. Use it to get the server ready before creating the connection; each connection's readiness tells how it really is.",
+      "empty": "util_bbdd has no readiness checks for this engine.",
+      "privilege": "Privilege: {{privilege}}",
+      "dynamic": "Needs a connection",
+      "static": "No connection",
+      "minVersion": "Since version {{version}}"
+    }
   },
   "connections": {
     "title": "Connections",
@@ -437,7 +446,7 @@
     "testFailedTitle": "The connection failed",
     "readinessFailed": "The readiness could not be retrieved",
     "readinessUnsupported": "util_bbdd has no readiness checks for this engine.",
-    "readinessStatic": "Static checks only: could not connect ({{detail}}).",
+    "readinessStatic": "Static checks only: {{detail}}.",
     "checkedAt": "Checked: {{date}}",
     "level": "Level",
     "param": "Parameter",
@@ -479,6 +488,22 @@
       "default": "Default: {{value}}",
       "unset": "(default)",
       "pathHint": "Path relative to the server's files folder (UBW_FILES_DIR).",
+      "unit": "In {{unit}}.",
+      "units": {
+        "s": "seconds",
+        "connections": "connections",
+        "count": "units"
+      },
+      "unitShort": {
+        "s": "s",
+        "connections": "conn.",
+        "count": ""
+      },
+      "groups": {
+        "pool": "Performance (parallel load and dump)"
+      },
+      "oneOf": "How the database is identified",
+      "requiredWhen": "“{{name}}” is required with the value chosen in {{when}}",
       "required": "“{{name}}” is required",
       "integer": "Must be a whole number",
       "number": "Must be a number",
@@ -487,7 +512,9 @@
       "nameRequired": "The name is required",
       "tooLong": "At most {{max}} characters",
       "passwordRequired": "The password is required"
-    }
+    },
+    "readinessPurpose": "What you use it for",
+    "readinessNoneForPurpose": "Nothing to review for this use."
   },
   "projects": {
     "title": "Projects",
@@ -1882,6 +1909,22 @@
       "open": "Open in a new tab",
       "openLabel": "Open {{name}} in a new tab",
       "frame": "Image {{name}}"
+    }
+  },
+  "readiness": {
+    "categories": {
+      "connection": "Connection",
+      "pool": "Connection pool",
+      "server": "Server",
+      "session": "Session",
+      "privileges": "Privileges",
+      "storage": "Storage"
+    },
+    "purposes": {
+      "all": "All",
+      "read": "Read",
+      "write": "Write",
+      "bulk": "Load"
     }
   }
 }

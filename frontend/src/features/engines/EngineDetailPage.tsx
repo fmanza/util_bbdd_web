@@ -20,6 +20,7 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 import { DriverBadges } from './DriverBadges';
 import { YesNo } from './EnginesPage';
 import { type Engine, useEngine } from './useEngines';
+import { PrepareDatabase } from './PrepareDatabase';
 
 /** Operaciones de la matriz de util_bbdd (``get_engine_capabilities``, GAPS G5), en el orden de la ficha. */
 const CAPABILITIES: { key: keyof Engine['capabilities']; label: string }[] = [
@@ -174,18 +175,28 @@ export function EngineDetailPage() {
                   </Table.Td>
                   <Table.Td style={NOWRAP}>
                     {param.type}
-                    {param.options && ` (${param.options.filter(Boolean).join(', ')})`}
+                    {param.options && ` (${param.options.map((option) => option.value).join(', ')})`}
                   </Table.Td>
                   <Table.Td style={NOWRAP}>
                     {param.default === undefined || param.default === null ? '—' : String(param.default)}
                   </Table.Td>
-                  <Table.Td>{param.description}</Table.Td>
+                  <Table.Td>
+                    <Text size="sm" fw={500}>
+                      {param.label}
+                    </Text>
+                    {param.help && (
+                      <Text size="sm" c="dimmed">
+                        {param.help}
+                      </Text>
+                    )}
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
       </Stack>
+      {engine.capabilities.readiness && <PrepareDatabase dbType={engine.db_type} />}
     </Stack>
   );
 }

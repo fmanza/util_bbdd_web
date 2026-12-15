@@ -1,10 +1,10 @@
 """Catálogo de motores de util_bbdd traducido a tipos propios (Fase 2).
 
-Combina ``get_db_type_info_static`` (ficha, ``connection_params`` y ``default_driver``), la matriz de capacidades
-``get_engine_capabilities`` y el estado de los drivers ``get_driver_status`` (util_bbdd 4.6.0, GAPS G5, G8, G10 y G14).
-Los motores de migración salen de ``MigrationPlanner.supported_sources/targets`` (util_bbdd 4.3.0, GAPS G4). La clase
-de cada parámetro de conexión (secreto, host, puerto, ruta, bloqueado) sale de ``connection_params.kinds`` (util_bbdd
-4.6.0, GAPS G12); un parámetro sin clase se trata como bloqueado.
+Combina ``get_db_type_info_static`` (ficha y ``default_driver``), la matriz de capacidades ``get_engine_capabilities``
+y el estado de los drivers ``get_driver_status`` (util_bbdd 4.6.0, GAPS G5, G8, G10 y G14). Los parámetros de
+conexión salen de ``get_connection_spec`` (util_bbdd 8.0.0, GAPS G78), con su clase (secreto, host, puerto, ruta,
+bloqueado); una clase que la web no conoce se trata como bloqueada. Los motores de migración salen de
+``MigrationPlanner.supported_sources/targets`` (util_bbdd 4.3.0, GAPS G4).
 """
 
 from __future__ import annotations
@@ -17,23 +17,17 @@ from app.i18n import LocalizedError, Msg
 
 ParamType = Literal["string", "integer", "float", "boolean", "object"]
 ParamKind = Literal["plain", "secret", "host", "port", "path", "blocked"]
+ParamLevel = Literal["basic", "advanced"]
+RuleKind = Literal["one_of", "requires", "applies_when"]
+Lang = Literal["es", "en"]
 
-#: Todos los parámetros conocidos de util_bbdd. Aunque la clase venga de util_bbdd (G12), un test avisa si la librería
-#: añade uno: se revisa antes de ofrecerlo en el formulario.
-KNOWN_PARAMS: frozenset[str] = frozenset(
-    {
-        "host", "port", "user", "password", "database", "schema", "dbname", "dsn", "service_name", "sid",
-        "protocol", "encoding", "charset", "autocommit", "connect_timeout", "read_timeout", "write_timeout",
-        "timeout", "login_timeout", "pool_size", "pool_name", "pool_timeout", "pool_recycle", "max_overflow",
-        "max_idle", "max_lifetime", "close_timeout", "catalog_charset_mode", "ssl", "ssl_ca",
-        "ssl_cert", "ssl_key", "ssl_verify_cert", "ssl_verify_identity", "sslmode", "unix_socket", "init_command",
-        "application_name", "fallback_application_name", "keepalives", "tcp_keepalives_idle",
-        "tcp_keepalives_interval", "tcp_keepalives_count", "options", "target_session_attrs", "oracle_client_path",
-        "oracle_thick_mode", "as_dict", "encryption", "trust_cert", "use_mars", "sql_server_driver",
-        "driver_name", "jdbc_driver", "jdbc_url", "jdbc_jar", "connection_properties", "check_same_thread",
-        "isolation_level", "cached_statements",
-    }
-)  # fmt: skip
+
+@dataclass(frozen=True)
+class ParamOption:
+    """Valor admitido de un parámetro, con su etiqueta en el idioma pedido."""
+
+    value: str
+    label: str
 
 
 @dataclass(frozen=True)
@@ -46,12 +40,36 @@ class ParamSpec:
     """
 
     name: str
+    group: str
+    level: ParamLevel
     type: ParamType
     required: bool
     default: Any
-    options: tuple[str, ...] | None
-    description: str
+    options: tuple[ParamOption, ...] | None
+    unit: str | None
+    min: float | None
+    max: float | None
     kind: ParamKind
+    label: str
+    help: str
+
+
+@dataclass(frozen=True)
+class ParamGroup:
+    """Grupo de parámetros del formulario (``target``, ``auth``, ``tls``…), en el orden de util_bbdd."""
+
+    code: str
+    label: str
+
+
+@dataclass(frozen=True)
+class ParamRule:
+    """Regla entre parámetros de util_bbdd (``one_of``, ``requires``, ``applies_when``; ver ``ParamRule`` de 8.0.0)."""
+
+    kind: RuleKind
+    params: tuple[str, ...]
+    when: dict[str, Any]
+    values: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -100,7 +118,9 @@ class EngineDetail(EngineSummary):
     driver_package: str | None
     install_command: str | None
     system_requirements: tuple[str, ...]
+    groups: tuple[ParamGroup, ...]
     params: tuple[ParamSpec, ...]
+    rules: tuple[ParamRule, ...]
 
 
 @cache
@@ -142,46 +162,58 @@ class UnknownEngineError(LookupError):
     """``db_type`` no soportado por util_bbdd."""
 
 
-@cache
-def _param_kinds(db_type: str) -> dict[str, str]:
-    from util_bbdd.connection import ConnectionParamsManager
-
-    return dict(ConnectionParamsManager.param_kinds(db_type))
-
-
-def param_kind(db_type: str, name: str) -> ParamKind:
-    """Clase de un parámetro de conexión según util_bbdd (``connection_params.kinds``, 4.6.0, GAPS G12).
-
-    Un parámetro sin clase (o con una que la web no conoce) se trata como ``blocked``: falla cerrado.
-    """
-    kind = _param_kinds(db_type).get(name)
-    return kind if kind in get_args(ParamKind) else "blocked"  # type: ignore[return-value]
+#: Tipo de util_bbdd 8.0.0 → tipo de la web (``enum`` es texto con ``options``).
+_TYPES: dict[str, ParamType] = {
+    "str": "string",
+    "enum": "string",
+    "int": "integer",
+    "float": "float",
+    "bool": "boolean",
+    "dict": "object",
+}
 
 
-def _param_type(raw: object) -> ParamType:
-    return raw if raw in ("string", "integer", "float", "boolean", "object") else "string"
+def _kind(raw: object) -> ParamKind:
+    """Clase de un parámetro; una que la web no conoce falla cerrado (``blocked``)."""
+    return raw if raw in get_args(ParamKind) else "blocked"  # type: ignore[return-value]
 
 
-def _params(db_type: str, connection_params: dict[str, Any]) -> tuple[ParamSpec, ...]:
-    required: list[str] = list(connection_params.get("required", []))
-    optional: dict[str, dict[str, Any]] = {o["name"]: o for o in connection_params.get("optional", [])}
-    names = required + [n for n in optional if n not in required]
-    specs = []
-    for name in names:
-        info = optional.get(name, {})
-        options = info.get("options")
-        specs.append(
-            ParamSpec(
-                name=name,
-                type=_param_type(info.get("type", "integer" if name == "port" else "string")),
-                required=name in required,
-                default=info.get("default"),
-                options=tuple(str(o) for o in options) if options else None,
-                description=str(info.get("description") or ""),
-                kind=param_kind(db_type, name),
-            )
+def _connection_spec(
+    db_type: str, lang: Lang
+) -> tuple[tuple[ParamGroup, ...], tuple[ParamSpec, ...], tuple[ParamRule, ...]]:
+    from util_bbdd.connection import get_connection_spec
+
+    spec = get_connection_spec(db_type, locale=lang)
+    groups = tuple(ParamGroup(code=g.code, label=g.label) for g in spec.groups)
+    params = tuple(
+        ParamSpec(
+            name=p.name,
+            group=p.group,
+            level=p.level,
+            type=_TYPES.get(p.type, "string"),
+            required=p.required,
+            default=p.default,
+            options=tuple(ParamOption(value=o.value, label=o.label) for o in p.options) or None,
+            unit=p.unit,
+            min=p.min,
+            max=p.max,
+            kind=_kind(p.kind),
+            label=p.label,
+            help=p.help,
         )
-    return tuple(specs)
+        for p in spec.params
+    )
+    rules = tuple(ParamRule(kind=r.kind, params=r.params, when=dict(r.when), values=r.values) for r in spec.rules)
+    return groups, params, rules
+
+
+def legacy_param(db_type: str, name: str) -> str | None:
+    """Si ``name`` es un nombre de util_bbdd 7.x: su nombre en 8.0.0, o ``""`` si se retiró sin sustituto."""
+    from util_bbdd.connection.migrate_params import is_removed, renamed_to
+
+    if is_removed(db_type, name):
+        return ""
+    return renamed_to(db_type, name)
 
 
 def _capabilities(db_type: str) -> EngineCapabilities:
@@ -200,8 +232,9 @@ def _raw_info(db_type: str) -> dict[str, Any]:
 
 
 @cache
-def engine_detail(db_type: str) -> EngineDetail:
-    """Ficha completa de ``db_type`` (cacheada: depende solo de la versión instalada).
+def engine_detail(db_type: str, lang: Lang = "es") -> EngineDetail:
+    """Ficha completa de ``db_type`` con los textos de los parámetros en ``lang`` (cacheada: depende solo de la versión
+    instalada).
 
     Raises:
         UnknownEngineError: Motor no soportado.
@@ -213,6 +246,7 @@ def engine_detail(db_type: str) -> EngineDetail:
     driver_info: dict[str, Any] = default_driver if isinstance(default_driver, dict) else {}
     drivers = tuple(DriverStatus(name=d.name, installed=d.installed) for d in get_driver_status(db_type))
     port = info.get("default_port")
+    groups, params, rules = _connection_spec(db_type, lang)
     return EngineDetail(
         db_type=db_type,
         name=str(info.get("name", db_type)),
@@ -226,15 +260,58 @@ def engine_detail(db_type: str) -> EngineDetail:
         driver_package=driver_info.get("pip_package"),
         install_command=driver_info.get("install_command"),
         system_requirements=tuple(str(r) for r in driver_info.get("system_requirements", [])),
-        params=_params(db_type, info.get("connection_params") or {}),
+        groups=groups,
+        params=params,
+        rules=rules,
     )
 
 
-def list_engines() -> list[EngineDetail]:
+@dataclass(frozen=True)
+class ReadinessCheck:
+    """Comprobación del readiness tal como la describe ``readiness_catalog`` (util_bbdd 8.0.0, G82)."""
+
+    id: str
+    param: str
+    category: str
+    purposes: tuple[str, ...]
+    dynamic: bool
+    privilege: str | None
+    min_version: str | None
+    what: str
+    why: str
+
+
+@cache
+def readiness_checks(db_type: str, lang: Lang = "es") -> tuple[ReadinessCheck, ...]:
+    """Comprobaciones del readiness de ``db_type`` con sus textos en ``lang``; no conecta (cacheadas).
+
+    Raises:
+        UnknownEngineError: Motor no soportado.
+    """
+    from util_bbdd.connection import readiness_catalog
+
+    _raw_info(db_type)  # UnknownEngineError para un motor desconocido
+    return tuple(
+        ReadinessCheck(
+            id=c.id,
+            param=c.param,
+            category=c.category,
+            purposes=tuple(sorted(c.purposes)),
+            dynamic=c.dynamic,
+            privilege=c.privilege,
+            min_version=c.min_version,
+            what=c.what,
+            why=c.why,
+        )
+        for c in readiness_catalog(db_type, locale=lang)
+    )
+
+
+def list_engines(lang: Lang = "es") -> list[EngineDetail]:
     """Todos los motores soportados, en el orden de util_bbdd."""
     from util_bbdd import SyncDatabaseManager
 
-    return [engine_detail(db_type) for db_type in SyncDatabaseManager.get_supported_db_types()]
+    return [engine_detail(db_type, lang) for db_type in SyncDatabaseManager.get_supported_db_types()]
 
 
 class InvalidParamsError(LocalizedError, ValueError):
@@ -245,7 +322,8 @@ class InvalidParamsError(LocalizedError, ValueError):
 def build_params(db_type: str, params: dict[str, Any]) -> dict[str, Any]:
     """``conn_params`` para ``SyncDatabaseManager``, normalizados por util_bbdd.
 
-    Desde util_bbdd 4.6.0 ``build_conn_params`` conserva los opcionales declarados (``sslmode``…, GAPS G15).
+    Desde util_bbdd 8.0.0 ``build_conn_params`` valida contra ``get_connection_spec`` (GAPS G78): un nombre de 7.x
+    lanza ``InvalidArgumentError`` (``CONNECTION_PARAM_RENAMED``), que es ``ValueError``.
 
     Raises:
         InvalidParamsError: Con el mensaje de util_bbdd (no contiene secretos: solo nombres de parámetros).

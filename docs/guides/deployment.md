@@ -111,7 +111,8 @@ raíz del proyecto (donde está `docker-compose.yml`; si no, `no configuration f
     Debe imprimir `/data/files/instantclient_19_32` y `(19, 32, 0, 0, 0)`. Repite con `worker` en lugar de `web`.
 
 5. **En la conexión Oracle**: `oracle_client_path = instantclient_19_32` (sin `/data/files/`, la misma carpeta que
-   `UBW_ORACLE_CLIENT_DIR`) y activa `oracle_thick_mode`. Guarda y pulsa *Probar conexión*.
+   `UBW_ORACLE_CLIENT_DIR`) y `oracle_client_mode = thick` (antes de la 3.0.0, `oracle_thick_mode`). Guarda y pulsa
+   *Probar conexión*.
 
 **Cambiar de versión**: descomprime la nueva (paso 2), cambia `UBW_ORACLE_CLIENT_DIR` y `docker compose up -d`, y
 actualiza `oracle_client_path` en las conexiones. Para borrar la antigua:
@@ -272,9 +273,9 @@ API, cada uno lleva su cuenta.
 | Con Oracle thick (`libaio1`; el Instant Client va aparte, [ver arriba](#oracle-en-modo-thick-instant-client)) | `WITH_ORACLE_THICK=true docker compose build` | Sin medir (solo añade `libaio1`) |
 
 Verificado en la 1.0.0 contra el bench: HSQLDB 2.7.4 por JDBC (el JAR del driver va en `UBW_FILES_DIR`, parámetro
-`jdbc_jar`) y SQL Server 2022 con `sql_server_driver = pyodbc` y `driver_name = ODBC Driver 18 for SQL Server`.
-Desde la 1.18.0 (util_bbdd 5.7.0) `driver_name` es opcional: sin él se usa el «ODBC Driver NN for SQL Server» más
-reciente instalado (en la imagen con `WITH_ODBC`, el 18). Un `driver_name` explícito manda siempre.
+`jdbc_jar`) y SQL Server 2022 con `driver = pyodbc` y `odbc_driver = ODBC Driver 18 for SQL Server` (antes de la
+3.0.0, `sql_server_driver` y `driver_name`). `odbc_driver` es opcional: sin él se usa el «ODBC Driver NN for SQL
+Server» más reciente instalado (en la imagen con `WITH_ODBC`, el 18). Un `odbc_driver` explícito manda siempre.
 
 Si se hacen **cargas bulk en SQL Server**, conviene la imagen con `WITH_ODBC=true` y conexiones con `pyodbc`: con
 `pymssql` la carga es de 6 a 18 veces más lenta ([rendimiento de la carga](carga.md#rendimiento-por-motor)). La
@@ -352,7 +353,8 @@ anterior).
 | 1.22.0 – 1.24.0 | `0013` | `audit_log.actor_name` (nombre del actor en la auditoría, rellenado en los eventos existentes; ADR-013) |
 | 2.0.0 | `0015` | Roles con permisos (`0014`, ADR-014) y `users.language` (`0015`) |
 | 2.1.0 – 2.1.1 | `0016` | `runs.error_detail` (motivo del fallo como clave y parámetros; ADR-015) |
-| 2.2.0 | `0017` | Quita `users.role` y `users.can_*` (sin uso desde ADR-014); recrea `users` sin tocar sus filas hijas |
+| 2.2.0 – 2.15.0 | `0017` | Quita `users.role` y `users.can_*` (sin uso desde ADR-014); recrea `users` sin tocar sus filas hijas |
+| 3.0.0 | `0018` | Parámetros de las conexiones guardadas con los nombres de util_bbdd 8 (no toca las contraseñas) |
 
 Los `downgrade` de `0016`, `0015`, `0014`, `0013`, `0012` y, desde la 1.21.1, de `0010`, `0007`, `0006` y `0005` usan
 `ALTER TABLE … DROP COLUMN`, que necesita SQLite 3.35 o posterior; la imagen de la 1.21.0 trae la 3.40.1. Si cambias
@@ -365,6 +367,11 @@ la imagen base, comprueba la versión con `docker compose exec web python -c "im
 > conoce la `0017`). La bajada repone `users.role` y `users.can_*` desde el rol de cada usuario: un administrador
 > queda con los tres permisos, como en la bajada de la `0014`. Desde la 2.2.0 las migraciones se ejecutan con
 > `foreign_keys=OFF` y comprueban `foreign_key_check` al terminar.
+
+> **Volver de la 3.0.0 a la 2.15.0**: primero `alembic downgrade 0017` con la imagen **3.0.0**: devuelve a las
+> conexiones los nombres de util_bbdd 7 (`tls_mode` → `sslmode`…). Los parámetros que util_bbdd 8 retiró no se
+> reponen, y el cifrado vuelve a su forma más cercana de la 2.x (en Oracle, cualquier `tls_mode` distinto de
+> `disable` vuelve como `protocol = tcps`). Haz antes una copia (`app.cli backup`).
 
 **De 0.x a 1.0.0**: las cookies pasan a llamarse `__Host-ubw_session`/`__Host-ubw_csrf`, así que todos los usuarios
 vuelven a iniciar sesión; las contraseñas nuevas o cambiadas se comprueban contra la lista de contraseñas comunes; el

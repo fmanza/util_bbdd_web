@@ -407,7 +407,16 @@
       "path": "ruta",
       "blocked": "no admitido"
     },
-    "search": "Buscar motor"
+    "search": "Buscar motor",
+    "prepare": {
+      "title": "Preparar la base de datos",
+      "intro": "Qué revisa el readiness en este motor y por qué. Úsalo para dejar el servidor listo antes de crear la conexión; el readiness de cada conexión dice cómo está de verdad.",
+      "empty": "util_bbdd no tiene comprobaciones de readiness para este motor.",
+      "privilege": "Privilegio: {{privilege}}",
+      "dynamic": "Necesita conexión",
+      "static": "Sin conexión",
+      "minVersion": "Desde la versión {{version}}"
+    }
   },
   "connections": {
     "title": "Conexiones",
@@ -437,7 +446,7 @@
     "testFailedTitle": "La conexión ha fallado",
     "readinessFailed": "No se pudo obtener el readiness",
     "readinessUnsupported": "util_bbdd no tiene comprobaciones de readiness para este motor.",
-    "readinessStatic": "Solo comprobaciones estáticas: no se pudo conectar ({{detail}}).",
+    "readinessStatic": "Solo comprobaciones estáticas: {{detail}}.",
     "checkedAt": "Comprobado: {{date}}",
     "level": "Nivel",
     "param": "Parámetro",
@@ -479,6 +488,22 @@
       "default": "Por defecto: {{value}}",
       "unset": "(por defecto)",
       "pathHint": "Ruta relativa a la carpeta de ficheros del servidor (UBW_FILES_DIR).",
+      "unit": "En {{unit}}.",
+      "units": {
+        "s": "segundos",
+        "connections": "conexiones",
+        "count": "unidades"
+      },
+      "unitShort": {
+        "s": "s",
+        "connections": "conex.",
+        "count": ""
+      },
+      "groups": {
+        "pool": "Rendimiento (carga y volcado en paralelo)"
+      },
+      "oneOf": "Cómo se identifica la base de datos",
+      "requiredWhen": "«{{name}}» es obligatorio con el valor elegido en {{when}}",
       "required": "«{{name}}» es obligatorio",
       "integer": "Debe ser un número entero",
       "number": "Debe ser un número",
@@ -487,7 +512,9 @@
       "nameRequired": "El nombre es obligatorio",
       "tooLong": "Máximo {{max}} caracteres",
       "passwordRequired": "La contraseña es obligatoria"
-    }
+    },
+    "readinessPurpose": "Para qué la usas",
+    "readinessNoneForPurpose": "Nada que revisar para este uso."
   },
   "projects": {
     "title": "Proyectos",
@@ -1882,6 +1909,22 @@
       "open": "Abrir en pestaña nueva",
       "openLabel": "Abrir {{name}} en pestaña nueva",
       "frame": "Imagen {{name}}"
+    }
+  },
+  "readiness": {
+    "categories": {
+      "connection": "Conexión",
+      "pool": "Pool de conexiones",
+      "server": "Servidor",
+      "session": "Sesión",
+      "privileges": "Privilegios",
+      "storage": "Almacenamiento"
+    },
+    "purposes": {
+      "all": "Todo",
+      "read": "Leer",
+      "write": "Escribir",
+      "bulk": "Cargar"
     }
   }
 }

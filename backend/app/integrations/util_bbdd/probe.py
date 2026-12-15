@@ -12,6 +12,7 @@ la misma que daba SQLAlchemy en los motores del bench) o, si no empieza por un n
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -44,12 +45,16 @@ class ConnectionCheck:
 
 @dataclass(frozen=True)
 class ReadinessFinding:
-    """Hallazgo de ``EngineReadinessAdvisor``."""
+    """Hallazgo de ``EngineReadinessAdvisor`` (util_bbdd 8.0.0: ``code``, ``check``, ``category`` y ``purposes``)."""
 
     level: str
     param: str
     current: str
     recommendation: str
+    code: str
+    check: str
+    category: str
+    purposes: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -58,6 +63,7 @@ class ReadinessResult:
 
     supported: bool
     dynamic: bool
+    reason: str | None
     detail: str | None
     checked_at: datetime | None
     findings: tuple[ReadinessFinding, ...]
@@ -86,18 +92,31 @@ def test_task(db_type: str, conn_params: dict[str, Any]) -> dict[str, Any]:
         return {"server_version": _server_version(manager)}
 
 
-def readiness_task(db_type: str, conn_params: dict[str, Any]) -> dict[str, Any]:
-    """Tarea del subproceso: ``get_engine_readiness()``."""
+def readiness_task(db_type: str, conn_params: dict[str, Any], locale: str = "es") -> dict[str, Any]:
+    """Tarea del subproceso: ``get_engine_readiness(locale=…)`` (util_bbdd 8.0.0, G80/G81)."""
     from util_bbdd import SyncDatabaseManager
 
     with SyncDatabaseManager(db_type, conn_params, use_pool=False) as manager:
-        report = manager.get_engine_readiness()
+        report = manager.get_engine_readiness(locale=locale)
         return {
             "supported": report.supported,
             "dynamic": report.dynamic,
-            "detail": report.error,  # util_bbdd solo pone aquí el tipo de la excepción
+            "reason": report.error_code,  # código estable READINESS_*
+            "detail": report.error,  # su texto en ``locale``: solo el tipo de la excepción, sin datos del servidor
             "checked_at": report.checked_at,
-            "findings": [(f.level, f.param, str(f.current), str(f.recommendation)) for f in report.findings],
+            "findings": [
+                (
+                    f.level,
+                    f.param,
+                    str(f.current),
+                    str(f.recommendation),
+                    f.code,
+                    f.check,
+                    f.category,
+                    tuple(sorted(f.purposes)),
+                )
+                for f in report.findings
+            ],
         }
 
 
@@ -109,6 +128,20 @@ def _error(result: TaskResult) -> ProbeError | None:
 
 
 _PROBE_CODES = frozenset({"driver_missing", "invalid_config", "connection_failed", "timeout", "unknown"})
+
+
+def _finding(raw: Sequence[Any]) -> ReadinessFinding:
+    level, param, current, recommendation, code, check, category, purposes = raw
+    return ReadinessFinding(
+        level=level,
+        param=param,
+        current=current,
+        recommendation=recommendation,
+        code=code,
+        check=check,
+        category=category,
+        purposes=tuple(purposes),
+    )
 
 
 def check_connection(db_type: str, conn_params: dict[str, Any], *, timeout: float) -> ConnectionCheck:
@@ -123,17 +156,22 @@ def check_connection(db_type: str, conn_params: dict[str, Any], *, timeout: floa
     )
 
 
-def engine_readiness(db_type: str, conn_params: dict[str, Any], *, timeout: float) -> ReadinessResult:
-    """``SyncDatabaseManager.get_engine_readiness()`` en el subproceso."""
+def engine_readiness(
+    db_type: str, conn_params: dict[str, Any], *, timeout: float, locale: str = "es"
+) -> ReadinessResult:
+    """``SyncDatabaseManager.get_engine_readiness(locale=…)`` en el subproceso."""
     result = run_isolated(
-        f"{__name__}:readiness_task", {"db_type": db_type, "conn_params": conn_params}, timeout=timeout
+        f"{__name__}:readiness_task",
+        {"db_type": db_type, "conn_params": conn_params, "locale": locale},
+        timeout=timeout,
     )
     value = result.value or {}
     return ReadinessResult(
         supported=bool(value.get("supported", False)),
         dynamic=bool(value.get("dynamic", False)),
+        reason=value.get("reason"),
         detail=value.get("detail"),
         checked_at=value.get("checked_at"),
-        findings=tuple(ReadinessFinding(*f) for f in value.get("findings", [])),
+        findings=tuple(_finding(f) for f in value.get("findings", [])),
         error=_error(result),
     )

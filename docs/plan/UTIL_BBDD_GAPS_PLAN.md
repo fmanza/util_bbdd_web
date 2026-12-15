@@ -339,7 +339,8 @@ W-15.0 → W-15.1 → W-15.2 con su propio AUDIT_PLAN (DDL en el destino).
 
 Sesión `.ai/sessions/2026-12-12-parametros-readiness/` (`PLAN.md`, decisiones D16-1 a D16-8 aprobadas el 2026-12-12).
 MAJOR: nombres de parámetros nuevos, sin alias en tiempo de ejecución (`CONNECTION_PARAM_RENAMED` y
-`migrate_conn_params`). Planificada, sin empezar.
+`migrate_conn_params`). util_bbdd 8.0.0 publicada (2026-12-15); en la web, W-16.0 a W-16.4 hechas en
+`feat/util-bbdd-8` (sesión `2026-12-15-util-bbdd-8`) y publicadas en la web 3.0.0.
 
 | Id | Commit | Huecos | Cambio |
 |---|---|---|---|

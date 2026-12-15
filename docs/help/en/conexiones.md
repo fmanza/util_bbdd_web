@@ -8,8 +8,11 @@ to anyone again, administrators included.
 ## Create a connection
 
 1. *Connections → New connection*.
-2. Choose the **engine**: the form changes and asks for its parameters (server, port, database or service, user…).
-   Each field explains below what it expects.
+2. Choose the **engine**: the form changes and asks for its parameters in blocks (*Target*, *Credentials*,
+   *Encryption*, *Timeouts*…). Each field explains below what it expects and in which unit; the less common ones are
+   folded under *Advanced options* inside each block.
+   For **Oracle**, choose in *Target* how to locate the database: service name, SID or DSN. Only the one you choose
+   is saved.
 3. Type the **password** if the engine uses one.
 4. Tick **Read-only** if it must never be written to (recommended for production).
 5. **Create connection**.
@@ -30,7 +33,9 @@ read-only; the original does not change.
 ## Test and check
 
 - **Test connection** opens a test connection and tells you whether it works and which engine version it is.
-- **Readiness** checks what the engine needs on the server (drivers, libraries) and recommends what is missing.
+- **Readiness** reviews the server settings, the connection, the privileges and the storage, and recommends what to
+  change. The results are grouped by topic; with **What you use it for** (*Read*, *Write*, *Load*) you see only what
+  matters for what you are going to do.
 
 If it fails with “target not allowed”, the server is not in *Allowed targets*: an administrator must add it.
 
@@ -53,4 +58,11 @@ their projects and use them without seeing the password. Personal ones are visib
 ## Engines
 
 *Engines* shows each engine with its versions, drivers (and whether they are installed on the server), capabilities
-and the connection parameters it accepts, with their type and default value.
+and the connection parameters it accepts, with their type, default value and explanation.
+
+<a id="preparar"></a>
+
+## Prepare the database
+
+On an engine's page, **Prepare the database** explains what the readiness checks and why, and which privileges the
+user needs. Hand it to the database administrator before creating the connection.

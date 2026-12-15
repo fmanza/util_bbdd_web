@@ -38,11 +38,17 @@ describe('EngineDetailPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'PostgreSQL' })).toBeInTheDocument();
     expect(screen.getByText('pip install psycopg')).toBeInTheDocument();
-    expect(screen.getByText('sslmode')).toBeInTheDocument();
+    expect(screen.getByText('tls_mode')).toBeInTheDocument();
+    // util_bbdd 8 (W-16.1): etiqueta y ayuda en el idioma del usuario y valores admitidos.
+    expect(screen.getByText('Modo TLS')).toBeInTheDocument();
+    expect(screen.getByText('Cifrado de la conexión')).toBeInTheDocument();
+    expect(
+      screen.getByText(/string \(disable, prefer, require, verify-ca, verify-full\)/),
+    ).toBeInTheDocument();
     expect(screen.getByText('secreto')).toBeInTheDocument();
     // Nombre (con sus etiquetas), tipo y «Por defecto» completos, sin partir.
     expect(screen.getByRole('columnheader', { name: 'Tipo' })).toHaveStyle({ whiteSpace: 'nowrap' });
-    expect(screen.getByText('sslmode').closest('td')).toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(screen.getByText('tls_mode').closest('td')).toHaveStyle({ whiteSpace: 'nowrap' });
     expect(screen.getByRole('columnheader', { name: 'Por defecto' })).toHaveStyle({ whiteSpace: 'nowrap' });
     expect(screen.getByRole('link', { name: 'Nueva conexión con este motor' })).toHaveAttribute(
       'href',
@@ -64,6 +70,49 @@ describe('EngineDetailPage', () => {
     expect(answer('Comparación de esquemas')).toBe('No');
     expect(answer('Carga bulk')).toBe('No');
     expect(within(operations).getAllByRole('row')).toHaveLength(10);
+  });
+
+  it('«Preparar la base de datos» lista las comprobaciones por categoría con qué, por qué y privilegio', async () => {
+    stubApi({
+      ...session(USER),
+      'GET /api/v1/engines/postgresql': { body: PG_ENGINE },
+      'GET /api/v1/engines/postgresql/readiness-checks': {
+        body: [
+          {
+            id: 'postgresql.temp_tables_privilege',
+            param: 'TEMP',
+            category: 'privileges',
+            purposes: ['bulk'],
+            dynamic: true,
+            privilege: 'TEMP',
+            min_version: null,
+            what: 'El usuario puede crear tablas temporales',
+            why: 'La carga masiva usa tablas temporales',
+          },
+          {
+            id: 'postgresql.connect_timeout',
+            param: 'connect_timeout',
+            category: 'connection',
+            purposes: ['read', 'write', 'bulk'],
+            dynamic: false,
+            privilege: null,
+            min_version: null,
+            what: 'Hay tiempo máximo de conexión',
+            why: 'Sin él, un servidor caído bloquea la ejecución',
+          },
+        ],
+      },
+    });
+
+    renderRoute('/engines/postgresql');
+
+    expect(await screen.findByRole('heading', { name: 'Preparar la base de datos' })).toBeInTheDocument();
+    expect(await screen.findByText('La carga masiva usa tablas temporales')).toBeInTheDocument();
+    const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+    expect(headings).toEqual(['Conexión', 'Privilegios']);
+    expect(screen.getByText('Privilegio: TEMP')).toBeInTheDocument();
+    expect(screen.getByText('Sin conexión')).toBeInTheDocument();
+    expect(screen.getByText('Necesita conexión')).toBeInTheDocument();
   });
 
   it('motor desconocido muestra el 404 de la API', async () => {

@@ -2367,6 +2367,13 @@
             "title": "Features",
             "type": "array"
           },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ParamGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "install_command": {
             "anyOf": [
               {
@@ -2387,6 +2394,13 @@
               "$ref": "#/components/schemas/ParamOut"
             },
             "title": "Params",
+            "type": "array"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ParamRuleOut"
+            },
+            "title": "Rules",
             "type": "array"
           },
           "system_requirements": {
@@ -2425,7 +2439,9 @@
           "driver_package",
           "install_command",
           "system_requirements",
-          "params"
+          "groups",
+          "params",
+          "rules"
         ],
         "title": "EngineDetailOut",
         "type": "object"
@@ -3912,14 +3928,57 @@
         "title": "OperationParamOut",
         "type": "object"
       },
+      "ParamGroupOut": {
+        "description": "Grupo de parámetros del formulario, en orden.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "ParamGroupOut",
+        "type": "object"
+      },
+      "ParamOptionOut": {
+        "description": "Valor admitido de un parámetro, con su etiqueta en el idioma de la petición.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "ParamOptionOut",
+        "type": "object"
+      },
       "ParamOut": {
-        "description": "Parámetro de conexión del motor; ``kind`` indica cómo lo trata la aplicación.",
+        "description": "Parámetro de conexión del motor (``get_connection_spec`` de util_bbdd 8.0.0); ``kind`` indica cómo lo trata la\naplicación. ``label`` y ``help`` van en el idioma de la petición (ADR-015).",
         "properties": {
           "default": {
             "title": "Default"
           },
-          "description": {
-            "title": "Description",
+          "group": {
+            "description": "Código del grupo (groups[].code)",
+            "title": "Group",
+            "type": "string"
+          },
+          "help": {
+            "title": "Help",
             "type": "string"
           },
           "kind": {
@@ -3934,7 +3993,43 @@
             "title": "Kind",
             "type": "string"
           },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "description": "basic: visible; advanced: plegado en su grupo",
+            "enum": [
+              "basic",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
           "name": {
+            "description": "Nombre en params (vocabulario de util_bbdd 8)",
             "title": "Name",
             "type": "string"
           },
@@ -3942,7 +4037,7 @@
             "anyOf": [
               {
                 "items": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/ParamOptionOut"
                 },
                 "type": "array"
               },
@@ -3966,17 +4061,77 @@
             ],
             "title": "Type",
             "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unidad de un valor numérico (s, connections)",
+            "title": "Unit"
           }
         },
         "required": [
           "name",
+          "group",
+          "level",
           "type",
           "required",
           "options",
-          "description",
-          "kind"
+          "unit",
+          "min",
+          "max",
+          "kind",
+          "label",
+          "help"
         ],
         "title": "ParamOut",
+        "type": "object"
+      },
+      "ParamRuleOut": {
+        "description": "Regla entre parámetros: ``one_of`` (exactamente uno con valor), ``requires`` (si se cumple ``when``, todos con\nvalor) o ``applies_when`` (solo se admiten si se cumple ``when``; con ``values``, solo esos valores).",
+        "properties": {
+          "kind": {
+            "enum": [
+              "one_of",
+              "requires",
+              "applies_when"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Params",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "when": {
+            "additionalProperties": true,
+            "description": "Condición {param: valor | [valores] | \"*\"} (\"*\": cualquier valor)",
+            "title": "When",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "params",
+          "when",
+          "values"
+        ],
+        "title": "ParamRuleOut",
         "type": "object"
       },
       "PasswordChange": {
@@ -4745,9 +4900,121 @@
         "title": "QueryResultOut",
         "type": "object"
       },
-      "ReadinessFindingOut": {
-        "description": "Hallazgo de readiness.",
+      "ReadinessCheckOut": {
+        "description": "Comprobación del readiness de un motor (``readiness_catalog`` de util_bbdd 8.0.0); textos en el idioma de la\npetición.",
         "properties": {
+          "category": {
+            "enum": [
+              "connection",
+              "pool",
+              "server",
+              "session",
+              "privileges",
+              "storage"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "dynamic": {
+            "description": "True si necesita conectar; False si solo lee los parámetros",
+            "title": "Dynamic",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "min_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Versión mínima del servidor en la que existe",
+            "title": "Min Version"
+          },
+          "param": {
+            "description": "Parámetro o variable que revisa",
+            "title": "Param",
+            "type": "string"
+          },
+          "privilege": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Privilegio que necesita la consulta, si no basta con conectar",
+            "title": "Privilege"
+          },
+          "purposes": {
+            "items": {
+              "enum": [
+                "read",
+                "write",
+                "bulk"
+              ],
+              "type": "string"
+            },
+            "title": "Purposes",
+            "type": "array"
+          },
+          "what": {
+            "description": "Qué se comprueba",
+            "title": "What",
+            "type": "string"
+          },
+          "why": {
+            "description": "Por qué importa",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "param",
+          "category",
+          "purposes",
+          "dynamic",
+          "privilege",
+          "min_version",
+          "what",
+          "why"
+        ],
+        "title": "ReadinessCheckOut",
+        "type": "object"
+      },
+      "ReadinessFindingOut": {
+        "description": "Hallazgo de readiness (util_bbdd 8.0.0); ``recommendation`` va en el idioma de la petición.",
+        "properties": {
+          "category": {
+            "enum": [
+              "connection",
+              "pool",
+              "server",
+              "session",
+              "privileges",
+              "storage"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "check": {
+            "description": "Comprobación que lo emite (id de /engines/{db_type}/readiness-checks)",
+            "title": "Check",
+            "type": "string"
+          },
+          "code": {
+            "description": "Código estable del hallazgo",
+            "title": "Code",
+            "type": "string"
+          },
           "current": {
             "title": "Current",
             "type": "string"
@@ -4760,6 +5027,19 @@
             "title": "Param",
             "type": "string"
           },
+          "purposes": {
+            "description": "Para qué importa: leer, escribir o carga masiva",
+            "items": {
+              "enum": [
+                "read",
+                "write",
+                "bulk"
+              ],
+              "type": "string"
+            },
+            "title": "Purposes",
+            "type": "array"
+          },
           "recommendation": {
             "title": "Recommendation",
             "type": "string"
@@ -4769,13 +5049,17 @@
           "level",
           "param",
           "current",
-          "recommendation"
+          "recommendation",
+          "code",
+          "check",
+          "category",
+          "purposes"
         ],
         "title": "ReadinessFindingOut",
         "type": "object"
       },
       "ReadinessOut": {
-        "description": "Informe de readiness; ``detail`` explica por qué no hubo checks dinámicos (solo el tipo de error).",
+        "description": "Informe de readiness. Sin checks dinámicos, ``reason`` dice por qué y ``detail`` lo explica en el idioma de la\npetición (solo el tipo de error, nunca datos del servidor).",
         "properties": {
           "checked_at": {
             "anyOf": [
@@ -4821,6 +5105,24 @@
             "title": "Findings",
             "type": "array"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "READINESS_STATIC_ONLY",
+                  "READINESS_NO_ENGINE",
+                  "READINESS_NO_CONNECTION",
+                  "READINESS_UNAVAILABLE",
+                  "READINESS_INTERNAL_ERROR"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "supported": {
             "title": "Supported",
             "type": "boolean"
@@ -4829,6 +5131,7 @@
         "required": [
           "supported",
           "dynamic",
+          "reason",
           "detail",
           "checked_at",
           "findings",
@@ -7438,7 +7741,7 @@
   },
   "info": {
     "title": "util_bbdd_web",
-    "version": "2.15.0"
+    "version": "3.0.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -10212,6 +10515,59 @@
           }
         },
         "summary": "Ficha de un motor",
+        "tags": [
+          "engines"
+        ]
+      }
+    },
+    "/api/v1/engines/{db_type}/readiness-checks": {
+      "get": {
+        "description": "Qué revisa el readiness del motor y por qué (``readiness_catalog`` de util_bbdd 8.0.0), sin conectar: sirve para\npreparar la base de datos antes de crear la conexión.",
+        "operationId": "get_readiness_checks_api_v1_engines__db_type__readiness_checks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "db_type",
+            "required": true,
+            "schema": {
+              "title": "Db Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReadinessCheckOut"
+                  },
+                  "title": "Response Get Readiness Checks Api V1 Engines  Db Type  Readiness Checks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "404": {
+            "description": "Motor no soportado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Comprobaciones del readiness de un motor",
         "tags": [
           "engines"
         ]

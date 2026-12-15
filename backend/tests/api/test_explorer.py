@@ -102,7 +102,7 @@ def test_editing_connection_invalidates_cache(
 ) -> None:
     user_client.get(f"/api/v1/connections/{connection_id}/metadata/schemas/main")
 
-    user_client.patch(f"/api/v1/connections/{connection_id}", json={"params": {"database": demo_db, "timeout": 7}})
+    user_client.patch(f"/api/v1/connections/{connection_id}", json={"params": {"database": demo_db, "lock_timeout": 7}})
 
     db.expire_all()
     assert db.scalars(select(MetadataCache)).all() == []

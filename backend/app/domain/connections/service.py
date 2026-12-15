@@ -36,7 +36,7 @@ from app.domain.engines import get_engine
 from app.domain.identity import audit
 from app.domain.identity.audit import AuditAction, RequestContext
 from app.domain.sorting import SortOrder, like_pattern, order_by
-from app.i18n import LocalizedError, Msg
+from app.i18n import LocalizedError, Msg, current_lang
 from app.integrations.util_bbdd import probe
 from app.integrations.util_bbdd.catalog import EngineDetail, InvalidParamsError, build_params
 
@@ -469,7 +469,10 @@ def readiness(
     else:
         with probe_slot():
             report = probe.engine_readiness(
-                connection.db_type, prepared.conn_params, timeout=settings.connection_test_timeout
+                connection.db_type,
+                prepared.conn_params,
+                timeout=settings.connection_test_timeout,
+                locale=current_lang(),
             )
         secret_params = {spec.name for spec in get_engine(connection.db_type).params if spec.kind == "secret"}
         report = replace(

@@ -4,9 +4,12 @@ import {
   Anchor,
   Button,
   Center,
+  Fieldset,
   Group,
+  Input,
   Loader,
   PasswordInput,
+  SegmentedControl,
   Select,
   Stack,
   Switch,
@@ -16,7 +19,7 @@ import {
   Title,
 } from '@mantine/core';
 import { useMemo } from 'react';
-import { Controller, type UseFormReturn, useForm } from 'react-hook-form';
+import { Controller, type UseFormReturn, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -26,11 +29,15 @@ import { zodResolver } from '../../components/zodResolver';
 import { can, useMe } from '../auth/useAuth';
 import { type EngineDetail, type EngineParam, useEngine, useEngines } from '../engines/useEngines';
 import {
+  blockedOptions,
   buildConnectionSchema,
   type ConnectionFormOutput,
   type ConnectionFormValues,
+  defaultChoice,
   editableParams,
+  hiddenParams,
   isPrimary,
+  oneOfRules,
   toFormValue,
 } from './connectionSchema';
 import { copyName } from './copyConnection';
@@ -45,7 +52,7 @@ import {
 
 type Form = UseFormReturn<ConnectionFormValues, unknown, ConnectionFormOutput>;
 
-function ParamField({ param, form }: { param: EngineParam; form: Form }) {
+function ParamField({ param, form, blocked }: { param: EngineParam; form: Form; blocked: Set<string> }) {
   const { t } = useTranslation();
   const name = `params.${param.name}` as const;
   const error = form.formState.errors.params?.[param.name]?.message;
@@ -53,10 +60,21 @@ function ParamField({ param, form }: { param: EngineParam; form: Form }) {
     param.default === undefined || param.default === null || param.default === ''
       ? undefined
       : t('connections.form.default', { value: String(param.default) });
-  const description = [param.description, param.kind === 'path' ? t('connections.form.pathHint') : undefined]
+  const unit = param.unit
+    ? t(`connections.form.units.${param.unit}`, { defaultValue: param.unit })
+    : undefined;
+  const description = [
+    param.help,
+    unit && t('connections.form.unit', { unit }),
+    param.kind === 'path' ? t('connections.form.pathHint') : undefined,
+    `(${param.name})`,
+  ]
     .filter(Boolean)
     .join(' ');
-  const common = { label: param.name, description, required: param.required, error };
+  const common = { label: param.label || param.name, description, required: param.required, error };
+  const unitShort = param.unit
+    ? t(`connections.form.unitShort.${param.unit}`, { defaultValue: param.unit })
+    : '';
 
   return (
     <Controller
@@ -65,19 +83,18 @@ function ParamField({ param, form }: { param: EngineParam; form: Form }) {
       render={({ field }) => {
         const value = field.value ?? '';
         if (param.type === 'boolean' || param.options) {
-          const options = param.options ?? ['true', 'false'];
+          const options = param.options ?? [
+            { value: 'true', label: t('common.yes') },
+            { value: 'false', label: t('common.no') },
+          ];
           return (
             <Select
               {...common}
               data={[
                 { value: '', label: defaultHint ?? t('connections.form.unset') },
                 ...options
-                  .filter((option) => option !== '')
-                  .map((option) => ({
-                    value: option,
-                    label:
-                      param.type === 'boolean' ? t(option === 'true' ? 'common.yes' : 'common.no') : option,
-                  })),
+                  .filter((option) => option.value !== '' && !blocked.has(option.value.toLowerCase()))
+                  .map((option) => ({ value: option.value, label: option.label })),
               ]}
               value={value}
               onChange={(next) => field.onChange(next ?? '')}
@@ -104,6 +121,14 @@ function ParamField({ param, form }: { param: EngineParam; form: Form }) {
             {...common}
             inputMode={param.type === 'integer' || param.type === 'float' ? 'numeric' : undefined}
             placeholder={defaultHint}
+            rightSection={
+              unitShort ? (
+                <Text size="xs" c="dimmed" aria-hidden>
+                  {unitShort}
+                </Text>
+              ) : undefined
+            }
+            rightSectionWidth={unitShort ? 56 : undefined}
             autoComplete="off"
             value={value}
             onChange={field.onChange}
@@ -113,6 +138,15 @@ function ParamField({ param, form }: { param: EngineParam; form: Form }) {
       }}
     />
   );
+}
+
+/** Grupos del formulario en el orden de util_bbdd; un grupo que no venga en `groups` va al final con su código. La
+ * contraseña (`secret`) se pinta en `auth` aunque no sea editable como parámetro. */
+function paramGroups(engine: EngineDetail, params: EngineParam[]): EngineDetail['groups'] {
+  const known = new Set(engine.groups.map((group) => group.code));
+  const used = [...params, ...engine.params.filter((p) => p.kind === 'secret')].map((p) => p.group);
+  const extra = [...new Set(used)].filter((code) => !known.has(code));
+  return [...engine.groups, ...extra.map((code) => ({ code, label: code }))];
 }
 
 /** Copia: nombre propuesto, descripción y parámetros de la original; sin contraseña, solo lectura y privada. */
@@ -135,6 +169,9 @@ function defaults(
     read_only: connection?.read_only ?? true,
     visibility: connection?.visibility ?? 'private',
     params: Object.fromEntries(editableParams(engine).map((p) => [p.name, toFormValue(p, stored[p.name])])),
+    choices: Object.fromEntries(
+      oneOfRules(engine).map(({ key, rule }) => [key, defaultChoice(engine, rule, stored)]),
+    ),
   };
 }
 
@@ -160,9 +197,13 @@ function ConnectionForm({ engine, connection, copy }: ConnectionFormProps) {
     defaultValues: defaults(engine, connection, copy),
   });
   const params = editableParams(engine);
-  const primary = params.filter(isPrimary);
-  const advanced = params.filter((p) => !isPrimary(p));
   const hasPasswordParam = engine.params.some((p) => p.kind === 'secret');
+  const passwordGroup = engine.params.find((p) => p.kind === 'secret')?.group;
+  const values = useWatch({ control: form.control, name: 'params' });
+  const choices = useWatch({ control: form.control, name: 'choices' });
+  const hidden = hiddenParams(engine, values, choices);
+  const groups = paramGroups(engine, params);
+  const choiceRules = oneOfRules(engine);
 
   const onError = (error: unknown) => {
     if (!isApiError(error)) return;
@@ -234,47 +275,97 @@ function ConnectionForm({ engine, connection, copy }: ConnectionFormProps) {
         <Title order={3} size="h4">
           {t('connections.form.params', { engine: engine.name })}
         </Title>
-        {primary.map((param) => (
-          <ParamField key={param.name} param={param} form={form} />
-        ))}
-        {hasPasswordParam && (
-          <Controller
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <PasswordInput
-                {...field}
-                label={t('connections.form.password')}
-                description={
-                  connection?.has_password
-                    ? t('connections.form.passwordKeep')
-                    : t('connections.form.passwordHint')
-                }
-                autoComplete="new-password"
-                required={
-                  engine.params.some((p) => p.kind === 'secret' && p.required) && !connection?.has_password
-                }
-                error={form.formState.errors.password?.message}
-              />
-            )}
-          />
-        )}
-        {advanced.length > 0 && (
-          <Accordion variant="separated">
-            <Accordion.Item value="advanced">
-              <Accordion.Control>
-                {t('connections.form.advanced', { count: advanced.length })}
-              </Accordion.Control>
-              <Accordion.Panel>
-                <Stack>
-                  {advanced.map((param) => (
-                    <ParamField key={param.name} param={param} form={form} />
-                  ))}
-                </Stack>
-              </Accordion.Panel>
-            </Accordion.Item>
-          </Accordion>
-        )}
+        {groups.map((group) => {
+          const visible = params.filter((p) => p.group === group.code && !hidden.has(p.name));
+          const basic = visible.filter(isPrimary);
+          const advanced = visible.filter((p) => !isPrimary(p));
+          const selectors = choiceRules.filter(({ rule }) =>
+            rule.params.some((name) => params.find((p) => p.name === name)?.group === group.code),
+          );
+          const withPassword = group.code === passwordGroup;
+          if (basic.length + advanced.length + selectors.length === 0 && !withPassword) return null;
+          return (
+            <Fieldset
+              key={group.code}
+              legend={t(`connections.form.groups.${group.code}`, { defaultValue: group.label })}
+            >
+              <Stack>
+                {selectors.map(({ key, rule }) => (
+                  <Controller
+                    key={key}
+                    control={form.control}
+                    name={`choices.${key}`}
+                    render={({ field }) => (
+                      <Input.Wrapper label={t('connections.form.oneOf')}>
+                        <SegmentedControl
+                          fullWidth
+                          value={field.value}
+                          onChange={field.onChange}
+                          data={rule.params.map((name) => ({
+                            value: name,
+                            label: params.find((p) => p.name === name)?.label || name,
+                          }))}
+                        />
+                      </Input.Wrapper>
+                    )}
+                  />
+                ))}
+                {basic.map((param) => (
+                  <ParamField
+                    key={param.name}
+                    param={param}
+                    form={form}
+                    blocked={blockedOptions(engine, param.name, values)}
+                  />
+                ))}
+                {withPassword && (
+                  <Controller
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <PasswordInput
+                        {...field}
+                        label={t('connections.form.password')}
+                        description={
+                          connection?.has_password
+                            ? t('connections.form.passwordKeep')
+                            : t('connections.form.passwordHint')
+                        }
+                        autoComplete="new-password"
+                        required={
+                          engine.params.some((p) => p.kind === 'secret' && p.required) &&
+                          !connection?.has_password
+                        }
+                        error={form.formState.errors.password?.message}
+                      />
+                    )}
+                  />
+                )}
+                {advanced.length > 0 && (
+                  <Accordion variant="separated">
+                    <Accordion.Item value="advanced">
+                      <Accordion.Control>
+                        {t('connections.form.advanced', { count: advanced.length })}
+                      </Accordion.Control>
+                      <Accordion.Panel>
+                        <Stack>
+                          {advanced.map((param) => (
+                            <ParamField
+                              key={param.name}
+                              param={param}
+                              form={form}
+                              blocked={blockedOptions(engine, param.name, values)}
+                            />
+                          ))}
+                        </Stack>
+                      </Accordion.Panel>
+                    </Accordion.Item>
+                  </Accordion>
+                )}
+              </Stack>
+            </Fieldset>
+          );
+        })}
         <Controller
           control={form.control}
           name="read_only"

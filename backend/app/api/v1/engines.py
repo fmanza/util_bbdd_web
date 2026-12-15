@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUser
-from app.api.v1.schemas import EngineDetailOut, EngineOut, TypeChoiceOut
+from app.api.v1.schemas import EngineDetailOut, EngineOut, ReadinessCheckOut, TypeChoiceOut
 from app.domain import engines
 
 router = APIRouter(prefix="/engines", tags=["engines"])
@@ -45,3 +45,15 @@ def migration_type_choices(
 def get_engine(db_type: str, _: CurrentUser) -> EngineDetailOut:
     """Descripción, versiones, drivers, características y parámetros de conexión del motor."""
     return EngineDetailOut.model_validate(engines.get_engine(db_type))
+
+
+@router.get(
+    "/{db_type}/readiness-checks",
+    response_model=list[ReadinessCheckOut],
+    summary="Comprobaciones del readiness de un motor",
+    responses={**_401, 404: {"description": "Motor no soportado"}},
+)
+def get_readiness_checks(db_type: str, _: CurrentUser) -> list[ReadinessCheckOut]:
+    """Qué revisa el readiness del motor y por qué (``readiness_catalog`` de util_bbdd 8.0.0), sin conectar: sirve para
+    preparar la base de datos antes de crear la conexión."""
+    return [ReadinessCheckOut.model_validate(c) for c in engines.get_readiness_checks(db_type)]

@@ -69,7 +69,7 @@ test('sube un CSV, lo inserta y borra las mismas filas con confirmación', async
   await login(page);
   await page.goto('/connections/new?db_type=sqlite');
   await page.getByRole('textbox', { name: /^Nombre/ }).fill(connection);
-  await page.getByRole('textbox', { name: /^database/ }).fill('e2e-carga.db');
+  await page.getByRole('textbox', { name: /^Base de datos/ }).fill('e2e-carga.db');
   const readOnly = page.getByRole('switch', { name: /^Solo lectura/ });
   if (await readOnly.isChecked()) {
     await readOnly.click({ force: true });

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { ADMIN, callsTo, session, stubApi, USER } from '../../test/api';
-import { CONNECTION, PG_ENGINE, SQLITE_ENGINE } from '../../test/fixtures';
+import { CONNECTION, ORACLE_ENGINE, PG_ENGINE, SQLITE_ENGINE } from '../../test/fixtures';
 import { renderRoute } from '../../test/render';
 
 const ENGINES = { 'GET /api/v1/engines': { body: [PG_ENGINE, SQLITE_ENGINE] } };
@@ -59,16 +59,19 @@ describe('formulario de conexión', () => {
 
     renderRoute('/connections/new?db_type=postgresql');
 
-    expect(await screen.findByRole('textbox', { name: /^host/ })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: /^Servidor/ })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Contraseña/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Opciones avanzadas (1)' })).toBeInTheDocument();
+    // Etiqueta de util_bbdd 8 con el nombre técnico en la ayuda; los básicos (TLS incluido) visibles.
+    expect(screen.getByText('Nombre o IP del servidor (host)')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /^Modo TLS/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Visibilidad/)).not.toBeInTheDocument();
 
-    await user.type(screen.getByRole('textbox', { name: /^port/ }), 'abc');
+    await user.type(screen.getByRole('textbox', { name: /^Puerto/ }), 'abc');
     await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
 
     expect(await screen.findByText('El nombre es obligatorio')).toBeInTheDocument();
-    expect(screen.getByText('«host» es obligatorio')).toBeInTheDocument();
+    expect(screen.getByText('«Servidor» es obligatorio')).toBeInTheDocument();
     expect(screen.getByText('La contraseña es obligatoria')).toBeInTheDocument();
     expect(screen.getByText('Debe ser un número entero')).toBeInTheDocument();
     expect(callsTo(fetchMock, 'POST', '/api/v1/connections')).toHaveLength(0);
@@ -86,10 +89,10 @@ describe('formulario de conexión', () => {
 
     renderRoute('/connections/new?db_type=postgresql');
     await user.type(await screen.findByRole('textbox', { name: /^Nombre/ }), 'Ventas');
-    await user.type(screen.getByRole('textbox', { name: /^host/ }), 'db.corp');
-    await user.type(screen.getByRole('textbox', { name: /^user/ }), 'lector');
-    await user.type(screen.getByRole('textbox', { name: /^database/ }), 'ventas');
-    await user.type(screen.getByRole('textbox', { name: /^port/ }), '5433');
+    await user.type(screen.getByRole('textbox', { name: /^Servidor/ }), 'db.corp');
+    await user.type(screen.getByRole('textbox', { name: /^Usuario/ }), 'lector');
+    await user.type(screen.getByRole('textbox', { name: /^Base de datos/ }), 'ventas');
+    await user.type(screen.getByRole('textbox', { name: /^Puerto/ }), '5433');
     await user.type(screen.getByLabelText(/^Contraseña/), 'secreta');
     await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
 
@@ -106,12 +109,53 @@ describe('formulario de conexión', () => {
     });
   });
 
+  it('agrupa los parámetros y en Oracle elige servicio, SID o DSN y envía solo el elegido', async () => {
+    const fetchMock = stubApi({
+      ...session(USER),
+      'GET /api/v1/engines': { body: [PG_ENGINE, ORACLE_ENGINE] },
+      'GET /api/v1/engines/oracle': { body: ORACLE_ENGINE },
+      'POST /api/v1/connections': { status: 201, body: CONNECTION },
+      'GET /api/v1/connections/7': { body: CONNECTION },
+    });
+    const user = userEvent.setup();
+
+    renderRoute('/connections/new?db_type=oracle');
+    expect(await screen.findByRole('group', { name: 'Destino' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Credenciales' })).toContainElement(
+      screen.getByLabelText(/^Contraseña/),
+    );
+    expect(
+      screen.getByRole('group', { name: 'Rendimiento (carga y volcado en paralelo)' }),
+    ).toBeInTheDocument();
+    // Unidad como sufijo y en la ayuda.
+    expect(screen.getByText('En segundos. (connect_timeout)')).toBeInTheDocument();
+    expect(screen.getByText('conex.')).toBeInTheDocument();
+    // Destino: por defecto el nombre de servicio; SID y DSN no se muestran.
+    expect(screen.getByRole('radio', { name: 'Nombre de servicio' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: /^Nombre de servicio/ })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /^SID/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /^DSN/ })).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: /^Nombre de servicio/ }), 'FREEPDB1');
+    await user.click(screen.getByRole('radio', { name: 'SID' }));
+    await user.type(screen.getByRole('textbox', { name: /^SID/ }), 'ORCL');
+    await user.type(screen.getByRole('textbox', { name: /^Nombre/ }), 'Ora');
+    await user.type(screen.getByRole('textbox', { name: /^Usuario/ }), 'bench');
+    await user.type(screen.getByLabelText(/^Contraseña/), 'secreta');
+    await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/connections')).toHaveLength(1));
+    const [request] = callsTo(fetchMock, 'POST', '/api/v1/connections');
+    const body: unknown = await request?.json();
+    expect(body).toHaveProperty('params', { user: 'bench', sid: 'ORCL' });
+  });
+
   it('SQLite no pide contraseña y explica la carpeta de ficheros', async () => {
     stubApi({ ...session(ADMIN), ...ENGINES, 'GET /api/v1/engines/sqlite': { body: SQLITE_ENGINE } });
 
     renderRoute('/connections/new?db_type=sqlite');
 
-    expect(await screen.findByRole('textbox', { name: /^database/ })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: /^Fichero de la base de datos/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Contraseña/)).not.toBeInTheDocument();
     expect(screen.getByText(/UBW_FILES_DIR/)).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /^Visibilidad/ })).toBeInTheDocument();
@@ -138,7 +182,7 @@ describe('formulario de conexión', () => {
 
     renderRoute('/connections/new?db_type=sqlite');
     await user.type(await screen.findByRole('textbox', { name: /^Nombre/ }), 'Local');
-    await user.type(screen.getByRole('textbox', { name: /^database/ }), '../config.db');
+    await user.type(screen.getByRole('textbox', { name: /^Fichero de la base de datos/ }), '../config.db');
     await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
 
     expect(await screen.findByText('Ruta fuera de la carpeta')).toBeInTheDocument();
@@ -155,7 +199,7 @@ describe('formulario de conexión', () => {
     const user = userEvent.setup();
 
     renderRoute('/connections/7/edit');
-    const host = await screen.findByRole('textbox', { name: /^host/ });
+    const host = await screen.findByRole('textbox', { name: /^Servidor/ });
     expect(host).toHaveValue('db.corp');
     expect(screen.getByText('Déjala vacía para conservar la guardada.')).toBeInTheDocument();
     await user.clear(host);
@@ -211,7 +255,7 @@ describe('duplicar conexión', () => {
 
     expect(await screen.findByRole('heading', { name: 'Duplicar Ventas' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /^Nombre/ })).toHaveValue('Ventas (copia 2)');
-    expect(screen.getByRole('textbox', { name: /^host/ })).toHaveValue('db.corp');
+    expect(screen.getByRole('textbox', { name: /^Servidor/ })).toHaveValue('db.corp');
     expect(screen.getByLabelText(/^Contraseña/)).toHaveValue('');
     expect(screen.getByText(/no la contraseña/)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /^Solo lectura/ })).toBeChecked();
@@ -264,7 +308,7 @@ describe('duplicar conexión', () => {
     );
     expect(screen.getByRole('status')).not.toHaveTextContent(/contraseña/);
     expect(screen.getByRole('textbox', { name: /^Nombre/ })).toHaveValue('Local (copia)');
-    expect(screen.getByRole('textbox', { name: /^database/ })).toHaveValue('local.db');
+    expect(screen.getByRole('textbox', { name: /^Fichero de la base de datos/ })).toHaveValue('local.db');
   });
 
   it('con copy_from no válido avisa sin quedarse cargando', async () => {
@@ -353,6 +397,7 @@ describe('ConnectionDetailPage', () => {
         body: {
           supported: true,
           dynamic: true,
+          reason: null,
           detail: null,
           checked_at: '2026-10-20T08:00:00Z',
           findings: [
@@ -362,6 +407,20 @@ describe('ConnectionDetailPage', () => {
               current: '128MB',
               recommendation:
                 'Subir a 25 % de la RAM del servidor y reiniciar el servicio en una ventana de mantenimiento',
+              code: 'PG_SHARED_BUFFERS_LOW',
+              check: 'postgresql.shared_buffers',
+              category: 'server',
+              purposes: ['bulk'],
+            },
+            {
+              level: 'CRITICAL',
+              param: 'TEMP',
+              current: 'false',
+              recommendation: 'GRANT TEMP ON DATABASE ventas TO lector',
+              code: 'PG_TEMP_PRIVILEGE',
+              check: 'postgresql.temp_tables_privilege',
+              category: 'privileges',
+              purposes: ['write'],
             },
           ],
           error: null,
@@ -379,6 +438,16 @@ describe('ConnectionDetailPage', () => {
     expect(await screen.findByText('shared_buffers')).toBeInTheDocument();
     // El nivel no se recorta con puntos suspensivos aunque la recomendación sea larga.
     expect(screen.getByText('WARNING')).toHaveStyle({ overflow: 'visible' });
+    // W-16.3: agrupado por categoría y filtrable por propósito.
+    expect(
+      within(screen.getByRole('table', { name: 'Servidor' })).getByText('shared_buffers'),
+    ).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Privilegios' })).getByText('TEMP')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Escribir' }));
+    expect(screen.queryByRole('table', { name: 'Servidor' })).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Privilegios' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Leer' }));
+    expect(screen.getByText('Nada que revisar para este uso.')).toBeInTheDocument();
   });
 
   it('borra tras confirmar repitiendo el nombre', async () => {
