@@ -93,6 +93,45 @@ def test_describe_an_empty_excel_sheet_still_lists_the_sheets(tmp_path: Path) ->
         describe(csv, "csv", ReadOptions())  # un CSV vacío sigue siendo un error
 
 
+def test_excel_is_opened_once_per_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Abrir el libro es lo caro (openpyxl lee toda la tabla de cadenas común): una apertura por lectura (2026-12-15)."""
+    import pandas as pd
+    from openpyxl import Workbook
+
+    from app.domain.uploads import files
+
+    book = Workbook()
+    book.active.title = "Vacía"
+    datos = book.create_sheet("Datos")
+    datos.append(["id", "nombre"])
+    datos.append([7, "ana"])
+    path = tmp_path / "libro.xlsx"
+    book.save(path)
+    opened: list[str] = []
+    real = pd.ExcelFile
+
+    def counting(*args: object, **kwargs: object) -> pd.ExcelFile:
+        opened.append(str(kwargs.get("engine")))
+        return real(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(pd, "ExcelFile", counting)
+
+    files.describe(path, "xlsx", ReadOptions(sheet="Datos"))
+    files.describe(path, "xlsx", ReadOptions())  # hoja vacía: las hojas salen de la misma apertura
+    frame = files.read_frame(path, "xlsx", ReadOptions(sheet="Datos"), max_rows=10)
+
+    assert opened == [files.XLSX_ENGINE] * 3
+    assert frame.to_dict("records") == [{"id": 7, "nombre": "ana"}]
+    with pytest.raises(UploadContentError) as missing:
+        files.read_frame(path, "xlsx", ReadOptions(sheet="Otra"), max_rows=10)
+    assert "Otra" in _text(missing.value)
+    broken = tmp_path / "roto.xlsx"
+    broken.write_bytes(b"PK\x03\x04no es un libro")
+    with pytest.raises(UploadContentError) as unreadable:
+        files.describe(broken, "xlsx", ReadOptions())
+    assert "No se pudo abrir el libro" in _text(unreadable.value)
+
+
 def test_resolve_mapping_by_name_and_explicit() -> None:
     """Contrato de util_bbdd 7.1.0 (G67) del que depende la vista previa de la web."""
     resolved, unknown, missing = resolve_mapping(["ID", "Nombre", "otra"], ["id", "nombre", "email"], {})

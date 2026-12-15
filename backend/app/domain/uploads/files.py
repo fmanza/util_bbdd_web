@@ -30,6 +30,8 @@ ENCODINGS: Final = ("utf-8", "cp1252", "latin-1")
 DELIMITERS: Final = (",", ";", "\t", "|")
 #: Filas de cada bloque al leer un CSV por partes (vista previa y carga).
 CHUNK_ROWS: Final = 50_000
+#: Lector de ``.xlsx`` de pandas, explícito: pandas 3.1 avisa de que el de por defecto pasará de openpyxl a calamine.
+XLSX_ENGINE: Final = "openpyxl"
 _SNIFF_BYTES: Final = 64 * 1024
 _DECODE_BLOCK: Final = 1024 * 1024
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
@@ -150,18 +152,51 @@ def _columns(frame: Any) -> Any:
     return frame
 
 
-def sheet_names(path: Path) -> list[str]:
-    """Hojas de un ``.xlsx`` (lectura en modo solo lectura, sin cargar celdas)."""
-    from openpyxl import load_workbook
+@contextmanager
+def _workbook(path: Path) -> Iterator[Any]:
+    """``pd.ExcelFile`` del libro: **una** apertura para las hojas y los datos.
+
+    Abrir el libro es lo caro: openpyxl lee entera la tabla de cadenas común (``xl/sharedStrings.xml``), también la de
+    hojas que no se leen (medido el 2026-12-15: 15 s con 3 M de cadenas distintas). Antes se abría 2 o 3 veces.
+
+    Raises:
+        UploadContentError: El libro no se puede abrir.
+    """
+    import pandas as pd
 
     try:
-        workbook = load_workbook(path, read_only=True, data_only=True)
+        book = pd.ExcelFile(path, engine=XLSX_ENGINE)
     except Exception:
         raise UploadContentError(Msg("uploads.workbook_unreadable")) from None
-    try:
-        return list(workbook.sheetnames)
-    finally:
-        workbook.close()
+    with book:
+        yield book
+
+
+def sheet_names(path: Path) -> list[str]:
+    """Hojas de un ``.xlsx``."""
+    with _workbook(path) as book:
+        return [str(name) for name in book.sheet_names]
+
+
+def _read_xlsx(path: Path, options: ReadOptions, limit: int) -> tuple[Any, list[str]]:
+    """Hoja pedida (o la primera), hasta ``limit`` filas, y las hojas del libro, de la misma apertura."""
+    import pandas as pd
+
+    with _workbook(path) as book:
+        sheets = [str(name) for name in book.sheet_names]
+        sheet = options.sheet or sheets[0]
+        if sheet not in sheets:
+            raise UploadContentError(Msg("uploads.missing_sheet", sheet=sheet))
+        # ``read_excel`` con un ``ExcelFile`` reutiliza su apertura (``ExcelFile.parse`` está obsoleto en pandas 3.1).
+        return pd.read_excel(book, sheet_name=sheet, nrows=limit), sheets
+
+
+def _load(path: Path, kind: Kind, options: ReadOptions, limit: int) -> tuple[Any, list[str] | None]:
+    """``DataFrame`` sin comprobar sus columnas y, en un Excel, las hojas del libro (``None`` en un CSV)."""
+    with _reading():
+        if kind == "csv":
+            return _read_csv(path, _csv_format(path, options), nrows=limit), None
+        return _read_xlsx(path, options, limit)
 
 
 def read_frame(path: Path, kind: Kind, options: ReadOptions, *, max_rows: int, nrows: int | None = None) -> Any:
@@ -173,18 +208,7 @@ def read_frame(path: Path, kind: Kind, options: ReadOptions, *, max_rows: int, n
     Raises:
         UploadContentError: No se puede leer, la hoja no existe, no tiene columnas o supera ``max_rows``.
     """
-    import pandas as pd
-
-    limit = nrows if nrows is not None else max_rows + 1
-    with _reading():
-        if kind == "csv":
-            frame = _read_csv(path, _csv_format(path, options), nrows=limit)
-        else:
-            sheets = sheet_names(path)
-            sheet = options.sheet or sheets[0]
-            if sheet not in sheets:
-                raise UploadContentError(Msg("uploads.missing_sheet", sheet=sheet))
-            frame = pd.read_excel(path, sheet_name=sheet, engine="openpyxl", nrows=limit)
+    frame, _ = _load(path, kind, options, nrows if nrows is not None else max_rows + 1)
     frame = _columns(frame)
     if nrows is None and len(frame) > max_rows:
         raise UploadContentError(Msg("uploads.too_many_rows", max_rows=max_rows))
@@ -228,17 +252,19 @@ def describe(path: Path, kind: Kind, options: ReadOptions) -> dict[str, Any]:
     """Hojas (Excel), separador y codificación detectados (CSV), columnas y primeras filas para el mapeo.
 
     Una hoja de Excel vacía no es un error aquí: columnas vacías y la lista de hojas, para poder elegir otra (también si
-    la vacía es la primera). La vista previa y la carga la siguen rechazando (``read_frame``).
+    la vacía es la primera). La vista previa y la carga la siguen rechazando (``read_frame``). Un Excel se abre una sola
+    vez: hojas, columnas y muestra salen de la misma apertura.
     """
+    frame, sheets = _load(path, kind, options, 5)
     try:
-        frame = read_frame(path, kind, options, max_rows=0, nrows=5)
+        frame = _columns(frame)
     except NoColumnsError:
-        if kind != "xlsx":
+        if sheets is None:
             raise
-        return {"columns": [], "sample": [], "sheets": sheet_names(path)}
+        return {"columns": [], "sample": [], "sheets": sheets}
     info: dict[str, Any] = {"columns": list(frame.columns), "sample": _records(frame)}
-    if kind == "xlsx":
-        info["sheets"] = sheet_names(path)
+    if sheets is not None:
+        info["sheets"] = sheets
     else:
         info["encoding"], info["delimiter"] = _csv_format(path, options)
     return info
