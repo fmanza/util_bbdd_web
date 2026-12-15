@@ -27,6 +27,10 @@
   al terminar, dentro de la misma sesión; el resultado por índice sale de ``last_maintenance_result``. La vista previa
   avisa de lo que hará cada motor y, en Oracle, la carga deja antes ``sql/reconstruir_indices.sql`` por si el
   subproceso muere con los índices ``UNUSABLE``.
+- «Comprobar el recuento del destino» (``verify_counts``, activado por defecto, D12-5): ``COUNT(*)`` de la tabla en la
+  vista previa y antes y después de la carga (``verify``). Es exacto y recorre la tabla: medido el 2026-12-15, 9 s en
+  caliente y unos 30 s en frío con 23 M de filas en MariaDB. Sin él no hay recuentos (``None``) ni ``verified``; la
+  vista previa avisa (``target_count_slow``) cuando su recuento tarda ``SLOW_COUNT_SECONDS`` o más.
 - Progreso por lote y cancelación **entre lotes** (``on_progress``/``cancel_token``, util_bbdd 4.5.0, G1) con
   ``RunProgress``: util_bbdd deshace la transacción en curso y lanza ``OperationCancelledError``. En una carga de una
   sola transacción eso deshace **toda** la operación; en paralelo, las particiones terminadas quedan. ``result.json``
@@ -40,6 +44,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+import time
 from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import closing
 from dataclasses import dataclass, field
@@ -62,6 +67,8 @@ _COMPOSITE_BATCH: Final = 200  # SQL Server admite 2100 parámetros por sentenci
 SQL_FILE: Final = "carga_{op}.sql"
 REBUILD_FILE: Final = "sql/reconstruir_indices.sql"
 REJECTS_FILE: Final = "rechazos.csv"
+#: Recuento de la vista previa a partir del cual se avisa de que la comprobación del recuento es cara (``verify_counts``).
+SLOW_COUNT_SECONDS: Final = 5.0
 AUDIT_FILE: Final = "carga.jsonl"
 
 
@@ -116,6 +123,8 @@ class BulkOptions:
     exclude_autoincrement_pk: bool = False
     #: Insert por bloques: índices secundarios no únicos desactivados durante la carga (W-15.2, G71).
     disable_indexes: bool = False
+    #: ``COUNT(*)`` de la tabla en la vista previa y antes y después de la carga (``verify``); sin él, ``None``.
+    verify_counts: bool = True
 
 
 def _parallel(options: BulkOptions) -> Any:
@@ -161,6 +170,21 @@ def _count(engine: Any, table: Any) -> int:
 
     with engine.connect() as connection:
         return int(connection.execute(select(func.count()).select_from(table)).scalar_one())
+
+
+def _timed_count(engine: Any, table: Any) -> tuple[int, float]:
+    """``COUNT(*)`` de la tabla y los segundos que tardó (el aviso ``target_count_slow``)."""
+    start = time.perf_counter()
+    rows = _count(engine, table)
+    return rows, time.perf_counter() - start
+
+
+def count_hints(seconds: float | None) -> list[dict[str, Any]]:
+    """``target_count_slow`` (``params.seconds``) si el recuento de la vista previa tardó ``SLOW_COUNT_SECONDS`` o más:
+    la carga hará dos más (antes y después). Informativo, como el resto de ``performance_hints``."""
+    if seconds is None or seconds < SLOW_COUNT_SECONDS:
+        return []
+    return [{"code": "target_count_slow", "params": {"seconds": round(seconds)}}]
 
 
 def _frame_records(frame: Any, limit: int) -> list[list[str | None]]:
@@ -304,6 +328,7 @@ def build_bulk_preview(
     prepared = _prepare(target, _first(frames), options)
     try:
         frame, crud, table, pk = prepared["frame"], prepared["crud"], prepared["table"], prepared["pk"]
+        target_rows, count_seconds = _timed_count(prepared["engine"], table) if options.verify_counts else (None, None)
         counting = _counts_pk(table, options, frame, pk) and not prepared["errors"]
         rows, matches = _scan(frames, prepared, options, counting)
         plan = crud.parallel_plan(options.operation, rows)
@@ -325,7 +350,8 @@ def build_bulk_preview(
             "primary_key": pk,
             "errors": prepared["errors"],
             "matches": matches,
-            "target_rows": _count(prepared["engine"], table),
+            "target_rows": target_rows,
+            "verify_counts": options.verify_counts,
             "parallel": {"workers": plan.workers, "reasons": list(plan.reasons), "atomic": plan.atomic},
             "sample": _frame_records(frame, SAMPLE_ROWS),
             "sql_file": sql_file,
@@ -342,6 +368,7 @@ def build_bulk_preview(
                 if prepared["errors"]
                 else performance_hints(prepared["engine"], options, rows, update_strategy=prepared["update_strategy"])
                 + index_hints(prepared["engine"], table, options)
+                + count_hints(count_seconds)
             ),
             "disable_indexes": options.disable_indexes,
         }
@@ -575,8 +602,8 @@ def run_bulk(
 
     Returns:
         Resultado: filas del fichero, filas confirmadas según util_bbdd, coincidencias por PK (``None`` en insert: las
-        contó la vista previa), filas del destino antes y después y su verificación, rechazadas, plan paralelo y
-        particiones (con errores saneados).
+        contó la vista previa), filas del destino antes y después y su verificación (``None`` sin
+        ``verify_counts``), rechazadas, plan paralelo y particiones (con errores saneados).
 
     Raises:
         StructureChangedError: La tabla o el mapeo cambiaron. ``MatchesChangedError``: en update/delete, las filas
@@ -599,7 +626,7 @@ def run_bulk(
         )
         if options.operation != "insert" and expected_matches is not None and matches != expected_matches:
             raise MatchesChangedError(f"{matches}")
-        before = _count(engine, table)
+        before = _count(engine, table) if options.verify_counts else None
         if options.disable_indexes:
             _rebuild_script(engine, table, outputs_dir)
         crud, sink = _bulk_crud(engine, options, outputs_dir)
@@ -611,12 +638,12 @@ def run_bulk(
         plan = crud.parallel_plan(options.operation, rows)
         # La carga ya está confirmada: si el recuento falla (p. ej. read_timeout de 30 s de MariaDB/MySQL en una
         # tabla grande), el resultado queda sin verificar (None) en lugar de dar la ejecución por fallida.
-        after: int | None
-        try:
-            after = _count(engine, table)
-        except Exception as exc:  # frontera del motor: solo el tipo, el mensaje puede llevar el host
-            logger.warning("Recuento del destino tras la carga fallido", extra={"exc_type": type(exc).__name__})
-            after = None
+        after: int | None = None
+        if options.verify_counts:
+            try:
+                after = _count(engine, table)
+            except Exception as exc:  # frontera del motor: solo el tipo, el mensaje puede llevar el host
+                logger.warning("Recuento del destino tras la carga fallido", extra={"exc_type": type(exc).__name__})
         parallel = crud.last_parallel_result
         partitions = [
             {"index": p.index, "rows": p.rows, "error": _clean(p.error) if p.error else None}
@@ -638,8 +665,9 @@ def run_bulk(
             "target_rows_before": before,
             "target_rows_after": after,
             "verified": verify(options.operation, before, after, committed, matches)
-            if complete and after is not None
+            if complete and before is not None and after is not None
             else None,
+            "verify_counts": options.verify_counts,
             "rejected": crud.rows_rejected,
             "error": error,
             "cancelled": cancelled,

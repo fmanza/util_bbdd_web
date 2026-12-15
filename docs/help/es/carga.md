@@ -18,6 +18,8 @@ fichero.
 Separador y codificación del CSV, hoja del Excel, qué hacer con las filas que el destino no admite, carga en paralelo
 (más rápida pero no atómica) y, al insertar, que la base de datos asigne los ids o **desactivar los índices
 secundarios** durante la carga (más rápido con tablas con índices; no se combina con la carga en paralelo).
+**Comprobar el recuento del destino** (activado) cuenta la tabla antes y después para comprobar lo cargado; en tablas
+de millones de filas cada recuento tarda segundos o minutos, y desactivarlo los evita.
 
 <a id="resultado"></a>
 
@@ -30,8 +32,9 @@ Los avisos de **rendimiento** no impiden cargar: SQL Server con `pymssql` es muc
 marcaste la carga en paralelo dicen cuántos hilos usaría. Al actualizar, avisan si irá **fila a fila** (falta un
 privilegio para la tabla temporal, que puede conceder el administrador de la base de datos). Con los índices
 desactivados, dicen cuántos y qué supone en ese motor: en PostgreSQL y SQL Server la tabla queda bloqueada mientras
-dura; en Oracle, si la carga se corta por tiempo, `sql/reconstruir_indices.sql` los repara. Para ficheros grandes,
-mejor CSV que Excel.
+dura; en Oracle, si la carga se corta por tiempo, `sql/reconstruir_indices.sql` los repara. Si contar la tabla destino
+fue lento, lo dicen. Para ficheros grandes, mejor CSV que Excel, y un libro con solo la hoja que se carga: abrir un
+Excel lee los textos de todas sus hojas.
 
 <a id="cargar"></a>
 

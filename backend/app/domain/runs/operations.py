@@ -597,6 +597,11 @@ class BulkPreviewParams(BaseModel):
         description="Insert por bloques: desactivar los índices secundarios no únicos durante la carga y reconstruirlos "
         "al terminar (DDL en el destino; no con «Paralelo»).",
     )
+    verify_counts: bool = Field(
+        default=True,
+        description="Contar las filas de la tabla destino (COUNT(*)) en la vista previa y antes y después de la carga "
+        "para comprobar lo confirmado. En tablas muy grandes cuesta segundos por recuento: desactivarlo los evita.",
+    )
 
     model_config = ConfigDict(extra="forbid")
 

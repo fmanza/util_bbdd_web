@@ -16,8 +16,11 @@ En el proyecto, pestaña **Carga** (rol editor) → *Ficheros*: elige un `.csv` 
 - La subida muestra su **progreso** y se puede **cancelar**. Al terminar de enviarse se comprueba el contenido, que en
   un fichero grande lleva unos segundos.
 - **Ficheros grandes: CSV.** Un CSV se lee y se carga por bloques, sin tenerlo entero en memoria; un Excel se lee
-  entero, una vez en la vista previa y otra en la carga (desde la 2.14.0; antes, 2 y 3 veces), y es lento: unos 5 s
-  cada 100 000 filas ([rendimiento](#rendimiento-por-motor)).
+  entero, una vez en la vista previa y otra en la carga. Desde la 3.1.0 lo lee calamine y el libro se abre una sola
+  vez por lectura: con 100 000 filas, 1 s (antes, 6 s) ([rendimiento](#rendimiento-por-motor)).
+- **Un libro, una hoja.** Abrir un Excel obliga a leer los textos de **todas** sus hojas (Excel los guarda juntos),
+  aunque se cargue una sola: una hoja de 400 filas en un libro con otra de 1 000 000 tarda lo que el libro entero. Sube
+  un libro con solo la hoja que vas a cargar, o un CSV.
 - Se comprueba el **contenido real**: un `.xlsx` con macros, un fichero binario con extensión `.csv` o un zip que no
   es Excel se rechazan.
 - Los ficheros se borran a los **7 días** (`UBW_UPLOAD_RETENTION_DAYS`) salvo que una carga los use. Contienen datos
@@ -35,6 +38,7 @@ En *Nueva carga*:
 | Columnas | Columna de la tabla para cada columna del fichero, o «no cargar». Si se puede leer la tabla, se ofrecen sus columnas y se propone la del mismo nombre |
 | Apartar filas | Las que el destino no admita van a `rechazos.csv` en vez de hacer fallar la carga |
 | Plan paralelo | util_bbdd reparte las filas en hilos si compensa; con más de un hilo **deja de ser atómica** |
+| Comprobar el recuento del destino (3.1.0) | Activado: cuenta las filas de la tabla (`COUNT(*)`) en la vista previa y antes y después de cargar, para comprobar lo que util_bbdd confirmó y detectar escrituras de otros procesos. Recorre la tabla entera: con millones de filas cada recuento tarda segundos o minutos (23 M de filas en MariaDB: de 9 a 30 s). Desactivado, no se cuenta: ver [resultado](#4-resultado) |
 | Desactivar los índices secundarios (solo insertar, 2.15.0) | Los índices **no únicos** de la tabla se desactivan antes de insertar y se reconstruyen al terminar, en la misma transacción. Más rápido con índices (en util_bbdd: Oracle −85 %, PostgreSQL −25 %, SQL Server −21 %), pero es **DDL en el destino**: ver [índices durante la carga](#indices-durante-la-carga). No se combina con el plan paralelo |
 | Ids (solo insertar) | **Ajustar el contador de la clave primaria** (activado): tras cargar, lleva la secuencia, IDENTITY o AUTO_INCREMENT al máximo de la tabla, para que el siguiente alta no repita un id cargado. **Conservar los valores de columnas identity** (solo PostgreSQL): inserta los valores del fichero en columnas `GENERATED ALWAYS AS IDENTITY`; sin activarlo, la vista previa lo da como error. **Que la BD asigne los ids**: no envía las columnas de la clave primaria autoincrementales (AUTO_INCREMENT, SERIAL, IDENTITY) aunque vengan en el fichero (también vale ponerlas en «(no cargar)»); es incompatible con conservar los valores. El mapeo marca la clave primaria que asigna la BD y avisa si se va a cargar; la vista previa lo confirma (en SQLite, util_bbdd no la considera autoincremental y no la excluye) |
 
@@ -52,7 +56,9 @@ Desde la 2.14.0 la vista previa da también **avisos de rendimiento**, que no im
 **fila a fila** (de 2 a 12 veces más lento): al usuario de la conexión le falta el privilegio `TEMP` (PostgreSQL) o
 `CREATE TEMPORARY TABLES` (MySQL/MariaDB) para la tabla temporal, no se pudo comprobar porque lo recibe por un rol
 (MySQL/MariaDB), o la base de SQL Server tiene un nivel de compatibilidad inferior a 130 (sin `OPENJSON`). Con
-«Desactivar los índices», dice cuántos se desactivarán y qué supone en ese motor.
+«Desactivar los índices», dice cuántos se desactivarán y qué supone en ese motor. Desde la 3.1.0, si contar la tabla
+destino tardó 5 s o más, lo avisa: la carga la contará dos veces más, salvo que repitas la vista previa sin «Comprobar
+el recuento del destino». Sin esa opción, «Filas en la tabla» sale «sin contar».
 
 Errores que impiden cargar: columnas que no existen en la tabla, columnas obligatorias sin valor en un insert, tabla
 sin clave primaria o fichero sin ella en update/delete, o un update sin columnas además de la clave.
@@ -125,6 +131,10 @@ avisa. Artefactos: `result.json`, la auditoría de util_bbdd `carga.jsonl` y, si
 (datos de negocio). `preview.json`, `result.json` y `carga.jsonl` tienen vista previa resaltada (2.4.0); la extensión
 `.jsonl` es de **JSON Lines**: un registro JSON por línea, un evento de la carga en cada una.
 
+Sin «Comprobar el recuento del destino» (3.1.0) no se cuenta la tabla: «Filas antes» y «Filas después» salen «sin
+contar», no hay comprobación y las filas aplicadas son las que util_bbdd confirmó, menos las apartadas. El resultado
+lo indica, y `result.json` lleva `"verify_counts": false`.
+
 > **Destino MariaDB o MySQL con tablas grandes**: util_bbdd usa por defecto `read_timeout = 30` (segundos). Si el
 > recuento de la tabla tras la carga tarda más, la carga sigue confirmada pero el resultado sale **sin verificar**:
 > «Filas después» en «—», las filas aplicadas son las que util_bbdd confirmó y un aviso pide comprobar el destino. No
@@ -159,8 +169,14 @@ A eso se suman la lectura del fichero y las comprobaciones: en la 2.13.2, de 0,5
   SQL Server con `pyodbc` (1,7) y con `pymssql` (2,4); en PostgreSQL, Oracle y SQLite deja un hilo. Al actualizar
   200 000 filas deja un hilo en todos. Si no lo marcas, la vista previa avisa cuando util_bbdd lo repartiría. Con más
   de un hilo **no es atómico**.
-- **Excel**: se lee a unas 20 000 filas/s (5 s cada 100 000 filas), más despacio de lo que escriben casi todos los
-  motores. Para ficheros grandes, mejor CSV.
+- **Excel**: desde la 3.1.0 lo lee calamine. Medido el 2026-12-15: 100 000 filas en 1 s (openpyxl, 6 s) y 1 000 000
+  en 11 s (47 s), con los mismos datos. Abrir el libro lee los textos de todas sus hojas: con un libro de 65 MB y
+  3 M de textos distintos, 1 s por apertura (openpyxl, 14 s) aunque la hoja cargada tenga 400 filas. Para ficheros
+  grandes, mejor CSV.
+- **Tablas destino grandes**: «Comprobar el recuento del destino» hace un `COUNT(*)` en la vista previa y dos en la
+  carga, que recorren la tabla. Medido el 2026-12-15 en MariaDB con 23 M de filas y 128 MB de `innodb_buffer_pool_size`:
+  de 9 s (en caché) a unos 30 s cada uno, frente a 0,23 s del INSERT de 400 filas. Si no necesitas la comprobación,
+  desactívala; la vista previa avisa cuando su recuento tarda 5 s o más.
 - **Clave primaria compuesta**: contar las filas afectadas cuesta de 7 a 11 veces más por clave que con una simple
   (en PostgreSQL, unos 45 s por millón de claves). Lo hace la vista previa y, al actualizar o borrar, también la carga.
 - **Oracle**: actualizar y borrar ejecutan una sentencia por fila (`executemany`) en util_bbdd 7.1.0.

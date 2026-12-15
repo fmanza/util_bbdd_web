@@ -13,10 +13,13 @@ import { operationTopic } from '../../../help/helpMap';
 /**
  * Filas que la carga cambió en el destino. `committed` de util_bbdd cuenta las enviadas, también las apartadas (G37):
  * en un insert o un borrado manda el recuento de la tabla; en una actualización, las enviadas menos las apartadas.
- * Sin recuento posterior (`target_rows_after` null), las enviadas menos las apartadas en cualquier operación.
+ * Sin recuentos (`verify_counts` desactivado, 3.1.0) o sin el posterior (`target_rows_after` null), las enviadas menos
+ * las apartadas en cualquier operación.
  */
 function appliedRows(data: BulkResult): number {
-  if (data.target_rows_after === null) return (data.committed ?? 0) - (data.rejected ?? 0);
+  if (data.target_rows_before === null || data.target_rows_after === null) {
+    return (data.committed ?? 0) - (data.rejected ?? 0);
+  }
   if (data.operation === 'insert') return data.target_rows_after - data.target_rows_before;
   if (data.operation === 'delete') return data.target_rows_before - data.target_rows_after;
   return (data.committed ?? 0) - (data.rejected ?? 0);
@@ -33,6 +36,9 @@ export function BulkResultView({ run }: { run: RunDetail }) {
   const previewId = String(run.params['preview_run']);
   const data = result.data;
   const allRejected = Boolean(data && data.rows > 0 && (data.rejected ?? 0) === data.rows);
+  // Resultados anteriores a la 3.1.0 no traen `verify_counts`: se contaba siempre.
+  const counted = data?.verify_counts !== false;
+  const notCounted = t('bulk.preview.targetRowsNotCounted');
 
   return (
     <ResultSection
@@ -57,14 +63,20 @@ export function BulkResultView({ run }: { run: RunDetail }) {
           <SimpleGrid cols={{ base: 2, sm: 5 }}>
             <Stat label={t('bulk.result.rows')} value={data.rows} />
             <Stat label={t(`bulk.result.applied.${data.operation}`)} value={appliedRows(data)} />
-            <Stat label={t('bulk.result.before')} value={data.target_rows_before} />
-            <Stat label={t('bulk.result.after')} value={data.target_rows_after ?? '—'} />
+            <Stat
+              label={t('bulk.result.before')}
+              value={data.target_rows_before ?? (counted ? '—' : notCounted)}
+            />
+            <Stat
+              label={t('bulk.result.after')}
+              value={data.target_rows_after ?? (counted ? '—' : notCounted)}
+            />
             <Stat label={t('bulk.result.rejected')} value={data.rejected ?? 0} />
           </SimpleGrid>
           <Text size="xs" c="dimmed">
             {t('bulk.result.committedHelp')}
           </Text>
-          {data.verified === false && data.target_rows_after !== null && (
+          {data.verified === false && data.target_rows_before !== null && data.target_rows_after !== null && (
             <Alert color="orange" title={t('bulk.result.mismatchTitle')}>
               {t(`bulk.result.mismatch.${data.operation}`, {
                 committed: data.committed ?? 0,
@@ -73,7 +85,12 @@ export function BulkResultView({ run }: { run: RunDetail }) {
               })}
             </Alert>
           )}
-          {data.target_rows_after === null && (
+          {!counted && (
+            <Alert color="blue" title={t('bulk.result.notCountedTitle')}>
+              {t('bulk.result.notCounted')}
+            </Alert>
+          )}
+          {counted && data.target_rows_after === null && (
             <Alert color="yellow" title={t('bulk.result.uncountedTitle')}>
               {t('bulk.result.uncounted')}
             </Alert>

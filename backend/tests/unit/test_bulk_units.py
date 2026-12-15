@@ -93,6 +93,112 @@ def test_describe_an_empty_excel_sheet_still_lists_the_sheets(tmp_path: Path) ->
         describe(csv, "csv", ReadOptions())  # un CSV vacío sigue siendo un error
 
 
+def test_excel_is_opened_once_per_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Abrir el libro es lo caro (openpyxl lee toda la tabla de cadenas común): una apertura por lectura (2026-12-15)."""
+    import pandas as pd
+    from openpyxl import Workbook
+
+    from app.domain.uploads import files
+
+    book = Workbook()
+    book.active.title = "Vacía"
+    datos = book.create_sheet("Datos")
+    datos.append(["id", "nombre"])
+    datos.append([7, "ana"])
+    path = tmp_path / "libro.xlsx"
+    book.save(path)
+    opened: list[str] = []
+    real = pd.ExcelFile
+
+    def counting(*args: object, **kwargs: object) -> pd.ExcelFile:
+        opened.append(str(kwargs.get("engine")))
+        return real(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(pd, "ExcelFile", counting)
+
+    files.describe(path, "xlsx", ReadOptions(sheet="Datos"))
+    files.describe(path, "xlsx", ReadOptions())  # hoja vacía: las hojas salen de la misma apertura
+    frame = files.read_frame(path, "xlsx", ReadOptions(sheet="Datos"), max_rows=10)
+
+    assert opened == [files.XLSX_ENGINE] * 3
+    assert frame.to_dict("records") == [{"id": 7, "nombre": "ana"}]
+    with pytest.raises(UploadContentError) as missing:
+        files.read_frame(path, "xlsx", ReadOptions(sheet="Otra"), max_rows=10)
+    assert "Otra" in _text(missing.value)
+    broken = tmp_path / "roto.xlsx"
+    broken.write_bytes(b"PK\x03\x04no es un libro")
+    with pytest.raises(UploadContentError) as unreadable:
+        files.describe(broken, "xlsx", ReadOptions())
+    assert "No se pudo abrir el libro" in _text(unreadable.value)
+
+
+def _types_book(path: Path) -> None:
+    """Tipos de celda que llegan a la carga (M1 de la sesión 2026-12-15-rendimiento-excel-recuentos)."""
+    import datetime as dt
+
+    from openpyxl import Workbook
+
+    book = Workbook()
+    sheet = book.active
+    sheet.append(["entero", "decimal", "fecha", "fecha_hora", "flag", "texto_ceros", "vacio", "formula", "mixto"])
+    sheet.append([1, 1.5, dt.date(2026, 1, 31), dt.datetime(2026, 1, 31, 13, 45, 7), True, "00123", None, "=A2*2", "a"])
+    sheet.append([None, None, None, None, None, None, None, None, 3.25])
+    sheet.append([4, -2.0, dt.date(2000, 2, 29), dt.datetime(2000, 2, 29, 23, 59, 59), False, "Begoña €", "", None, 7])
+    book.save(path)
+
+
+def test_calamine_reads_the_same_frame_as_openpyxl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``XLSX_ENGINE`` = calamine (3.1.0): mismo DataFrame (columnas, dtypes y valores) que openpyxl."""
+    import pandas as pd
+
+    from app.domain.uploads import files
+
+    path = tmp_path / "tipos.xlsx"
+    _types_book(path)
+    calamine = files.read_frame(path, "xlsx", ReadOptions(), max_rows=10)
+    monkeypatch.setattr(files, "XLSX_ENGINE", "openpyxl")
+    openpyxl = files.read_frame(path, "xlsx", ReadOptions(), max_rows=10)
+
+    assert files.XLSX_ENGINE == "openpyxl" and calamine is not openpyxl
+    pd.testing.assert_frame_equal(calamine, openpyxl)
+
+
+def test_a_workbook_with_xml_entities_is_rejected(tmp_path: Path) -> None:
+    """calamine no expande entidades XML (billion laughs): el libro no se lee, sin tardar."""
+    import time
+    import zipfile
+
+    from openpyxl import Workbook
+
+    from app.domain.uploads.files import describe
+
+    book = Workbook()
+    book.active.append(["id"])
+    book.active.append(["valor"])
+    plain = tmp_path / "plano.xlsx"
+    book.save(plain)
+    laughs = '<!ENTITY a "aaaaaaaaaa">' + "".join(
+        f'<!ENTITY {chr(98 + i)} "{("&" + chr(97 + i) + ";") * 10}">' for i in range(8)
+    )
+    hostile = tmp_path / "entidades.xlsx"
+    with zipfile.ZipFile(plain) as zin, zipfile.ZipFile(hostile, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                text = data.decode().removeprefix('<?xml version="1.0" encoding="UTF-8"?>')
+                data = (
+                    (f'<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE worksheet [{laughs}]>{text}')
+                    .replace("<t>valor</t>", "<t>&i;</t>")
+                    .encode()
+                )
+            zout.writestr(item, data)
+
+    start = time.perf_counter()
+    with pytest.raises(UploadContentError):
+        describe(hostile, "xlsx", ReadOptions())
+    assert time.perf_counter() - start < 5
+
+
 def test_resolve_mapping_by_name_and_explicit() -> None:
     """Contrato de util_bbdd 7.1.0 (G67) del que depende la vista previa de la web."""
     resolved, unknown, missing = resolve_mapping(["ID", "Nombre", "otra"], ["id", "nombre", "email"], {})
@@ -318,6 +424,100 @@ def test_failed_count_after_the_load_leaves_it_unverified(tmp_path: Path, monkey
         assert con.execute("SELECT COUNT(*) FROM clientes").fetchone() == (3,)
     finally:
         con.close()
+
+
+@pytest.mark.parametrize(
+    ("operation", "frame_rows", "applied", "left"),
+    [("insert", {"id": [2, 3], "nombre": ["eva", "luis"]}, 2, 3), ("delete", {"id": [1]}, 1, 0)],
+)
+def test_without_verify_counts_the_target_table_is_never_counted(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+    frame_rows: dict[str, list[object]],
+    applied: int,
+    left: int,
+) -> None:
+    """«Comprobar el recuento del destino» desactivado (3.1.0): sin COUNT(*) en la vista previa ni en la carga; las
+    coincidencias por PK de un delete se siguen contando (``MatchesChangedError``)."""
+    import sqlite3
+
+    import pandas as pd
+
+    from app.integrations.util_bbdd import bulk
+    from app.integrations.util_bbdd.bulk import BulkOptions, build_bulk_preview, run_bulk
+    from app.jobs.operations.bulk import applied_rows, result_message
+
+    target, database = _sqlite_target(tmp_path)
+    frame = pd.DataFrame(frame_rows)
+    options = BulkOptions(table="clientes", operation=operation, verify_counts=False)  # type: ignore[arg-type]
+
+    def never(engine: object, table: object) -> int:
+        raise AssertionError("COUNT(*) del destino con verify_counts=False")
+
+    monkeypatch.setattr(bulk, "_count", never)
+    preview = build_bulk_preview(target, frame, options, outputs_dir=tmp_path / "p", work_dir=tmp_path / "w")  # type: ignore[arg-type]
+    result = run_bulk(
+        target, frame, options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "o",  # type: ignore[arg-type]
+        expected_matches=preview["matches"],
+    )  # fmt: skip
+
+    assert (preview["target_rows"], preview["verify_counts"], preview["errors"]) == (None, False, [])
+    assert [h["code"] for h in preview["performance_hints"]] == []
+    assert preview["matches"] == (1 if operation == "delete" else 0)  # en un insert, informativo
+    assert (result["target_rows_before"], result["target_rows_after"], result["verified"]) == (None, None, None)
+    assert (result["error"], result["verify_counts"], applied_rows(result)) == (None, False, applied)
+    assert result_message(result).endswith("; sin comprobar el recuento del destino (desactivado en la vista previa)")
+    con = sqlite3.connect(database)
+    try:
+        assert con.execute("SELECT COUNT(*) FROM clientes").fetchone() == (left,)
+    finally:
+        con.close()
+
+
+def test_a_slow_count_of_the_target_is_hinted_in_the_preview(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``target_count_slow`` con el tiempo medido del recuento de la vista previa, a partir de SLOW_COUNT_SECONDS."""
+    import pandas as pd
+
+    from app.integrations.util_bbdd import bulk
+    from app.integrations.util_bbdd.bulk import BulkOptions, build_bulk_preview, count_hints
+
+    target, _ = _sqlite_target(tmp_path)
+    frame = pd.DataFrame({"id": [2], "nombre": ["eva"]})
+    monkeypatch.setattr(bulk, "_timed_count", lambda engine, table: (23_161_133, 8.7))
+
+    preview = build_bulk_preview(
+        target, frame, BulkOptions(table="clientes", operation="insert"),  # type: ignore[arg-type]
+        outputs_dir=tmp_path / "p", work_dir=tmp_path / "w",
+    )  # fmt: skip
+
+    assert (preview["target_rows"], preview["verify_counts"]) == (23_161_133, True)
+    assert {"code": "target_count_slow", "params": {"seconds": 9}} in preview["performance_hints"]
+    assert count_hints(bulk.SLOW_COUNT_SECONDS - 0.1) == [] and count_hints(None) == []
+
+
+def test_bulk_documents_before_and_after_verify_counts_validate() -> None:
+    """Documentos guardados antes de la 3.1.0 (sin ``verify_counts``) y sin recuentos (con ``verify_counts=false``)."""
+    from app.api.v1.schemas_bulk import BulkResultOut
+
+    plan = {"workers": 1}
+    old = BulkResultOut.model_validate(
+        {
+            "operation": "insert",
+            "table": "t",
+            "rows": 1,
+            "target_rows_before": 1,
+            "target_rows_after": 2,
+            "parallel": plan,
+        }
+    )
+    new = BulkResultOut.model_validate(
+        {"operation": "insert", "table": "t", "rows": 1, "target_rows_before": None, "target_rows_after": None,
+         "verify_counts": False, "parallel": plan}
+    )  # fmt: skip
+
+    assert (old.verify_counts, old.target_rows_before) == (True, 1)
+    assert (new.verify_counts, new.target_rows_before, new.verified) == (False, None, None)
 
 
 def test_an_excel_is_read_once_per_run_and_left_untouched(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -16,7 +16,9 @@ file column to a table column, or “(do not load)”. To update and delete, the
 
 CSV delimiter and encoding, Excel sheet, what to do with rows the target rejects, parallel load (faster but not
 atomic) and, when inserting, letting the database assign the ids or **disabling secondary indexes** during the load
-(faster on tables with indexes; it cannot be combined with the parallel load).
+(faster on tables with indexes; it cannot be combined with the parallel load). **Check the target row count** (on)
+counts the table before and after to check what was loaded; on tables with millions of rows each count takes seconds
+or minutes, and turning it off avoids them.
 
 <a id="resultado"></a>
 
@@ -29,8 +31,9 @@ The **performance** warnings do not block the load: SQL Server with `pymssql` is
 if you did not tick the parallel load they say how many threads it would use. When updating, they warn if it will go
 **row by row** (a privilege for the temporary table is missing, which the database administrator can grant). With
 indexes disabled, they say how many and what it means on that engine: on PostgreSQL and SQL Server the table stays
-locked while it runs; on Oracle, if the load is cut off by time, `sql/reconstruir_indices.sql` repairs them. For large
-files, CSV is better than Excel.
+locked while it runs; on Oracle, if the load is cut off by time, `sql/reconstruir_indices.sql` repairs them. If
+counting the target table was slow, they say so. For large files, CSV is better than Excel, and a workbook with only
+the sheet you load: opening an Excel file reads the text of all its sheets.
 
 <a id="cargar"></a>
 

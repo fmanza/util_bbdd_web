@@ -1567,6 +1567,8 @@
       "parallelHint": "Faster on large tables, but no longer atomic (one transaction per partition).",
       "disableIndexes": "Disable secondary indexes during the load",
       "disableIndexesHint": "Non-unique indexes are disabled before inserting and rebuilt at the end: faster on tables with indexes (up to 85% on Oracle), but it changes the target structure while it runs. It cannot be combined with the parallel plan.",
+      "verifyCounts": "Check the target row count",
+      "verifyCountsHint": "Counts the table rows in the preview and before and after loading, to check what was committed and spot writes by other processes. On very large tables each count can take seconds or minutes.",
       "preview": "Preview",
       "readingFile": "Reading the file…",
       "readingTable": "Reading the table's columns…",
@@ -1583,6 +1585,7 @@
       "route": "{{operation}} “{{file}}” in {{table}} ({{target}})",
       "rows": "File rows",
       "targetRows": "Rows in the table",
+      "targetRowsNotCounted": "not counted",
       "matches": {
         "insert": "Keys that already exist",
         "update": "Rows that will be updated",
@@ -1642,6 +1645,10 @@
         "indexes_none": {
           "title": "The table has no secondary indexes to disable",
           "text": "The primary key and unique indexes are never disabled. The load will run as without the option."
+        },
+        "target_count_slow": {
+          "title": "Counting the target table took {{seconds}} s",
+          "text": "The bulk load will count it twice more (before and after) to check what was committed. If the table is very large and you do not need that check, run the preview again without «Check the target row count»."
         }
       },
       "sqlSample": "Sample SQL: the first {{sample}} of {{rows}} rows. Validation, rows and matches cover the whole file.",
@@ -1700,6 +1707,8 @@
       "cancelledUndone": "The bulk load was rolled back entirely: nothing was written to the target.",
       "cancelledPartial_one": "{{count}} row remains committed from the partitions that finished before cancelling; the rest were rolled back.",
       "cancelledPartial_other": "{{count}} rows remain committed from the partitions that finished before cancelling; the rest were rolled back.",
+      "notCountedTitle": "Target row count not checked",
+      "notCounted": "The preview was run without «Check the target row count»: the table was not counted before or after. The rows are those util_bbdd committed, minus the set-aside ones.",
       "uncountedTitle": "Bulk load committed but not verified",
       "uncounted": "util_bbdd committed the bulk load, but the target table could not be counted afterwards (on MariaDB/MySQL, the connection's read_timeout, 30 s by default, falls short on large tables). Check the number of rows in the target and do not repeat the bulk load without doing so.",
       "mismatchTitle": "The target's row count does not add up",

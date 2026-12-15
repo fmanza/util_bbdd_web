@@ -2118,7 +2118,7 @@ export interface components {
         BulkHintOut: {
             /**
              * Code
-             * @description sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); con disable_indexes, indexes_postgresql/indexes_sqlserver/indexes_oracle (params.indexes), indexes_no_effect (params.engine: InnoDB en carga atómica o SQLite) o indexes_none; la interfaz ignora los códigos que no conoce
+             * @description sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); con disable_indexes, indexes_postgresql/indexes_sqlserver/indexes_oracle (params.indexes), indexes_no_effect (params.engine: InnoDB en carga atómica o SQLite) o indexes_none; target_count_slow (el recuento de la tabla destino tardó params.seconds: la carga hará dos más; se pueden evitar con verify_counts=false); la interfaz ignora los códigos que no conoce
              */
             code: string;
             /**
@@ -2281,10 +2281,19 @@ export interface components {
             table: string;
             /** Target Engine */
             target_engine: string;
-            /** Target Rows */
-            target_rows: number;
+            /**
+             * Target Rows
+             * @description Filas de la tabla destino (COUNT(*)); null sin verify_counts (3.1.0)
+             */
+            target_rows: number | null;
             /** Upload Filename */
             upload_filename?: string | null;
+            /**
+             * Verify Counts
+             * @description La vista previa y la carga cuentan la tabla destino y comprueban lo confirmado (3.1.0); true en vistas previas anteriores
+             * @default true
+             */
+            verify_counts: boolean;
         };
         /**
          * BulkResultOut
@@ -2343,16 +2352,25 @@ export interface components {
             table: string;
             /**
              * Target Rows After
-             * @description Filas del destino tras la carga; null si no se pudieron contar (p. ej. read_timeout de MariaDB/MySQL en una tabla grande): la carga quedó confirmada pero sin verificar
+             * @description Filas del destino tras la carga; null sin verify_counts o si no se pudieron contar (p. ej. read_timeout de MariaDB/MySQL en una tabla grande): la carga quedó confirmada pero sin verificar
              */
             target_rows_after: number | null;
-            /** Target Rows Before */
-            target_rows_before: number;
+            /**
+             * Target Rows Before
+             * @description Filas del destino antes de la carga; null sin verify_counts
+             */
+            target_rows_before: number | null;
             /**
              * Verified
-             * @description El recuento del destino antes/después cuadra con committed (false: revisar); null si no se puede comprobar (rechazos, error, particiones fallidas o resultado anterior)
+             * @description El recuento del destino antes/después cuadra con committed (false: revisar); null si no se puede comprobar (sin verify_counts, rechazos, error, particiones fallidas o resultado anterior)
              */
             verified?: boolean | null;
+            /**
+             * Verify Counts
+             * @description Se contó la tabla destino antes y después (3.1.0); false: se desactivó en la vista previa
+             * @default true
+             */
+            verify_counts: boolean;
         };
         /**
          * CapabilitiesOut

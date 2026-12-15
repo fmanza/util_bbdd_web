@@ -1,6 +1,6 @@
 [project]
 name = "util_bbdd_web"
-version = "3.0.1"
+version = "3.1.0"
 description = "Aplicación web multiusuario sobre util_bbdd: conexiones, proyectos y ejecuciones agrupadas."
 readme = "../README.md"
 requires-python = ">=3.15,<3.16"
@@ -25,6 +25,9 @@ dependencies = [
     # Plantillas de documento (ADR-011): ya llegaban con util_bbdd; la web las usa directamente.
     "python-docx>=1.2",
     "openpyxl>=3.1",
+    # Lector de .xlsx de la carga bulk (pandas engine="calamine", Rust). openpyxl lee entera la tabla de cadenas común
+    # del libro en cada apertura: medido el 2026-12-15, 14 s frente a 1 s con 3 M de cadenas y DataFrame idéntico.
+    "python-calamine>=0.10.0",
 ]
 
 [project.optional-dependencies]
