@@ -5,7 +5,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
-Sesión `2026-12-15-rendimiento-excel-recuentos`. Caso real: un INSERT de 400 filas desde un Excel tardaba 55 s, con
+## [3.1.0] - 2026-12-15
+
+SemVer: MINOR. Sin migraciones de Alembic ni variables nuevas; la vuelta atrás es la imagen de la 3.0.1. Sesión
+`2026-12-15-rendimiento-excel-recuentos`. Caso real: un INSERT de 400 filas desde un Excel tardaba 55 s, con
 0,23 s de INSERT. **Dependencia nueva**: `python-calamine` 0.10.0 (MIT). **Contrato**: `target_rows` (vista previa) y
 `target_rows_before` (resultado) pueden ser `null`.
 
