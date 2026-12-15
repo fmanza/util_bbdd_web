@@ -1,10 +1,10 @@
 """Catálogo de motores de util_bbdd traducido a tipos propios (Fase 2).
 
-Combina ``get_db_type_info_static`` (ficha, ``connection_params`` y ``default_driver``), la matriz de capacidades
-``get_engine_capabilities`` y el estado de los drivers ``get_driver_status`` (util_bbdd 4.6.0, GAPS G5, G8, G10 y G14).
-Los motores de migración salen de ``MigrationPlanner.supported_sources/targets`` (util_bbdd 4.3.0, GAPS G4). La clase
-de cada parámetro de conexión (secreto, host, puerto, ruta, bloqueado) sale de ``connection_params.kinds`` (util_bbdd
-4.6.0, GAPS G12); un parámetro sin clase se trata como bloqueado.
+Combina ``get_db_type_info_static`` (ficha y ``default_driver``), la matriz de capacidades ``get_engine_capabilities``
+y el estado de los drivers ``get_driver_status`` (util_bbdd 4.6.0, GAPS G5, G8, G10 y G14). Los parámetros de
+conexión salen de ``get_connection_spec`` (util_bbdd 8.0.0, GAPS G78), con su clase (secreto, host, puerto, ruta,
+bloqueado); una clase que la web no conoce se trata como bloqueada. Los motores de migración salen de
+``MigrationPlanner.supported_sources/targets`` (util_bbdd 4.3.0, GAPS G4).
 """
 
 from __future__ import annotations
@@ -17,23 +17,6 @@ from app.i18n import LocalizedError, Msg
 
 ParamType = Literal["string", "integer", "float", "boolean", "object"]
 ParamKind = Literal["plain", "secret", "host", "port", "path", "blocked"]
-
-#: Todos los parámetros conocidos de util_bbdd. Aunque la clase venga de util_bbdd (G12), un test avisa si la librería
-#: añade uno: se revisa antes de ofrecerlo en el formulario.
-KNOWN_PARAMS: frozenset[str] = frozenset(
-    {
-        "host", "port", "user", "password", "database", "schema", "dbname", "dsn", "service_name", "sid",
-        "protocol", "encoding", "charset", "autocommit", "connect_timeout", "read_timeout", "write_timeout",
-        "timeout", "login_timeout", "pool_size", "pool_name", "pool_timeout", "pool_recycle", "max_overflow",
-        "max_idle", "max_lifetime", "close_timeout", "catalog_charset_mode", "ssl", "ssl_ca",
-        "ssl_cert", "ssl_key", "ssl_verify_cert", "ssl_verify_identity", "sslmode", "unix_socket", "init_command",
-        "application_name", "fallback_application_name", "keepalives", "tcp_keepalives_idle",
-        "tcp_keepalives_interval", "tcp_keepalives_count", "options", "target_session_attrs", "oracle_client_path",
-        "oracle_thick_mode", "as_dict", "encryption", "trust_cert", "use_mars", "sql_server_driver",
-        "driver_name", "jdbc_driver", "jdbc_url", "jdbc_jar", "connection_properties", "check_same_thread",
-        "isolation_level", "cached_statements",
-    }
-)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -142,46 +125,38 @@ class UnknownEngineError(LookupError):
     """``db_type`` no soportado por util_bbdd."""
 
 
-@cache
-def _param_kinds(db_type: str) -> dict[str, str]:
-    from util_bbdd.connection import ConnectionParamsManager
-
-    return dict(ConnectionParamsManager.param_kinds(db_type))
-
-
-def param_kind(db_type: str, name: str) -> ParamKind:
-    """Clase de un parámetro de conexión según util_bbdd (``connection_params.kinds``, 4.6.0, GAPS G12).
-
-    Un parámetro sin clase (o con una que la web no conoce) se trata como ``blocked``: falla cerrado.
-    """
-    kind = _param_kinds(db_type).get(name)
-    return kind if kind in get_args(ParamKind) else "blocked"  # type: ignore[return-value]
+#: Tipo de util_bbdd 8.0.0 → tipo de la web (``enum`` es texto con ``options``).
+_TYPES: dict[str, ParamType] = {
+    "str": "string",
+    "enum": "string",
+    "int": "integer",
+    "float": "float",
+    "bool": "boolean",
+    "dict": "object",
+}
 
 
-def _param_type(raw: object) -> ParamType:
-    return raw if raw in ("string", "integer", "float", "boolean", "object") else "string"
+def _kind(raw: object) -> ParamKind:
+    """Clase de un parámetro; una que la web no conoce falla cerrado (``blocked``)."""
+    return raw if raw in get_args(ParamKind) else "blocked"  # type: ignore[return-value]
 
 
-def _params(db_type: str, connection_params: dict[str, Any]) -> tuple[ParamSpec, ...]:
-    required: list[str] = list(connection_params.get("required", []))
-    optional: dict[str, dict[str, Any]] = {o["name"]: o for o in connection_params.get("optional", [])}
-    names = required + [n for n in optional if n not in required]
-    specs = []
-    for name in names:
-        info = optional.get(name, {})
-        options = info.get("options")
-        specs.append(
-            ParamSpec(
-                name=name,
-                type=_param_type(info.get("type", "integer" if name == "port" else "string")),
-                required=name in required,
-                default=info.get("default"),
-                options=tuple(str(o) for o in options) if options else None,
-                description=str(info.get("description") or ""),
-                kind=param_kind(db_type, name),
-            )
+def _params(db_type: str) -> tuple[ParamSpec, ...]:
+    from util_bbdd.connection import get_connection_spec
+
+    spec = get_connection_spec(db_type, locale="es")
+    return tuple(
+        ParamSpec(
+            name=p.name,
+            type=_TYPES.get(p.type, "string"),
+            required=p.required,
+            default=p.default,
+            options=tuple(o.value for o in p.options) or None,
+            description=p.help,
+            kind=_kind(p.kind),
         )
-    return tuple(specs)
+        for p in spec.params
+    )
 
 
 def _capabilities(db_type: str) -> EngineCapabilities:
@@ -226,7 +201,7 @@ def engine_detail(db_type: str) -> EngineDetail:
         driver_package=driver_info.get("pip_package"),
         install_command=driver_info.get("install_command"),
         system_requirements=tuple(str(r) for r in driver_info.get("system_requirements", [])),
-        params=_params(db_type, info.get("connection_params") or {}),
+        params=_params(db_type),
     )
 
 
@@ -245,7 +220,8 @@ class InvalidParamsError(LocalizedError, ValueError):
 def build_params(db_type: str, params: dict[str, Any]) -> dict[str, Any]:
     """``conn_params`` para ``SyncDatabaseManager``, normalizados por util_bbdd.
 
-    Desde util_bbdd 4.6.0 ``build_conn_params`` conserva los opcionales declarados (``sslmode``…, GAPS G15).
+    Desde util_bbdd 8.0.0 ``build_conn_params`` valida contra ``get_connection_spec`` (GAPS G78): un nombre de 7.x
+    lanza ``InvalidArgumentError`` (``CONNECTION_PARAM_RENAMED``), que es ``ValueError``.
 
     Raises:
         InvalidParamsError: Con el mensaje de util_bbdd (no contiene secretos: solo nombres de parámetros).

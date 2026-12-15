@@ -121,7 +121,7 @@ _CONNECT_TIMEOUTS: dict[str, tuple[str, int]] = {
     "postgresql": ("connect_timeout", 10),
     "mariadb": ("connect_timeout", 10),
     "mysql": ("connect_timeout", 10),
-    "sqlserver": ("login_timeout", 10),
+    "sqlserver": ("connect_timeout", 10),
 }
 
 

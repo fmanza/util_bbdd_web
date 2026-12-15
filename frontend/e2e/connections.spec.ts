@@ -44,7 +44,7 @@ test('el catálogo muestra los motores y la ficha de PostgreSQL', async ({ page 
   await expect(page.getByRole('rowheader', { name: 'SQL Server' })).toBeVisible();
   await page.getByRole('link', { name: 'PostgreSQL' }).click();
   await expect(page.getByRole('heading', { name: 'PostgreSQL' })).toBeVisible();
-  await expect(page.getByText('sslmode')).toBeVisible();
+  await expect(page.getByText('tls_mode')).toBeVisible();
 });
 
 test('una conexión a un destino no permitido no se intenta y se puede borrar', async ({ page }) => {

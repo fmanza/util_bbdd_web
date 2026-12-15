@@ -95,7 +95,7 @@ def readiness_task(db_type: str, conn_params: dict[str, Any]) -> dict[str, Any]:
         return {
             "supported": report.supported,
             "dynamic": report.dynamic,
-            "detail": report.error,  # util_bbdd solo pone aquí el tipo de la excepción
+            "detail": report.error_code,  # código estable de util_bbdd 8.0.0 (sin datos del servidor)
             "checked_at": report.checked_at,
             "findings": [(f.level, f.param, str(f.current), str(f.recommendation)) for f in report.findings],
         }

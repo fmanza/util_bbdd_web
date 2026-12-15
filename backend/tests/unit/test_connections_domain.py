@@ -20,7 +20,6 @@ from app.domain.connections.crypto import SecretBox, SecretDecryptError, parse_k
 from app.domain.connections.errors import ConnectionParamsError, InvalidAllowlistPatternError
 from app.domain.connections.params import resolve_paths, validate_params, with_timeouts
 from app.integrations.util_bbdd.catalog import (
-    KNOWN_PARAMS,
     InvalidParamsError,
     build_params,
     engine_detail,
@@ -152,11 +151,11 @@ def files_settings(tmp_path: Path) -> Settings:
         ("mariadb", {"encoding_errors": "replace"}, "no es un parámetro"),  # retirado en util_bbdd 5.0.0 (W-8.1)
         ("postgresql", {"port": "5432"}, "integer"),
         ("postgresql", {"port": True}, "integer"),
-        ("postgresql", {"sslmode": "siempre"}, "debe ser uno de"),
+        ("postgresql", {"tls_mode": "siempre"}, "debe ser uno de"),
         ("sqlite", {"database": "../config.db"}, "UBW_FILES_DIR"),
         ("sqlite", {"database": "/etc/passwd"}, "UBW_FILES_DIR"),
         ("sqlite", {"database": ":memory:"}, "memoria"),
-        ("mysql", {"ssl_key": "../../secrets/app_secret_key.txt"}, "UBW_FILES_DIR"),
+        ("mysql", {"tls_key": "../../secrets/app_secret_key.txt"}, "UBW_FILES_DIR"),
         ("hsqldb", {"jdbc_url": "jdbc:hsqldb:res:/x"}, "jdbc_url"),
         ("hsqldb", {"jdbc_url": "jdbc:hsqldb:file:../../data/x"}, "UBW_FILES_DIR"),
     ],
@@ -174,12 +173,12 @@ def test_valid_params_are_normalized(files_settings: Settings) -> None:
     files = files_settings.files_dir
 
     pg = validate_params(
-        engine_detail("postgresql"), {"host": "db", "port": 5433, "sslmode": "require", "schema": ""}, files_settings
+        engine_detail("postgresql"), {"host": "db", "port": 5433, "tls_mode": "require", "schema": ""}, files_settings
     )
     lite = validate_params(engine_detail("sqlite"), {"database": str(files / "sub" / "a.db")}, files_settings)
     hs = validate_params(engine_detail("hsqldb"), {"jdbc_url": "jdbc:hsqldb:file:dbs/x;shutdown=true"}, files_settings)
 
-    assert pg == {"host": "db", "port": 5433, "sslmode": "require"}
+    assert pg == {"host": "db", "port": 5433, "tls_mode": "require"}
     assert lite == {"database": "sub/a.db"}
     assert hs == {"jdbc_url": "jdbc:hsqldb:file:dbs/x;shutdown=true"}
     assert resolve_paths(engine_detail("sqlite"), lite, files_settings) == {
@@ -188,7 +187,7 @@ def test_valid_params_are_normalized(files_settings: Settings) -> None:
 
 
 def test_connect_timeouts_injected_only_when_missing() -> None:
-    assert with_timeouts("sqlserver", {"host": "x"})["login_timeout"] == 10
+    assert with_timeouts("sqlserver", {"host": "x"})["connect_timeout"] == 10
     assert with_timeouts("postgresql", {"connect_timeout": 3})["connect_timeout"] == 3
     assert "connect_timeout" not in with_timeouts("sqlite", {})
 
@@ -212,31 +211,36 @@ def test_catalog_lists_all_util_bbdd_engines() -> None:
     assert next(d for d in engines["sqlite"].drivers if d.name == "sqlite3").installed
 
 
-def test_every_util_bbdd_param_is_classified() -> None:
-    names = {p.name for e in list_engines() for p in e.params}
-
-    assert names <= KNOWN_PARAMS, f"Parámetros nuevos sin clasificar (GAPS G12): {sorted(names - KNOWN_PARAMS)}"
-    assert {p.kind for p in engine_detail("postgresql").params if p.name == "password"} == {"secret"}
-    assert {p.kind for p in engine_detail("sqlite").params if p.name == "database"} == {"path"}
-
-
 def test_param_kinds_come_from_util_bbdd() -> None:
-    """Contrato G12: util_bbdd da clase a todos los parámetros declarados, de las que conoce la web; uno sin clase se
-    trata como ``blocked`` (falla cerrado)."""
+    """Contrato G12/G78: el catálogo de la web es el ``get_connection_spec`` de util_bbdd, con todas sus clases
+    conocidas por la web; una clase desconocida se trata como ``blocked`` (falla cerrado)."""
     from typing import get_args
 
-    from util_bbdd.connection import ConnectionParamsManager
+    from util_bbdd.connection import get_connection_spec
 
-    from app.integrations.util_bbdd.catalog import ParamKind, param_kind
+    from app.integrations.util_bbdd.catalog import ParamKind, _kind
 
     for engine in list_engines():
-        kinds = ConnectionParamsManager.param_kinds(engine.db_type)
-        assert {p.name for p in engine.params} <= set(kinds), engine.db_type
-        assert set(kinds.values()) <= set(get_args(ParamKind)), engine.db_type
+        spec = get_connection_spec(engine.db_type)
+        assert [p.name for p in engine.params] == [p.name for p in spec.params], engine.db_type
+        assert {p.kind for p in spec.params} <= set(get_args(ParamKind)), engine.db_type
+    kinds = {(e.db_type, p.name): p.kind for e in list_engines() for p in e.params}
     expected = {("oracle", "dsn"): "host", ("hsqldb", "jdbc_url"): "host", ("mariadb", "init_command"): "blocked",
-                ("postgresql", "port"): "port", ("mysql", "ssl_ca"): "path", ("postgresql", "sslmode"): "plain"}  # fmt: skip
-    assert {key: param_kind(*key) for key in expected} == expected
-    assert param_kind("postgresql", "inventado") == "blocked"
+                ("postgresql", "port"): "port", ("mysql", "tls_ca"): "path", ("postgresql", "tls_mode"): "plain",
+                ("postgresql", "password"): "secret", ("sqlite", "database"): "path"}  # fmt: skip
+    assert {key: kinds[key] for key in expected} == expected
+    assert _kind("inventado") == "blocked"
+
+
+def test_param_types_are_mapped_to_the_web_vocabulary() -> None:
+    params = {p.name: p for p in engine_detail("postgresql").params}
+
+    assert (params["port"].type, params["tls_mode"].type, params["tls_mode"].options) == (
+        "integer",
+        "string",
+        ("disable", "prefer", "require", "verify-ca", "verify-full"),
+    )
+    assert {p.type for e in list_engines() for p in e.params} <= {"string", "integer", "float", "boolean", "object"}
 
 
 def test_migration_engines_come_from_util_bbdd_and_match_the_form() -> None:
@@ -260,8 +264,8 @@ def test_build_params_reports_missing_required_without_secrets() -> None:
     assert "user" in text
     assert "no-mostrar" not in text
     assert (
-        build_params("postgresql", {"host": "h", "user": "u", "password": "p", "database": "d", "sslmode": "require"})[
-            "sslmode"
+        build_params("postgresql", {"host": "h", "user": "u", "password": "p", "database": "d", "tls_mode": "require"})[
+            "tls_mode"
         ]
         == "require"
     )

@@ -77,12 +77,12 @@ export const PG_ENGINE: EngineDetail = {
       kind: 'plain',
     },
     {
-      name: 'sslmode',
+      name: 'tls_mode',
       type: 'string',
       required: false,
       default: null,
-      options: ['disable', 'require'],
-      description: 'SSL',
+      options: ['disable', 'prefer', 'require', 'verify-ca', 'verify-full'],
+      description: 'Cifrado TLS',
       kind: 'plain',
     },
     {

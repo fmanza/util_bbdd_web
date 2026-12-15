@@ -39,7 +39,7 @@ const PRIMARY = new Set([
   'schema',
   'jdbc_url',
   'jdbc_jar',
-  'sslmode',
+  'tls_mode',
 ]);
 
 export function isPrimary(param: EngineParam): boolean {

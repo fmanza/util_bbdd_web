@@ -92,7 +92,7 @@ def test_engine_catalog_and_detail(user_client: TestClient) -> None:
     params = {p["name"]: p for p in detail["params"]}
     assert params["password"]["kind"] == "secret"
     assert params["host"] == {**params["host"], "required": True, "kind": "host"}
-    assert params["sslmode"]["options"][0] == "disable"
+    assert params["tls_mode"]["options"][0] == "disable"
     assert user_client.get("/api/v1/engines/db2").status_code == 404
 
 
