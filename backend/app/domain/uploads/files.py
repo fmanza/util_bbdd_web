@@ -6,7 +6,7 @@ de filas. Las macros (``.xlsm``) no se admiten.
 
 Un CSV nunca se carga entero en memoria: la codificación se comprueba decodificándolo por bloques y ``iter_frames`` lo
 lee en bloques de ``CHUNK_ROWS`` filas (vista previa y carga de ficheros grandes). Un Excel se lee entero (su tamaño lo
-acota ``upload_max_uncompressed_mb``).
+acota ``upload_max_uncompressed_mb``) con calamine (``XLSX_ENGINE``) y se abre una sola vez por lectura.
 """
 
 from __future__ import annotations
@@ -30,8 +30,11 @@ ENCODINGS: Final = ("utf-8", "cp1252", "latin-1")
 DELIMITERS: Final = (",", ";", "\t", "|")
 #: Filas de cada bloque al leer un CSV por partes (vista previa y carga).
 CHUNK_ROWS: Final = 50_000
-#: Lector de ``.xlsx`` de pandas, explícito: pandas 3.1 avisa de que el de por defecto pasará de openpyxl a calamine.
-XLSX_ENGINE: Final = "openpyxl"
+#: Lector de ``.xlsx`` de pandas (``python-calamine``, Rust). Medido el 2026-12-15 (M1, sesión
+#: 2026-12-15-rendimiento-excel-recuentos): openpyxl lee entera la tabla de cadenas común del libro en cada apertura
+#: (14 s con 3 M de cadenas; calamine, 1 s) y los DataFrame salen idénticos. calamine no expande entidades XML: un libro
+#: con un DOCTYPE que las define (Excel no los escribe) no se puede leer.
+XLSX_ENGINE: Final = "calamine"
 _SNIFF_BYTES: Final = 64 * 1024
 _DECODE_BLOCK: Final = 1024 * 1024
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
@@ -156,8 +159,9 @@ def _columns(frame: Any) -> Any:
 def _workbook(path: Path) -> Iterator[Any]:
     """``pd.ExcelFile`` del libro: **una** apertura para las hojas y los datos.
 
-    Abrir el libro es lo caro: openpyxl lee entera la tabla de cadenas común (``xl/sharedStrings.xml``), también la de
-    hojas que no se leen (medido el 2026-12-15: 15 s con 3 M de cadenas distintas). Antes se abría 2 o 3 veces.
+    Abrir el libro es lo caro: se lee entera la tabla de cadenas común (``xl/sharedStrings.xml``), también la de hojas
+    que no se leen (medido el 2026-12-15 con 3 M de cadenas distintas: 15 s con openpyxl, 1 s con calamine). Antes se
+    abría 2 o 3 veces.
 
     Raises:
         UploadContentError: El libro no se puede abrir.

@@ -132,6 +132,73 @@ def test_excel_is_opened_once_per_read(tmp_path: Path, monkeypatch: pytest.Monke
     assert "No se pudo abrir el libro" in _text(unreadable.value)
 
 
+def _types_book(path: Path) -> None:
+    """Tipos de celda que llegan a la carga (M1 de la sesión 2026-12-15-rendimiento-excel-recuentos)."""
+    import datetime as dt
+
+    from openpyxl import Workbook
+
+    book = Workbook()
+    sheet = book.active
+    sheet.append(["entero", "decimal", "fecha", "fecha_hora", "flag", "texto_ceros", "vacio", "formula", "mixto"])
+    sheet.append([1, 1.5, dt.date(2026, 1, 31), dt.datetime(2026, 1, 31, 13, 45, 7), True, "00123", None, "=A2*2", "a"])
+    sheet.append([None, None, None, None, None, None, None, None, 3.25])
+    sheet.append([4, -2.0, dt.date(2000, 2, 29), dt.datetime(2000, 2, 29, 23, 59, 59), False, "Begoña €", "", None, 7])
+    book.save(path)
+
+
+def test_calamine_reads_the_same_frame_as_openpyxl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``XLSX_ENGINE`` = calamine (3.1.0): mismo DataFrame (columnas, dtypes y valores) que openpyxl."""
+    import pandas as pd
+
+    from app.domain.uploads import files
+
+    path = tmp_path / "tipos.xlsx"
+    _types_book(path)
+    calamine = files.read_frame(path, "xlsx", ReadOptions(), max_rows=10)
+    monkeypatch.setattr(files, "XLSX_ENGINE", "openpyxl")
+    openpyxl = files.read_frame(path, "xlsx", ReadOptions(), max_rows=10)
+
+    assert files.XLSX_ENGINE == "openpyxl" and calamine is not openpyxl
+    pd.testing.assert_frame_equal(calamine, openpyxl)
+
+
+def test_a_workbook_with_xml_entities_is_rejected(tmp_path: Path) -> None:
+    """calamine no expande entidades XML (billion laughs): el libro no se lee, sin tardar."""
+    import time
+    import zipfile
+
+    from openpyxl import Workbook
+
+    from app.domain.uploads.files import describe
+
+    book = Workbook()
+    book.active.append(["id"])
+    book.active.append(["valor"])
+    plain = tmp_path / "plano.xlsx"
+    book.save(plain)
+    laughs = '<!ENTITY a "aaaaaaaaaa">' + "".join(
+        f'<!ENTITY {chr(98 + i)} "{("&" + chr(97 + i) + ";") * 10}">' for i in range(8)
+    )
+    hostile = tmp_path / "entidades.xlsx"
+    with zipfile.ZipFile(plain) as zin, zipfile.ZipFile(hostile, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                text = data.decode().removeprefix('<?xml version="1.0" encoding="UTF-8"?>')
+                data = (
+                    (f'<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE worksheet [{laughs}]>{text}')
+                    .replace("<t>valor</t>", "<t>&i;</t>")
+                    .encode()
+                )
+            zout.writestr(item, data)
+
+    start = time.perf_counter()
+    with pytest.raises(UploadContentError):
+        describe(hostile, "xlsx", ReadOptions())
+    assert time.perf_counter() - start < 5
+
+
 def test_resolve_mapping_by_name_and_explicit() -> None:
     """Contrato de util_bbdd 7.1.0 (G67) del que depende la vista previa de la web."""
     resolved, unknown, missing = resolve_mapping(["ID", "Nombre", "otra"], ["id", "nombre", "email"], {})
