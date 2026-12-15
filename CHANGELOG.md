@@ -5,6 +5,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-15
+
+SemVer: PATCH. Corrige la conversión de las conexiones Oracle de la 3.0.0. **Migración de Alembic `0019`**: al
+arrancar, pone `oracle_client_mode = thick` en las conexiones Oracle con `oracle_client_path` que no lo tenían. La
+bajada (`alembic downgrade 0018`) no cambia nada y la vuelta atrás es la imagen de la 3.0.0.
+
+### Fixed
+
+- **backend**: una conexión Oracle con `oracle_client_path` y sin `oracle_thick_mode` (o con `False`) usaba el cliente
+  thick en util_bbdd 7.x: la ruta bastaba («modo legacy» de `OracleConnection.connect` y del pool). La migración `0018`
+  de la 3.0.0 la dejaba sin modo o en `thin`, y con util_bbdd 8 pasaba a thin sin aviso, que no conecta con servidores
+  que exigen el cliente thick (p. ej. Oracle 11g). La `0019` le pone `thick` y deja en *Auditoría* una entrada
+  `connection.params_migrate` con el recuento. util_bbdd 8.0.1 corrige `migrate_conn_params` igual.
+
 ## [3.0.0] - 2026-12-15
 
 SemVer: MAJOR. util_bbdd 8.0.0 (ola 14, entrega C; sesión `2026-12-15-util-bbdd-8`): parámetros de conexión con
