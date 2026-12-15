@@ -479,6 +479,8 @@
       "default": "Por defecto: {{value}}",
       "unset": "(por defecto)",
       "pathHint": "Ruta relativa a la carpeta de ficheros del servidor (UBW_FILES_DIR).",
+      "unit": "En {{unit}}.",
+      "units": { "s": "segundos", "connections": "conexiones" },
       "required": "«{{name}}» es obligatorio",
       "integer": "Debe ser un número entero",
       "number": "Debe ser un número",

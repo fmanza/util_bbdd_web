@@ -53,10 +53,18 @@ function ParamField({ param, form }: { param: EngineParam; form: Form }) {
     param.default === undefined || param.default === null || param.default === ''
       ? undefined
       : t('connections.form.default', { value: String(param.default) });
-  const description = [param.description, param.kind === 'path' ? t('connections.form.pathHint') : undefined]
+  const unit = param.unit
+    ? t(`connections.form.units.${param.unit}`, { defaultValue: param.unit })
+    : undefined;
+  const description = [
+    param.help,
+    unit && t('connections.form.unit', { unit }),
+    param.kind === 'path' ? t('connections.form.pathHint') : undefined,
+    `(${param.name})`,
+  ]
     .filter(Boolean)
     .join(' ');
-  const common = { label: param.name, description, required: param.required, error };
+  const common = { label: param.label || param.name, description, required: param.required, error };
 
   return (
     <Controller
@@ -65,19 +73,18 @@ function ParamField({ param, form }: { param: EngineParam; form: Form }) {
       render={({ field }) => {
         const value = field.value ?? '';
         if (param.type === 'boolean' || param.options) {
-          const options = param.options ?? ['true', 'false'];
+          const options = param.options ?? [
+            { value: 'true', label: t('common.yes') },
+            { value: 'false', label: t('common.no') },
+          ];
           return (
             <Select
               {...common}
               data={[
                 { value: '', label: defaultHint ?? t('connections.form.unset') },
                 ...options
-                  .filter((option) => option !== '')
-                  .map((option) => ({
-                    value: option,
-                    label:
-                      param.type === 'boolean' ? t(option === 'true' ? 'common.yes' : 'common.no') : option,
-                  })),
+                  .filter((option) => option.value !== '')
+                  .map((option) => ({ value: option.value, label: option.label })),
               ]}
               value={value}
               onChange={(next) => field.onChange(next ?? '')}

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.domain.connections.errors import EngineNotFoundError
-from app.i18n import Msg
+from app.i18n import Msg, current_lang
 from app.integrations.util_bbdd.catalog import (
     EngineDetail,
     TypeChoiceSpec,
@@ -16,17 +16,17 @@ from app.integrations.util_bbdd.catalog import (
 
 def get_catalog() -> list[EngineDetail]:
     """Todos los motores de util_bbdd con su matriz de capacidades."""
-    return list_engines()
+    return list_engines(current_lang())
 
 
 def get_engine(db_type: str) -> EngineDetail:
-    """Ficha de un motor.
+    """Ficha de un motor, con los textos de los parámetros en el idioma de la petición (ADR-015).
 
     Raises:
         EngineNotFoundError: util_bbdd no lo soporta.
     """
     try:
-        return engine_detail(db_type.strip().lower())
+        return engine_detail(db_type.strip().lower(), current_lang())
     except UnknownEngineError:
         raise EngineNotFoundError(Msg("engines.not_supported", db_type=db_type)) from None
 

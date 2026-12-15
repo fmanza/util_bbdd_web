@@ -174,12 +174,21 @@ export function EngineDetailPage() {
                   </Table.Td>
                   <Table.Td style={NOWRAP}>
                     {param.type}
-                    {param.options && ` (${param.options.filter(Boolean).join(', ')})`}
+                    {param.options && ` (${param.options.map((option) => option.value).join(', ')})`}
                   </Table.Td>
                   <Table.Td style={NOWRAP}>
                     {param.default === undefined || param.default === null ? '—' : String(param.default)}
                   </Table.Td>
-                  <Table.Td>{param.description}</Table.Td>
+                  <Table.Td>
+                    <Text size="sm" fw={500}>
+                      {param.label}
+                    </Text>
+                    {param.help && (
+                      <Text size="sm" c="dimmed">
+                        {param.help}
+                      </Text>
+                    )}
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

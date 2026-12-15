@@ -34,10 +34,10 @@ async function createConnection(
 ): Promise<string> {
   await page.goto(`/connections/new?db_type=${dbType}`);
   await page.getByRole('textbox', { name: /^Nombre/ }).fill(name);
-  await page.getByRole('textbox', { name: /^host/ }).fill('host.docker.internal');
-  await page.getByRole('textbox', { name: /^port/ }).fill(port);
-  await page.getByRole('textbox', { name: /^user/ }).fill('bench');
-  await page.getByRole('textbox', { name: /^database/ }).fill('bench');
+  await page.getByRole('textbox', { name: /^Host/ }).fill('host.docker.internal');
+  await page.getByRole('textbox', { name: /^Puerto/ }).fill(port);
+  await page.getByRole('textbox', { name: /^Usuario/ }).fill('bench');
+  await page.getByRole('textbox', { name: /^Base de datos/ }).fill('bench');
   await page.getByLabel(/^Contraseña/).fill(BENCH_PASSWORD ?? '');
   const readOnlySwitch = page.getByRole('switch', { name: /^Solo lectura/ });
   if ((await readOnlySwitch.isChecked()) !== readOnly) {

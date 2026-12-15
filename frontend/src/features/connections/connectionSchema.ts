@@ -27,23 +27,9 @@ export function editableParams(engine: EngineDetail): EngineParam[] {
   return engine.params.filter((param) => param.kind !== 'secret' && param.kind !== 'blocked');
 }
 
-// Se muestran siempre; el resto va en «Opciones avanzadas».
-const PRIMARY = new Set([
-  'host',
-  'port',
-  'database',
-  'service_name',
-  'sid',
-  'dsn',
-  'user',
-  'schema',
-  'jdbc_url',
-  'jdbc_jar',
-  'tls_mode',
-]);
-
+/** Visibles siempre: los obligatorios y los básicos de util_bbdd 8; el resto va en «Opciones avanzadas». */
 export function isPrimary(param: EngineParam): boolean {
-  return param.required || PRIMARY.has(param.name);
+  return param.required || param.level === 'basic';
 }
 
 /** Valor inicial (texto) de un parámetro: el guardado o vacío. Los valores por defecto se muestran como ayuda. */
@@ -54,7 +40,7 @@ export function toFormValue(param: EngineParam, value: unknown): string {
 }
 
 function paramSchema(param: EngineParam, t: TFunction) {
-  const label = param.name;
+  const label = param.label || param.name;
   return z.string().transform((raw, ctx): unknown => {
     const value = raw.trim();
     if (value === '') {
@@ -90,7 +76,7 @@ function paramSchema(param: EngineParam, t: TFunction) {
           return z.NEVER;
         }
       default:
-        if (param.options && !param.options.includes(value)) {
+        if (param.options && !param.options.some((option) => option.value === value)) {
           ctx.addIssue({ code: 'custom', message: t('connections.form.option') });
           return z.NEVER;
         }

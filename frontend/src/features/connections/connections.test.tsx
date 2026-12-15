@@ -59,16 +59,19 @@ describe('formulario de conexión', () => {
 
     renderRoute('/connections/new?db_type=postgresql');
 
-    expect(await screen.findByRole('textbox', { name: /^host/ })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: /^Servidor/ })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Contraseña/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Opciones avanzadas (1)' })).toBeInTheDocument();
+    // Etiqueta de util_bbdd 8 con el nombre técnico en la ayuda; los básicos (TLS incluido) visibles.
+    expect(screen.getByText('Nombre o IP del servidor (host)')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /^Modo TLS/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Visibilidad/)).not.toBeInTheDocument();
 
-    await user.type(screen.getByRole('textbox', { name: /^port/ }), 'abc');
+    await user.type(screen.getByRole('textbox', { name: /^Puerto/ }), 'abc');
     await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
 
     expect(await screen.findByText('El nombre es obligatorio')).toBeInTheDocument();
-    expect(screen.getByText('«host» es obligatorio')).toBeInTheDocument();
+    expect(screen.getByText('«Servidor» es obligatorio')).toBeInTheDocument();
     expect(screen.getByText('La contraseña es obligatoria')).toBeInTheDocument();
     expect(screen.getByText('Debe ser un número entero')).toBeInTheDocument();
     expect(callsTo(fetchMock, 'POST', '/api/v1/connections')).toHaveLength(0);
@@ -86,10 +89,10 @@ describe('formulario de conexión', () => {
 
     renderRoute('/connections/new?db_type=postgresql');
     await user.type(await screen.findByRole('textbox', { name: /^Nombre/ }), 'Ventas');
-    await user.type(screen.getByRole('textbox', { name: /^host/ }), 'db.corp');
-    await user.type(screen.getByRole('textbox', { name: /^user/ }), 'lector');
-    await user.type(screen.getByRole('textbox', { name: /^database/ }), 'ventas');
-    await user.type(screen.getByRole('textbox', { name: /^port/ }), '5433');
+    await user.type(screen.getByRole('textbox', { name: /^Servidor/ }), 'db.corp');
+    await user.type(screen.getByRole('textbox', { name: /^Usuario/ }), 'lector');
+    await user.type(screen.getByRole('textbox', { name: /^Base de datos/ }), 'ventas');
+    await user.type(screen.getByRole('textbox', { name: /^Puerto/ }), '5433');
     await user.type(screen.getByLabelText(/^Contraseña/), 'secreta');
     await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
 
@@ -111,7 +114,7 @@ describe('formulario de conexión', () => {
 
     renderRoute('/connections/new?db_type=sqlite');
 
-    expect(await screen.findByRole('textbox', { name: /^database/ })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: /^Fichero de la base de datos/ })).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Contraseña/)).not.toBeInTheDocument();
     expect(screen.getByText(/UBW_FILES_DIR/)).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /^Visibilidad/ })).toBeInTheDocument();
@@ -138,7 +141,7 @@ describe('formulario de conexión', () => {
 
     renderRoute('/connections/new?db_type=sqlite');
     await user.type(await screen.findByRole('textbox', { name: /^Nombre/ }), 'Local');
-    await user.type(screen.getByRole('textbox', { name: /^database/ }), '../config.db');
+    await user.type(screen.getByRole('textbox', { name: /^Fichero de la base de datos/ }), '../config.db');
     await user.click(screen.getByRole('button', { name: 'Crear conexión' }));
 
     expect(await screen.findByText('Ruta fuera de la carpeta')).toBeInTheDocument();
@@ -155,7 +158,7 @@ describe('formulario de conexión', () => {
     const user = userEvent.setup();
 
     renderRoute('/connections/7/edit');
-    const host = await screen.findByRole('textbox', { name: /^host/ });
+    const host = await screen.findByRole('textbox', { name: /^Servidor/ });
     expect(host).toHaveValue('db.corp');
     expect(screen.getByText('Déjala vacía para conservar la guardada.')).toBeInTheDocument();
     await user.clear(host);
@@ -211,7 +214,7 @@ describe('duplicar conexión', () => {
 
     expect(await screen.findByRole('heading', { name: 'Duplicar Ventas' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /^Nombre/ })).toHaveValue('Ventas (copia 2)');
-    expect(screen.getByRole('textbox', { name: /^host/ })).toHaveValue('db.corp');
+    expect(screen.getByRole('textbox', { name: /^Servidor/ })).toHaveValue('db.corp');
     expect(screen.getByLabelText(/^Contraseña/)).toHaveValue('');
     expect(screen.getByText(/no la contraseña/)).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /^Solo lectura/ })).toBeChecked();
@@ -264,7 +267,7 @@ describe('duplicar conexión', () => {
     );
     expect(screen.getByRole('status')).not.toHaveTextContent(/contraseña/);
     expect(screen.getByRole('textbox', { name: /^Nombre/ })).toHaveValue('Local (copia)');
-    expect(screen.getByRole('textbox', { name: /^database/ })).toHaveValue('local.db');
+    expect(screen.getByRole('textbox', { name: /^Fichero de la base de datos/ })).toHaveValue('local.db');
   });
 
   it('con copy_from no válido avisa sin quedarse cargando', async () => {

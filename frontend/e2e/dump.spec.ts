@@ -25,7 +25,7 @@ async function login(page: Page) {
 async function createConnection(page: Page, name: string, file: string, readOnly: boolean): Promise<string> {
   await page.goto('/connections/new?db_type=sqlite');
   await page.getByRole('textbox', { name: /^Nombre/ }).fill(name);
-  await page.getByRole('textbox', { name: /^database/ }).fill(file);
+  await page.getByRole('textbox', { name: /^Base de datos/ }).fill(file);
   const readOnlySwitch = page.getByRole('switch', { name: /^Solo lectura/ });
   if ((await readOnlySwitch.isChecked()) !== readOnly) {
     await readOnlySwitch.click({ force: true });

@@ -22,7 +22,7 @@ async function login(page: Page) {
 async function createConnection(page: Page, name: string, file: string): Promise<string> {
   await page.goto('/connections/new?db_type=sqlite');
   await page.getByRole('textbox', { name: /^Nombre/ }).fill(name);
-  await page.getByRole('textbox', { name: /^database/ }).fill(file);
+  await page.getByRole('textbox', { name: /^Base de datos/ }).fill(file);
   await page.getByRole('button', { name: 'Crear conexión' }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
   return page.url();

@@ -2881,12 +2881,16 @@ export interface components {
             drivers: components["schemas"]["DriverOut"][];
             /** Features */
             features: string[];
+            /** Groups */
+            groups: components["schemas"]["ParamGroupOut"][];
             /** Install Command */
             install_command: string | null;
             /** Name */
             name: string;
             /** Params */
             params: components["schemas"]["ParamOut"][];
+            /** Rules */
+            rules: components["schemas"]["ParamRuleOut"][];
             /** System Requirements */
             system_requirements: string[];
             /** Url Docs */
@@ -3596,23 +3600,64 @@ export interface components {
             type: "string" | "integer" | "float" | "boolean" | "connection" | "template" | "run";
         };
         /**
+         * ParamGroupOut
+         * @description Grupo de parámetros del formulario, en orden.
+         */
+        ParamGroupOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * ParamOptionOut
+         * @description Valor admitido de un parámetro, con su etiqueta en el idioma de la petición.
+         */
+        ParamOptionOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
          * ParamOut
-         * @description Parámetro de conexión del motor; ``kind`` indica cómo lo trata la aplicación.
+         * @description Parámetro de conexión del motor (``get_connection_spec`` de util_bbdd 8.0.0); ``kind`` indica cómo lo trata la
+         *     aplicación. ``label`` y ``help`` van en el idioma de la petición (ADR-015).
          */
         ParamOut: {
             /** Default */
             default?: unknown;
-            /** Description */
-            description: string;
+            /**
+             * Group
+             * @description Código del grupo (groups[].code)
+             */
+            group: string;
+            /** Help */
+            help: string;
             /**
              * Kind
              * @enum {string}
              */
             kind: "plain" | "secret" | "host" | "port" | "path" | "blocked";
-            /** Name */
+            /** Label */
+            label: string;
+            /**
+             * Level
+             * @description basic: visible; advanced: plegado en su grupo
+             * @enum {string}
+             */
+            level: "basic" | "advanced";
+            /** Max */
+            max: number | null;
+            /** Min */
+            min: number | null;
+            /**
+             * Name
+             * @description Nombre en params (vocabulario de util_bbdd 8)
+             */
             name: string;
             /** Options */
-            options: string[] | null;
+            options: components["schemas"]["ParamOptionOut"][] | null;
             /** Required */
             required: boolean;
             /**
@@ -3620,6 +3665,34 @@ export interface components {
              * @enum {string}
              */
             type: "string" | "integer" | "float" | "boolean" | "object";
+            /**
+             * Unit
+             * @description Unidad de un valor numérico (s, connections)
+             */
+            unit: string | null;
+        };
+        /**
+         * ParamRuleOut
+         * @description Regla entre parámetros: ``one_of`` (exactamente uno con valor), ``requires`` (si se cumple ``when``, todos con
+         *     valor) o ``applies_when`` (solo se admiten si se cumple ``when``; con ``values``, solo esos valores).
+         */
+        ParamRuleOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "one_of" | "requires" | "applies_when";
+            /** Params */
+            params: string[];
+            /** Values */
+            values: string[];
+            /**
+             * When
+             * @description Condición {param: valor | [valores] | "*"} ("*": cualquier valor)
+             */
+            when: {
+                [key: string]: unknown;
+            };
         };
         /**
          * PasswordChange

@@ -39,6 +39,12 @@ describe('EngineDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'PostgreSQL' })).toBeInTheDocument();
     expect(screen.getByText('pip install psycopg')).toBeInTheDocument();
     expect(screen.getByText('tls_mode')).toBeInTheDocument();
+    // util_bbdd 8 (W-16.1): etiqueta y ayuda en el idioma del usuario y valores admitidos.
+    expect(screen.getByText('Modo TLS')).toBeInTheDocument();
+    expect(screen.getByText('Cifrado de la conexión')).toBeInTheDocument();
+    expect(
+      screen.getByText(/string \(disable, prefer, require, verify-ca, verify-full\)/),
+    ).toBeInTheDocument();
     expect(screen.getByText('secreto')).toBeInTheDocument();
     // Nombre (con sus etiquetas), tipo y «Por defecto» completos, sin partir.
     expect(screen.getByRole('columnheader', { name: 'Tipo' })).toHaveStyle({ whiteSpace: 'nowrap' });

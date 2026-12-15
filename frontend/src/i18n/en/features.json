@@ -479,6 +479,8 @@
       "default": "Default: {{value}}",
       "unset": "(default)",
       "pathHint": "Path relative to the server's files folder (UBW_FILES_DIR).",
+      "unit": "In {{unit}}.",
+      "units": { "s": "seconds", "connections": "connections" },
       "required": "“{{name}}” is required",
       "integer": "Must be a whole number",
       "number": "Must be a number",

@@ -92,8 +92,49 @@ def test_engine_catalog_and_detail(user_client: TestClient) -> None:
     params = {p["name"]: p for p in detail["params"]}
     assert params["password"]["kind"] == "secret"
     assert params["host"] == {**params["host"], "required": True, "kind": "host"}
-    assert params["tls_mode"]["options"][0] == "disable"
+    assert params["tls_mode"]["options"][0] == {"value": "disable", "label": "Sin cifrado"}
     assert user_client.get("/api/v1/engines/db2").status_code == 404
+
+
+def test_engine_params_follow_the_request_language(user_client: TestClient) -> None:
+    """W-16.1 (G78): grupos, etiquetas, ayuda, unidades, rangos y reglas de ``get_connection_spec``, en el idioma de
+    ``Accept-Language``."""
+    es = user_client.get("/api/v1/engines/postgresql").json()
+    en = user_client.get("/api/v1/engines/postgresql", headers={"Accept-Language": "en-GB,en;q=0.9"}).json()
+
+    assert [g["code"] for g in es["groups"]][:3] == ["target", "auth", "tls"]
+    assert {g["code"]: g["label"] for g in en["groups"]}["tls"] == "Encryption"
+    timeout = {p["name"]: p for p in en["params"]}["connect_timeout"]
+    assert {k: timeout[k] for k in ("group", "level", "unit", "min", "label")} == {
+        "group": "timeouts",
+        "level": "basic",
+        "unit": "s",
+        "min": 0,
+        "label": "Connection timeout",
+    }
+    assert {p["name"]: p for p in es["params"]}["connect_timeout"]["label"] != timeout["label"]
+    oracle = user_client.get("/api/v1/engines/oracle").json()
+    assert {"kind": "one_of", "params": ["dsn", "service_name", "sid"], "when": {}, "values": []} in oracle["rules"]
+
+
+@pytest.mark.parametrize(
+    ("change", "code", "fragment"),
+    [
+        ({"sslmode": "require"}, "connections.param_renamed", "tls_mode"),
+        ({"dbname": "app"}, "connections.param_renamed", "database"),
+        ({"options": "-c search_path=x"}, "connections.param_removed", "options"),
+        ({"connect_timeout": -1}, "connections.param_range", "connect_timeout"),
+    ],
+)
+def test_old_names_and_out_of_range_values_are_explained(
+    user_client: TestClient, change: dict[str, object], code: str, fragment: str
+) -> None:
+    """Una pestaña abierta durante el despliegue envía nombres de util_bbdd 7.x: 422 con el nombre nuevo."""
+    response = user_client.post("/api/v1/connections", json={**PG, "params": {**PG["params"], **change}})
+
+    assert response.status_code == 422, response.text
+    assert response.json()["code"] == code
+    assert fragment in response.json()["detail"]
 
 
 # --- CRUD y permisos ---------------------------------------------------------------------------------------------

@@ -235,11 +235,10 @@ def test_param_kinds_come_from_util_bbdd() -> None:
 def test_param_types_are_mapped_to_the_web_vocabulary() -> None:
     params = {p.name: p for p in engine_detail("postgresql").params}
 
-    assert (params["port"].type, params["tls_mode"].type, params["tls_mode"].options) == (
-        "integer",
-        "string",
-        ("disable", "prefer", "require", "verify-ca", "verify-full"),
-    )
+    options = params["tls_mode"].options or ()
+    assert (params["port"].type, params["tls_mode"].type) == ("integer", "string")
+    assert [o.value for o in options] == ["disable", "prefer", "require", "verify-ca", "verify-full"]
+    assert options[0].label == "Sin cifrado"
     assert {p.type for e in list_engines() for p in e.params} <= {"string", "integer", "float", "boolean", "object"}
 
 

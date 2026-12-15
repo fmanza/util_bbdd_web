@@ -320,16 +320,47 @@ class CapabilitiesOut(_Out):
     bulk: bool = Field(description="Carga bulk desde fichero (BulkCrud)")
 
 
-class ParamOut(_Out):
-    """Parámetro de conexión del motor; ``kind`` indica cómo lo trata la aplicación."""
+class ParamOptionOut(_Out):
+    """Valor admitido de un parámetro, con su etiqueta en el idioma de la petición."""
 
-    name: str
+    value: str
+    label: str
+
+
+class ParamOut(_Out):
+    """Parámetro de conexión del motor (``get_connection_spec`` de util_bbdd 8.0.0); ``kind`` indica cómo lo trata la
+    aplicación. ``label`` y ``help`` van en el idioma de la petición (ADR-015)."""
+
+    name: str = Field(description="Nombre en params (vocabulario de util_bbdd 8)")
+    group: str = Field(description="Código del grupo (groups[].code)")
+    level: Literal["basic", "advanced"] = Field(description="basic: visible; advanced: plegado en su grupo")
     type: Literal["string", "integer", "float", "boolean", "object"]
     required: bool
     default: Any = None
-    options: list[str] | None
-    description: str
+    options: list[ParamOptionOut] | None
+    unit: str | None = Field(description="Unidad de un valor numérico (s, connections)")
+    min: float | None
+    max: float | None
     kind: Literal["plain", "secret", "host", "port", "path", "blocked"]
+    label: str
+    help: str
+
+
+class ParamGroupOut(_Out):
+    """Grupo de parámetros del formulario, en orden."""
+
+    code: str
+    label: str
+
+
+class ParamRuleOut(_Out):
+    """Regla entre parámetros: ``one_of`` (exactamente uno con valor), ``requires`` (si se cumple ``when``, todos con
+    valor) o ``applies_when`` (solo se admiten si se cumple ``when``; con ``values``, solo esos valores)."""
+
+    kind: Literal["one_of", "requires", "applies_when"]
+    params: list[str]
+    when: dict[str, Any] = Field(description='Condición {param: valor | [valores] | "*"} ("*": cualquier valor)')
+    values: list[str]
 
 
 class TypeChoiceOut(_Out):
@@ -362,7 +393,9 @@ class EngineDetailOut(EngineOut):
     driver_package: str | None
     install_command: str | None
     system_requirements: list[str]
+    groups: list[ParamGroupOut]
     params: list[ParamOut]
+    rules: list[ParamRuleOut]
 
 
 # --- connections ------------------------------------------------------------------------------------------------

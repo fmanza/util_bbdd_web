@@ -17,6 +17,17 @@ from app.i18n import LocalizedError, Msg
 
 ParamType = Literal["string", "integer", "float", "boolean", "object"]
 ParamKind = Literal["plain", "secret", "host", "port", "path", "blocked"]
+ParamLevel = Literal["basic", "advanced"]
+RuleKind = Literal["one_of", "requires", "applies_when"]
+Lang = Literal["es", "en"]
+
+
+@dataclass(frozen=True)
+class ParamOption:
+    """Valor admitido de un parámetro, con su etiqueta en el idioma pedido."""
+
+    value: str
+    label: str
 
 
 @dataclass(frozen=True)
@@ -29,12 +40,36 @@ class ParamSpec:
     """
 
     name: str
+    group: str
+    level: ParamLevel
     type: ParamType
     required: bool
     default: Any
-    options: tuple[str, ...] | None
-    description: str
+    options: tuple[ParamOption, ...] | None
+    unit: str | None
+    min: float | None
+    max: float | None
     kind: ParamKind
+    label: str
+    help: str
+
+
+@dataclass(frozen=True)
+class ParamGroup:
+    """Grupo de parámetros del formulario (``target``, ``auth``, ``tls``…), en el orden de util_bbdd."""
+
+    code: str
+    label: str
+
+
+@dataclass(frozen=True)
+class ParamRule:
+    """Regla entre parámetros de util_bbdd (``one_of``, ``requires``, ``applies_when``; ver ``ParamRule`` de 8.0.0)."""
+
+    kind: RuleKind
+    params: tuple[str, ...]
+    when: dict[str, Any]
+    values: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -83,7 +118,9 @@ class EngineDetail(EngineSummary):
     driver_package: str | None
     install_command: str | None
     system_requirements: tuple[str, ...]
+    groups: tuple[ParamGroup, ...]
     params: tuple[ParamSpec, ...]
+    rules: tuple[ParamRule, ...]
 
 
 @cache
@@ -141,22 +178,42 @@ def _kind(raw: object) -> ParamKind:
     return raw if raw in get_args(ParamKind) else "blocked"  # type: ignore[return-value]
 
 
-def _params(db_type: str) -> tuple[ParamSpec, ...]:
+def _connection_spec(
+    db_type: str, lang: Lang
+) -> tuple[tuple[ParamGroup, ...], tuple[ParamSpec, ...], tuple[ParamRule, ...]]:
     from util_bbdd.connection import get_connection_spec
 
-    spec = get_connection_spec(db_type, locale="es")
-    return tuple(
+    spec = get_connection_spec(db_type, locale=lang)
+    groups = tuple(ParamGroup(code=g.code, label=g.label) for g in spec.groups)
+    params = tuple(
         ParamSpec(
             name=p.name,
+            group=p.group,
+            level=p.level,
             type=_TYPES.get(p.type, "string"),
             required=p.required,
             default=p.default,
-            options=tuple(o.value for o in p.options) or None,
-            description=p.help,
+            options=tuple(ParamOption(value=o.value, label=o.label) for o in p.options) or None,
+            unit=p.unit,
+            min=p.min,
+            max=p.max,
             kind=_kind(p.kind),
+            label=p.label,
+            help=p.help,
         )
         for p in spec.params
     )
+    rules = tuple(ParamRule(kind=r.kind, params=r.params, when=dict(r.when), values=r.values) for r in spec.rules)
+    return groups, params, rules
+
+
+def legacy_param(db_type: str, name: str) -> str | None:
+    """Si ``name`` es un nombre de util_bbdd 7.x: su nombre en 8.0.0, o ``""`` si se retiró sin sustituto."""
+    from util_bbdd.connection.migrate_params import is_removed, renamed_to
+
+    if is_removed(db_type, name):
+        return ""
+    return renamed_to(db_type, name)
 
 
 def _capabilities(db_type: str) -> EngineCapabilities:
@@ -175,8 +232,9 @@ def _raw_info(db_type: str) -> dict[str, Any]:
 
 
 @cache
-def engine_detail(db_type: str) -> EngineDetail:
-    """Ficha completa de ``db_type`` (cacheada: depende solo de la versión instalada).
+def engine_detail(db_type: str, lang: Lang = "es") -> EngineDetail:
+    """Ficha completa de ``db_type`` con los textos de los parámetros en ``lang`` (cacheada: depende solo de la versión
+    instalada).
 
     Raises:
         UnknownEngineError: Motor no soportado.
@@ -188,6 +246,7 @@ def engine_detail(db_type: str) -> EngineDetail:
     driver_info: dict[str, Any] = default_driver if isinstance(default_driver, dict) else {}
     drivers = tuple(DriverStatus(name=d.name, installed=d.installed) for d in get_driver_status(db_type))
     port = info.get("default_port")
+    groups, params, rules = _connection_spec(db_type, lang)
     return EngineDetail(
         db_type=db_type,
         name=str(info.get("name", db_type)),
@@ -201,15 +260,17 @@ def engine_detail(db_type: str) -> EngineDetail:
         driver_package=driver_info.get("pip_package"),
         install_command=driver_info.get("install_command"),
         system_requirements=tuple(str(r) for r in driver_info.get("system_requirements", [])),
-        params=_params(db_type),
+        groups=groups,
+        params=params,
+        rules=rules,
     )
 
 
-def list_engines() -> list[EngineDetail]:
+def list_engines(lang: Lang = "es") -> list[EngineDetail]:
     """Todos los motores soportados, en el orden de util_bbdd."""
     from util_bbdd import SyncDatabaseManager
 
-    return [engine_detail(db_type) for db_type in SyncDatabaseManager.get_supported_db_types()]
+    return [engine_detail(db_type, lang) for db_type in SyncDatabaseManager.get_supported_db_types()]
 
 
 class InvalidParamsError(LocalizedError, ValueError):

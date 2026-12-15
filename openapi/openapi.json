@@ -2367,6 +2367,13 @@
             "title": "Features",
             "type": "array"
           },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ParamGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "install_command": {
             "anyOf": [
               {
@@ -2387,6 +2394,13 @@
               "$ref": "#/components/schemas/ParamOut"
             },
             "title": "Params",
+            "type": "array"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ParamRuleOut"
+            },
+            "title": "Rules",
             "type": "array"
           },
           "system_requirements": {
@@ -2425,7 +2439,9 @@
           "driver_package",
           "install_command",
           "system_requirements",
-          "params"
+          "groups",
+          "params",
+          "rules"
         ],
         "title": "EngineDetailOut",
         "type": "object"
@@ -3912,14 +3928,57 @@
         "title": "OperationParamOut",
         "type": "object"
       },
+      "ParamGroupOut": {
+        "description": "Grupo de parámetros del formulario, en orden.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "ParamGroupOut",
+        "type": "object"
+      },
+      "ParamOptionOut": {
+        "description": "Valor admitido de un parámetro, con su etiqueta en el idioma de la petición.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "ParamOptionOut",
+        "type": "object"
+      },
       "ParamOut": {
-        "description": "Parámetro de conexión del motor; ``kind`` indica cómo lo trata la aplicación.",
+        "description": "Parámetro de conexión del motor (``get_connection_spec`` de util_bbdd 8.0.0); ``kind`` indica cómo lo trata la\naplicación. ``label`` y ``help`` van en el idioma de la petición (ADR-015).",
         "properties": {
           "default": {
             "title": "Default"
           },
-          "description": {
-            "title": "Description",
+          "group": {
+            "description": "Código del grupo (groups[].code)",
+            "title": "Group",
+            "type": "string"
+          },
+          "help": {
+            "title": "Help",
             "type": "string"
           },
           "kind": {
@@ -3934,7 +3993,43 @@
             "title": "Kind",
             "type": "string"
           },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "description": "basic: visible; advanced: plegado en su grupo",
+            "enum": [
+              "basic",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
           "name": {
+            "description": "Nombre en params (vocabulario de util_bbdd 8)",
             "title": "Name",
             "type": "string"
           },
@@ -3942,7 +4037,7 @@
             "anyOf": [
               {
                 "items": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/ParamOptionOut"
                 },
                 "type": "array"
               },
@@ -3966,17 +4061,77 @@
             ],
             "title": "Type",
             "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unidad de un valor numérico (s, connections)",
+            "title": "Unit"
           }
         },
         "required": [
           "name",
+          "group",
+          "level",
           "type",
           "required",
           "options",
-          "description",
-          "kind"
+          "unit",
+          "min",
+          "max",
+          "kind",
+          "label",
+          "help"
         ],
         "title": "ParamOut",
+        "type": "object"
+      },
+      "ParamRuleOut": {
+        "description": "Regla entre parámetros: ``one_of`` (exactamente uno con valor), ``requires`` (si se cumple ``when``, todos con\nvalor) o ``applies_when`` (solo se admiten si se cumple ``when``; con ``values``, solo esos valores).",
+        "properties": {
+          "kind": {
+            "enum": [
+              "one_of",
+              "requires",
+              "applies_when"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Params",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "when": {
+            "additionalProperties": true,
+            "description": "Condición {param: valor | [valores] | \"*\"} (\"*\": cualquier valor)",
+            "title": "When",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "params",
+          "when",
+          "values"
+        ],
+        "title": "ParamRuleOut",
         "type": "object"
       },
       "PasswordChange": {

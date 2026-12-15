@@ -14,6 +14,28 @@ const capabilities = {
   bulk: true,
 };
 
+type EngineParam = EngineDetail['params'][number];
+
+/** Parámetro de conexión con los campos de util_bbdd 8 (grupo, nivel, etiqueta, ayuda…) por defecto. */
+function param(fields: Partial<EngineParam> & Pick<EngineParam, 'name' | 'label'>): EngineParam {
+  return {
+    group: 'target',
+    level: 'basic',
+    type: 'string',
+    required: false,
+    default: null,
+    options: null,
+    unit: null,
+    min: null,
+    max: null,
+    kind: 'plain',
+    help: '',
+    ...fields,
+  };
+}
+
+const option = (value: string, label: string) => ({ value, label });
+
 export const PG_ENGINE: EngineDetail = {
   db_type: 'postgresql',
   name: 'PostgreSQL',
@@ -30,71 +52,46 @@ export const PG_ENGINE: EngineDetail = {
   driver_package: 'psycopg[binary,pool]',
   install_command: 'pip install psycopg',
   system_requirements: [],
-  params: [
-    {
-      name: 'host',
-      type: 'string',
-      required: true,
-      default: null,
-      options: null,
-      description: 'Servidor',
-      kind: 'host',
-    },
-    {
-      name: 'user',
-      type: 'string',
-      required: true,
-      default: null,
-      options: null,
-      description: 'Usuario',
-      kind: 'plain',
-    },
-    {
-      name: 'password',
-      type: 'string',
-      required: true,
-      default: null,
-      options: null,
-      description: '',
-      kind: 'secret',
-    },
-    {
-      name: 'database',
-      type: 'string',
-      required: true,
-      default: null,
-      options: null,
-      description: 'BD',
-      kind: 'plain',
-    },
-    {
-      name: 'port',
-      type: 'integer',
-      required: false,
-      default: 5432,
-      options: null,
-      description: 'Puerto',
-      kind: 'plain',
-    },
-    {
-      name: 'tls_mode',
-      type: 'string',
-      required: false,
-      default: null,
-      options: ['disable', 'prefer', 'require', 'verify-ca', 'verify-full'],
-      description: 'Cifrado TLS',
-      kind: 'plain',
-    },
-    {
-      name: 'application_name',
-      type: 'string',
-      required: false,
-      default: null,
-      options: null,
-      description: 'Nombre de la aplicación',
-      kind: 'plain',
-    },
+  groups: [
+    { code: 'target', label: 'Destino' },
+    { code: 'auth', label: 'Credenciales' },
+    { code: 'tls', label: 'Cifrado' },
+    { code: 'advanced', label: 'Avanzado' },
   ],
+  params: [
+    param({
+      name: 'host',
+      label: 'Servidor',
+      help: 'Nombre o IP del servidor',
+      required: true,
+      kind: 'host',
+    }),
+    param({ name: 'user', label: 'Usuario', group: 'auth', required: true }),
+    param({ name: 'password', label: 'Contraseña', group: 'auth', required: true, kind: 'secret' }),
+    param({ name: 'database', label: 'Base de datos', required: true }),
+    param({ name: 'port', label: 'Puerto', type: 'integer', default: 5432, min: 1, max: 65535 }),
+    param({
+      name: 'tls_mode',
+      label: 'Modo TLS',
+      group: 'tls',
+      help: 'Cifrado de la conexión',
+      default: 'prefer',
+      options: [
+        option('disable', 'Sin cifrado'),
+        option('prefer', 'Cifrar si el servidor lo admite'),
+        option('require', 'Cifrar sin validar el certificado'),
+        option('verify-ca', 'Cifrar y validar la CA'),
+        option('verify-full', 'Cifrar y validar la CA y el nombre del servidor'),
+      ],
+    }),
+    param({
+      name: 'application_name',
+      label: 'Nombre de la aplicación',
+      group: 'advanced',
+      level: 'advanced',
+    }),
+  ],
+  rules: [],
 };
 
 export const SQLITE_ENGINE: EngineDetail = {
@@ -104,17 +101,8 @@ export const SQLITE_ENGINE: EngineDetail = {
   default_port: null,
   drivers: [{ name: 'sqlite3', installed: true }],
   capabilities: { ...capabilities, migrate_source: false, migrate_target: false, dump_constraints: false },
-  params: [
-    {
-      name: 'database',
-      type: 'string',
-      required: true,
-      default: null,
-      options: null,
-      description: 'Fichero',
-      kind: 'path',
-    },
-  ],
+  groups: [{ code: 'target', label: 'Destino' }],
+  params: [param({ name: 'database', label: 'Fichero de la base de datos', required: true, kind: 'path' })],
 };
 
 export const HSQLDB_ENGINE: EngineDetail = {
