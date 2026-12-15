@@ -3,7 +3,10 @@
 ## Session metadata
 - id: 2026-12-15-plan-pendientes
 - fechas: 2026-12-15 (inventario, PLAN + AUDIT_PLAN) y 2026-12-16 (B0)
-- rama: `perf/excel-recuentos` (PR #65)
+- ramas: `perf/excel-recuentos` (PR #65) hasta B0; `fix/bulk-borradas-sin-recuento` (3.1.1)
+- nota: la 3.1.0 la publicó otra sesión el 2026-12-15 (merge del PR #65 a las 22:24 UTC, tag y release a las
+  22:35) mientras se escribía este PLAN; B0 verificó por tanto la 3.1.0 ya publicada y la corrección H-B0-1 sale
+  como 3.1.1 (PATCH)
 - skill: tech_debt (PLAN + AUDIT_PLAN) y verificación de la 3.1.0 (B0)
 
 ## Prompt issued
@@ -33,11 +36,11 @@ clave 2 → «Filas borradas: 2» con 1 fila borrada (los 5 motores). La alerta 
 dice («las filas son las que util_bbdd confirmó»), pero la etiqueta afirma «borradas». En la actualización el criterio
 es el mismo con o sin recuento (ya incluía las claves inexistentes) y en la inserción coincide.
 
-Corregido en el PR #65 («Sí, corrígelo», 2026-12-16): sin recuento, un borrado da `min(enviadas − apartadas,
+Corregido en la 3.1.1 («Sí, corrígelo», 2026-12-16): sin recuento, un borrado da `min(enviadas − apartadas,
 matches)`. `matches` lo cuenta `run_bulk` por PK justo antes de borrar (sin `COUNT(*)`; `MatchesChangedError` si
 cambió desde la vista previa). Mismo criterio en `applied_rows` (backend: mensaje del resultado) y `appliedRows`
 (frontend: «Filas borradas»); textos es/en de «Sin comprobar el recuento del destino», `docs/guides/carga.md` y la
-entrada de 3.1.0 del CHANGELOG (no publicada aún). Tests: 2 casos en `test_bulk_message_counts_applied_rows_not_committed`,
+entrada 3.1.1 del CHANGELOG. Tests: 2 casos en `test_bulk_message_counts_applied_rows_not_committed`,
 un borrado con una clave inexistente en `test_without_verify_counts_the_target_table_is_never_counted` (SQLite) y
 «sin recuento, un borrado no cuenta las claves que no existían en el destino» en `bulkRun.test.tsx`.
 

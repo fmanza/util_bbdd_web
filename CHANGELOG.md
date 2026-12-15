@@ -5,6 +5,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-16
+
+SemVer: PATCH. Sin migraciones ni variables nuevas; sin cambios de contrato. La vuelta atrás es la imagen de la 3.1.0.
+Sesión `2026-12-15-plan-pendientes` (B0, verificación de la 3.1.0).
+
+### Fixed
+
+- **Carga bulk sin «Comprobar el recuento del destino»** (3.1.0): en un borrado, «Filas borradas» y el mensaje del
+  resultado contaban también las claves que no existían en el destino (un fichero con las claves 2 y 98, con solo la 2
+  en la tabla, daba 2 borradas). Ahora dan como mucho las coincidencias por clave primaria contadas justo antes de
+  borrar. Inserción y actualización no cambian.
+
 ## [3.1.0] - 2026-12-15
 
 SemVer: MINOR. Sin migraciones de Alembic ni variables nuevas; la vuelta atrás es la imagen de la 3.0.1. Sesión
@@ -17,8 +29,7 @@ SemVer: MINOR. Sin migraciones de Alembic ni variables nuevas; la vuelta atrás 
 - **Opción «Comprobar el recuento del destino»** (`verify_counts`, activada por defecto) en la carga bulk.
   - Desactivada, no se hace el `COUNT(*)` de la tabla destino en la vista previa ni antes y después de la carga. Con
     23 M de filas en MariaDB, cada recuento tardaba de 9 a 30 s.
-  - El resultado da lo que util_bbdd confirmó menos lo apartado, sin comprobarlo; en un borrado, como mucho las filas
-    que coincidían por clave primaria (las claves que no existen en el destino no cuentan como borradas).
+  - El resultado da lo que util_bbdd confirmó menos lo apartado, sin comprobarlo.
   - La vista previa avisa (`target_count_slow`) cuando su recuento tarda 5 s o más.
 
 ### Changed
