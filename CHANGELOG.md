@@ -17,7 +17,8 @@ SemVer: MINOR. Sin migraciones de Alembic ni variables nuevas; la vuelta atrás 
 - **Opción «Comprobar el recuento del destino»** (`verify_counts`, activada por defecto) en la carga bulk.
   - Desactivada, no se hace el `COUNT(*)` de la tabla destino en la vista previa ni antes y después de la carga. Con
     23 M de filas en MariaDB, cada recuento tardaba de 9 a 30 s.
-  - El resultado da lo que util_bbdd confirmó menos lo apartado, sin comprobarlo.
+  - El resultado da lo que util_bbdd confirmó menos lo apartado, sin comprobarlo; en un borrado, como mucho las filas
+    que coincidían por clave primaria (las claves que no existen en el destino no cuentan como borradas).
   - La vista previa avisa (`target_count_slow`) cuando su recuento tarda 5 s o más.
 
 ### Changed

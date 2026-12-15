@@ -14,11 +14,16 @@ import { operationTopic } from '../../../help/helpMap';
  * Filas que la carga cambió en el destino. `committed` de util_bbdd cuenta las enviadas, también las apartadas (G37):
  * en un insert o un borrado manda el recuento de la tabla; en una actualización, las enviadas menos las apartadas.
  * Sin recuentos (`verify_counts` desactivado, 3.1.0) o sin el posterior (`target_rows_after` null), las enviadas menos
- * las apartadas en cualquier operación.
+ * las apartadas; en un borrado, como mucho `matches` (filas del destino con esas claves, contadas por PK justo antes
+ * de borrar): las claves que no existían no borran nada.
  */
 function appliedRows(data: BulkResult): number {
   if (data.target_rows_before === null || data.target_rows_after === null) {
-    return (data.committed ?? 0) - (data.rejected ?? 0);
+    const sent = (data.committed ?? 0) - (data.rejected ?? 0);
+    const matches = data.matches;
+    return data.operation === 'delete' && matches !== null && matches !== undefined
+      ? Math.min(sent, matches)
+      : sent;
   }
   if (data.operation === 'insert') return data.target_rows_after - data.target_rows_before;
   if (data.operation === 'delete') return data.target_rows_before - data.target_rows_after;

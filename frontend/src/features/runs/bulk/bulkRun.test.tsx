@@ -444,6 +444,28 @@ describe('resultado de la carga', () => {
     expect(screen.queryByText('Carga confirmada sin verificar')).not.toBeInTheDocument();
   });
 
+  it('sin recuento, un borrado no cuenta las claves que no existían en el destino', async () => {
+    stubEventSource();
+    stubApi({
+      ...session(ALLOWED),
+      [`GET /api/v1/runs/${APPLY_ID}`]: {
+        body: {
+          ...FINISHED, id: APPLY_ID, operation: 'bulk_apply', status: 'succeeded', my_role: 'owner',
+          params: { preview_run: PREVIEW_ID, confirm: 'destino' }, artifacts: [],
+        },
+      },
+      [`GET /api/v1/runs/${APPLY_ID}/bulk-result`]: {
+        body: { ...RESULT, operation: 'delete', rows: 2, committed: 2, matches: 1, rejected: 0, partitions: [],
+                target_rows_before: null, target_rows_after: null, verified: null, verify_counts: false },
+      },
+    }); // prettier-ignore
+
+    renderRoute(`/runs/${APPLY_ID}`);
+
+    expect(await screen.findByText('Sin comprobar el recuento del destino')).toBeInTheDocument();
+    expect(screen.getByText('Filas borradas').nextElementSibling).toHaveTextContent('1');
+  });
+
   it('avisa si no se cargó ninguna fila porque todas se apartaron', async () => {
     stubEventSource();
     stubApi({
