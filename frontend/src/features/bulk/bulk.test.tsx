@@ -254,6 +254,7 @@ describe('pestaña Carga', () => {
         mapping: { ID: 'id' },
         on_error: 'raise',
         parallel: false,
+        verify_counts: true,
       },
     });
   });
@@ -472,6 +473,28 @@ describe('pestaña Carga', () => {
       params: Record<string, unknown>;
     };
     expect(body.params).toMatchObject({ operation: 'insert', parallel: false, disable_indexes: true });
+  });
+
+  it('comprobar el recuento del destino: activado por defecto y se puede desactivar en cualquier operación', async () => {
+    const fetchMock = stubTab();
+    const user = userEvent.setup();
+
+    await openTab(user);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Fichero' }), UPLOAD.id);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Conexión destino' }), 'destino');
+    await user.type(screen.getByRole('combobox', { name: 'Tabla destino' }), 'clientes');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Operación' }), 'delete');
+
+    const verify = screen.getByRole('switch', { name: /^Comprobar el recuento del destino/ });
+    expect(verify).toBeChecked();
+    await user.click(verify);
+    await user.click(screen.getByRole('button', { name: 'Vista previa' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
+    const body = (await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()) as {
+      params: Record<string, unknown>;
+    };
+    expect(body.params).toMatchObject({ operation: 'delete', verify_counts: false });
   });
 
   it('con un Excel, una hoja vacía (o que falla) deja elegir otra', async () => {

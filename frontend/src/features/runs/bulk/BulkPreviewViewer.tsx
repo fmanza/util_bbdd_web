@@ -49,6 +49,8 @@ const HINT_COLORS: Readonly<Record<string, MantineColor>> = {
   indexes_oracle: 'yellow',
   indexes_no_effect: 'blue',
   indexes_none: 'blue',
+  // «Comprobar el recuento del destino» (3.1.0): el recuento de la vista previa fue lento.
+  target_count_slow: 'blue',
 };
 
 /**
@@ -297,7 +299,10 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
           </Text>
           <SimpleGrid cols={{ base: 2, sm: 4 }}>
             <Stat label={t('bulk.preview.rows')} value={data.rows} />
-            <Stat label={t('bulk.preview.targetRows')} value={data.target_rows} />
+            <Stat
+              label={t('bulk.preview.targetRows')}
+              value={data.target_rows ?? t('bulk.preview.targetRowsNotCounted')}
+            />
             <Stat
               label={t(`bulk.preview.matches.${data.operation}`)}
               value={data.matches === null || data.matches === undefined ? '—' : data.matches}

@@ -31,7 +31,8 @@ class BulkHintOut(_Bulk):
         "update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o "
         "update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); con "
         "disable_indexes, indexes_postgresql/indexes_sqlserver/indexes_oracle (params.indexes), indexes_no_effect "
-        "(params.engine: InnoDB en carga atómica o SQLite) o indexes_none; "
+        "(params.engine: InnoDB en carga atómica o SQLite) o indexes_none; target_count_slow (el recuento de la "
+        "tabla destino tardó params.seconds: la carga hará dos más; se pueden evitar con verify_counts=false); "
         "la interfaz ignora los códigos que no conoce",
     )
     params: dict[str, int | str] = {}
@@ -50,7 +51,14 @@ class BulkPreviewOut(_Bulk):
     primary_key: list[str] = []
     errors: list[str] = Field(description="Errores de validación: con alguno no se puede cargar")
     matches: int | None = Field(description="Filas del destino con la misma PK (las que update/delete tocarán)")
-    target_rows: int
+    target_rows: int | None = Field(
+        description="Filas de la tabla destino (COUNT(*)); null sin verify_counts (3.1.0)",
+    )
+    verify_counts: bool = Field(
+        default=True,
+        description="La vista previa y la carga cuentan la tabla destino y comprueban lo confirmado (3.1.0); true en "
+        "vistas previas anteriores",
+    )
     parallel: BulkPlanOut
     sample: list[list[str | None]]
     sql_file: str | None = Field(description="Ruta del SQL generado dentro de outputs/ (null si hay errores)")
@@ -120,15 +128,19 @@ class BulkResultOut(_Bulk):
         "a la 1.5.0",
     )
     matches: int | None = None
-    target_rows_before: int
+    target_rows_before: int | None = Field(description="Filas del destino antes de la carga; null sin verify_counts")
     target_rows_after: int | None = Field(
-        description="Filas del destino tras la carga; null si no se pudieron contar (p. ej. read_timeout de "
-        "MariaDB/MySQL en una tabla grande): la carga quedó confirmada pero sin verificar",
+        description="Filas del destino tras la carga; null sin verify_counts o si no se pudieron contar (p. ej. "
+        "read_timeout de MariaDB/MySQL en una tabla grande): la carga quedó confirmada pero sin verificar",
     )
     verified: bool | None = Field(
         default=None,
         description="El recuento del destino antes/después cuadra con committed (false: revisar); null si no se "
-        "puede comprobar (rechazos, error, particiones fallidas o resultado anterior)",
+        "puede comprobar (sin verify_counts, rechazos, error, particiones fallidas o resultado anterior)",
+    )
+    verify_counts: bool = Field(
+        default=True,
+        description="Se contó la tabla destino antes y después (3.1.0); false: se desactivó en la vista previa",
     )
     rejected: int = 0
     error: str | None = Field(default=None, description="Primera línea del error del motor, sin valores de filas")

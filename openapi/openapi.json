@@ -494,7 +494,7 @@
         "description": "Aviso de rendimiento de la vista previa: informativo, no bloquea ni cambia lo que se carga.",
         "properties": {
           "code": {
-            "description": "sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); con disable_indexes, indexes_postgresql/indexes_sqlserver/indexes_oracle (params.indexes), indexes_no_effect (params.engine: InnoDB en carga atómica o SQLite) o indexes_none; la interfaz ignora los códigos que no conoce",
+            "description": "sqlserver_pymssql (INSERT en SQL Server con pymssql: mucho más lento que pyodbc), parallel_available (sin «Paralelo», util_bbdd repartiría la carga en params.workers hilos, no atómica), update_row_by_row (UPDATE fila a fila: falta params.privilege para la tabla temporal), update_privilege_unverified (no se pudo comprobar params.privilege sin escribir) o update_openjson_unavailable (SQL Server con nivel de compatibilidad < 130: UPDATE fila a fila); con disable_indexes, indexes_postgresql/indexes_sqlserver/indexes_oracle (params.indexes), indexes_no_effect (params.engine: InnoDB en carga atómica o SQLite) o indexes_none; target_count_slow (el recuento de la tabla destino tardó params.seconds: la carga hará dos más; se pueden evitar con verify_counts=false); la interfaz ignora los códigos que no conoce",
             "title": "Code",
             "type": "string"
           },
@@ -843,8 +843,16 @@
             "type": "string"
           },
           "target_rows": {
-            "title": "Target Rows",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filas de la tabla destino (COUNT(*)); null sin verify_counts (3.1.0)",
+            "title": "Target Rows"
           },
           "upload_filename": {
             "anyOf": [
@@ -856,6 +864,12 @@
               }
             ],
             "title": "Upload Filename"
+          },
+          "verify_counts": {
+            "default": true,
+            "description": "La vista previa y la carga cuentan la tabla destino y comprueban lo confirmado (3.1.0); true en vistas previas anteriores",
+            "title": "Verify Counts",
+            "type": "boolean"
           }
         },
         "required": [
@@ -980,12 +994,20 @@
                 "type": "null"
               }
             ],
-            "description": "Filas del destino tras la carga; null si no se pudieron contar (p. ej. read_timeout de MariaDB/MySQL en una tabla grande): la carga quedó confirmada pero sin verificar",
+            "description": "Filas del destino tras la carga; null sin verify_counts o si no se pudieron contar (p. ej. read_timeout de MariaDB/MySQL en una tabla grande): la carga quedó confirmada pero sin verificar",
             "title": "Target Rows After"
           },
           "target_rows_before": {
-            "title": "Target Rows Before",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filas del destino antes de la carga; null sin verify_counts",
+            "title": "Target Rows Before"
           },
           "verified": {
             "anyOf": [
@@ -996,8 +1018,14 @@
                 "type": "null"
               }
             ],
-            "description": "El recuento del destino antes/después cuadra con committed (false: revisar); null si no se puede comprobar (rechazos, error, particiones fallidas o resultado anterior)",
+            "description": "El recuento del destino antes/después cuadra con committed (false: revisar); null si no se puede comprobar (sin verify_counts, rechazos, error, particiones fallidas o resultado anterior)",
             "title": "Verified"
+          },
+          "verify_counts": {
+            "default": true,
+            "description": "Se contó la tabla destino antes y después (3.1.0); false: se desactivó en la vista previa",
+            "title": "Verify Counts",
+            "type": "boolean"
           }
         },
         "required": [

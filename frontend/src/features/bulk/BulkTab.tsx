@@ -114,6 +114,7 @@ export function BulkTab({ project }: { project: Project }) {
   const [overrideIdentity, setOverrideIdentity] = useState(false);
   const [excludePk, setExcludePk] = useState(false);
   const [disableIndexes, setDisableIndexes] = useState(false);
+  const [verifyCounts, setVerifyCounts] = useState(true);
 
   const info = useUploadInfo(project.id, uploadId || null, read);
   // Excel: el selector de hoja depende del tipo del fichero, no de que la última lectura fuera bien, y las hojas son
@@ -206,6 +207,7 @@ export function BulkTab({ project }: { project: Project }) {
           ...(read.encoding ? { encoding: read.encoding } : {}),
           on_error: isolate ? 'isolate' : 'raise',
           parallel,
+          verify_counts: verifyCounts,
           // Solo en un insert; `override_identity` solo en PostgreSQL (GENERATED ALWAYS AS IDENTITY).
           ...(operation === 'insert'
             ? {
@@ -491,6 +493,12 @@ export function BulkTab({ project }: { project: Project }) {
                 setParallel(event.currentTarget.checked);
                 if (event.currentTarget.checked) setDisableIndexes(false);
               }}
+            />
+            <Switch
+              label={t('bulk.form.verifyCounts')}
+              description={t('bulk.form.verifyCountsHint')}
+              checked={verifyCounts}
+              onChange={(event) => setVerifyCounts(event.currentTarget.checked)}
             />
             {operation === 'insert' && (
               <Switch

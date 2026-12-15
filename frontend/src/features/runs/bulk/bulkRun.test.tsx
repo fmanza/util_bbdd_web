@@ -44,6 +44,7 @@ const PREVIEW: BulkPreview = {
   memory_warning: false,
   performance_hints: [],
   disable_indexes: false,
+  verify_counts: true,
 }; // prettier-ignore
 
 const SQL_ARTIFACT = {
@@ -154,6 +155,24 @@ describe('vista previa de la carga', () => {
     expect(screen.getByText('Con plan paralelo, 4 hilos')).toBeInTheDocument();
     expect(screen.getByText(/repartiría esta carga en 4 hilos/)).toBeInTheDocument();
     expect(screen.queryByText(/futuro/)).not.toBeInTheDocument();
+  });
+
+  it('sin «Comprobar el recuento del destino»: filas de la tabla «sin contar»; con él, aviso si fue lento', async () => {
+    stubPreview({ preview: { ...PREVIEW, target_rows: null, verify_counts: false } });
+    const { unmount } = renderRoute(`/runs/${PREVIEW_ID}`);
+
+    expect(await screen.findByText('Filas en la tabla')).toBeInTheDocument();
+    expect(screen.getByText('Filas en la tabla').nextElementSibling).toHaveTextContent('sin contar');
+    unmount();
+
+    const hints = [{ code: 'target_count_slow', params: { seconds: 31 } }];
+    stubPreview({ preview: { ...PREVIEW, target_rows: 23161133, performance_hints: hints } });
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    expect(await screen.findByText('Contar la tabla destino tardó 31 s')).toBeInTheDocument();
+    expect(
+      screen.getByText(/repite la vista previa sin «Comprobar el recuento del destino»/),
+    ).toBeInTheDocument();
   });
 
   it('avisos de la estrategia del UPDATE: fila a fila, privilegio sin comprobar y sin OPENJSON', async () => {
@@ -320,6 +339,7 @@ describe('resultado de la carga', () => {
     ],
     pk_sync: [],
     index_results: [],
+    verify_counts: true,
   };
 
   it('muestra filas antes y después, apartadas y particiones, sin relanzar', async () => {
@@ -397,6 +417,31 @@ describe('resultado de la carga', () => {
     expect(await screen.findByText('Carga confirmada sin verificar')).toBeInTheDocument();
     expect(screen.getByText('Filas después').nextElementSibling).toHaveTextContent('—');
     expect(screen.getByText('Filas insertadas').nextElementSibling).toHaveTextContent('3');
+  });
+
+  it('sin «Comprobar el recuento del destino»: antes y después «sin contar», sin aviso de fallo', async () => {
+    stubEventSource();
+    stubApi({
+      ...session(ALLOWED),
+      [`GET /api/v1/runs/${APPLY_ID}`]: {
+        body: {
+          ...FINISHED, id: APPLY_ID, operation: 'bulk_apply', status: 'succeeded', my_role: 'owner',
+          params: { preview_run: PREVIEW_ID, confirm: 'destino' }, artifacts: [],
+        },
+      },
+      [`GET /api/v1/runs/${APPLY_ID}/bulk-result`]: {
+        body: { ...RESULT, rejected: 0, partitions: [], target_rows_before: null, target_rows_after: null,
+                verified: null, verify_counts: false },
+      },
+    }); // prettier-ignore
+
+    renderRoute(`/runs/${APPLY_ID}`);
+
+    expect(await screen.findByText('Sin comprobar el recuento del destino')).toBeInTheDocument();
+    expect(screen.getByText('Filas antes').nextElementSibling).toHaveTextContent('sin contar');
+    expect(screen.getByText('Filas después').nextElementSibling).toHaveTextContent('sin contar');
+    expect(screen.getByText('Filas insertadas').nextElementSibling).toHaveTextContent('3');
+    expect(screen.queryByText('Carga confirmada sin verificar')).not.toBeInTheDocument();
   });
 
   it('avisa si no se cargó ninguna fila porque todas se apartaron', async () => {

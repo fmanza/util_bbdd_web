@@ -426,6 +426,100 @@ def test_failed_count_after_the_load_leaves_it_unverified(tmp_path: Path, monkey
         con.close()
 
 
+@pytest.mark.parametrize(
+    ("operation", "frame_rows", "applied", "left"),
+    [("insert", {"id": [2, 3], "nombre": ["eva", "luis"]}, 2, 3), ("delete", {"id": [1]}, 1, 0)],
+)
+def test_without_verify_counts_the_target_table_is_never_counted(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+    frame_rows: dict[str, list[object]],
+    applied: int,
+    left: int,
+) -> None:
+    """«Comprobar el recuento del destino» desactivado (3.1.0): sin COUNT(*) en la vista previa ni en la carga; las
+    coincidencias por PK de un delete se siguen contando (``MatchesChangedError``)."""
+    import sqlite3
+
+    import pandas as pd
+
+    from app.integrations.util_bbdd import bulk
+    from app.integrations.util_bbdd.bulk import BulkOptions, build_bulk_preview, run_bulk
+    from app.jobs.operations.bulk import applied_rows, result_message
+
+    target, database = _sqlite_target(tmp_path)
+    frame = pd.DataFrame(frame_rows)
+    options = BulkOptions(table="clientes", operation=operation, verify_counts=False)  # type: ignore[arg-type]
+
+    def never(engine: object, table: object) -> int:
+        raise AssertionError("COUNT(*) del destino con verify_counts=False")
+
+    monkeypatch.setattr(bulk, "_count", never)
+    preview = build_bulk_preview(target, frame, options, outputs_dir=tmp_path / "p", work_dir=tmp_path / "w")  # type: ignore[arg-type]
+    result = run_bulk(
+        target, frame, options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "o",  # type: ignore[arg-type]
+        expected_matches=preview["matches"],
+    )  # fmt: skip
+
+    assert (preview["target_rows"], preview["verify_counts"], preview["errors"]) == (None, False, [])
+    assert [h["code"] for h in preview["performance_hints"]] == []
+    assert preview["matches"] == (1 if operation == "delete" else 0)  # en un insert, informativo
+    assert (result["target_rows_before"], result["target_rows_after"], result["verified"]) == (None, None, None)
+    assert (result["error"], result["verify_counts"], applied_rows(result)) == (None, False, applied)
+    assert result_message(result).endswith("; sin comprobar el recuento del destino (desactivado en la vista previa)")
+    con = sqlite3.connect(database)
+    try:
+        assert con.execute("SELECT COUNT(*) FROM clientes").fetchone() == (left,)
+    finally:
+        con.close()
+
+
+def test_a_slow_count_of_the_target_is_hinted_in_the_preview(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``target_count_slow`` con el tiempo medido del recuento de la vista previa, a partir de SLOW_COUNT_SECONDS."""
+    import pandas as pd
+
+    from app.integrations.util_bbdd import bulk
+    from app.integrations.util_bbdd.bulk import BulkOptions, build_bulk_preview, count_hints
+
+    target, _ = _sqlite_target(tmp_path)
+    frame = pd.DataFrame({"id": [2], "nombre": ["eva"]})
+    monkeypatch.setattr(bulk, "_timed_count", lambda engine, table: (23_161_133, 8.7))
+
+    preview = build_bulk_preview(
+        target, frame, BulkOptions(table="clientes", operation="insert"),  # type: ignore[arg-type]
+        outputs_dir=tmp_path / "p", work_dir=tmp_path / "w",
+    )  # fmt: skip
+
+    assert (preview["target_rows"], preview["verify_counts"]) == (23_161_133, True)
+    assert {"code": "target_count_slow", "params": {"seconds": 9}} in preview["performance_hints"]
+    assert count_hints(bulk.SLOW_COUNT_SECONDS - 0.1) == [] and count_hints(None) == []
+
+
+def test_bulk_documents_before_and_after_verify_counts_validate() -> None:
+    """Documentos guardados antes de la 3.1.0 (sin ``verify_counts``) y sin recuentos (con ``verify_counts=false``)."""
+    from app.api.v1.schemas_bulk import BulkResultOut
+
+    plan = {"workers": 1}
+    old = BulkResultOut.model_validate(
+        {
+            "operation": "insert",
+            "table": "t",
+            "rows": 1,
+            "target_rows_before": 1,
+            "target_rows_after": 2,
+            "parallel": plan,
+        }
+    )
+    new = BulkResultOut.model_validate(
+        {"operation": "insert", "table": "t", "rows": 1, "target_rows_before": None, "target_rows_after": None,
+         "verify_counts": False, "parallel": plan}
+    )  # fmt: skip
+
+    assert (old.verify_counts, old.target_rows_before) == (True, 1)
+    assert (new.verify_counts, new.target_rows_before, new.verified) == (False, None, None)
+
+
 def test_an_excel_is_read_once_per_run_and_left_untouched(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """La vista previa y la carga recorren el fichero 2 o 3 veces. Un Excel se lee una vez (medido el 2026-12-11: 5 s
     por lectura de 100 000 filas) y la carga no modifica el ``DataFrame`` que se reutiliza; un CSV se vuelve a abrir."""

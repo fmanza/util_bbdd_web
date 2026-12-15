@@ -1567,6 +1567,8 @@
       "parallelHint": "Más rápido en tablas grandes, pero deja de ser atómico (una transacción por partición).",
       "disableIndexes": "Desactivar los índices secundarios durante la carga",
       "disableIndexesHint": "Los índices no únicos se desactivan antes de insertar y se reconstruyen al terminar: más rápido en tablas con índices (hasta un 85 % en Oracle), pero cambia la estructura del destino mientras dura. No se combina con el plan paralelo.",
+      "verifyCounts": "Comprobar el recuento del destino",
+      "verifyCountsHint": "Cuenta las filas de la tabla en la vista previa y antes y después de cargar, para comprobar lo que se confirmó y detectar escrituras de otros procesos. En tablas muy grandes cada recuento puede tardar segundos o minutos.",
       "preview": "Vista previa",
       "readingFile": "Leyendo el fichero…",
       "readingTable": "Leyendo las columnas de la tabla…",
@@ -1583,6 +1585,7 @@
       "route": "{{operation}} «{{file}}» en {{table}} ({{target}})",
       "rows": "Filas del fichero",
       "targetRows": "Filas en la tabla",
+      "targetRowsNotCounted": "sin contar",
       "matches": {
         "insert": "Claves que ya existen",
         "update": "Filas que se actualizarán",
@@ -1642,6 +1645,10 @@
         "indexes_none": {
           "title": "La tabla no tiene índices secundarios que desactivar",
           "text": "La clave primaria y los índices únicos no se desactivan nunca. La carga irá igual que sin la opción."
+        },
+        "target_count_slow": {
+          "title": "Contar la tabla destino tardó {{seconds}} s",
+          "text": "La carga la contará dos veces más (antes y después) para comprobar lo confirmado. Si la tabla es muy grande y no necesitas esa comprobación, repite la vista previa sin «Comprobar el recuento del destino»."
         }
       },
       "sqlSample": "SQL de muestra: las primeras {{sample}} de {{rows}} filas. La validación, las filas y las coincidencias cubren el fichero entero.",
@@ -1700,6 +1707,8 @@
       "cancelledUndone": "La carga se deshizo entera: no se escribió nada en el destino.",
       "cancelledPartial_one": "Queda confirmada {{count}} fila de las particiones que terminaron antes de cancelar; las demás se deshicieron.",
       "cancelledPartial_other": "Quedan confirmadas {{count}} filas de las particiones que terminaron antes de cancelar; las demás se deshicieron.",
+      "notCountedTitle": "Sin comprobar el recuento del destino",
+      "notCounted": "La vista previa se lanzó sin «Comprobar el recuento del destino»: no se contó la tabla antes ni después. Las filas son las que util_bbdd confirmó, menos las apartadas.",
       "uncountedTitle": "Carga confirmada sin verificar",
       "uncounted": "util_bbdd confirmó la carga, pero la tabla destino no se pudo contar después (en MariaDB/MySQL, el read_timeout de la conexión, 30 s por defecto, se queda corto en tablas grandes). Comprueba el número de filas en el destino y no repitas la carga sin hacerlo.",
       "mismatchTitle": "El recuento del destino no cuadra",
