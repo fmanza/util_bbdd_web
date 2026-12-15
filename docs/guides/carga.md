@@ -132,8 +132,9 @@ avisa. Artefactos: `result.json`, la auditoría de util_bbdd `carga.jsonl` y, si
 `.jsonl` es de **JSON Lines**: un registro JSON por línea, un evento de la carga en cada una.
 
 Sin «Comprobar el recuento del destino» (3.1.0) no se cuenta la tabla: «Filas antes» y «Filas después» salen «sin
-contar», no hay comprobación y las filas aplicadas son las que util_bbdd confirmó, menos las apartadas. El resultado
-lo indica, y `result.json` lleva `"verify_counts": false`.
+contar», no hay comprobación y las filas aplicadas son las que util_bbdd confirmó, menos las apartadas; en un borrado,
+como mucho las que coincidían por clave primaria justo antes de borrar (una clave que no existe no borra nada). El
+resultado lo indica, y `result.json` lleva `"verify_counts": false`.
 
 > **Destino MariaDB o MySQL con tablas grandes**: util_bbdd usa por defecto `read_timeout = 30` (segundos). Si el
 > recuento de la tabla tras la carga tarda más, la carga sigue confirmada pero el resultado sale **sin verificar**:

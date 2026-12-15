@@ -1708,7 +1708,7 @@
       "cancelledPartial_one": "Queda confirmada {{count}} fila de las particiones que terminaron antes de cancelar; las demás se deshicieron.",
       "cancelledPartial_other": "Quedan confirmadas {{count}} filas de las particiones que terminaron antes de cancelar; las demás se deshicieron.",
       "notCountedTitle": "Sin comprobar el recuento del destino",
-      "notCounted": "La vista previa se lanzó sin «Comprobar el recuento del destino»: no se contó la tabla antes ni después. Las filas son las que util_bbdd confirmó, menos las apartadas.",
+      "notCounted": "La vista previa se lanzó sin «Comprobar el recuento del destino»: no se contó la tabla antes ni después. Las filas son las que util_bbdd confirmó, menos las apartadas; en un borrado, como mucho las que coincidían por clave primaria.",
       "uncountedTitle": "Carga confirmada sin verificar",
       "uncounted": "util_bbdd confirmó la carga, pero la tabla destino no se pudo contar después (en MariaDB/MySQL, el read_timeout de la conexión, 30 s por defecto, se queda corto en tablas grandes). Comprueba el número de filas en el destino y no repitas la carga sin hacerlo.",
       "mismatchTitle": "El recuento del destino no cuadra",

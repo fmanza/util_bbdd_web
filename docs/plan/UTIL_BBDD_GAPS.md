@@ -3,7 +3,7 @@
 Peticiones para util_bbdd detectadas desde la web. **No se parchea util_bbdd desde aquí**: cada hueco tiene un rodeo
 en la capa anticorrupción (`backend/app/integrations/util_bbdd/`) hasta que la librería lo resuelva.
 
-Versión analizada inicialmente: **util_bbdd 4.0.0** (2026-10-19); versión fijada hoy: **7.2.1** (2026-12-12). Plan para resolverlos en util_bbdd y retirar los rodeos:
+Versión analizada inicialmente: **util_bbdd 4.0.0** (2026-10-19); versión fijada hoy: **8.0.0** (2026-12-15; la 8.0.1 solo corrige `migrate_conn_params` de Oracle, que la web ya cubre con su migración `0019`). Plan para resolverlos en util_bbdd y retirar los rodeos:
 [UTIL_BBDD_GAPS_PLAN.md](UTIL_BBDD_GAPS_PLAN.md).
 
 | # | Hueco | Impacto en la web | Rodeo actual | Petición a util_bbdd | Estado |

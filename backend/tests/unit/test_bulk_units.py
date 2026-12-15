@@ -377,6 +377,13 @@ def _result(
         (_result("delete", 5, 5, 1, 10, None), 4,
          "DELETE terminado: 4 filas borradas, 1 filas apartadas en rechazos.csv; no se pudo contar el destino tras la "
          "carga (¿read_timeout de la conexión?): compruébalo en la tabla"),
+
+        # Sin recuentos, un borrado no pasa de las coincidencias por PK: las claves inexistentes no borran nada.
+        ({**_result("delete", 2, 2, 0, None, None), "matches": 1, "verify_counts": False}, 1,
+         "DELETE terminado: 1 filas borradas; sin comprobar el recuento del destino (desactivado en la vista previa)"),
+        ({**_result("delete", 5, 5, 1, 10, None), "matches": 5}, 4,
+         "DELETE terminado: 4 filas borradas, 1 filas apartadas en rechazos.csv; no se pudo contar el destino tras la "
+         "carga (¿read_timeout de la conexión?): compruébalo en la tabla"),
     ],
 )  # fmt: skip
 def test_bulk_message_counts_applied_rows_not_committed(result: dict[str, object], applied: int, message: str) -> None:
@@ -428,7 +435,11 @@ def test_failed_count_after_the_load_leaves_it_unverified(tmp_path: Path, monkey
 
 @pytest.mark.parametrize(
     ("operation", "frame_rows", "applied", "left"),
-    [("insert", {"id": [2, 3], "nombre": ["eva", "luis"]}, 2, 3), ("delete", {"id": [1]}, 1, 0)],
+    [
+        ("insert", {"id": [2, 3], "nombre": ["eva", "luis"]}, 2, 3),
+        ("delete", {"id": [1]}, 1, 0),
+        ("delete", {"id": [1, 98]}, 1, 0),  # la clave 98 no existe: no cuenta como borrada
+    ],
 )
 def test_without_verify_counts_the_target_table_is_never_counted(
     tmp_path: Path,

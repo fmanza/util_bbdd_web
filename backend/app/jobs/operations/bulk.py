@@ -240,10 +240,13 @@ def applied_rows(result: dict[str, Any]) -> int:
     ``committed`` de util_bbdd cuenta las filas enviadas, también las apartadas (G37): en un insert o un borrado manda
     el recuento de la tabla; en una actualización, que no cambia el recuento, las enviadas menos las apartadas
     (incluye las claves que no existían). Sin recuentos (``verify_counts`` desactivado, o ``target_rows_after`` None
-    porque falló el posterior), las enviadas menos las apartadas en cualquier operación.
+    porque falló el posterior), las enviadas menos las apartadas; en un borrado, como mucho ``matches`` (las filas
+    del destino con esas claves, contadas por PK justo antes de borrar): las claves que no existían no borran nada.
     """
     if result["target_rows_before"] is None or result["target_rows_after"] is None:
-        return int(result["committed"] or 0) - int(result["rejected"] or 0)
+        sent = int(result["committed"] or 0) - int(result["rejected"] or 0)
+        matches = result.get("matches")
+        return min(sent, int(matches)) if result["operation"] == "delete" and matches is not None else sent
     if result["operation"] == "insert":
         return int(result["target_rows_after"]) - int(result["target_rows_before"])
     if result["operation"] == "delete":

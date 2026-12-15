@@ -1708,7 +1708,7 @@
       "cancelledPartial_one": "{{count}} row remains committed from the partitions that finished before cancelling; the rest were rolled back.",
       "cancelledPartial_other": "{{count}} rows remain committed from the partitions that finished before cancelling; the rest were rolled back.",
       "notCountedTitle": "Target row count not checked",
-      "notCounted": "The preview was run without «Check the target row count»: the table was not counted before or after. The rows are those util_bbdd committed, minus the set-aside ones.",
+      "notCounted": "The preview was run without «Check the target row count»: the table was not counted before or after. The rows are those util_bbdd committed, minus the set-aside ones; in a delete, at most those matching by primary key.",
       "uncountedTitle": "Bulk load committed but not verified",
       "uncounted": "util_bbdd committed the bulk load, but the target table could not be counted afterwards (on MariaDB/MySQL, the connection's read_timeout, 30 s by default, falls short on large tables). Check the number of rows in the target and do not repeat the bulk load without doing so.",
       "mismatchTitle": "The target's row count does not add up",
