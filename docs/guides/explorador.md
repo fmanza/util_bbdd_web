@@ -76,8 +76,8 @@ terminar. Ctrl+Enter ejecuta.
 
 - Si la consulta falla, se muestra el mensaje del motor (recortado), para poder corregirla.
 - Tiempo máximo: 30 s; filas: hasta 1000 (configurable por el administrador del servidor); *Máx. filas* pide menos.
-  Si se agota el tiempo, «La base de datos no respondió a tiempo» (en PostgreSQL el límite lo aplica también el
-  servidor).
+  Si se agota el tiempo, «La base de datos no respondió a tiempo». En PostgreSQL, MySQL y MariaDB el límite lo aplica
+  también el servidor, que corta la consulta y no la deja ejecutándose (MySQL y MariaDB desde la 3.2.0).
 - Todas las ejecuciones quedan en la **auditoría** con el texto de la consulta.
 - Las cabeceras son los nombres que da el motor: en Oracle, en mayúsculas salvo que el alias vaya entre comillas
   (`SELECT nombre AS "nombre" …`).

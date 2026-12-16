@@ -46,7 +46,7 @@ El formulario aplica las **reglas** de util_bbdd antes de guardar (el servidor l
 |---|---|
 | Uno de varios | Oracle: un selector elige *Nombre de servicio*, *SID* o *DSN*; solo se pide y se guarda el elegido |
 | Obligatorio si… | Oracle con `oracle_client_mode = thick` exige `oracle_client_path`; MySQL con `tls_mode = verify-full`, `tls_ca` |
-| Solo aplica si… | Un campo que no aplica se oculta y no se guarda; Oracle en modo thick no ofrece `tls_mode = verify-ca` |
+| Solo aplica si… | Un campo que no aplica se oculta y no se guarda; Oracle en modo thick no ofrece `tls_mode = verify-ca` ni `tls_ca` |
 | Rango | Un valor fuera de su mínimo o máximo (p. ej. un tiempo negativo) se rechaza con el rango permitido |
 
 Notas por motor:
@@ -58,7 +58,10 @@ Notas por motor:
   (`host:puerto/servicio`). Para Oracle 11g, `oracle_client_mode = thick` y `oracle_client_path` con la carpeta del
   Instant Client **dentro de la carpeta de ficheros** (p. ej. `instantclient_19_32`, la misma que
   `UBW_ORACLE_CLIENT_DIR`). El administrador prepara la imagen y copia el cliente
-  ([despliegue](deployment.md#oracle-en-modo-thick-instant-client)).
+  ([despliegue](deployment.md#oracle-en-modo-thick-instant-client)). Con TLS (`tls_mode` `verify-ca` o
+  `verify-full`), `tls_ca` (desde la 3.2.0, solo en modo thin) es la CA que firmó el certificado del servidor; sin
+  ella, se usa el almacén del sistema. Con `verify-full`, `host` debe ser el nombre que figura en el certificado: el
+  driver no acepta una IP aunque el certificado la incluya.
 - **HSQLDB** necesita la imagen con Java (`WITH_HSQLDB=true`) y el JAR en la carpeta de ficheros.
 - **SQL Server** usa `pymssql` por defecto (`driver`); `pyodbc` requiere la imagen `WITH_ODBC=true`. Con `pyodbc`
   y sin `odbc_driver` se usa el «ODBC Driver NN for SQL Server» más reciente instalado (en esa imagen, el 18), así
@@ -66,6 +69,10 @@ Notas por motor:
   6 veces al insertar y 18 al actualizar ([rendimiento de la carga](carga.md#rendimiento-por-motor)).
 - El cifrado se configura igual en todos los motores: `tls_mode` (`disable`, `require`, `verify-ca`, `verify-full`,
   según el motor) y los certificados `tls_ca`, `tls_cert` y `tls_key`, que deben estar en la carpeta de ficheros.
+- **MySQL y MariaDB** (desde la 3.2.0): `query_timeout` y `lock_timeout`, en segundos (0, sin límite), en el grupo
+  *Tiempos de espera*. En MariaDB `query_timeout` corta **cualquier** sentencia, también las escrituras, igual que en
+  PostgreSQL: en una conexión que sea destino de un volcado o una carga, déjalo en 0 o pon un valor holgado. En MySQL
+  solo corta las consultas de lectura. `lock_timeout` limita la espera por bloqueos de filas y de tablas.
 - `init_command` (MariaDB) no se admite: ejecutaría SQL arbitrario al conectar.
 
 ### Parámetros renombrados en la 3.0.0
