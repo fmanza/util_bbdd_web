@@ -6,9 +6,13 @@ The **explorer** (**Explore** button on a connection's page) browses the databas
 
 ## Browse
 
-- Choose the **schema** and the list shows its tables, views and routines, with search.
-- Choosing an object shows its **columns**, **indexes**, **foreign keys** and its **DDL** with highlighting and
-  **Copy**.
+- Choose the **schema** and the list shows its tables, views and routines, with search. System schemas are hidden
+  unless you tick **Show system schemas**.
+- The schema's metadata is read once and kept; below the list you see when (“Read: …”). **Refresh** reads it again
+  from the database (for example, after creating tables); editing the connection also discards it.
+- Choosing a table, its tabs show the **Columns**, the **Keys** (primary, unique and checks), the **Indexes**, the
+  **Relationships** (foreign keys in both directions: *References* and *Referenced by*) and its **DDL** with
+  highlighting and **Copy DDL**. For a view or routine you see its DDL.
 
 <a id="queries"></a>
 

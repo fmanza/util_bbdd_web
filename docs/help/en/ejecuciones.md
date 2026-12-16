@@ -11,6 +11,12 @@ in cards. The less common options are under **Advanced options**. The form foote
 example, “Only reads the connection”) and warns if something is sensitive. Its **maximum time** is shown below the
 title.
 
+The *Diagnostics* category has the *Prueba del motor de ejecuciones* operation (run engine test; operation names are
+shown in Spanish): a simulated run that checks that the server processes runs. It does a number of *Steps* with a wait
+(*Seconds per step*), can *Fail on purpose* to see how an error is shown and, if you choose a *Connection to test*,
+tests it from the server. It generates sample artefacts (Markdown, HTML, SQL and SVG) and does not write to any
+database.
+
 <a id="estados"></a>
 
 ## States
@@ -22,14 +28,15 @@ title.
 | Succeeded | Finished correctly |
 | Failed | Finished with an error: the message explains why |
 | Cancelled | Someone cancelled it |
+| Purged | Its files were deleted (manually, by retention or by quota); the summary stays in the history |
 
 <a id="detalle"></a>
 
 ## The run detail
 
 From top to bottom: header with the actions, state and progress, who launched it and when, **Configuration** (folded:
-the parameters it was launched with; “Only those differing from the current default” shows what is not the default), the operation's **results**
-in foldable sections and the **artefacts**.
+the parameters it was launched with; “Only those differing from the current default” shows what is not the
+default), the operation's **results** in foldable sections and the **artefacts**.
 
 - **Relaunch** creates a new run with the same parameters.
 - **Cancel** stops it; writes only stop between steps and you confirm first.

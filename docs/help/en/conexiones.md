@@ -15,9 +15,17 @@ to anyone again, administrators included.
    is saved.
 3. Type the **password** if the engine uses one.
 4. Tick **Read-only** if it must never be written to (recommended for production).
-5. **Create connection**.
+5. If you have the *Share connections* permission, choose the **Visibility**: *Private* (only you) or *Shared* (see
+   [Shared connections](#compartidas)).
+6. **Create connection**.
 
-For SQLite and other file-based engines, the file has to be in the server's files folder: ask the administrator.
+Any parameter that is a **path** is written relative to the server's files folder (`UBW_FILES_DIR`) and the file has
+to be inside it: the SQLite file, the HSQLDB JAR, the TLS certificates (`tls_ca`, `tls_cert`, `tls_key`), the Oracle
+client path or the MariaDB/MySQL Unix socket. Ask the administrator to put the file there. On Oracle, `tls_ca` (the
+CA used to validate the server's certificate) only works in *thin* mode; in *thick* mode the CA goes in the wallet.
+
+To **edit** a connection, press **Edit** on its detail page. Leave the password empty to keep the stored one. A
+shared connection can be changed by anyone whose role has the *Share connections* permission.
 
 <a id="duplicar"></a>
 
@@ -50,7 +58,7 @@ a migration, a dump or a load. The explorer's free SQL is only allowed on read-o
 
 ## Shared connections
 
-Users with the *Share connections* permission can create **shared** connections: other users associate them with
+Users with the *Share connections* permission can create **shared** connections: other users attach them to
 their projects and use them without seeing the password. Personal ones are visible only to you.
 
 <a id="motores"></a>

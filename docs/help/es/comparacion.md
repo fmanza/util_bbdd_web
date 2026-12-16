@@ -1,7 +1,8 @@
 # Comparación de esquemas
 
 Compara dos conexiones (o dos schemas) y dice qué tablas, vistas y rutinas sobran, faltan o cambian. Solo lee las dos
-conexiones; el script SQL se genera pero **no se ejecuta**. Se lanza desde la pestaña *Ejecuciones* del proyecto → **Lanzar ejecución**.
+conexiones; el script SQL se genera pero **no se ejecuta**. Se lanza desde la pestaña *Ejecuciones* del proyecto →
+**Lanzar ejecución**.
 
 <a id="source"></a>
 
@@ -27,7 +28,8 @@ ruido.
 ## Informes
 
 HTML, Excel, Word, Markdown y un **script SQL** que transformaría el destino para igualarlo al origen, en el dialecto
-que elijas. El script incluye `DROP` de lo que sobra: revísalo antes de aplicarlo a mano.
+que elijas. El script incluye `DROP` de lo que sobra: revísalo antes de aplicarlo a mano. **Idioma** elige el de los
+informes (español o inglés); en el script SQL solo cambia el de los comentarios.
 
 <a id="resultado"></a>
 

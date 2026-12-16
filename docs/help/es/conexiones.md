@@ -15,10 +15,18 @@ vuelve a mostrar a nadie, tampoco a los administradores.
    el que elijas.
 3. Escribe la **contraseña** si el motor la usa.
 4. Marca **Solo lectura** si nunca debe escribirse en ella (recomendado para producción).
-5. **Crear conexión**.
+5. Si tienes el permiso *Compartir conexiones*, elige la **Visibilidad**: *Privada* (solo tú) o *Compartida* (ver
+   [Conexiones compartidas](#compartidas)).
+6. **Crear conexión**.
 
-Para SQLite y otros motores de fichero, el fichero tiene que estar en la carpeta de ficheros del servidor: pídeselo
-al administrador.
+Todo parámetro que sea una **ruta** se escribe relativo a la carpeta de ficheros del servidor (`UBW_FILES_DIR`) y el
+fichero tiene que estar dentro de ella: el fichero de SQLite, el JAR de HSQLDB, los certificados TLS (`tls_ca`,
+`tls_cert`, `tls_key`), la ruta del cliente de Oracle o el socket Unix de MariaDB/MySQL. Pide al administrador que
+deje allí el fichero. En Oracle, `tls_ca` (la CA con la que validar el certificado del servidor) solo vale en modo
+*thin*; en modo *thick* la CA va en el wallet.
+
+Para **editar** una conexión, en su detalle pulsa **Editar**. Deja la contraseña vacía para conservar la guardada. Una
+conexión compartida la puede modificar quien tenga el permiso *Compartir conexiones* en su rol.
 
 <a id="duplicar"></a>
 

@@ -1,7 +1,8 @@
 # Documentación de la base de datos
 
 Genera el diccionario de datos de un schema en **Word**, **Excel**, **HTML** y/o **Markdown**: tablas, columnas,
-claves, índices, vistas, rutinas y diagramas. Solo lee la conexión. Se lanza desde la pestaña *Ejecuciones* del proyecto → **Lanzar ejecución**.
+claves, índices, vistas, rutinas y diagramas. Solo lee la conexión. Se lanza desde la pestaña
+*Ejecuciones* del proyecto → **Lanzar ejecución**.
 
 <a id="source"></a>
 
