@@ -5,6 +5,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-16
+
+SemVer: MINOR. Parámetros de conexión nuevos, opcionales y sin efecto si no se indican; sin migraciones ni variables
+nuevas; el contrato HTTP solo cambia de versión. La vuelta atrás es la imagen de la 3.1.2: las conexiones que ya usen
+los parámetros nuevos darán error de validación con util_bbdd 8.0.1 hasta quitarlos. Sesiones
+`2026-12-15-plan-pendientes` (B2–B4, B6) y `2026-12-16-b5-util-bbdd-8.1.0-web-3.2.0`.
+
+### Added
+
+- **MySQL y MariaDB**: `query_timeout` y `lock_timeout` en el formulario de conexión (grupo *Tiempos de espera*). El SQL
+  libre del explorador corta ahora la consulta también en el servidor en estos motores, como en PostgreSQL.
+- **Oracle**: `tls_ca` (modo thin) en el grupo *Cifrado*, con la CA del certificado del servidor en la carpeta de
+  ficheros; en modo thick no se ofrece y la API lo rechaza (422).
+
+### Changed
+
+- **backend**: util_bbdd 8.1.0 (antes 8.0.1). Además de lo anterior, la vista previa y la carga UPDATE/DELETE de Oracle
+  cuentan las coincidencias con PK simple un 97 % más rápido (G73) y el UPDATE paralelo de SQL Server se activa desde
+  200 000 filas. G74 se cierra medido, sin cambio.
+- **tests**: catálogo y API de los parámetros nuevos; `test_health` y el manifiesto de las ejecuciones esperan 8.1.0.
+
+### Docs
+
+- Guías de conexiones (notas de Oracle y de MySQL/MariaDB; en MariaDB `query_timeout` corta también las escrituras)
+  y del explorador; `UTIL_BBDD_GAPS.md` con la versión fijada 8.1.0, G73 y G77.
+
 ## [3.1.2] - 2026-12-16
 
 SemVer: PATCH. Sin migraciones ni variables nuevas; sin cambios de contrato. La vuelta atrás es la imagen de la 3.1.1.
