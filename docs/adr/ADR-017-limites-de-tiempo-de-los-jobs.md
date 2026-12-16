@@ -52,3 +52,10 @@ inactividad, y paralelizar o filtrar los grafos (exige cambios en util_bbdd: hue
   grafos grandes, el resto de ejecuciones espera en la cola.
 - Las ejecuciones anteriores siguen mostrando su motivo antiguo (`jobs.timeout`, en segundos).
 - Pendiente en util_bbdd: filtrar (G60) y paralelizar (G61) los grafos (entrega E6).
+
+## Enmienda (2026-12-17): G60 y G61 resueltos
+
+El pendiente de las consecuencias se resolvió en util_bbdd 6.0.0 y la web 2.8.0 (entrega E6): el grafo de relaciones
+admite «Incluir/Excluir» con «Probar patrones» (G60) y util_bbdd genera los grafos de todas las tablas por tandas en
+paralelo (G61). El número de procesos de Graphviz simultáneos se configura con `UBW_GRAPH_WORKERS` (2 por defecto,
+de 1 a 16).

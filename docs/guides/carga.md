@@ -140,7 +140,8 @@ resultado lo indica, y `result.json` lleva `"verify_counts": false`.
 > recuento de la tabla tras la carga tarda más, la carga sigue confirmada pero el resultado sale **sin verificar**:
 > «Filas después» en «—», las filas aplicadas son las que util_bbdd confirmó y un aviso pide comprobar el destino. No
 > repitas la carga sin contarlo. Para tablas de millones de filas, sube `read_timeout` (p. ej. `600`) en la conexión
-> destino.
+> destino. Desde la 3.2.0, en MariaDB `query_timeout` corta también las escrituras: en la conexión destino déjalo en 0
+> o con un valor holgado ([conexiones](conexiones.md#crear-una-conexión)).
 
 ## Rendimiento por motor
 
@@ -168,7 +169,8 @@ A eso se suman la lectura del fichero y las comprobaciones: en la 2.13.2, de 0,5
   ([conexiones](conexiones.md)). La vista previa lo avisa.
 - **Plan paralelo**: al insertar, util_bbdd reparte en 4 hilos en MySQL (1,35 veces más rápido), MariaDB (2),
   SQL Server con `pyodbc` (1,7) y con `pymssql` (2,4); en PostgreSQL, Oracle y SQLite deja un hilo. Al actualizar
-  200 000 filas deja un hilo en todos. Si no lo marcas, la vista previa avisa cuando util_bbdd lo repartiría. Con más
+  200 000 filas deja un hilo en todos (medido con util_bbdd 7.1.0); desde util_bbdd 8.1.0 (web 3.2.0), en SQL Server
+  el UPDATE paralelo se activa a partir de 200 000 filas. Si no lo marcas, la vista previa avisa cuando util_bbdd lo repartiría. Con más
   de un hilo **no es atómico**.
 - **Excel**: desde la 3.1.0 lo lee calamine. Medido el 2026-12-15: 100 000 filas en 1 s (openpyxl, 6 s) y 1 000 000
   en 11 s (47 s), con los mismos datos. Abrir el libro lee los textos de todas sus hojas: con un libro de 65 MB y
@@ -180,7 +182,10 @@ A eso se suman la lectura del fichero y las comprobaciones: en la 2.13.2, de 0,5
   desactívala; la vista previa avisa cuando su recuento tarda 5 s o más.
 - **Clave primaria compuesta**: contar las filas afectadas cuesta de 7 a 11 veces más por clave que con una simple
   (en PostgreSQL, unos 45 s por millón de claves). Lo hace la vista previa y, al actualizar o borrar, también la carga.
-- **Oracle**: actualizar y borrar ejecutan una sentencia por fila (`executemany`) en util_bbdd 7.1.0.
+- **Oracle**: actualizar y borrar ejecutan una sentencia por fila (`executemany`); la tabla mide util_bbdd 7.1.0, y
+  en 8.1.0 sigue igual (G74 se cerró medido, sin cambio). Desde util_bbdd 8.1.0 (web 3.2.0, G73), la vista previa y la
+  carga UPDATE/DELETE cuentan las coincidencias con clave primaria simple en mucho menos tiempo: −97 % en Oracle 23 y
+  −94 % en Oracle 11.
 - **Índices secundarios**: cada índice encarece insertar. Desde la 2.15.0 (util_bbdd 7.2.0, G71) se pueden
   desactivar durante la carga ([índices durante la carga](#indices-durante-la-carga)); util_bbdd midió −85 % en
   Oracle, −25 % en PostgreSQL y −21 % en SQL Server, y ningún cambio en InnoDB.

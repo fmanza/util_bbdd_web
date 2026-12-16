@@ -5,8 +5,8 @@
 | Herramienta | Versión | Para qué |
 |---|---|---|
 | Docker Desktop / Engine | 29+ con Compose v2 | Imagen y arranque completo |
-| Node.js | 24 LTS | Frontend |
-| uv | 0.12.x (opcional) | Backend en local; sin uv se usa la imagen `backend-dev` |
+| Node.js | 26 LTS (la imagen y el CI, 26.15.0) | Frontend |
+| uv | 0.13.x (opcional), la de la imagen y el CI (0.13.13): otra versión cambia el formato de `uv.lock` | Backend en local; sin uv se usa la imagen `backend-dev` |
 | Git | — | — |
 
 ## Primer arranque
@@ -77,8 +77,8 @@ Los comandos de [SHARED_INSTRUCTIONS.md § «Comandos de desarrollo»][comandos]
 
 ## E2E completa (Fase 10)
 
-El CI la ejecuta en cada push, en cada PR y los lunes (job `e2e`), con un bench PostgreSQL 17 + MySQL 8.4 en el
-propio job (puertos 55432 y 53306 del runner; `docker/compose.e2e.yml` lleva `host.docker.internal` al host). En
+El CI la ejecuta en cada push a `main` y `develop`, en cada PR y los lunes (job `e2e`), con un bench PostgreSQL
+17 + MySQL 8.4 en el propio job (puertos 55432 y 53306 del runner; `docker/compose.e2e.yml` lleva `host.docker.internal` al host). En
 local, con la imagen levantada, `scripts/e2e_prepare.sh` crea el admin E2E y copia a `/data/files` las BD SQLite
 de `e2e/fixtures/` (se puede repetir):
 
@@ -108,7 +108,7 @@ UBW_PORT=8082` en el `docker compose up` y en el script, y `UBW_E2E_URL=http://1
 
 ## Auditoría de dependencias
 
-El job `audit` del CI (en cada push, en cada PR y los lunes) ejecuta:
+El job `audit` del CI (en cada push a `main` y `develop`, en cada PR y los lunes) ejecuta:
 
 | Qué | Herramienta | Si encuentra algo |
 |---|---|---|

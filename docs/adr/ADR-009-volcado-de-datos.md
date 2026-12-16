@@ -2,6 +2,8 @@
 
 - **Estado**: Aceptado
 - **Fecha**: 2026-10-22
+- **Modificado por**: [ADR-014](ADR-014-roles-y-permisos.md) (`can_write_data` pasa a ser el permiso `data.write` del
+  rol)
 
 ## Contexto
 

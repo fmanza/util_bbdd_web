@@ -4,21 +4,24 @@
 - **Alcance**: API (`backend/app`), SPA (`frontend/src`), imagen Docker y despliegue con Docker Compose tras un proxy
   TLS. util_bbdd se trata como dependencia (ADR-006).
 - **Método**: revisión del código y de la configuración por capítulo. Cada control se prueba en el CI (tests de API y
-  Vitest) o en la E2E contra la imagen. Dependencias auditadas con `npm audit` y `pip-audit`
-  (`build/logs/fase10_pip_audit.txt`).
+  Vitest) o en la E2E contra la imagen. Dependencias auditadas con `npm audit` y `pip-audit` (job `audit` del CI,
+  [.github/workflows/ci.yml](https://github.com/fmanza/util_bbdd_web/blob/develop/.github/workflows/ci.yml)).
 - **Resultado**: sin hallazgos CRITICAL ni HIGH abiertos. Los corregidos en esta fase están marcados **Corregido** y
   tienen test; los riesgos aceptados están al final.
 - **Evidencias revisadas**: 2026-11-23, contra la 1.21.0. Ningún veredicto cambia; se actualizan las evidencias
   de la CSP (hash del puente del visor Markdown, 1.15.0), las subidas (rechazo por cabeceras, 1.10.1) y las
   preferencias de la cuenta (`PATCH /api/v1/auth/me/preferences`, 1.21.0), y se añade 8.2.2.
+- **Evidencias de control de acceso revisadas**: 2026-12-17, contra la 3.2.0, solo en V1 (punto único de control de
+  acceso), V4 (4.1.x y 4.3.1) y 8.2.2: roles con permisos (ADR-014) en lugar de `AdminUser`, y todas las claves de
+  `localStorage`. No es una nueva revisión completa; ningún veredicto cambia.
 
 ## V1 Arquitectura
 
 | Control | Estado | Evidencia |
 |---|---|---|
 | Capas y dependencias definidas | Cumple | `.ai/architecture.md`; `tests/unit/test_architecture.py` (capas, ACL de util_bbdd) |
-| Decisiones de seguridad documentadas | Cumple | ADR-003 (sesiones), ADR-004 (cifrado), ADR-007 (sitio aislado), ADR-008/009/010 (escritura) |
-| Un único punto de control de acceso | Cumple | `api/deps.py` (`CurrentUser`, `AdminUser`, `csrf_protect`), `get_membership`/`get_access` por rol |
+| Decisiones de seguridad documentadas | Cumple | ADR-003 (sesiones), ADR-004 (cifrado), ADR-007 (sitio aislado), ADR-008/009/010 (escritura), ADR-014 (roles y permisos) |
+| Un único punto de control de acceso | Cumple | `api/deps.py` (`CurrentUser`, `require_permission(...)` y sus alias `UserManager`, `RoleManager`, `AuditReader`…, `csrf_protect`), `get_membership`/`get_access` por rol |
 
 ## V2 Autenticación
 
@@ -49,9 +52,9 @@
 
 | Control | Estado | Evidencia |
 |---|---|---|
-| 4.1.x denegar por defecto, en el servidor | Cumple | Dependencias por ruta; roles `owner`/`editor`/`viewer` y permisos especiales |
+| 4.1.x denegar por defecto, en el servidor | Cumple | Dependencias por ruta; roles de proyecto `owner`/`editor`/`viewer` y permisos del rol de cada usuario (`domain/identity/permissions.py`, ADR-014): 403 si el rol no tiene ninguno de los que pide la ruta |
 | 4.2.1 IDOR | Cumple | Recursos de otro proyecto → 404 (tests por fase: runs, uploads, conexiones); las preferencias solo de la propia cuenta, sin identificador de usuario (`test_update_preferences_only_changes_own_account`) |
-| 4.3.1 administración | Cumple | `AdminUser`; E2E de usuario sin administración y de miembros con rol |
+| 4.3.1 administración | Cumple | `require_permission(...)` por área de administración (`users.manage`, `roles.manage`, `audit.read`…); E2E de usuario sin administración y de miembros con rol |
 | Operaciones destructivas | Cumple | Regla 6 de SHARED: permiso + owner + modo seco + confirmación (ADR-008/009/010) |
 
 ## V5 Validación, sanitización y codificación
@@ -78,7 +81,7 @@
 | Control | Estado | Evidencia |
 |---|---|---|
 | 8.2.1 caché de respuestas sensibles | **Corregido** | `Cache-Control: no-store` en `/api` salvo descargas con política propia |
-| 8.2.2 almacenamiento del navegador | Cumple | Solo el tema (`ubw-color-scheme` en `localStorage`, `public/color-scheme.js` y `app/colorScheme.ts`); la sesión va en cookie `HttpOnly` |
+| 8.2.2 almacenamiento del navegador | Cumple | En `localStorage` solo preferencias de interfaz, nada sensible: tema (`ubw-color-scheme`, `public/color-scheme.js` y `app/colorScheme.ts`), idioma (`ubw-language`, `i18n/index.ts`), menú lateral (`ubw.nav.collapsed`, `ubw.nav.folded`, `app/Layout.tsx`; se lee la antigua `ubw.nav.adminOpened`) y la guía de inicio oculta (`ubw.home.gettingStarted`, `help/GettingStarted.tsx`); sin `sessionStorage`. La sesión va en cookie `HttpOnly` |
 | 8.3.x datos en reposo | Cumple | Secretos de conexión con Fernet (ADR-004); copias sin claves (`app.cli backup`) |
 | 8.3.4 datos sensibles en URL | Cumple con nota | Solo el sitio HTML usa URL firmada y temporal (ADR-007) |
 
@@ -119,7 +122,7 @@
 | Control | Estado | Evidencia |
 |---|---|---|
 | 14.1.x build reproducible | Cumple | Imagen multi-stage con versiones fijas; contenedor `read_only`, sin capacidades, usuario sin privilegios |
-| 14.2.1 componentes sin vulnerabilidades conocidas | **Corregido** | opentelemetry-api 1.45.1 (CVE-2026-114603) y Vite 8.3.4; ver riesgos para mariadb. Desde la 2.1.1, job `audit` del CI (`pip-audit` y `npm audit`, también semanal; [guía](../guides/onboarding_dev.md#auditoría-de-dependencias)); desde la 2.2.0, Trivy sobre la imagen (paquetes de Debian) |
+| 14.2.1 componentes sin vulnerabilidades conocidas | **Corregido** | opentelemetry-api 1.45.1 (CVE-2026-114603) y Vite 8.3.4; ver riesgos para mariadb. Desde la 2.1.1, job `audit` del CI (`pip-audit` y `npm audit`, también semanal; [guía](../guides/onboarding_dev.md#auditoría-de-dependencias)); desde la 2.2.0, Trivy sobre la imagen (paquetes de Debian y de Python) |
 | 14.3.2 sin modo depuración ni cabecera `Server` | Cumple | `--no-server-header`, `/api/docs` fuera de producción |
 | 14.4.x cabeceras | **Corregido** | CSP de la SPA (`script-src 'self'` y el hash del puente del visor Markdown, `MARKDOWN_BRIDGE_SHA256` en `core/middleware.py`; sin `'unsafe-inline'`), `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, `frame-ancestors 'none'`; la E2E falla ante una violación de CSP |
 | 14.5.x | Cumple | Sin CORS; `X-Request-ID` validado |

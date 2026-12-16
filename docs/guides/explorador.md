@@ -1,6 +1,6 @@
 # Explorador de metadatos, queries nombradas y SQL
 
-Guía de uso del explorador. Disponible desde la versión 0.5.0 (Fase 4); vigente en 1.21.0.
+Guía de uso del explorador. Disponible desde la versión 0.5.0 (Fase 4); vigente en 3.2.0.
 
 ## Explorar una conexión
 
@@ -46,7 +46,7 @@ conexión. Elige una, rellena sus parámetros y pulsa **Ejecutar**.
 
 ### Para administradores: crear queries
 
-*Administración → Queries nombradas → Nueva query*:
+*Administración → Queries nombradas → Nueva query* (permiso *Gestionar queries nombradas*):
 
 - **Motor** (no se puede cambiar después), **nombre** (letras, números, `.`, `-`, `_`) y descripción.
 - **Plantilla SQL**: una única consulta de lectura (`SELECT`, `WITH`, `UNION`). Los parámetros se escriben

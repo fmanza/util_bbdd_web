@@ -1,6 +1,6 @@
 # Usuarios, sesiones y auditoría
 
-Guía de uso de la identidad multiusuario. Disponible desde la versión 0.2.0 (Fase 1); vigente en 2.1.0.
+Guía de uso de la identidad multiusuario. Disponible desde la versión 0.2.0 (Fase 1); vigente en 3.2.0.
 
 ## Roles y permisos
 
@@ -153,8 +153,8 @@ Desde la ventana de *Eliminar*, **Transferir…** cede a otro usuario activo:
 
 - los proyectos que creó: pasan a colgar de la carpeta del destino (se mueven sus ejecuciones, ficheros y plantillas);
 - la propiedad de los proyectos de los que es propietario;
-- sus conexiones compartidas o asociadas a proyectos (las compartidas, solo a un administrador). Sus conexiones
-  privadas sin uso no se ceden y se borrarán con la cuenta.
+- sus conexiones compartidas o asociadas a proyectos (las compartidas, solo a un usuario cuyo rol tenga el permiso
+  *Compartir conexiones*). Sus conexiones privadas sin uso no se ceden y se borrarán con la cuenta.
 
 Con *Quitarlo además de todos los proyectos* (activado por defecto) también deja de ser miembro de los demás, y
 después se puede eliminar. La vista previa enseña qué se mueve y los nombres que cambian si el destino ya tiene un
@@ -241,15 +241,15 @@ búsqueda por acción, actor, objetivo o IP:
 | Autenticación | Inicio de sesión (correcto o fallido, con el motivo), bloqueo de cuenta, cierre de sesión, cambio de contraseña |
 | Usuarios | Alta (con permisos y cuota), edición (campos cambiados), desactivación, reactivación, contraseña restablecida, desbloqueo, borrado, transferencia |
 | Sesiones | Sesión revocada |
-| Conexiones | Alta, edición, borrado, prueba y readiness |
+| Conexiones | Alta, edición, borrado, prueba y readiness; adaptación de parámetros al actualizar la aplicación (`connection.params_migrate`, con recuentos y sin valores) |
 | Destinos | Destino permitido añadido o retirado |
 | Proyectos | Alta, edición y borrado; miembros añadidos, quitados o con otro rol; conexiones asociadas o quitadas; borrado de todas sus ejecuciones (`project.runs_delete`) |
 | Ejecuciones | Lanzada, cancelada, purgada y eliminada (`run.delete`) |
 | SQL | Cada consulta de SQL libre, con su texto (recortado) |
 | Queries | Query nombrada ejecutada, creada, editada o borrada |
 
-Con *Todas* se ven también los eventos sin filtro propio: plantillas (`template.*`), ficheros de carga
-(`upload.*`) y ajustes y mantenimiento del almacenamiento (`storage.*`).
+Con *Todas* se ven también los eventos sin filtro propio: roles (`role.create`, `role.update`, `role.delete`),
+plantillas (`template.*`), ficheros de carga (`upload.*`) y ajustes y mantenimiento del almacenamiento (`storage.*`).
 
 *Sistema* en la columna *Quién* indica una acción sin usuario (CLI o intento de login fallido). La auditoría nunca
 guarda contraseñas ni tokens.

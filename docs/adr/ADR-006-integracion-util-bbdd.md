@@ -34,6 +34,13 @@ tag aún no se ha subido). El build de Docker y el CI deben ser reproducibles si
   migrate, analysis`. `jaydebeapi` y `pyodbc` siguen en la web, como extras opcionales de las variantes de imagen
   (`hsqldb`, `odbc`).
 
+## Enmienda (2026-12-17): dónde se fija la versión
+
+- **Punto 2**: la versión de util_bbdd se fija solo en `backend/pyproject.toml`: la dependencia
+  (`util_bbdd[…]==<versión>`) y la URL del wheel de la release en `[tool.uv.sources]`; el hash está en
+  `backend/uv.lock`. La versión que cita la enmienda anterior era la de entonces; a 2026-12-17 es la 8.1.0 (web
+  3.2.0).
+
 ## Alternativas descartadas
 
 - `git+https://…@v4.0.0`: en 2026-10 requería credenciales; ahora el repositorio es público, pero obligaría a

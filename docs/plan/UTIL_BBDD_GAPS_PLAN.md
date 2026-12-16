@@ -15,6 +15,11 @@ tiene sus fases, y **cada fase es un commit** en un solo repositorio.
   (§4) y hecha en util_bbdd el mismo día (5.1.0, publicada antes de W-9.0; registro en §6). Ola 9 y W-9 hechas
   (util_bbdd 5.1.0, web 1.7.1; registro en §6). Ola 10 y W-10 hechas (util_bbdd 5.2.0, web 1.9.0). Ola 11 (G50, G51)
   planificada el 2026-11-06 con D11-1 a D11-8 y hecha el mismo día (util_bbdd 5.4.0, web 1.13.0; registro en §6).
+  W-12 y W-13 hechas (util_bbdd 5.6.0 y 5.8.0, web 1.16.0 y 1.18.0). Ola 12 y W-14 hechas (util_bbdd 7.1.0, web
+  2.13.0). Ola 13 y W-15 hechas (util_bbdd 7.2.0 y 7.2.1, web 2.14.0 y 2.15.0). Ola 14 y W-16 hechas (util_bbdd
+  8.0.0, web 3.0.0). Ola 15 (Grupo 15, sesión `.ai/sessions/2026-12-15-plan-pendientes/`) hecha: util_bbdd 8.0.1
+  → web 3.1.2 y util_bbdd 8.1.0 → web 3.2.0 (registro en §6). Con 8.1.0 no queda ningún hueco abierto: G16, G69 y
+  G70 son informativos.
 - **Base**: util_bbdd `4.0.1` (rama de trabajo) · util_bbdd_web `1.0.0` + cambios sin publicar, que fija
   util_bbdd `4.0.0` (wheel de GitHub Releases, ADR-006).
 - **Sesión**: `.ai/sessions/2026-10-25-plan-gaps/`.
@@ -44,9 +49,11 @@ tiene sus fases, y **cada fase es un commit** en un solo repositorio.
 
 | # | Motivo |
 |---|---|
-| G9 | Informativo: excepción de `exclude-newer` para asyncpg. Se revisa en cada `W-x.0` y se quita cuando el corte la cubra |
 | G16 | Informativo: `init_command` sigue bloqueado en la web por diseño (`kind=blocked`) |
-| G7 | Informativo: deuda interna de util_bbdd. Fase opcional `U-C5`, sin fase `W-` |
+| G7 | Cerrado (2026-12-16): no es deuda (ADR-003 de util_bbdd); U-C5 descartada. Antes: deuda interna de util_bbdd, fase opcional `U-C5`, sin fase `W-` |
+
+G9 (excepción de `exclude-newer` para asyncpg) se resolvió en la web 1.17.0: el corte de `exclude-newer` lo cubre y
+se retiró la excepción.
 
 ---
 
@@ -315,14 +322,15 @@ Orden: U-11.1 y U-11.2 independientes → `release: v5.4.0`. En la web, W-11.0 �
 Salió de medir por fases la carga de la web 2.13.2 con util_bbdd 7.1.0 en los 5 motores del bench (sesión
 `.ai/sessions/2026-12-11-rendimiento-carga/`, `PLAN.md`). La web 2.14.0 ya hizo lo que no necesita la librería.
 MINOR: solo parámetros opcionales y mejoras internas. Las fases «a medir» solo se hacen si el banco de util_bbdd
-(`scripts/bench_bulk.py`, 1M filas) da al menos un 15 %. Planificada, sin empezar.
+(`scripts/bench_bulk.py`, 1M filas) da al menos un 15 %. Hecha: util_bbdd 7.2.0 y 7.2.1, web 2.14.0 y 2.15.0
+(W-15.0 a W-15.2); U-13.4 cerrada sin cambio (abajo).
 
 | Id | Commit | Huecos | Cambio | Tests |
 |---|---|---|---|---|
 | U-13.1 | `perf(bulk): recuento de coincidencias por PK con una consulta por motor` | G73 | `count_matches` por bloques con `= ANY`/`unnest`, OPENJSON o `IN` de filas; el resto como ahora | Mismo recuento que hoy en los 7 motores (PK simple y compuesta, nulos, claves repetidas); banco antes/después |
 | U-13.2 | `feat(bulk): estrategia del UPDATE en la vista previa` | G72 | `BulkPreview.update_strategy` y su motivo, comprobando los privilegios sin escribir | Con y sin `TEMP` / `CREATE TEMPORARY TABLES`; motores sin tabla temporal |
 | U-13.3 | `feat(bulk): índices secundarios desactivados en la carga por bloques` | G71 | `bulk_insert_from_chunks(disable_indexes=…)` y resultado por índice | Índices restaurados tras éxito, error y cancelación; Oracle `UNUSABLE` reconstruido; banco |
-| U-13.4 | `perf(bulk): UPDATE y DELETE por conjuntos en Oracle` | G74 | Tabla temporal global + `MERGE` / `DELETE … IN (SELECT …)` | Mismos resultados y rechazos; banco con y sin índices |
+| U-13.4 | `perf(bulk): UPDATE y DELETE por conjuntos en Oracle` | G74 | Tabla temporal global + `MERGE` / `DELETE … IN (SELECT …)`. **Cerrada (2026-12-16), medida sin cambio**: ninguna variante llega al 30 % de mejora (B2 del Grupo 15) | Mismos resultados y rechazos; banco con y sin índices |
 | U-13.5 | `perf(bulk): COPY con override_identity en PostgreSQL` | G75 | COPY también con columnas identity | Identity `ALWAYS` y `BY DEFAULT`; banco |
 | U-13.6 | `perf(bulk): UPDATE de SQL Server con tabla temporal` | G76 | `#tmp` + `UPDATE … FROM` | Mismos resultados con pymssql y pyodbc; banco |
 
@@ -361,6 +369,25 @@ MAJOR: nombres de parámetros nuevos, sin alias en tiempo de ejecución (`CONNEC
 
 Orden: U-14.1 → U-14.2 → (U-14.3, U-14.4) → U-14.5 → U-14.6 → `release: v8.0.0`. En la web, W-16.0 a W-16.4 →
 `release: v3.0.0` (API HTTP incompatible).
+
+### Grupo 15 — util_bbdd 8.0.1 y 8.1.0: pendientes tras la web 3.1.0 (ola 15)
+
+Sesión `.ai/sessions/2026-12-15-plan-pendientes/` (PLAN + AUDIT_PLAN, GO_CONDICIONAL; D-P1 a D-P9). Bloques:
+
+| Bloque | Repositorio | Huecos | Resultado |
+|---|---|---|---|
+| B0 | web | — | 3.1.0 verificada; corrección de las filas borradas sin recuento → web 3.1.1 |
+| B1 | web | G7 | util_bbdd 8.0.1 (`migrate_conn_params` pone `thick` con `oracle_client_path` y sin modo) y G7 cerrado → web 3.1.2 |
+| B2 | util_bbdd | G73, G74 | Spike de Oracle: recuento con PK simple por colección `SYS.ODCI*LIST` (−97 % en Oracle 23, −94 % en 11); G74 cerrado medido, sin cambio |
+| B3 | util_bbdd | — | UPDATE paralelo de SQL Server con OPENJSON desde 200 000 filas (antes 1 000 000) |
+| B4 | util_bbdd | G77 | Banco completo (MariaDB con CA propia, HSQLDB, Oracle TCPS) y `tls_ca` de Oracle en modo thin (D14-8) |
+| B6 | util_bbdd | G77 | `query_timeout` y `lock_timeout` en MySQL y MariaDB (D-P5; revoca D14-4) |
+| B5 | los dos | G73, G77 | util_bbdd 8.1.0 publicada y web 3.2.0 con 8.1.0 fijada (sesión `.ai/sessions/2026-12-16-b5-util-bbdd-8.1.0-web-3.2.0/`) |
+
+Orden: B0 y B1 en la web; en util_bbdd, B6 → B2 → B3 → B4 → `release: v8.1.0`; después, web 3.2.0. En la web,
+3.2.0 añade `query_timeout` y `lock_timeout` de MySQL/MariaDB (grupo *Tiempos de espera*; el SQL libre del explorador
+corta también en el servidor) y `tls_ca` de Oracle (grupo *Cifrado*, solo en modo thin; en thick la API lo rechaza con
+422). El recuento de Oracle de G73 y el UPDATE paralelo de SQL Server llegan sin cambios en la web.
 
 ## 3. Orden de ejecución simultáneo
 
@@ -467,7 +494,7 @@ Reglas de la tubería:
 ### Simplificaciones aplicadas
 
 - G2, G30 y G35 **no tienen fase `W-` de código**: la web ya pasa los valores explícitos y es la opción más segura.
-- G7 queda como fase opcional (U-C5) sin efecto en la web.
+- G7 queda como fase opcional (U-C5) sin efecto en la web. Cerrado (2026-12-16): no es deuda; U-C5 descartada.
 - Las fases de progreso de la web reutilizan un único adaptador (T7).
 - G14 se resuelve **sin romper** la forma de SQL Server (`default_driver` añadido).
 
@@ -732,7 +759,7 @@ Release `v4.1.0` publicada el 2026-10-26 (tag, wheel y `.sha256` comprobados: SH
 | U-C2 | `8edbf8e` | `SchemaDiff.to_dict()` (`format="util_bbdd.schema_diff"`, `format_version=1`) y `from_dict()` con `SchemaDiffValidationError`. W-C2 escribe con `to_dict()` y mantiene el lector del formato 1 propio |
 | U-C3 | `3bbd60e` | `mermaid@10.9.8` con SRI; el script del informe funciona sin Mermaid; `mermaid_src` (URL http(s)/relativa, `Path` incrustado o `None`). **Afecta a W-2.0**: la etiqueta lleva `integrity`/`crossorigin` y la regex del sustituto de la web dejó de reconocerla |
 | U-C4 | `60e3c5f` | `compare(on_progress=, cancel_token=)`: operación `compare`, fases `metadata` (0-2 de 2), `tables` (por tabla), `views`, `routines` |
-| U-C5 | — | Opcional (G7); no se hace en esta ola |
+| U-C5 | — | Opcional (G7); no se hace en esta ola. Cerrado (2026-12-16): no es deuda; U-C5 descartada |
 | release | `5f7e0c1` | pytest 6478 passed, 596 skipped; mypy, ruff y `zensical build --strict` limpios; wheel probado en un venv limpio |
 
 Release `v4.2.0` publicada el 2026-10-26 (tag, wheel y `.sha256` comprobados: SHA-256 `5357688d…529f`).
@@ -974,3 +1001,48 @@ añadió tests: la librería ya cumplía.
 | W-14.4 | `5dad774` | G65: `check_read_only` delega en `validate_read_only`; se mantiene la transacción de solo lectura |
 | W-14.5 | `a7b73dd` | G66, G67: huellas de la librería; las vistas previas de la 2.12 sin aplicar hay que repetirlas |
 | W-14.6 | — | D12-5 cambiada (2026-12-11, decisión del usuario): G69 y G70 se mantienen. Retirar G69 era un cambio de contrato (API y frontend) y G70 también detecta escrituras concurrentes |
+
+### Ola 13 — util_bbdd 7.2.0 y 7.2.1
+
+U-13.1 a U-13.3, U-13.5 y U-13.6 resueltas en 7.2.0 (G71, G72, G73, G75 y G76; cifras en `UTIL_BBDD_GAPS.md`); 7.2.1
+añade el volcado hacia PostgreSQL de tablas con identity `GENERATED ALWAYS`. U-13.4 (G74) se midió sin llegar a la
+puerta y se cerró el 2026-12-16 con el spike B2 del Grupo 15.
+
+### W-15 — util_bbdd_web con util_bbdd 7.2.1 (2026-12-12, ramas `chore/util-bbdd-7.2.1` y `feat/carga-w15`)
+
+| Fase | Commit | Notas |
+|---|---|---|
+| W-15.0 | `54d076f`, `d1f9518` | Pin 7.2.1; el aviso `sqlserver_pymssql` de la vista previa solo en el INSERT (PR #61) |
+| W-15.1 | `6f2003b` | G72: aviso `update_row_by_row` en la vista previa de la carga |
+| W-15.2 | `21f3fd5`, `3643e94`, `7517f90` | G71: «Desactivar los índices secundarios» (solo insertar), docs y banco en los 5 motores (PR #62) |
+| release | `2bc7ede` | util_bbdd_web **2.15.0** |
+
+### Ola 14 — util_bbdd 8.0.0 (2026-12-15)
+
+U-14.1 a U-14.6 (G77–G82) publicadas en util_bbdd 8.0.0; 8.0.1 corrige `migrate_conn_params` para Oracle con
+`oracle_client_path` y sin modo (bloque B1 del Grupo 15).
+
+### W-16 — util_bbdd_web con util_bbdd 8.0.0 (2026-12-15, rama `feat/util-bbdd-8`)
+
+| Fase | Commit | Notas |
+|---|---|---|
+| W-16.0 | `c700a2d` | Pin 8.0.0; `catalog.py` sobre `get_connection_spec` |
+| W-16.1 | `3d4ed6c` | G77–G79: migración `0018` de `connections.params`; `/engines` con grupos, etiquetas y reglas |
+| W-16.2 | `1c911f7` | G78: formulario de conexión por grupos |
+| W-16.3 | `9628895` | G80–G82: readiness en el idioma del usuario, por categorías y propósito; «Preparar la base de datos» |
+| W-16.4 | `deba82f` | Guías, ayuda es/en y ADR-004 |
+| release | `b7f5dd7` | util_bbdd_web **3.0.0** (PR #63). La migración `0019` (3.0.1, `5794b29`) pone `thick` en los Oracle con la ruta del cliente |
+
+### Ola 15 — util_bbdd 8.1.0 (2026-12-16)
+
+B6 (PR #36), B2 (PR #37), B3 (PR #38) y B4 en `develop` de util_bbdd; `fix(connection)` de la regla `applies_when`
+de `tls_ca` (`5200726`) y `release: v8.1.0` (`0f5d55a`), PR #40 a `main`, tag `v8.1.0` y wheel con su `.sha256`.
+
+### Web 3.1.2 y 3.2.0 — util_bbdd 8.0.1 y 8.1.0 (2026-12-16, ramas `chore/util-bbdd-8.0.1` y `feat/util-bbdd-8.1.0`)
+
+| Fase | Commit | Notas |
+|---|---|---|
+| B1 | `6fa752f` | Pin 8.0.1 (solo cambia util-bbdd en el lock); G7 cerrado |
+| release | `4ba11e1` | util_bbdd_web **3.1.2** (PR #67) |
+| B5 | `730110f` | Pin 8.1.0; `query_timeout`/`lock_timeout` de MySQL/MariaDB y `tls_ca` de Oracle en el formulario; guías y GAPS (G73, G77) |
+| release | `fb2da19` | util_bbdd_web **3.2.0** (PR #68) |
