@@ -14,7 +14,7 @@ Tu trabajo es localizar código y responder dónde está algo y cómo se conecta
 
 ## Mapa de partida
 - Backend: `backend/app/{core,db,domain,api,jobs,integrations/util_bbdd,workspace}`
-- Frontend: `frontend/src/{app,api,features,components,i18n}`
+- Frontend: `frontend/src/{app,api,features,components,help,i18n,test}`
 - Contrato: `openapi/openapi.json` → `frontend/src/api/schema.d.ts`
 - Despliegue: `docker/Dockerfile`, `docker-compose*.yml`
 - Decisiones: `docs/adr/`; plan: `docs/plan/`

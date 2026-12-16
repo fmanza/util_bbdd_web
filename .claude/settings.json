@@ -6,19 +6,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v uv >/dev/null 2>&1 && cd backend && uv run --frozen --quiet ruff check . --quiet 2>&1 | head -15 || true"
+            "command": "command -v uv >/dev/null 2>&1 && cd \"$CLAUDE_PROJECT_DIR/backend\" && uv run --frozen --quiet ruff check . --quiet 2>&1 | head -15 || true"
           },
           {
             "type": "command",
-            "command": "command -v uv >/dev/null 2>&1 && cd backend && uv run --frozen --quiet mypy --no-error-summary 2>&1 | head -10 || true"
+            "command": "command -v uv >/dev/null 2>&1 && cd \"$CLAUDE_PROJECT_DIR/backend\" && uv run --frozen --quiet mypy --no-error-summary 2>&1 | head -10 || true"
           },
           {
             "type": "command",
-            "command": "test -d frontend/node_modules && npm --prefix frontend run -s lint 2>&1 | tail -15 || true"
+            "command": "test -d \"$CLAUDE_PROJECT_DIR/frontend/node_modules\" && npm --prefix \"$CLAUDE_PROJECT_DIR/frontend\" run -s lint 2>&1 | tail -15 || true"
           },
           {
             "type": "command",
-            "command": "test -d frontend/node_modules && npm --prefix frontend run -s typecheck 2>&1 | tail -10 || true"
+            "command": "test -d \"$CLAUDE_PROJECT_DIR/frontend/node_modules\" && npm --prefix \"$CLAUDE_PROJECT_DIR/frontend\" run -s typecheck 2>&1 | tail -10 || true"
           }
         ]
       }

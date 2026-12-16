@@ -26,12 +26,14 @@ escribir código ni editar archivos.
 | `new_feature` | Plan Architect | Feature Implementer | Code Auditor | Version Closer |
 | `hotfix` | Hotfix Responder | Code Auditor | Version Closer | — |
 | `refactor` | Plan Architect | Feature Implementer | Code Auditor | Version Closer |
-| `security_review` | Security Reviewer | Code Auditor (opcional) | Version Closer | — |
+| `security_review` | Security Reviewer | — | — | — |
 | `tech_debt` | Plan Architect | Feature Implementer | Code Auditor | Version Closer |
 | `audit_code` | Code Auditor | — | — | — |
 | `documentation` | Documentation Generator | Version Closer | — | — |
-| `config_review` | Config Reviewer | Feature Implementer | Config Reviewer (AUDIT_CODE) | Version Closer |
+| `config_review` | Config Reviewer | — | — | — |
 | `version_closure` | Version Closer | — | — | — |
+
+Fuente de verdad de los agentes por flujo: `.github/AGENTS.md` (si discrepan, manda el registro).
 
 Reglas de transición:
 - `phase`, `new_feature` y `refactor`: NUNCA pasar a Fase 2 sin veredicto `GO` o `GO_CONDICIONAL`.

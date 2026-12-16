@@ -32,7 +32,8 @@ Lee antes de implementar:
 ## Output contract
 Formato en `.github/prompts/new_feature.prompt.md`, `refactor.prompt.md` o `phase_implementation.prompt.md`.
 
-## Formato de salida
+## Formato de salida (orientativo)
+Solo si se invoca el agente sin prompt; con prompt, manda el contrato de «Output contract».
 ## Approved scope
 ## Files changed
 ## Change summary

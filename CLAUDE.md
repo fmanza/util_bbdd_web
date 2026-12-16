@@ -23,16 +23,7 @@ y un prompt discrepan, manda el prompt.
 | [`/config-review`](./.claude/commands/config-review.md) | Configuración IA | `config_review` | `GO \| GO_CONDICIONAL \| NO_GO` |
 | [`/version-closure`](./.claude/commands/version-closure.md) | Cierre de versión, fase o sesión | `version_closure` | — |
 
-Ejemplo:
-
-```text
-/phase
-
-Fase: 1
-Alcance: completa
-Mejoras opcionales: no
-Restricciones: sin dependencias nuevas salvo pwdlib[argon2]
-```
+Cada `.claude/commands/*.md` incluye un ejemplo de entrada con los inputs de su prompt.
 
 ---
 
@@ -45,4 +36,4 @@ tú los «Comandos de desarrollo» de SHARED. Permisos y ajustes personales van 
 
 ---
 
-*Actualizado: 2026-10-19*
+*Actualizado: 2026-12-17*

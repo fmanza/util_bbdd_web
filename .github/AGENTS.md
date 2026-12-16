@@ -46,8 +46,10 @@ Documentation Generator, Explore y Workflow Director no tienen slash command: se
 Configuración derivada de la de util_bbdd con
 `util_bbdd/.github/prompts/web_project_bootstrap.prompt.md` (capas A/B/C/D de `bootstrap_ai_config`).
 Se excluyeron los flujos propios de una librería (auditorías de rendimiento de bulk/dump/constraints,
-centralización de metadatos, documentación con MkDocs/Zensical).
+centralización de metadatos). La documentación de este proyecto se publica con Zensical (`zensical.toml`).
+
+Este registro manda sobre los agentes de cada flujo; la tabla del Workflow Director lo refleja.
 
 ---
 
-*Actualizado: 2026-10-19*
+*Actualizado: 2026-12-17*

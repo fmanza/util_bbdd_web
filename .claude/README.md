@@ -19,4 +19,7 @@
 Sin `uv` local, los hooks de backend no hacen nada: valida con la imagen `backend-dev` (ver
 `.github/SHARED_INSTRUCTIONS.md` § «Comandos de desarrollo»). Los hooks no formatean ni ejecutan la suite.
 
+Las rutas de los hooks se resuelven desde `$CLAUDE_PROJECT_DIR` (raíz del proyecto), así que funcionan aunque la
+sesión haya cambiado de directorio.
+
 No añadas permisos a `settings.json`: van a `settings.local.json`.
