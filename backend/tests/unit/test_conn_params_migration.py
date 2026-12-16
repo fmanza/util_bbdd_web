@@ -1,7 +1,9 @@
-"""Migración 0018 (W-16.1): la copia congelada del mapa de util_bbdd 8.0.0 coincide con ``migrate_conn_params``.
+"""Migraciones 0018 (W-16.1) y 0019 (3.0.1): la cadena de las dos coincide con ``migrate_conn_params`` de util_bbdd.
 
-La migración no importa util_bbdd (ADR-006); este test sí, y compara ambas sobre un corpus que recorre cada nombre
-viejo de cada motor, todas las combinaciones de TLS de 7.x, el destino de Oracle y los conflictos viejo + nuevo.
+La 0018 es la copia congelada del mapa de util_bbdd 8.0.0; la 0019 pone en ``thick`` los Oracle con
+``oracle_client_path``, como hace ``migrate_conn_params`` desde 8.0.1. Las migraciones no importan util_bbdd
+(ADR-006); este test sí, y compara la cadena sobre un corpus que recorre cada nombre viejo de cada motor, todas las
+combinaciones de TLS de 7.x, el destino y la ruta del cliente de Oracle y los conflictos viejo + nuevo.
 """
 
 from __future__ import annotations
@@ -17,19 +19,22 @@ import pytest
 from util_bbdd.connection import migrate_conn_params
 from util_bbdd.connection.migrate_params import REMOVED, RENAMED
 
-_MIGRATION = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "0018_conn_params_util_bbdd_8.py"
+_VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
 _ABSENT = object()
+#: Nota de util_bbdd 8.0.1 cuando traduce la ruta del cliente a ``thick``; la 0019 la registra en la auditoría.
+CLIENT_MODE_NOTE = "ORACLE_CLIENT_MODE_EFFECTIVE"
 
 
-def _load() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("migration_0018", _MIGRATION)
+def _load(name: str, filename: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, _VERSIONS / filename)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-MIGRATION = _load()
+MIGRATION = _load("migration_0018", "0018_conn_params_util_bbdd_8.py")
+CLIENT_MODE = _load("migration_0019", "0019_oracle_client_mode_efectivo.py")
 
 
 def _combos(base: dict[str, Any], **choices: tuple[object, ...]) -> Iterator[dict[str, Any]]:
@@ -93,6 +98,7 @@ def _corpus() -> Iterator[tuple[str, dict[str, Any]]]:
             database=target,
             protocol=(_ABSENT, "tcp", "TCPS"),
             oracle_thick_mode=(_ABSENT, True, False, "no"),
+            oracle_client_path=(_ABSENT, "", "/opt/oracle/instantclient"),
         )
     )
     yield "sqlite", {"filepath": "a.db", "database": "b.db", "timeout": 5}
@@ -116,17 +122,33 @@ def test_frozen_map_equals_util_bbdd_tables() -> None:
     assert {db: tuple(names) for db, names in REMOVED.items()} == dict(MIGRATION.REMOVED)
 
 
-def test_frozen_migration_equals_migrate_conn_params() -> None:
+def test_frozen_migrations_equal_migrate_conn_params() -> None:
+    """0018 y después 0019, como al actualizar desde 7.x, frente a ``migrate_conn_params`` de la util_bbdd fijada."""
     for db_type, params in CORPUS:
         ours = MIGRATION.migrate(db_type, params)
         if db_type not in RENAMED:
             assert ours.source == params
             continue
+        fixed = CLIENT_MODE.effective_client_mode(db_type, ours.source)
+        source = ours.source if fixed is None else fixed
+        # La 0019 no está en la lista de notas de la 0018: solo añade la de la ruta del cliente, y solo cuando corrige.
+        notes = (*ours.notes, *((CLIENT_MODE_NOTE,) if fixed is not None else ()))
         theirs = migrate_conn_params(db_type, params)
-        assert ours.source == theirs.params, (db_type, params)
-        assert tuple(ours.renamed) == theirs.renamed, (db_type, params)
-        assert tuple(ours.dropped) == theirs.dropped, (db_type, params)
-        assert tuple(ours.notes) == tuple(note.code for note in theirs.notes), (db_type, params)
+        assert source == theirs.params, (db_type, params)
+        # El orden no cuenta: la 0018 solo los cuenta por nombre (auditoría), y 8.0.1 traduce la ruta del cliente
+        # antes que el TLS de Oracle.
+        assert sorted(ours.renamed) == sorted(theirs.renamed), (db_type, params)
+        assert sorted(ours.dropped) == sorted(theirs.dropped), (db_type, params)
+        assert sorted(notes) == sorted(note.code for note in theirs.notes), (db_type, params)
+
+
+def test_corpus_has_oracle_client_paths_the_0019_fixes() -> None:
+    fixed = [
+        p
+        for db, p in CORPUS
+        if db == "oracle" and CLIENT_MODE.effective_client_mode(db, MIGRATION.migrate(db, p).source)
+    ]
+    assert len(fixed) > 100
 
 
 def test_migration_is_idempotent() -> None:
