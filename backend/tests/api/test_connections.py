@@ -177,6 +177,39 @@ def test_create_rejects(user_client: TestClient, change: dict[str, object], stat
     assert response.status_code == status, response.text
 
 
+ORACLE = {
+    "name": "Ventas Oracle",
+    "db_type": "oracle",
+    "params": {"host": "ora.corp.local", "port": 2484, "service_name": "VENTAS", "user": "lector"},
+    "password": SECRET,
+}
+
+
+def test_util_bbdd_8_1_parameters_are_accepted(user_client: TestClient) -> None:
+    """util_bbdd 8.1.0: tiempos de sesión en MySQL/MariaDB y ``tls_ca`` de Oracle (modo thin, el de por defecto)."""
+    mysql = {"host": "db", "user": "lector", "database": "ventas", "query_timeout": 30, "lock_timeout": 10}
+    created = user_client.post("/api/v1/connections", json={**PG, "db_type": "mysql", "params": mysql})
+    oracle = {**ORACLE["params"], "tls_mode": "verify-full", "tls_ca": "certs/ca.pem"}
+    created_oracle = user_client.post("/api/v1/connections", json={**ORACLE, "params": oracle})
+
+    assert created.status_code == 201, created.text
+    assert {k: created.json()["params"][k] for k in ("query_timeout", "lock_timeout")} == {
+        "query_timeout": 30,
+        "lock_timeout": 10,
+    }
+    assert created_oracle.status_code == 201, created_oracle.text
+    assert created_oracle.json()["params"]["tls_ca"] == "certs/ca.pem"
+
+
+def test_oracle_tls_ca_is_rejected_in_thick_mode(user_client: TestClient) -> None:
+    """La regla ``applies_when`` de util_bbdd 8.1.0: en thick la CA va en el wallet de ``sqlnet.ora``."""
+    params = {**ORACLE["params"], "oracle_client_mode": "thick", "oracle_client_path": "ic", "tls_ca": "ca.pem"}
+    response = user_client.post("/api/v1/connections", json={**ORACLE, "params": params})
+
+    assert response.status_code == 422, response.text
+    assert "tls_ca" in response.json()["detail"]
+
+
 def test_missing_required_param_points_to_util_bbdd_message(user_client: TestClient) -> None:
     response = user_client.post("/api/v1/connections", json={**PG, "params": {"host": "db", "database": "x"}})
 

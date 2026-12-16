@@ -75,3 +75,88 @@ un borrado con una clave inexistente en `test_without_verify_counts_the_target_t
 - Validación: ruff (formato y lint), mypy (143 ficheros) y contrato en verde; `pytest -m "not integration"`: 1027
   passed y 2 fallos esperados (`test_health_ok` y `test_noop_succeeds_with_artifacts_manifest_and_log` fijaban
   `8.0.0`), corregidos y repasados (3 passed) (`build/logs/b1_backend_pytest.txt`). Frontend sin cambios de código.
+
+## B6 — util_bbdd: `query_timeout` y `lock_timeout` en MySQL y MariaDB (2026-12-16, sin publicar)
+
+Rama `feat/b6-timeouts-mysql-mariadb` de util_bbdd (desde `develop`, sin commit). Verificaciones del banco (MySQL 8.4,
+MariaDB 11.4) en `util_bbdd/build/logs/b6_bench_verify.txt`; resuelven los PENDIENTE DE VERIFICAR del PLAN:
+
+- `SET NAMES utf8mb4, SESSION …` en un solo `SET`: lo aceptan los dos (Connector/Python sync y PyMySQL).
+- **Corrección al PLAN**: MySQL `max_execution_time` **sí** corta `SELECT … FOR UPDATE`; no corta `INSERT … SELECT`
+  ni el resto de escrituras. MariaDB `max_statement_time` corta todo, también un `UPDATE` que espera un bloqueo.
+- **Corrección al PLAN**: `SLEEP` (y `BENCHMARK`) cortados por el plazo **no dan error** (devuelven 1 o 0); las
+  pruebas usan un producto cartesiano de `information_schema.COLLATIONS`. Errores: 3024 (MySQL), 1969 (MariaDB), 1205
+  (bloqueo de filas y de metadatos, los dos motores).
+- U-B6.2, **decisión distinta del PLAN**: ni `SET STATEMENT … FOR` ni *hint*. El prólogo de solo lectura guarda el
+  plazo de la sesión y fija el suyo (`SET @util_bbdd_saved_timeout = @@SESSION.<var>, SESSION <var> = N`) y el epílogo
+  lo restaura con `COALESCE`. No toca el SQL del usuario ya validado, un solo camino para los dos motores y para sync y
+  async; verificado que el `SET` vale dentro de `START TRANSACTION READ ONLY` y que la sesión vuelve al valor previo.
+- PostgreSQL ya lanzaba `QueryTimeoutError` (test de integración existente, 2 passed). Con B6, también sale
+  `QueryTimeoutError` cuando corta el `query_timeout` de la conexión (no solo el `timeout` de la llamada).
+- MariaDB async: el `SET NAMES utf8mb4` por defecto nunca va a aiomysql, tampoco como prefijo (`mariadb_aiomysql_init_command`).
+- Readiness: código nuevo `mysql_session_lock_timeout_info` cuando `lock_timeout` viene de la conexión.
+
+Pruebas: 26 unitarias nuevas (`tests/unit/connection/test_mysql_mariadb_timeouts.py`); integración nueva
+(`tests/integration/test_mysql_mariadb_timeouts.py`, 10) más PostgreSQL y e2e de MySQL/MariaDB: 26 passed contra el
+banco (`util_bbdd/build/logs/b6_integration.txt`). Pendiente: B5 (8.1.0 y web 3.2.0).
+
+## B2 — util_bbdd: spike de Oracle (2026-12-16)
+
+B6 fusionado en `develop` de util_bbdd (PR #36). Spike en `util_bbdd/build/logs/ola15/` (git-ignored):
+`spike_oracle_b2.py`, resultados `b2_oracle23.json` y `b2_oracle11_count.json`. Tabla propia de 10 columnas, 200 000
+filas, 2 índices, mediana de 5 repeticiones intercaladas; verificación del UPDATE con `SUM(id * a)` (detecta filas
+desalineadas entre colecciones). Oracle 11 (XE 11.2.0.2) en modo thick con Instant Client 19, usuario `system` (el
+contenedor no tiene `bench`) y tabla propia borrada al terminar.
+
+| Oracle 23 | Vía actual | V1 colección | V2 colecciones + MERGE | V3 tabla temporal global | V4 `OR` |
+|---|---|---|---|---|---|
+| UPDATE | 8,25 s | — | 8,97 s (+9 %) | 9,00 s (+9 %) | — |
+| DELETE | 13,21 s | 13,04 s (−1 %) | — | 12,32 s (−7 %) | — |
+| Recuento PK simple | 3,72 s | **0,10 s (−97 %)** | — | — | 5,42 s (+46 %) |
+
+Oracle 11, recuento: 4,60 s → 0,28 s con colección (−94 %); `OR` +36 %. Crear la tabla temporal global: 0,01 s.
+
+- Puerta del 30 %: **solo el recuento** la pasa (y no empeora en 11). G74 se cierra «medido, sin cambio».
+- PENDIENTE DE VERIFICAR resueltos: `ODCINUMBERLIST` conserva `NUMBER(38)` exacto en 23 (thin) y 11 (thick); el
+  *binding* de colecciones funciona en 11 en modo thick (en thin no hay conexión posible a 11).
+- La línea base de 77 s/M de la ola 13 no se reprodujo: la vía actual mide 18,6 s/M en el banco.
+- Implementado en la rama `feat/b2-oracle-count` de util_bbdd: `_count_oracle` en `bulk/_execution/match_count.py`
+  (PK simple, numérica entera/decimal o texto no Unicode ≤ 4000 bytes; el resto, vía de 7.1.0). 15 tests unitarios
+  nuevos; integración de recuento y vista previa: 6 passed en Oracle 23 y 6 en Oracle 11 (pytest con thick iniciado
+  antes), y comprobación de que la colección se usa de verdad (`check_fast_path.py`, 50 000 claves en 3 bloques).
+
+## B3 — util_bbdd: UPDATE paralelo de SQL Server con OPENJSON (2026-12-16)
+
+B2 fusionado en `develop` de util_bbdd (PR #37). Medida con `scripts/bench_parallel.py` (calentamiento, 5 tandas
+alternas, criterio del planificador), banco SQL Server 2022 en `51433` (el PLAN decía `51833`), solo este A/B en marcha.
+Resultados en `util_bbdd/build/logs/ola15/b3_mssql_pyodbc.md` y `b3_mssql_pymssql.log`.
+
+| Driver | Filas | 1 hilo | 2 hilos | 4 hilos |
+|---|---|---|---|---|
+| pyodbc | 200K | 3,37 s | 2,42 s (1,39×) | 1,94 s (1,74×, gana) |
+| pyodbc | 1M | 16,49 s | 11,85 s (1,39×) | 9,85 s (1,67×, gana) |
+| pymssql | 200K | 3,74 s | 2,24 s (1,67×, gana) | 1,58 s (2,37×, gana) |
+
+- El paralelo **gana**: regla `("memory", "mssql", "update")` de `ParallelRule(4, 1_000_000, …)` a
+  `ParallelRule(4, 200_000, …)` con la cifra de OPENJSON (rama `perf/b3-mssql-parallel-update`). MINOR, en la 8.1.0.
+- pymssql con 1M se interrumpió a propósito (preparar cada tanda con pymssql lleva ~6 min; el PLAN pedía 200K).
+- Documentado en `docs/guides/benchmarks.md`, `docs/api/bulk_parallel.md`, CHANGELOG y `CURRENT_STATE.md` (O13-2).
+
+## B4 — util_bbdd: banco completo (2026-12-16)
+
+B3 fusionado en `develop` de util_bbdd (PR #38). Rama `feat/b4-oracle-tls-ca`. Logs en `util_bbdd/build/logs/ola15/b4_*`.
+
+| Punto | Resultado |
+|---|---|
+| MariaDB con CA propia | `test_mariadb_tls_own_ca.py` 9 passed (`docker-compose.bench-tls.yml`, recreado sin `-V`: conserva los datos) |
+| HSQLDB | 156 passed, 0 saltados (`test_hsqldb_server.py` 5): el equipo ya tiene JDK 25, sin contenedor con Java (D-P3 no hizo falta); jar de octubre comprobado con su `.sha1` |
+| Oracle TCPS | Conecta. La imagen *slim* no trae `orapki` y el listener no abre un wallet PEM (TNS-00566 en 4 variantes): con permiso del usuario, jars de `orapki` de Maven Central (`oraclepki` 23.26.4.0.0, `osdt_core`/`osdt_cert` 21.24.0.0, SHA-1 comprobados) y wallet auto-login creado en el equipo (`scripts/bench_oracle_wallet.py`) |
+| `tls_ca` de Oracle | En 8.1.0 (cierra D14-8): `ssl_context` en modo thin, error en thick; `test_oracle_tls_own_ca.py` 9 passed |
+
+- python-oracledb compara el host con el CN y los SAN de tipo DNS, no con los de IP (DPY-6006 con `127.0.0.1`): el
+  certificado de Oracle del banco lleva `CN=localhost` y `DNS:localhost`; `verify-full` hay que usarlo con nombre.
+- La integración de Oracle por TCP en el contenedor recreado: 84 passed; los 33 fallos y errores son de migración y
+  volcado hacia PostgreSQL, MySQL y SQL Server, parados (conexión rechazada).
+- Para la web (B5): `tls_ca` aparece solo en el grupo `tls` del formulario de Oracle (spec); la ruta del fichero es un
+  `kind: path` como en MySQL, MariaDB y PostgreSQL.
+

@@ -232,6 +232,18 @@ def test_param_kinds_come_from_util_bbdd() -> None:
     assert _kind("inventado") == "blocked"
 
 
+def test_util_bbdd_8_1_parameters_reach_the_catalog() -> None:
+    """util_bbdd 8.1.0: ``query_timeout``/``lock_timeout`` en MySQL y MariaDB (grupo de tiempos) y ``tls_ca`` de Oracle
+    (ruta de la carpeta de ficheros) con su regla de modo thin."""
+    for db_type in ("mysql", "mariadb"):
+        params = {p.name: p for p in engine_detail(db_type).params}
+        assert {(params[n].group, params[n].kind) for n in ("query_timeout", "lock_timeout")} == {("timeouts", "plain")}
+    oracle = engine_detail("oracle")
+    tls_ca = {p.name: p for p in oracle.params}["tls_ca"]
+    assert (tls_ca.group, tls_ca.kind) == ("tls", "path")
+    assert any(r.kind == "applies_when" and r.params == ("tls_ca",) for r in oracle.rules)
+
+
 def test_param_types_are_mapped_to_the_web_vocabulary() -> None:
     params = {p.name: p for p in engine_detail("postgresql").params}
 

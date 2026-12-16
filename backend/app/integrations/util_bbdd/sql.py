@@ -6,7 +6,9 @@ Defensa en capas (el dominio comprueba además el permiso del usuario y que la c
    bloqueos ni comandos en ningún nodo (también dentro de CTE).
 2. Transacción de solo lectura en el motor con ``execute_custom_result(read_only=True)`` de util_bbdd 5.0.0 (GAPS G19,
    G42): PostgreSQL, MySQL/MariaDB, Oracle y SQLite (``query_only``); en SQL Server, una transacción que se deshace.
-3. ``max_rows=limit + 1`` (G20), timeout del subproceso y, en PostgreSQL, ``statement_timeout`` en el servidor.
+3. ``max_rows=limit + 1`` (G20), timeout del subproceso y corte en el servidor: ``statement_timeout`` en PostgreSQL y,
+   desde util_bbdd 8.1.0, ``max_execution_time``/``max_statement_time`` en MySQL/MariaDB (``QueryTimeoutError``, de
+   categoría ``timeout``: 504 como el del subproceso).
 
 ``execute_custom_result`` usa la conexión del driver, no SQLAlchemy. Desde util_bbdd 5.1.0 (G44) da en Oracle los
 ``NUMBER`` sin pasar por ``float`` (``Decimal`` con decimales, ``int`` si es entero; ``FLOAT`` sigue siendo ``float``).
