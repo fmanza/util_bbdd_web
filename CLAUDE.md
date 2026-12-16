@@ -21,6 +21,7 @@ y un prompt discrepan, manda el prompt.
 | [`/security-review`](./.claude/commands/security-review.md) | Auditoría de seguridad (solo lectura) | `security_review` | `CRITICAL` bloquea el merge |
 | [`/tech-debt`](./.claude/commands/tech-debt.md) | Deuda técnica priorizada | `tech_debt` | `LIMPIO \| DEUDA_MENOR \| DEUDA_SIGNIFICATIVA \| CRÍTICO` |
 | [`/config-review`](./.claude/commands/config-review.md) | Configuración IA | `config_review` | `GO \| GO_CONDICIONAL \| NO_GO` |
+| [`/docs`](./.claude/commands/docs.md) | Documentación de lo implementado | `documentation` | `GO \| GO_CONDICIONAL \| NO_GO` |
 | [`/version-closure`](./.claude/commands/version-closure.md) | Cierre de versión, fase o sesión | `version_closure` | — |
 
 Cada `.claude/commands/*.md` incluye un ejemplo de entrada con los inputs de su prompt.

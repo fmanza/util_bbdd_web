@@ -5,7 +5,7 @@ Registro de la configuración IA de util_bbdd_web. Flujo: PLAN → AUDIT_PLAN �
 ## Invocación
 
 - **Claude Code**: `/phase`, `/new-feature`, `/hotfix`, `/refactor`, `/audit-code`, `/security-review`, `/tech-debt`,
-  `/config-review`, `/version-closure` (`.claude/commands/`).
+  `/config-review`, `/docs`, `/version-closure` (`.claude/commands/`).
 - **GitHub Copilot Chat**: agente por nombre (`.github/agents/`) + prompt (`.github/prompts/`).
 
 ## Agentes (`.github/agents/`)
@@ -36,9 +36,10 @@ Registro de la configuración IA de util_bbdd_web. Flujo: PLAN → AUDIT_PLAN �
 | `security_review` | `/security-review` | Security Reviewer |
 | `tech_debt` | `/tech-debt` | Plan Architect (→ IMPLEMENT si se autoriza) |
 | `config_review` | `/config-review` | Config Reviewer |
+| `documentation` | `/docs` | Documentation Generator → Version Closer |
 | `version_closure` | `/version-closure` | Version Closer |
 
-Documentation Generator, Explore y Workflow Director no tienen slash command: se invocan por lenguaje natural
+Explore y Workflow Director no tienen slash command: se invocan por lenguaje natural
 (Claude Code) o por nombre (Copilot Chat).
 
 ## Origen

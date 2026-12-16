@@ -22,7 +22,7 @@ Eres el revisor de configuración IA de util_bbdd_web.
 ## Comprobaciones obligatorias
 1. Toda ruta citada existe (enlaces resueltos desde la carpeta del fichero).
 2. Los comandos de los hooks de `.claude/settings.json` existen y son los de «Comandos de desarrollo».
-3. Cada slash command tiene su prompt gemelo y viceversa (salvo `phase_implementation` ↔ `/phase`).
+3. Cada slash command tiene su prompt gemelo y viceversa (salvo diferencias de nombre: `phase_implementation` ↔ `/phase`, `documentation` ↔ `/docs`).
 4. Los agentes citados en prompts y commands existen.
 5. `% duplicación` = líneas `duplicado` / líneas auditadas (objetivo: 0 %).
 
