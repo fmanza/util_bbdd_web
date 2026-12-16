@@ -5,6 +5,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.1.2] - 2026-12-16
+
+SemVer: PATCH. Sin migraciones ni variables nuevas; sin cambios de contrato. La vuelta atrás es la imagen de la 3.1.1.
+Sesión `2026-12-15-plan-pendientes` (B1).
+
+### Changed
+
+- **backend**: util_bbdd 8.0.1 (antes 8.0.0). `migrate_conn_params` pone en `thick` los Oracle con
+  `oracle_client_path` y sin modo, lo mismo que la migración `0019` de la web desde la 3.0.1: las conexiones guardadas
+  no cambian.
+- **tests**: la comparación con `migrate_conn_params` recorre la cadena de migraciones `0018` → `0019` y el corpus
+  incluye la ruta del cliente de Oracle (antes no la combinaba con el modo y no habría visto la diferencia).
+  `test_health` y el manifiesto de las ejecuciones esperan util_bbdd 8.0.1.
+
+### Docs
+
+- `UTIL_BBDD_GAPS.md`: G7 cerrado (decisión de ADR-003 de util_bbdd, no es deuda) y versión fijada 8.0.1.
+
 ## [3.1.1] - 2026-12-16
 
 SemVer: PATCH. Sin migraciones ni variables nuevas; sin cambios de contrato. La vuelta atrás es la imagen de la 3.1.0.

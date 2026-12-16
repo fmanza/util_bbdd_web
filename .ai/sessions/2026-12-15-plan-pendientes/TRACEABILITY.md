@@ -53,3 +53,25 @@ un borrado con una clave inexistente en `test_without_verify_counts_the_target_t
 - Documentación: `zensical build --strict` sin incidencias (`build/logs/b0_fix_zensical.txt`).
 - La imagen 3.1.0 en marcha se construyó antes de la corrección: hay que reconstruirla tras el merge.
 - Banco parado al terminar (lo levantó esta sesión).
+
+## Publicación de la 3.1.1 (2026-12-16)
+
+- PR #66 (`fix/bulk-borradas-sin-recuento`) con el CI en verde (backend, frontend, docs, audit, e2e, image); merge,
+  `main` = `develop` = `v3.1.1` en `9dfe101`, release de GitHub.
+- Instancia local: `UBW_TAG=3.1.1` en `.env` y `docker compose up -d --build`; `/api/health` responde 3.1.1.
+
+## B1 — web 3.1.2 con util_bbdd 8.0.1 (2026-12-16)
+
+- Rama `chore/util-bbdd-8.0.1`. Pin y URL del wheel en `backend/pyproject.toml`; `uv lock`: solo cambia util-bbdd
+  (8.0.0 → 8.0.1); el hash del lock coincide con el `.sha256` de la release `v8.0.1`.
+- H2 del PLAN no se cumplió tal cual: con 8.0.1 los tests pasaban sin tocarlos, porque el corpus no combinaba
+  `oracle_client_path` con el modo. Al añadirlo, la cadena `0018` → `0019` (`effective_client_mode`, función pura
+  ya existente) coincide con 8.0.1 en parámetros y notas; solo difiere el **orden** de `renamed` (8.0.1 traduce la
+  ruta del cliente antes que el TLS), que la 0018 solo cuenta por nombre en la auditoría: se compara sin orden.
+  Test nuevo: el corpus tiene más de 100 Oracle que la 0019 corrige.
+- Diferencia deliberada que el corpus no ejercita (los parámetros de 7.x no traen `oracle_client_mode`): con ruta y
+  `oracle_client_mode='thin'` explícito, la 0019 pasa a `thick` y 8.0.1 lo respeta (documentado en la 0019).
+- G7 cerrado en `UTIL_BBDD_GAPS.md` y en `util_bbdd/.ai/CURRENT_STATE.md` (decisión de ADR-003, revisado en 6.0.0).
+- Validación: ruff (formato y lint), mypy (143 ficheros) y contrato en verde; `pytest -m "not integration"`: 1027
+  passed y 2 fallos esperados (`test_health_ok` y `test_noop_succeeds_with_artifacts_manifest_and_log` fijaban
+  `8.0.0`), corregidos y repasados (3 passed) (`build/logs/b1_backend_pytest.txt`). Frontend sin cambios de código.
