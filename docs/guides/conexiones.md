@@ -1,7 +1,7 @@
 # Motores y conexiones
 
-Guía de uso del catálogo de motores y de las conexiones. Disponible desde la versión 0.3.0 (Fase 2); vigente en
-3.2.0 (util_bbdd 8.1.0; desde la 3.0.0, parámetros con nombres comunes entre motores, formulario por grupos y
+Guía de uso del catálogo de motores y de las conexiones. Disponible desde la versión 0.3.0 (Fase 2); vigente con
+util_bbdd 9.0.1 (desde la 3.0.0, parámetros con nombres comunes entre motores, formulario por grupos y
 readiness por categoría).
 
 ## Catálogo de motores

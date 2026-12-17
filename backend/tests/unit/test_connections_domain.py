@@ -245,14 +245,10 @@ def test_util_bbdd_8_1_parameters_reach_the_catalog() -> None:
 
 
 def test_odbc_driver_has_no_default_because_it_is_resolved_at_connect() -> None:
-    """GAPS G83: util_bbdd publica «ODBC Driver 17 for SQL Server» (la constante de respaldo) como valor por defecto,
-    pero sin indicarlo usa el driver más reciente instalado; la web no lo muestra como «Por defecto»."""
-    from util_bbdd.connection import get_connection_spec
-
-    published = {p.name: p for p in get_connection_spec("sqlserver").params}["odbc_driver"]
+    """GAPS G83 (resuelto en util_bbdd 9.0.1): sin indicarlo se usa el driver ODBC más reciente instalado, así que el
+    catálogo no publica «ODBC Driver 17 for SQL Server» (la constante de respaldo) como valor por defecto."""
     odbc_driver = {p.name: p for p in engine_detail("sqlserver").params}["odbc_driver"]
 
-    assert published.default, "Si util_bbdd deja de publicar un valor por defecto, se puede retirar el rodeo (G83)"
     assert odbc_driver.default is None
     # El resto de valores por defecto se publican tal cual.
     assert {p.name: p for p in engine_detail("sqlserver").params}["tls_mode"].default == "prefer"

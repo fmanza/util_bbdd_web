@@ -1374,8 +1374,8 @@ wheels = [
 
 [[package]]
 name = "util-bbdd"
-version = "8.1.0"
-source = { url = "https://github.com/fmanza/util_bbdd/releases/download/v8.1.0/util_bbdd-8.1.0-py3-none-any.whl" }
+version = "9.0.1"
+source = { url = "https://github.com/fmanza/util_bbdd/releases/download/v9.0.1/util_bbdd-9.0.1-py3-none-any.whl" }
 dependencies = [
     { name = "jinja2" },
     { name = "openpyxl" },
@@ -1384,7 +1384,7 @@ dependencies = [
     { name = "sqlalchemy" },
 ]
 wheels = [
-    { url = "https://github.com/fmanza/util_bbdd/releases/download/v8.1.0/util_bbdd-8.1.0-py3-none-any.whl", hash = "sha256:4883696e809530d14aa5870f3c51a2b379ab02fab974afe21cb23d43648a6033" },
+    { url = "https://github.com/fmanza/util_bbdd/releases/download/v9.0.1/util_bbdd-9.0.1-py3-none-any.whl", hash = "sha256:8d68db4e2cf5f77adc2c84cbeb590dec42671ecbbda62aba853ceea2e57b551a" },
 ]
 
 [package.optional-dependencies]
@@ -1426,18 +1426,16 @@ requires-dist = [
     { name = "aiosqlite", marker = "extra == 'dev'", specifier = ">=0.22" },
     { name = "aiosqlite", marker = "extra == 'sqlite-async'", specifier = ">=0.22" },
     { name = "asyncpg", marker = "extra == 'postgresql'", specifier = ">=0.32" },
-    { name = "black", marker = "extra == 'dev'", specifier = ">=26.10" },
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.6" },
     { name = "cairosvg", marker = "extra == 'doc-svg'", specifier = ">=2.9" },
     { name = "certifi", marker = "extra == 'dev'", specifier = ">=2025.1.31" },
     { name = "graphviz", marker = "extra == 'analysis'", specifier = ">=0.21" },
-    { name = "isort", marker = "extra == 'dev'", specifier = ">=9.0" },
     { name = "jaydebeapi", marker = "extra == 'hsqldb'", specifier = ">=1.2" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "mariadb", marker = "extra == 'mariadb'", specifier = ">=1.1.15" },
     { name = "matplotlib", marker = "extra == 'analysis-matplotlib'", specifier = ">=3.11.2" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'", specifier = ">=1.0.8" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.4" },
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.5,<2.6" },
     { name = "networkx", marker = "extra == 'analysis-matplotlib'", specifier = ">=3.7" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "oracledb", marker = "extra == 'dev'", specifier = ">=26" },
@@ -1456,7 +1454,7 @@ requires-dist = [
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=1.4" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.1" },
     { name = "python-docx", specifier = ">=1.2.0" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17,<0.18" },
     { name = "sqlalchemy", specifier = ">=2.1" },
     { name = "sqlalchemy", extras = ["asyncio"], marker = "extra == 'test-drivers'", specifier = ">=2.1" },
     { name = "sqlglot", marker = "extra == 'dev'", specifier = ">=30,<31" },
@@ -1530,7 +1528,7 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.32" },
     { name = "sqlalchemy", specifier = ">=2.1" },
     { name = "sqlglot", specifier = ">=30" },
-    { name = "util-bbdd", extras = ["oracle", "mariadb", "mysql", "postgresql", "sqlserver", "sqlite-async", "migrate", "analysis"], url = "https://github.com/fmanza/util_bbdd/releases/download/v8.1.0/util_bbdd-8.1.0-py3-none-any.whl" },
+    { name = "util-bbdd", extras = ["oracle", "mariadb", "mysql", "postgresql", "sqlserver", "sqlite-async", "migrate", "analysis"], url = "https://github.com/fmanza/util_bbdd/releases/download/v9.0.1/util_bbdd-9.0.1-py3-none-any.whl" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.56" },
 ]
 provides-extras = ["hsqldb", "odbc"]

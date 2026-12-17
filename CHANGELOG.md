@@ -7,6 +7,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Changed
 
+- **backend**: util_bbdd 9.0.1 (antes 8.1.0). La web no usa lo retirado en la 9.0.0 (`BulkCrud.get_columna_may_min`,
+  `obtener_valor_max_columna`) ni los pools (conecta con `use_pool=False`). Con el G83 resuelto en util_bbdd, el
+  catálogo publica tal cual el valor por defecto de `odbc_driver` (ninguno) y se retira el rodeo de la web.
+
 - **backend**: ruff limita la complejidad ciclomática (C901) a 10 (antes 12); `update_user` y `transfer_user` se
   dividen en fases. Sin `# type: ignore` en `app/` (`cast` documentados y `files.parse_kind`).
 - Suelo de cobertura en el CI: backend 90 % (`fail_under`), frontend 90/81/88/91 % (sentencias, ramas, funciones,
