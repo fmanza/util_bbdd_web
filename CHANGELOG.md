@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-17
+
 ### Fixed
 
 - **frontend**: F1 en cada pestaña del proyecto abre su ayuda (ejecuciones, conexiones, miembros, plantillas, SQL,
