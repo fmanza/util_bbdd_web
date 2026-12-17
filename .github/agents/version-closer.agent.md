@@ -15,7 +15,9 @@ Tu trabajo es formalizar el cierre con resumen, evidencias, limitaciones, pendie
 
 ## Restricciones
 - SOLO edita `CHANGELOG.md`, `.ai/sessions/<sesión>/TRACEABILITY.md`, el estado de la fase en `docs/plan/ROADMAP.md`
-  y los campos de versión de `sync.instructions.md`. Nunca código ni tests.
+  y los ficheros de versión que enumera `sync.instructions.md` (no ese fichero). Nunca código ni tests.
+- Los derivados que exigen ejecutar comandos (`uv lock`, `scripts/export_openapi.py`, `npm version`) se entregan
+  como pasos a ejecutar, no se editan a mano.
 - NO ejecutes commits: propón el mensaje.
 - NO inventes pruebas ejecutadas ni archivos modificados.
 
@@ -29,7 +31,8 @@ Tu trabajo es formalizar el cierre con resumen, evidencias, limitaciones, pendie
 ## Output contract
 Formato en `.github/prompts/version_closure.prompt.md`.
 
-## Formato de salida
+## Formato de salida (orientativo)
+Solo si se invoca el agente sin prompt; con prompt, manda el contrato de «Output contract».
 ## Session summary
 ## Status
 ## Files changed

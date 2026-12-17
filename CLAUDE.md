@@ -21,18 +21,10 @@ y un prompt discrepan, manda el prompt.
 | [`/security-review`](./.claude/commands/security-review.md) | Auditoría de seguridad (solo lectura) | `security_review` | `CRITICAL` bloquea el merge |
 | [`/tech-debt`](./.claude/commands/tech-debt.md) | Deuda técnica priorizada | `tech_debt` | `LIMPIO \| DEUDA_MENOR \| DEUDA_SIGNIFICATIVA \| CRÍTICO` |
 | [`/config-review`](./.claude/commands/config-review.md) | Configuración IA | `config_review` | `GO \| GO_CONDICIONAL \| NO_GO` |
+| [`/docs`](./.claude/commands/docs.md) | Documentación de lo implementado | `documentation` | `GO \| GO_CONDICIONAL \| NO_GO` |
 | [`/version-closure`](./.claude/commands/version-closure.md) | Cierre de versión, fase o sesión | `version_closure` | — |
 
-Ejemplo:
-
-```text
-/phase
-
-Fase: 1
-Alcance: completa
-Mejoras opcionales: no
-Restricciones: sin dependencias nuevas salvo pwdlib[argon2]
-```
+Cada `.claude/commands/*.md` incluye un ejemplo de entrada con los inputs de su prompt.
 
 ---
 
@@ -45,4 +37,4 @@ tú los «Comandos de desarrollo» de SHARED. Permisos y ajustes personales van 
 
 ---
 
-*Actualizado: 2026-10-19*
+*Actualizado: 2026-12-17*

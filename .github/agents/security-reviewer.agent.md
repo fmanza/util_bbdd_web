@@ -34,7 +34,8 @@ Tu trabajo es identificar vulnerabilidades explotables y riesgos de seguridad co
 ## Output contract
 Formato en `.github/prompts/security_review.prompt.md`.
 
-## Formato de salida
+## Formato de salida (orientativo)
+Solo si se invoca el agente sin prompt; con prompt, manda el contrato de «Output contract».
 ## Scope
 ## Findings (by severity)
 ## Exploit scenarios

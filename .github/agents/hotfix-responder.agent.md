@@ -27,7 +27,8 @@ Tu trabajo es diagnosticar la causa raíz y aplicar el cambio mínimo que la cor
 ## Output contract
 Formato en `.github/prompts/hotfix.prompt.md`.
 
-## Formato de salida
+## Formato de salida (orientativo)
+Solo si se invoca el agente sin prompt; con prompt, manda el contrato de «Output contract».
 ## Incident
 ## Root cause
 ## Fix

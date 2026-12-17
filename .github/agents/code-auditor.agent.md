@@ -31,7 +31,8 @@ Lee antes de responder:
 ## Output contract
 Formato en `.github/prompts/audit_code.prompt.md`.
 
-## Formato de salida
+## Formato de salida (orientativo)
+Solo si se invoca el agente sin prompt; con prompt, manda el contrato de «Output contract».
 ## Scope reviewed
 ## Findings
 ## Contract compatibility

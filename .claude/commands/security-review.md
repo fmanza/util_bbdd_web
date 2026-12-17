@@ -10,7 +10,7 @@ Lee y aplica, en este orden:
 
 ## Reglas de ejecución
 
-- Si falta algún input del prompt, DETENTE y aclara antes de emitir PLAN.
+- Si falta algún input del prompt, decláralo como supuesto explícito (regla del prompt).
 - En flujos con IMPLEMENT, detente tras AUDIT_PLAN y espera aprobación explícita.
 
 ## Ejemplo de entrada

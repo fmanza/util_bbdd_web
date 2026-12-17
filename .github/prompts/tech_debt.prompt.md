@@ -14,7 +14,9 @@ Agentes: Plan Architect (análisis); si se autoriza IMPLEMENT, Feature Implement
 1. PLAN — área, síntomas, scope, riesgos de regresión
 2. AUDIT_PLAN — riesgos y dependencias entre ítems
 3. AUDIT_CODE — deuda por archivo, impacto, prioridad (`quick_win | fase_media | deuda_estructural`), plan por fases
-4. VERSION (solo si se autorizó IMPLEMENT) — commit `refactor:` y pruebas
+4. IMPLEMENT (solo si el scope lo autoriza) — detente tras el punto 3 con veredicto `GO | GO_CONDICIONAL | NO_GO`
+   sobre los ítems a implementar y espera aprobación; después, cambios por archivo y «Comandos de desarrollo» en verde
+5. VERSION (solo si se autorizó IMPLEMENT) — commit `refactor:` y pruebas
 
 ## Reglas
 - Veredicto final: `LIMPIO | DEUDA_MENOR | DEUDA_SIGNIFICATIVA | CRÍTICO`.

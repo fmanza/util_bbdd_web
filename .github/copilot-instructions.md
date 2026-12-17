@@ -14,10 +14,10 @@ Copilot aplica automáticamente las de [`instructions/`](instructions/) según s
 | `frontend.instructions.md` | `frontend/**/*.{ts,tsx}` |
 | `api_contract.instructions.md` | routers, esquemas y cliente generado |
 | `security.instructions.md` | backend, Docker y frontend |
-| `docker.instructions.md` | `docker/**`, `docker-compose*.yml` |
+| `docker.instructions.md` | `docker/**`, `docker-compose*.yml`, `.dockerignore` |
 | `tests.instructions.md` | tests de backend, frontend y E2E |
-| `docs.instructions.md` | `docs/**/*.md` |
-| `sync.instructions.md` | `CHANGELOG.md`, `backend/pyproject.toml`, `frontend/package.json` |
+| `docs.instructions.md` | `docs/**/*.md`, `README.md`, `CHANGELOG.md` |
+| `sync.instructions.md` | `CHANGELOG.md`, `backend/pyproject.toml`, `backend/app/__init__.py`, `frontend/package.json` |
 
 ## Agentes y prompts
 
@@ -29,10 +29,9 @@ Registro completo en [`AGENTS.md`](AGENTS.md). Flujo recomendado en Copilot Chat
 
 ## Particularidades
 
-- No generes código que importe `util_bbdd` fuera de `backend/app/integrations/util_bbdd/`.
-- No edites `frontend/src/api/schema.d.ts`: se genera con `npm run gen:api`.
-- Sugerencias de UI: componentes Mantine, textos vía `useTranslation()`, nunca literales.
+Las reglas de código (capa anticorrupción, cliente generado, Mantine, i18n) llegan por SHARED y por las
+instrucciones por ruta: no se repiten aquí.
 
 ---
 
-*Actualizado: 2026-10-19*
+*Actualizado: 2026-12-17*

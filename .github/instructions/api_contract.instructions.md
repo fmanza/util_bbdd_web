@@ -4,7 +4,7 @@ applyTo: "backend/app/api/**/*.py,frontend/src/api/**,openapi/**"
 # Contrato HTTP — reglas
 
 - Versión en la ruta: `/api/v1`. Cambios incompatibles → `/api/v2` o deprecación documentada.
-- `openapi/openapi.json` es el contrato: tras tocar routers o esquemas, `uv run python scripts/export_openapi.py`
+- `openapi/openapi.json` es el contrato: tras tocar routers o esquemas, `uv run --frozen python scripts/export_openapi.py`
   (desde `backend/`) y `npm run gen:api` (desde `frontend/`) en el mismo cambio. El CI lo comprueba con `--check`.
 - Errores: `application/problem+json` (RFC 9457) con `title`, `status`, `code` estable, `detail` opcional y campos
   extra tipados (p. ej. `errors` de validación, cada uno con su `code`), en el idioma de `Accept-Language` (ADR-015).
