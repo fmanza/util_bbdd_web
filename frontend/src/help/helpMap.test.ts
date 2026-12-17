@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { ADMIN_NAV, MAIN_NAV } from '../app/navigation';
 import { LAUNCH_LAYOUTS } from '../features/runs/launch/launchLayout';
 import es from '../i18n/es/features.json';
-import { cardTopic, OPERATION_HELP, operationTopic, ROUTE_HELP, topicForPath } from './helpMap';
+import { PROJECT_TABS } from '../features/projects/detailTabs';
+import {
+  cardTopic,
+  OPERATION_HELP,
+  operationTopic,
+  PROJECT_TAB_HELP,
+  ROUTE_HELP,
+  topicForPath,
+} from './helpMap';
 import { HELP_PAGES } from './pages';
 
 /**
@@ -60,6 +68,13 @@ describe('ayuda de la aplicación (ADR-016, regla 10)', () => {
     }
     expect(topicForPath('/admin/run-limits')).toEqual({ page: 'administracion', anchor: 'limites' });
     expect(topicForPath('/connections/3/explore')).toEqual({ page: 'explorador' });
+  });
+
+  it('cada pestaña del detalle de un proyecto tiene su ayuda', () => {
+    expect(Object.keys(PROJECT_TAB_HELP).sort()).toEqual([...PROJECT_TABS].sort());
+    for (const [tab, topic] of Object.entries(PROJECT_TAB_HELP)) {
+      expect(exists(topic.page, topic.anchor), `${tab} → ${topic.page}#${topic.anchor ?? ''}`).toBe(true);
+    }
   });
 
   it('cada operación tiene su página con «Cómo leer el resultado»', () => {

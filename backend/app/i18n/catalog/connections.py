@@ -41,7 +41,7 @@ ES: Final[dict[str, str]] = {
     "connections.probe.unknown": "Error inesperado al conectar.",
     # Conexiones
     "connections.too_many_tests": "Espera unos segundos y vuelve a intentarlo.",
-    "connections.shared_admin_only": "Es una conexión compartida: solo un administrador puede modificarla.",
+    "connections.shared_admin_only": "Es una conexión compartida: solo la puede modificar quien tenga el permiso «Compartir conexiones» en su rol.",
     "connections.share_permission": "Tu rol no tiene el permiso «Compartir conexiones».",
     "connections.name_empty": "El nombre no puede estar vacío.",
     "connections.invalid_params": "{reason}",
@@ -111,7 +111,7 @@ EN: Final[dict[str, str]] = {
     "connections.probe.secret_unreadable": "The saved password cannot be decrypted: enter it again.",
     "connections.probe.unknown": "Unexpected error while connecting.",
     "connections.too_many_tests": "Wait a few seconds and try again.",
-    "connections.shared_admin_only": "It is a shared connection: only an administrator can modify it.",
+    "connections.shared_admin_only": "It is a shared connection: only users whose role has the “Share connections” permission can modify it.",
     "connections.share_permission": "Your role does not have the “Share connections” permission.",
     "connections.name_empty": "The name cannot be empty.",
     "connections.invalid_params": "{reason}",

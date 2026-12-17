@@ -454,7 +454,7 @@
     "recommendation": "Recomendación",
     "deleteTitle": "Borrar conexión",
     "deleteBody": "Se borrará la conexión «{{name}}» y su contraseña cifrada. No se puede deshacer.",
-    "notEditable": "Es una conexión compartida: solo un administrador puede modificarla.",
+    "notEditable": "Es una conexión compartida: solo la puede modificar quien tenga el permiso «Compartir conexiones» en su rol.",
     "copy": {
       "action": "Duplicar",
       "title": "Duplicar {{name}}",
@@ -1178,7 +1178,7 @@
       "noConnections": "El proyecto no tiene conexiones de solo lectura compatibles con SQL libre.",
       "noReadOnlyTransaction": "{{engine}} no tiene transacción de solo lectura: la protección depende del análisis de la consulta. Usa un usuario de BD con solo permisos SELECT.",
       "denied": {
-        "permission": "Necesitas el permiso «Puede ejecutar SQL libre»; pídeselo a un administrador.",
+        "permission": "Necesitas el permiso «Ejecutar SQL libre» en tu rol; pídeselo a un administrador.",
         "role": "Solo los editores y propietarios del proyecto pueden ejecutar SQL."
       }
     },
@@ -1311,7 +1311,7 @@
     },
     "apply": {
       "title": "Aplicar en una base de datos destino",
-      "noPermission": "Para aplicar migraciones necesitas el permiso «Puede aplicar DDL» (lo concede un administrador).",
+      "noPermission": "Para aplicar migraciones necesitas el permiso «Aplicar DDL» en tu rol.",
       "ownerOnly": "Solo el propietario del proyecto puede aplicar migraciones.",
       "planBlocked": "Este plan no se puede aplicar (ver los avisos de arriba).",
       "noTargets": "El proyecto no tiene conexiones {{engine}} que no sean de solo lectura.",
@@ -1431,7 +1431,7 @@
     },
     "apply": {
       "title": "Volcar los datos",
-      "noPermission": "Para volcar datos necesitas el permiso «Puede escribir datos» (lo concede un administrador).",
+      "noPermission": "Para volcar datos necesitas el permiso «Escribir datos» en tu rol.",
       "ownerOnly": "Solo el propietario del proyecto puede volcar datos.",
       "readOnly": "La conexión destino «{{alias}}» es de solo lectura.",
       "stale": "La vista previa tiene más de 60 minutos: lánzala de nuevo para poder volcar.",
@@ -1490,7 +1490,7 @@
       "body_one": "El volcado se interrumpió y dejó {{count}} objeto con las constraints desactivadas en «{{alias}}»: el destino no comprueba sus claves foráneas hasta restaurarlas.",
       "body_other": "El volcado se interrumpió y dejó {{count}} objetos con las constraints desactivadas en «{{alias}}»: el destino no comprueba sus claves foráneas hasta restaurarlas.",
       "running": "Hay una restauración en marcha: ver la ejecución",
-      "noPermission": "Para restaurarlas necesitas el permiso «Puede escribir datos» (lo concede un administrador).",
+      "noPermission": "Para restaurarlas necesitas el permiso «Escribir datos» en tu rol.",
       "ownerOnly": "Solo el propietario del proyecto puede restaurarlas.",
       "open": "Restaurar constraints…",
       "confirmTitle": "Restaurar constraints",
@@ -1661,7 +1661,7 @@
     "apply": {
       "title": "Ejecutar la carga",
       "hasErrors": "La vista previa tiene errores: corrige el fichero o el mapeo y repítela.",
-      "noPermission": "Para cargar datos necesitas el permiso «Puede escribir datos» (lo concede un administrador).",
+      "noPermission": "Para cargar datos necesitas el permiso «Escribir datos» en tu rol.",
       "ownerOnly": "Solo el propietario del proyecto puede cargar datos.",
       "readOnly": "La conexión destino «{{alias}}» es de solo lectura.",
       "stale": "La vista previa tiene más de 60 minutos: lánzala de nuevo para poder cargar.",

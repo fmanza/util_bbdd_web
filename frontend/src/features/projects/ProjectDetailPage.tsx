@@ -3,20 +3,33 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { useScreenHelp } from '../../help/helpContext';
+import { PROJECT_TAB_HELP } from '../../help/helpMap';
 import { BulkTab } from '../bulk/BulkTab';
 import { SqlConsole } from '../explorer/SqlConsole';
 import { TemplatesPanel } from '../templates/TemplatesPanel';
+import { PROJECT_TABS, type ProjectTab as Tab } from './detailTabs';
 import { ConnectionsTab, MembersTab, RunsTab, SettingsTab } from './ProjectTabs';
 import { canRole, useProject } from './useProjects';
-
-const TABS = ['runs', 'connections', 'members', 'templates', 'sql', 'bulk', 'settings'] as const;
-type Tab = (typeof TABS)[number];
 
 export function ProjectDetailPage() {
   const { t } = useTranslation();
   const id = Number(useParams().projectId);
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: project, isPending, isError, error } = useProject(id);
+
+  // Antes de los `return` tempranos (regla de los hooks): mientras carga, sin rol, la pestaña es la de ejecuciones.
+  const owner = project !== undefined && canRole(project.my_role, 'owner');
+  const editor = project !== undefined && canRole(project.my_role, 'editor');
+  const requested = searchParams.get('tab') as Tab | null;
+  const tab: Tab =
+    requested &&
+    PROJECT_TABS.includes(requested) &&
+    (requested !== 'settings' || owner) &&
+    ((requested !== 'sql' && requested !== 'bulk') || editor)
+      ? requested
+      : 'runs';
+  useScreenHelp(PROJECT_TAB_HELP[tab] ?? null);
 
   if (isPending) {
     return (
@@ -28,17 +41,6 @@ export function ProjectDetailPage() {
   if (isError) {
     return <ErrorAlert error={error} />;
   }
-
-  const owner = canRole(project.my_role, 'owner');
-  const editor = canRole(project.my_role, 'editor');
-  const requested = searchParams.get('tab') as Tab | null;
-  const tab: Tab =
-    requested &&
-    TABS.includes(requested) &&
-    (requested !== 'settings' || owner) &&
-    ((requested !== 'sql' && requested !== 'bulk') || editor)
-      ? requested
-      : 'runs';
 
   return (
     <Stack>

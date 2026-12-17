@@ -5,6 +5,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Fixed
+
+- **frontend**: F1 en cada pestaña del proyecto abre su ayuda (ejecuciones, conexiones, miembros, plantillas, SQL,
+  carga y ajustes); antes abría siempre «Miembros».
+- Los avisos de permisos usan los nombres reales de los permisos del rol («Escribir datos», «Aplicar DDL»,
+  «Ejecutar SQL libre») y una conexión compartida la modifica quien tenga «Compartir conexiones», no solo un
+  administrador (ADR-014).
+- **backend**: el formulario de SQL Server ya no muestra «ODBC Driver 17» como valor por defecto del driver ODBC:
+  sin indicarlo se usa el más reciente instalado (rodeo de GAPS G83).
+
 ### Docs
 
 - **Ayuda de la aplicación** (es y en): permisos por rol, estado *Purgada*, operación *Diagnóstico* y opciones que

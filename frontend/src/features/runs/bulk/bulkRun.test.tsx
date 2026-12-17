@@ -215,7 +215,7 @@ describe('vista previa de la carga', () => {
   it('explica por qué no se puede cargar sin el permiso', async () => {
     stubPreview({ me: ADMIN });
     renderRoute(`/runs/${PREVIEW_ID}`);
-    expect(await screen.findByText(/necesitas el permiso «Puede escribir datos»/)).toBeInTheDocument();
+    expect(await screen.findByText(/necesitas el permiso «Escribir datos»/)).toBeInTheDocument();
   });
 });
 

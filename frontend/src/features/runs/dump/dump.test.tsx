@@ -112,7 +112,7 @@ describe('vista previa del volcado', () => {
   it('explica por qué no se puede volcar', async () => {
     stubPreview({ me: ADMIN });
     renderRoute(`/runs/${PREVIEW_ID}`);
-    expect(await screen.findByText(/necesitas el permiso «Puede escribir datos»/)).toBeInTheDocument();
+    expect(await screen.findByText(/necesitas el permiso «Escribir datos»/)).toBeInTheDocument();
   });
 
   it('no se vuelca sobre un destino de solo lectura ni con una vista previa antigua', async () => {
@@ -357,7 +357,7 @@ describe('constraints sin restaurar', () => {
 
     const view = renderRoute(`/runs/${DUMP_ID}`);
 
-    expect(await screen.findByText(/necesitas el permiso «Puede escribir datos»/)).toBeInTheDocument();
+    expect(await screen.findByText(/necesitas el permiso «Escribir datos»/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Restaurar constraints…' })).not.toBeInTheDocument();
     view.unmount();
 

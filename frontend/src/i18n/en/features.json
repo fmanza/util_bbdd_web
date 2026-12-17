@@ -454,7 +454,7 @@
     "recommendation": "Recommendation",
     "deleteTitle": "Delete connection",
     "deleteBody": "The connection “{{name}}” and its encrypted password will be deleted. This cannot be undone.",
-    "notEditable": "This is a shared connection: only an administrator can change it.",
+    "notEditable": "This is a shared connection: only users whose role has the “Share connections” permission can change it.",
     "copy": {
       "action": "Duplicate",
       "title": "Duplicate {{name}}",
@@ -1178,7 +1178,7 @@
       "noConnections": "The project has no read-only connections compatible with free SQL.",
       "noReadOnlyTransaction": "{{engine}} has no read-only transaction: protection depends on analysing the query. Use a database user with SELECT permissions only.",
       "denied": {
-        "permission": "You need the “Can run free SQL” permission; ask an administrator for it.",
+        "permission": "You need the “Run free SQL” permission in your role; ask an administrator for it.",
         "role": "Only project editors and owners can run SQL."
       }
     },
@@ -1311,7 +1311,7 @@
     },
     "apply": {
       "title": "Apply to a target database",
-      "noPermission": "To apply migrations you need the “Can apply DDL” permission (granted by an administrator).",
+      "noPermission": "To apply migrations you need the “Apply DDL” permission in your role.",
       "ownerOnly": "Only the project owner can apply migrations.",
       "planBlocked": "This plan cannot be applied (see the warnings above).",
       "noTargets": "The project has no {{engine}} connections that are not read-only.",
@@ -1431,7 +1431,7 @@
     },
     "apply": {
       "title": "Dump the data",
-      "noPermission": "To dump data you need the “Can write data” permission (granted by an administrator).",
+      "noPermission": "To dump data you need the “Write data” permission in your role.",
       "ownerOnly": "Only the project owner can dump data.",
       "readOnly": "The target connection “{{alias}}” is read-only.",
       "stale": "The preview is more than 60 minutes old: launch it again to be able to dump.",
@@ -1490,7 +1490,7 @@
       "body_one": "The data dump was interrupted and left {{count}} object with constraints disabled in “{{alias}}”: the target does not check its foreign keys until they are restored.",
       "body_other": "The data dump was interrupted and left {{count}} objects with constraints disabled in “{{alias}}”: the target does not check their foreign keys until they are restored.",
       "running": "A restore is in progress: view the run",
-      "noPermission": "To restore them you need the “Can write data” permission (granted by an administrator).",
+      "noPermission": "To restore them you need the “Write data” permission in your role.",
       "ownerOnly": "Only the project owner can restore them.",
       "open": "Restore constraints…",
       "confirmTitle": "Restore constraints",
@@ -1661,7 +1661,7 @@
     "apply": {
       "title": "Run the bulk load",
       "hasErrors": "The preview has errors: fix the file or the mapping and repeat it.",
-      "noPermission": "To load data you need the “Can write data” permission (granted by an administrator).",
+      "noPermission": "To load data you need the “Write data” permission in your role.",
       "ownerOnly": "Only the project owner can load data.",
       "readOnly": "The target connection “{{alias}}” is read-only.",
       "stale": "The preview is more than 60 minutes old: launch it again to be able to load.",

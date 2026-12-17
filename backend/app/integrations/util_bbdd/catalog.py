@@ -178,6 +178,12 @@ def _kind(raw: object) -> ParamKind:
     return raw if raw in get_args(ParamKind) else "blocked"  # type: ignore[return-value]
 
 
+#: Parámetros cuyo valor por defecto se resuelve al conectar y no es el que publica el catálogo de util_bbdd (GAPS
+#: G83): ``odbc_driver`` de SQL Server sale como «ODBC Driver 17 for SQL Server» (la constante de respaldo), pero sin
+#: indicarlo se usa el driver ODBC más reciente instalado. Se publican sin valor por defecto; su ayuda ya lo explica.
+_RESOLVED_AT_CONNECT: frozenset[tuple[str, str]] = frozenset({("sqlserver", "odbc_driver")})
+
+
 def _connection_spec(
     db_type: str, lang: Lang
 ) -> tuple[tuple[ParamGroup, ...], tuple[ParamSpec, ...], tuple[ParamRule, ...]]:
@@ -192,7 +198,7 @@ def _connection_spec(
             level=p.level,
             type=_TYPES.get(p.type, "string"),
             required=p.required,
-            default=p.default,
+            default=None if (db_type, p.name) in _RESOLVED_AT_CONNECT else p.default,
             options=tuple(ParamOption(value=o.value, label=o.label) for o in p.options) or None,
             unit=p.unit,
             min=p.min,

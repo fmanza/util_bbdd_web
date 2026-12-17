@@ -159,7 +159,7 @@ describe('aplicar un plan', () => {
   it('sin permiso o sin ser propietario se explica y no se ofrece', async () => {
     stubPlan({ me: ADMIN });
     renderRoute(`/runs/${PLAN_ID}`);
-    expect(await screen.findByText(/necesitas el permiso «Puede aplicar DDL»/)).toBeInTheDocument();
+    expect(await screen.findByText(/necesitas el permiso «Aplicar DDL»/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Modo seco' })).not.toBeInTheDocument();
   });
 

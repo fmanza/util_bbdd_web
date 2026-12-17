@@ -18,8 +18,8 @@ tiene sus fases, y **cada fase es un commit** en un solo repositorio.
   W-12 y W-13 hechas (util_bbdd 5.6.0 y 5.8.0, web 1.16.0 y 1.18.0). Ola 12 y W-14 hechas (util_bbdd 7.1.0, web
   2.13.0). Ola 13 y W-15 hechas (util_bbdd 7.2.0 y 7.2.1, web 2.14.0 y 2.15.0). Ola 14 y W-16 hechas (util_bbdd
   8.0.0, web 3.0.0). Ola 15 (Grupo 15, sesión `.ai/sessions/2026-12-15-plan-pendientes/`) hecha: util_bbdd 8.0.1
-  → web 3.1.2 y util_bbdd 8.1.0 → web 3.2.0 (registro en §6). Con 8.1.0 no queda ningún hueco abierto: G16, G69 y
-  G70 son informativos.
+  → web 3.1.2 y util_bbdd 8.1.0 → web 3.2.0 (registro en §6). Con 8.1.0 solo queda abierto G83 (con rodeo en la
+  web, 2026-12-17): G16, G69 y G70 son informativos.
 - **Base**: util_bbdd `4.0.1` (rama de trabajo) · util_bbdd_web `1.0.0` + cambios sin publicar, que fija
   util_bbdd `4.0.0` (wheel de GitHub Releases, ADR-006).
 - **Sesión**: `.ai/sessions/2026-10-25-plan-gaps/`.

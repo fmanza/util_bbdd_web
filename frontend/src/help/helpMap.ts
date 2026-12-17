@@ -40,6 +40,20 @@ export const ROUTE_HELP: readonly (readonly [pattern: string, topic: HelpTopic])
   ['/admin/storage', { page: 'administracion', anchor: 'almacenamiento' }],
 ];
 
+/**
+ * Pestañas del detalle de un proyecto (`?tab=`) → ayuda. La ruta es la misma para todas, así que la pantalla fija la
+ * de su pestaña con `useScreenHelp`; `helpMap.test.ts` exige una entrada por pestaña de `PROJECT_TABS`.
+ */
+export const PROJECT_TAB_HELP: Readonly<Record<string, HelpTopic>> = {
+  runs: { page: 'ejecuciones', anchor: 'lanzar' },
+  connections: { page: 'proyectos', anchor: 'conexiones' },
+  members: { page: 'proyectos', anchor: 'miembros' },
+  templates: { page: 'proyectos', anchor: 'plantillas' },
+  sql: { page: 'explorador', anchor: 'sql' },
+  bulk: { page: 'carga', anchor: 'fichero' },
+  settings: { page: 'proyectos', anchor: 'ajustes' },
+};
+
 /** Ayuda de una ruta (o la de inicio). */
 export function topicForPath(pathname: string): HelpTopic {
   return (
