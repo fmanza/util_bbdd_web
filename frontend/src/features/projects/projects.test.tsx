@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -159,6 +159,18 @@ describe('ProjectDetailPage', () => {
       username: 'ana',
       role: 'viewer',
     });
+  });
+
+  it('F1 abre la ayuda de la pestaña, no la del proyecto en general', async () => {
+    stubApi({ ...session(ADMIN), ...DETAIL_ROUTES });
+
+    renderRoute('/projects/5');
+    await screen.findByRole('button', { name: 'Lanzar ejecución' });
+
+    // La pestaña por defecto es «Ejecuciones»: su ayuda es la de lanzar ejecuciones, no «Miembros» de «Proyectos».
+    fireEvent.keyDown(window, { key: 'F1' });
+    const drawer = await screen.findByRole('dialog', { name: 'Ayuda' });
+    expect(await within(drawer).findByRole('heading', { name: 'Ejecuciones', level: 1 })).toBeInTheDocument();
   });
 
   it('un proyecto ajeno muestra el 404', async () => {

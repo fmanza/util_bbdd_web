@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Fixed
+
+- **frontend**: F1 en cada pestaña del proyecto abre su ayuda (ejecuciones, conexiones, miembros, plantillas, SQL,
+  carga y ajustes); antes abría siempre «Miembros».
+
 ## [3.2.0] - 2026-12-16
 
 SemVer: MINOR. Parámetros de conexión nuevos, opcionales y sin efecto si no se indican; sin migraciones ni variables
