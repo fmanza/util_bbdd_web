@@ -1,7 +1,8 @@
 # DDL migration plan
 
 Translates a schema's structure (tables, views, sequences…) to **another engine** and generates the script, the
-warnings and a viewer. The plan **does not write** to any database: it is applied later from its detail. It is launched from the project's *Runs* tab → **Launch run**.
+warnings and a viewer. The plan **does not write** to any database: it is applied later from its detail. It is
+launched from the project's *Runs* tab → **Launch run**.
 
 <a id="source"></a>
 
@@ -13,15 +14,22 @@ Connection (Oracle, MariaDB, MySQL, SQL Server or PostgreSQL) and schema.
 
 ## Target
 
-The **target engine** (different from the source) and its options: character set in MariaDB/MySQL, collation in SQL
-Server, schema in PostgreSQL, auto-increments in Oracle (sequence and trigger or `IDENTITY`).
+The **target engine** (different from the source) and its options:
+
+- MariaDB/MySQL: *Charset* (`CHARACTER SET`), *Collation* (`COLLATE`), *Storage engine* (`InnoDB` by default) and
+  *INT display width* (the width of `INT` columns when coming from Oracle; 11 by default, 0 = no width).
+- SQL Server: per-column *Collation* (empty = the database's).
+- PostgreSQL: *Target schema* (the script starts with `SET search_path`).
+- Oracle: *Auto-increment columns* (sequence and trigger or `IDENTITY`).
 
 <a id="general"></a>
 
 ## General
 
-What to do with views (rewrite them in the target dialect or copy them as they are) and the type for Oracle `NUMBER`
-without precision.
+*Views*: what to do with their SQL. *Automatic (target engine)* (the default) rewrites it in the target dialect if the
+server can (it has `sqlglot`) and, otherwise, copies it as it is; *Rewrite (requires sqlglot)* requires being able to
+rewrite it; *Copy unchanged* leaves it untouched. A view that cannot be rewritten reliably is copied without
+rewriting, with a warning. *NUMBER without precision*: the target type for Oracle `NUMBER` columns without precision.
 
 <a id="filter"></a>
 

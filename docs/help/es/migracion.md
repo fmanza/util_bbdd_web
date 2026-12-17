@@ -1,7 +1,8 @@
 # Plan de migración DDL
 
 Traduce la estructura de un schema (tablas, vistas, secuencias…) a **otro motor** y genera el script, los avisos y un
-visor. El plan **no escribe** en ninguna base de datos: se aplica después desde su detalle. Se lanza desde la pestaña *Ejecuciones* del proyecto → **Lanzar ejecución**.
+visor. El plan **no escribe** en ninguna base de datos: se aplica después desde su detalle. Se lanza desde la pestaña
+*Ejecuciones* del proyecto → **Lanzar ejecución**.
 
 <a id="source"></a>
 
@@ -13,15 +14,22 @@ Conexión (Oracle, MariaDB, MySQL, SQL Server o PostgreSQL) y schema.
 
 ## Destino
 
-El **motor destino** (distinto del origen) y sus opciones: juego de caracteres en MariaDB/MySQL, collation en SQL
-Server, schema en PostgreSQL, autoincrementales en Oracle (secuencia y trigger o `IDENTITY`).
+El **motor destino** (distinto del origen) y sus opciones:
+
+- MariaDB/MySQL: *Charset* (`CHARACTER SET`), *Collation* (`COLLATE`), *Motor de almacenamiento* (por defecto
+  `InnoDB`) y *Ancho de INT* (el ancho de los `INT` al venir de Oracle; por defecto 11, 0 = sin ancho).
+- SQL Server: *Collation* por columna (vacío = la de la base de datos).
+- PostgreSQL: *Schema destino* (el script empieza con `SET search_path`).
+- Oracle: *Autoincrementales* (secuencia y trigger o `IDENTITY`).
 
 <a id="general"></a>
 
 ## General
 
-Qué hacer con las vistas (reescribirlas al dialecto destino o copiarlas tal cual) y el tipo para `NUMBER` sin precisión
-de Oracle.
+*Vistas*: qué hacer con su SQL. *Automático (motor destino)* (por defecto) lo reescribe al dialecto destino si el
+servidor puede (tiene `sqlglot`) y, si no, lo copia tal cual; *Reescribir (exige sqlglot)* exige poder reescribirlo;
+*Copiar sin cambios* no lo toca. Una vista que no se puede reescribir de forma fiable se copia sin reescribir, con
+aviso. *NUMBER sin precisión*: el tipo destino para los `NUMBER` de Oracle sin precisión.
 
 <a id="filter"></a>
 

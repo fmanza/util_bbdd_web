@@ -10,7 +10,7 @@
 | DDL | Statements that create or change the structure (`CREATE TABLE`…). |
 | Allowed target | Server the application may connect to. |
 | Dialect | Each engine's variant of SQL. |
-| Frontier | Tables outside a filter that foreign keys of the included ones point to. |
+| Boundary | Tables outside a filter that foreign keys of the included ones point to. |
 | JSON Lines | File with one JSON object per line (`.jsonl`). |
 | Dry run | A test that checks without writing. |
 | Engine | Type of database (Oracle, PostgreSQL…). |

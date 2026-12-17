@@ -11,6 +11,11 @@ derecha, el formulario en tarjetas. Las opciones menos usadas están en **Opcion
 resume qué hará (por ejemplo, «Solo lee la conexión») y avisa si algo es delicado. Debajo del título se ve su
 **tiempo máximo**.
 
+La categoría *Diagnóstico* tiene la operación *Prueba del motor de ejecuciones*: una ejecución simulada que comprueba
+que el servidor procesa ejecuciones. Hace unos *Pasos* con una espera (*Segundos por paso*), puede *Fallar a
+propósito* para ver cómo se muestra un error y, si eliges una *Conexión a probar*, la prueba desde el servidor. Genera
+artefactos de ejemplo (Markdown, HTML, SQL y SVG) y no escribe en ninguna base de datos.
+
 <a id="estados"></a>
 
 ## Estados
@@ -22,14 +27,15 @@ resume qué hará (por ejemplo, «Solo lee la conexión») y avisa si algo es de
 | Correcta | Terminó bien |
 | Fallida | Terminó con error: el mensaje explica por qué |
 | Cancelada | Alguien la canceló |
+| Purgada | Sus ficheros se borraron (a mano, por retención o por cuota); el resumen sigue en el historial |
 
 <a id="detalle"></a>
 
 ## El detalle de una ejecución
 
 De arriba abajo: cabecera con las acciones, estado y progreso, quién la lanzó y cuándo, **Configuración** (plegada:
-los parámetros con que se lanzó; «Solo distintos del valor por defecto actual» deja ver lo que no es por defecto), los **resultados** de la
-operación en secciones plegables y los **artefactos**.
+los parámetros con que se lanzó; «Solo distintos del valor por defecto actual» deja ver lo que no es por defecto),
+los **resultados** de la operación en secciones plegables y los **artefactos**.
 
 - **Relanzar** crea una ejecución nueva con los mismos parámetros.
 - **Cancelar** la para; las escrituras solo paran entre pasos y se confirma antes.

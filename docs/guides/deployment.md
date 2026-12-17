@@ -12,10 +12,23 @@ docker compose up -d --build
 ```
 
 De `.env` (ejemplo en `.env.example`), el compose pasa a los contenedores `UBW_LOG_LEVEL`, `UBW_ORACLE_CLIENT_DIR`,
-`UBW_FORWARDED_ALLOW_IPS` y tres de rate limiting; `UBW_TAG`, `UBW_PORT` y `WITH_*` son del propio compose y del
-build. El resto de variables `UBW_*` (worker, tiempos, cuotas, límites; lista y valores por defecto en
-[Arquitectura › Configuración](../architecture.md#configuración)) se fija añadiéndola a `environment` del bloque
-`x-app` de `docker-compose.yml`.
+`UBW_FORWARDED_ALLOW_IPS`, tres de rate limiting, los límites de tiempo de las ejecuciones
+(`UBW_JOB_TIMEOUT_SECONDS`, `UBW_JOB_TIMEOUT_OVERRIDES`, `UBW_JOB_IDLE_TIMEOUT_SECONDS`) y `UBW_GRAPH_WORKERS`;
+`UBW_TAG`, `UBW_PORT`, `WITH_*` y `APT_REFRESH` son del propio compose y del build. El resto de variables `UBW_*`
+(worker, cuotas, límites; lista y valores por defecto en
+[Arquitectura › Configuración](../architecture.md#configuración)) se fija en un `docker-compose.override.yml` junto a
+`docker-compose.yml`, que Docker Compose lee automáticamente. Es un fichero local sin versionar: así
+`git checkout vX.Y.Z` no choca con cambios en `docker-compose.yml`. Pon la variable en los dos servicios:
+
+```yaml
+services:
+  web:
+    environment:
+      UBW_WORKER_CONCURRENCY: "4"
+  worker:
+    environment:
+      UBW_WORKER_CONCURRENCY: "4"
+```
 
 ### Primer administrador
 
@@ -247,8 +260,9 @@ Límites en memoria del proceso `web` (429 con `Retry-After`):
 | `UBW_RATE_LIMIT_UPLOADS_PER_HOUR` | 60 | Subidas por sesión |
 | `UBW_RATE_LIMIT_ENABLED` | `true` | Desactivarlo solo si el proxy ya limita |
 
-Las tres primeras de login y anónimas se pueden fijar en el entorno de `docker compose`; el resto, añadiéndolas a
-`environment` en `docker-compose.yml`. Los contadores se reinician al reiniciar `web` y, con varios procesos de la
+Las de anónimas y de inicio de sesión (`UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE`, `UBW_RATE_LIMIT_LOGIN_PER_MINUTE` y
+`UBW_RATE_LIMIT_LOGIN_FAILURES`) se fijan en `.env`; el resto, en el `docker-compose.override.yml`
+([ver arriba](#servidor-interno-con-docker-compose)). Los contadores se reinician al reiniciar `web` y, con varios procesos de la
 API, cada uno lleva su cuenta.
 
 ## Logs y métricas
@@ -268,7 +282,7 @@ API, cada uno lleva su cuenta.
 
 | Variante | Comando | Tamaño |
 |---|---|---|
-| Base | `docker compose build` | ≈ 790 MB (1.21.0) |
+| Base | `docker compose build` | ≈ 790 MB (medido en 1.21.0) |
 | Con HSQLDB (JRE + jaydebeapi) y/o ODBC para SQL Server (msodbcsql18 + `pyodbc`) | `WITH_HSQLDB=true WITH_ODBC=true docker compose build` | ≈ 1,06 GB con las dos (1.0.0) |
 | Con Oracle thick (`libaio1`; el Instant Client va aparte, [ver arriba](#oracle-en-modo-thick-instant-client)) | `WITH_ORACLE_THICK=true docker compose build` | Sin medir (solo añade `libaio1`) |
 
@@ -290,7 +304,8 @@ docker compose cp web:/data/backups/ubw-backup-<UTC> ./copias/
 docker compose exec web python -m app.cli verify-backup --from /data/backups/ubw-backup-<UTC>
 ```
 
-Cada copia tiene `config.db`, `workspace.tar.gz`, `files.tar.gz` y `manifest.json` (versión, revisión de Alembic y
+`--dest <carpeta>` deja la copia en otra carpeta del contenedor (por defecto, `<UBW_DATA_DIR>/backups`). Cada copia
+tiene `config.db`, `workspace.tar.gz`, `files.tar.gz` y `manifest.json` (versión, revisión de Alembic y
 SHA-256 de cada fichero). Las ejecuciones en curso pueden quedar incompletas en el tar del workspace. Borra las copias
 antiguas de `/data/backups` (ocupan el volumen `data`).
 
@@ -312,7 +327,7 @@ docker compose up -d        # aplica las migraciones pendientes si la copia es d
 
 ## Prueba de carga
 
-`scripts/load_test.py` (httpx, sin dependencias nuevas) simula N usuarios con sesión propia que navegan y lanzan
+`scripts/load_test.py` (`httpx2` del grupo `dev`, sin dependencias nuevas) simula N usuarios con sesión propia que navegan y lanzan
 `noop`. Resultado en la 1.0.0 (Docker Desktop en un portátil, cliente en el mismo equipo, 20 usuarios, 60 s):
 
 | Escenario | Peticiones/s | p95 peor lectura | Errores 5xx |
@@ -355,7 +370,7 @@ anterior).
 | 2.1.0 – 2.1.1 | `0016` | `runs.error_detail` (motivo del fallo como clave y parámetros; ADR-015) |
 | 2.2.0 – 2.15.0 | `0017` | Quita `users.role` y `users.can_*` (sin uso desde ADR-014); recrea `users` sin tocar sus filas hijas |
 | 3.0.0 | `0018` | Parámetros de las conexiones guardadas con los nombres de util_bbdd 8 (no toca las contraseñas) |
-| 3.0.1 | `0019` | Oracle con `oracle_client_path`: `oracle_client_mode = thick`, el modo que usaba con util_bbdd 7.x (la bajada no cambia nada) |
+| 3.0.1 – 3.2.0 | `0019` | Oracle con `oracle_client_path`: `oracle_client_mode = thick`, el modo que usaba con util_bbdd 7.x (la bajada no cambia nada) |
 
 Los `downgrade` de `0016`, `0015`, `0014`, `0013`, `0012` y, desde la 1.21.1, de `0010`, `0007`, `0006` y `0005` usan
 `ALTER TABLE … DROP COLUMN`, que necesita SQLite 3.35 o posterior; la imagen de la 1.21.0 trae la 3.40.1. Si cambias

@@ -37,9 +37,9 @@ Variables que usan los pasos (cámbialas en cada versión):
 
 ```bash
 cd /c/Desarrollo/<ruta>/util_bbdd_web
-OLD=1.22.0     # versión publicada anterior
-NEW=1.23.0     # versión que se publica (SemVer: MAJOR si exige intervención al actualizar o rompe la API)
-UBB=5.10.0     # versión de util_bbdd que se fija (solo para el paso 3)
+OLD=3.2.0      # versión publicada anterior
+NEW=3.3.0      # versión que se publica (SemVer: MAJOR si exige intervención al actualizar o rompe la API)
+UBB=8.1.0      # versión de util_bbdd que se fija (solo para el paso 3)
 git switch develop
 git pull --ff-only origin develop
 git status                                   # «nothing to commit, working tree clean»
@@ -144,6 +144,16 @@ sed -i "s/^UBW_TAG=.*/UBW_TAG=${NEW}/" .env.example
 (cd frontend && npm run gen:api && git diff --stat src/api/schema.d.ts)   # normalmente sin cambios
 # CHANGELOG.md: renombra «## [Unreleased]» a «## [X.Y.Z] - AAAA-MM-DD» con tu editor
 
+# Comprobación: todas deben mostrar ${NEW}. Los sed no avisan si ${OLD} no coincide (en la 3.2.0, pyproject.toml y
+# uv.lock se quedaron en la 3.1.2)
+grep -m1 '^version' backend/pyproject.toml
+grep '__version__' backend/app/__init__.py
+grep -A1 '^name = "util-bbdd-web"' backend/uv.lock | tail -1
+grep -m1 '"version"' frontend/package.json frontend/package-lock.json
+python -c "import json; print(json.load(open('openapi/openapi.json'))['info']['version'])"
+grep '^UBW_TAG' .env.example
+grep -m1 '^## \[[0-9]' CHANGELOG.md
+
 git diff --stat          # CHANGELOG, pyproject, __init__, package*.json, uv.lock, openapi.json y .env.example
 git add CHANGELOG.md backend/pyproject.toml backend/app/__init__.py backend/uv.lock \
   frontend/package.json frontend/package-lock.json openapi/openapi.json .env.example
@@ -159,7 +169,8 @@ Repite las comprobaciones de backend del paso 4 (los tests de versión leen `__v
 git push origin develop
 ```
 
-Espera el CI de `develop` en verde (pestaña *Actions*: `backend`, `frontend`, `docs` e `image`). Después:
+Espera el CI de `develop` en verde (pestaña *Actions*: `backend`, `frontend`, `docs`, `audit`, `image` y `e2e`; un
+fallo en cualquiera lo deja en rojo). Después:
 
 ```bash
 git switch main
@@ -195,7 +206,7 @@ Lee antes el CHANGELOG de la versión: puede pedir pasos extra (variables nuevas
 
 ```bash
 cd /opt/util_bbdd_web
-NEW=1.22.0
+NEW=3.3.0
 PREV=$(git describe --tags --exact-match 2>/dev/null)     # versión desplegada ahora (para volver atrás)
 echo "Desplegada: ${PREV}"
 

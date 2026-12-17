@@ -1,7 +1,7 @@
 # Bulk load
 
-Inserts, updates or deletes rows in a table from a **CSV** or **Excel** file. It is done in the project's *Load* tab:
-first a **preview** (writes nothing), then the **load**.
+Inserts, updates or deletes rows in a table from a **CSV** or **Excel** file. It is done in the project's *Bulk load*
+tab: first a **preview** (writes nothing), then the **load**.
 
 <a id="fichero"></a>
 
@@ -19,6 +19,14 @@ atomic) and, when inserting, letting the database assign the ids or **disabling 
 (faster on tables with indexes; it cannot be combined with the parallel load). **Check the target row count** (on)
 counts the table before and after to check what was loaded; on tables with millions of rows each count takes seconds
 or minutes, and turning it off avoids them.
+
+When inserting there are also:
+
+- **Sync the primary key counter after loading** (on): moves the sequence, `IDENTITY` or `AUTO_INCREMENT` up to the
+  table's maximum. Otherwise, if you load your own ids, the next insert may reuse one.
+- **Keep the values of identity columns** (PostgreSQL only): inserts the file's values into
+  `GENERATED ALWAYS AS IDENTITY` columns; without this option, the preview reports it as an error. It cannot be
+  combined with letting the database assign the ids.
 
 <a id="resultado"></a>
 
@@ -39,6 +47,13 @@ the sheet you load: opening an Excel file reads the text of all its sheets.
 
 ## Load
 
-The **owner** with the *Write data* permission presses the operation's button, confirms, types the alias and the
-number of affected rows and, if you disable indexes, accepts the change to the table. The result says how many were applied and how many were set aside (`rechazos.csv`, with
-business data). `carga.jsonl` is the load log: one JSON event per line.
+The **owner** with the *Write data* permission presses the operation's button and, in the confirmation:
+
+- ticks “I have reviewed the preview and the generated SQL”;
+- if the load runs in parallel with several threads, ticks that they understand it is **not atomic** (if one
+  partition fails, the others remain);
+- if you disable indexes, accepts the change to the table (DDL; the table may stay locked while it runs);
+- types the connection alias and, when updating or deleting, the number of affected rows.
+
+The result says how many were applied and how many were set aside (`rechazos.csv`, with business data).
+`carga.jsonl` is the load log: one JSON event per line.

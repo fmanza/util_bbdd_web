@@ -27,6 +27,16 @@ Se lee en GitHub o como sitio web con [Zensical](https://zensical.org): desde la
 | [Volcado de datos](guides/volcado.md) | Copia de filas entre conexiones con vista previa |
 | [Carga bulk](guides/carga.md) | Insertar, actualizar o borrar filas desde CSV/Excel |
 
+## Ayuda de la aplicación
+
+La misma ayuda que se abre dentro de la aplicación (panel con F1, «?» de cada tarjeta y centro de ayuda), en español e
+inglés.
+
+| Idioma | Portada | Contenido |
+|---|---|---|
+| Español | [Primeros pasos](help/es/inicio.md) | Una página por pantalla y operación, glosario y preguntas frecuentes |
+| English | [Getting started](help/en/inicio.md) | One page per screen and operation, glossary and FAQ |
+
 ## Documentación técnica
 
 | Documento | Contenido |

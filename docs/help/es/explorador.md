@@ -6,8 +6,13 @@ El **explorador** (botón **Explorar** en la ficha de una conexión) recorre la 
 
 ## Navegar
 
-- Elige el **schema** y la lista enseña sus tablas, vistas y rutinas, con búsqueda.
-- Al elegir un objeto ves sus **columnas**, **índices**, **claves foráneas** y su **DDL** con resaltado y **Copiar**.
+- Elige el **schema** y la lista enseña sus tablas, vistas y rutinas, con búsqueda. Los schemas del sistema están
+  ocultos salvo que marques **Mostrar schemas del sistema**.
+- Los metadatos del schema se leen una vez y se guardan; debajo de la lista se ve cuándo («Leído: …»). **Refrescar**
+  los vuelve a leer de la base de datos (por ejemplo, tras crear tablas); editar la conexión también los descarta.
+- Al elegir una tabla, sus pestañas enseñan las **Columnas**, las **Claves** (primaria, únicas y checks), los
+  **Índices**, las **Relaciones** (claves foráneas en los dos sentidos: *Referencia a* y *Referenciada por*) y su
+  **DDL** con resaltado y **Copiar DDL**. De una vista o rutina se ve su DDL.
 
 <a id="queries"></a>
 

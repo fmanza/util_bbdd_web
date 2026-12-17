@@ -1,7 +1,8 @@
 # Grafo de relaciones
 
 Dibuja con Graphviz las claves foráneas alrededor de **una tabla** o, si no indicas ninguna, **de todas las tablas con
-relaciones** (un grafo por tabla). Solo lee la conexión. Se lanza desde la pestaña *Ejecuciones* del proyecto → **Lanzar ejecución**.
+relaciones** (un grafo por tabla). Solo lee la conexión. Se lanza desde la pestaña *Ejecuciones* del proyecto →
+**Lanzar ejecución**.
 
 <a id="source"></a>
 
@@ -40,7 +41,8 @@ formato (SVG, recomendado, o PNG).
 
 La sección **Grafos** lista las tablas con grafo (búsqueda por nombre, 20 por página). Al elegir una se ven sus
 imágenes, una por página, ajustadas al ancho: **Acercar**, **Alejar** y **100 %** cambian el tamaño y se desplaza
-dentro del marco; **Abrir en pestaña nueva** la enseña sola. **Descargar ZIP** baja todas.
+dentro del marco, y **Ajustar** vuelve a ajustarla al ancho; **Abrir en pestaña nueva** la enseña sola.
+**Descargar ZIP** baja todas.
 
 Si la ejecución se cortó por tiempo, las imágenes generadas hasta entonces siguen aquí. El grafo de todas las tablas
 se detiene además si pasa 30 minutos sin avanzar.

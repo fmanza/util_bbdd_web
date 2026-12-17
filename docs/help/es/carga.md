@@ -21,6 +21,14 @@ secundarios** durante la carga (más rápido con tablas con índices; no se comb
 **Comprobar el recuento del destino** (activado) cuenta la tabla antes y después para comprobar lo cargado; en tablas
 de millones de filas cada recuento tarda segundos o minutos, y desactivarlo los evita.
 
+Al insertar hay además:
+
+- **Ajustar el contador de la clave primaria tras cargar** (activado): lleva la secuencia, `IDENTITY` o
+  `AUTO_INCREMENT` al máximo de la tabla. Sin ello, si cargas ids propios, el siguiente alta puede repetir uno.
+- **Conservar los valores de columnas identity** (solo PostgreSQL): inserta los valores del fichero en columnas
+  `GENERATED ALWAYS AS IDENTITY`; sin esta opción, la vista previa lo da como error. No se combina con que la base de
+  datos asigne los ids.
+
 <a id="resultado"></a>
 
 ## Cómo leer la vista previa
@@ -40,6 +48,13 @@ Excel lee los textos de todas sus hojas.
 
 ## Cargar
 
-El **propietario** con el permiso *Escribir datos* pulsa el botón de la operación, confirma, escribe el alias y el
-número de filas afectadas y, si desactivas índices, acepta el cambio en la tabla. El resultado dice cuántas se aplicaron y cuántas se apartaron (`rechazos.csv`, con datos
-de negocio). `carga.jsonl` es el registro de la carga: un evento JSON por línea.
+El **propietario** con el permiso *Escribir datos* pulsa el botón de la operación y, en la confirmación:
+
+- marca «He revisado la vista previa y el SQL generado»;
+- si la carga va en paralelo con varios hilos, marca que entiende que **no es atómica** (si una partición falla, las
+  demás quedan);
+- si desactivas índices, acepta el cambio en la tabla (DDL; la tabla puede quedar bloqueada mientras dura);
+- escribe el alias de la conexión y, al actualizar o borrar, el número de filas afectadas.
+
+El resultado dice cuántas se aplicaron y cuántas se apartaron (`rechazos.csv`, con datos de negocio). `carga.jsonl` es
+el registro de la carga: un evento JSON por línea.

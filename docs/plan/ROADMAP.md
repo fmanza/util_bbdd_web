@@ -3,6 +3,8 @@
 Plan por fases para exponer toda la funcionalidad de util_bbdd 4.0.0 en una aplicación web multiusuario. Cada fase
 se implementa con `/phase <n>` (prompt `phase_implementation`) y se cierra con una versión MINOR (`0.<n+1>.0`).
 
+Versión actual: **3.2.0** (util_bbdd 8.1.0).
+
 Orden: de **solo lectura** a **escritura en BD**, para que los controles (roles, `read_only`, confirmaciones,
 auditoría) estén probados antes de las operaciones destructivas.
 
@@ -162,7 +164,8 @@ wheel de util_bbdd 4.0.0 en la release `v4.0.0` con hash en `uv.lock`.
 
 Resolver en util_bbdd los huecos de [UTIL_BBDD_GAPS.md](UTIL_BBDD_GAPS.md) y retirar los rodeos de la web, por
 tipo de ejecución y en paralelo en los dos repositorios: [UTIL_BBDD_GAPS_PLAN.md](UTIL_BBDD_GAPS_PLAN.md).
-Desde la 1.18.0 (util_bbdd 5.8.0) no queda ningún hueco abierto: solo G7 y G16, informativos, sin acción en la web.
+Con util_bbdd 8.1.0 (web 3.2.0) solo queda abierto G83 (valor por defecto del driver ODBC, con rodeo en la web): G16,
+G69 y G70 son informativos (la web mantiene su bloqueo o su defensa) y G7 se cerró el 2026-12-16 (no es deuda).
 
 ## Después de la 1.0: documentación Markdown ✅
 
@@ -227,6 +230,64 @@ con iconos (1.20.0; sesión `.ai/sessions/2026-11-17-lanzar-menu/`).
 Tema guardado en la cuenta (`Me.color_scheme`, `PATCH /api/v1/auth/me/preferences`, migración 0012 sin recrear
 `users`), sin destello al cargar, con el visor Markdown, las vistas previas y los diagramas Mermaid en el tema
 (1.21.0; sesión `.ai/sessions/2026-11-23-tema-color/`; enmienda de ADR-007).
+
+## Después de la 1.0: borrado y transferencia de usuarios ✅
+
+Eliminar un usuario sin dependencias (`DELETE /api/v1/users/{id}`) y, antes, transferir a otro lo que lo impide:
+proyectos creados (con su carpeta), propiedad y conexiones en uso (`POST /api/v1/users/{id}/transfer`, con diario
+recuperable por el worker) (1.22.0; sesiones `.ai/sessions/2026-11-24-usuarios-borrado/` y
+`.ai/sessions/2026-11-24-usuarios-transferencia/`; [ADR-013](../adr/ADR-013-borrado-de-usuarios.md) y enmienda de
+ADR-005).
+
+## Después de la 1.0: roles y permisos ✅
+
+Roles con permisos de un catálogo en *Administración → Roles* (`/api/v1/roles`), menú y rutas por permiso y sin
+escalada, e idioma de la interfaz español/inglés por usuario (2.0.0, API incompatible; sesión
+`.ai/sessions/2026-11-25-roles-idioma/`; [ADR-014](../adr/ADR-014-roles-y-permisos.md)). Antes, en la 1.24.0, el
+parámetro **Idioma** de los documentos e informes (util_bbdd 5.10.0; sesión `.ai/sessions/2026-11-25-idioma-salida/`).
+
+## Después de la 1.0: mensajes de la API en español e inglés ✅
+
+Errores de la API, 422 y fallos de las ejecuciones en el idioma de `Accept-Language`, con `code` estable y catálogo en
+`backend/app/i18n/` (2.1.0; sesión `.ai/sessions/2026-11-26-errores-idioma/`;
+[ADR-015](../adr/ADR-015-idioma-de-los-mensajes-de-la-api.md)).
+
+## Después de la 1.0: pantallas de resultados, límites de tiempo y ayuda ✅
+
+Sesión `.ai/sessions/2026-11-29-ejecuciones-resultados/`, por entregas:
+
+- E1: base común de las pantallas de resultados (`features/runs/results/`, artefactos promovidos, vistas previas
+  JSON) (2.4.0; [ADR-016](../adr/ADR-016-pantallas-de-resultados.md)).
+- E2: límite de tiempo por operación y por inactividad, configurable en *Administración → Límites de las ejecuciones*
+  (`/api/v1/admin/run-limits`) (2.5.0; [ADR-017](../adr/ADR-017-limites-de-tiempo-de-los-jobs.md)).
+- E3: pantallas con muchas tablas (plan agrupado y en lista-detalle, volcado filtrable con CSV, comparación y grafos
+  en lista-detalle) (2.6.0).
+- E4: ayuda de la aplicación en español e inglés, con el contenido en `docs/help/` (2.7.0).
+- E5 y E6 con util_bbdd 6.0.0: tipos de datos en el plan de migración (G59) y filtro y paralelismo de los grafos
+  (G60, G61, `UBW_GRAPH_WORKERS`) (2.8.0).
+
+## Después de la 1.0: rendimiento de la carga bulk ✅
+
+Medido por fases en los 5 motores del bench y SQLite: Excel leído una vez, INSERT sin recuento de coincidencias y
+avisos de rendimiento en la vista previa (2.14.0; sesión `.ai/sessions/2026-12-11-rendimiento-carga/`); util_bbdd
+7.2.1, aviso del UPDATE fila a fila y opción de desactivar los índices secundarios (2.15.0; sesión
+`.ai/sessions/2026-12-12-parametros-readiness/`); Excel con calamine y opción «Comprobar el recuento del destino»
+(3.1.0; sesión `.ai/sessions/2026-12-15-rendimiento-excel-recuentos/`). Enmiendas de ADR-010.
+
+## Después de la 1.0: parámetros de conexión de util_bbdd 8 y readiness ✅
+
+util_bbdd 8.0.0: parámetros de conexión con nombres comunes entre motores (migración `0018` de las conexiones
+guardadas), formulario por grupos con las reglas de util_bbdd y readiness en el idioma del usuario, por categoría y
+propósito, con «Preparar la base de datos» en la ficha del motor (3.0.0, API incompatible; sesión
+`.ai/sessions/2026-12-15-util-bbdd-8/`; G77–G82). Oracle con ruta del cliente y sin modo vuelve a `thick` con la
+migración `0019` (3.0.1; sesión `.ai/sessions/2026-12-15-hotfix-oracle-client-mode/`).
+
+## Después de la 1.0: util_bbdd 8.0.1 y 8.1.0 ✅
+
+Plan de pendientes (sesión `.ai/sessions/2026-12-15-plan-pendientes/`): borradas de una carga sin recuento (3.1.1),
+util_bbdd 8.0.1 y G7 cerrado (3.1.2), y util_bbdd 8.1.0 con `query_timeout`/`lock_timeout` en MySQL y MariaDB,
+`tls_ca` de Oracle (modo thin) y el recuento de Oracle de G73 (3.2.0; sesión
+`.ai/sessions/2026-12-16-b5-util-bbdd-8.1.0-web-3.2.0/`).
 
 ## Mejoras opcionales (fuera de fase, decidir al planificar)
 

@@ -1,7 +1,7 @@
 # Proyectos y ejecuciones
 
 Guía de uso de los proyectos y del motor de ejecuciones. Disponible desde la versión 0.4.0 (Fase 3); vigente en
-1.21.0.
+3.2.0.
 
 ## Proyectos
 
@@ -11,7 +11,7 @@ miembro; los administradores de la aplicación tampoco ven los ajenos.
 | Rol | Puede |
 |---|---|
 | Lector (`viewer`) | Ver el proyecto, sus miembros, conexiones, ejecuciones y artefactos; descargar |
-| Editor (`editor`) | Lo anterior y lanzar, cancelar, relanzar y purgar ejecuciones; asociar o quitar conexiones |
+| Editor (`editor`) | Lo anterior y lanzar, cancelar, relanzar y purgar ejecuciones; asociar o quitar conexiones; pestañas *SQL* y *Carga* |
 | Propietario (`owner`) | Todo, además de editar o borrar el proyecto y gestionar los miembros |
 
 - **Miembros** (pestaña *Miembros*): el propietario añade usuarios por su nombre de usuario y cambia su rol. Al
@@ -24,6 +24,10 @@ miembro; los administradores de la aplicación tampoco ven los ajenos.
 - **Plantillas** (pestaña *Plantillas*): plantillas Word y Excel y mapas de trazabilidad para la documentación; las
   suben los editores y se ven también las globales
   ([Plantillas Word y Excel](documentacion.md#plantillas-word-y-excel)).
+- **SQL** (pestaña *SQL*, solo editores y propietario): consultas de lectura sobre una conexión del proyecto marcada
+  como «Solo lectura», con el permiso *Ejecutar SQL libre* ([SQL libre](explorador.md#sql-libre)).
+- **Carga** (pestaña *Carga*, solo editores y propietario): ficheros CSV o Excel y la carga bulk desde ellos
+  ([Carga bulk desde fichero](carga.md)).
 - **Borrar** (pestaña *Ajustes*): elimina el proyecto con todas sus ejecuciones y ficheros. No se puede borrar con
   ejecuciones en cola o en curso.
 

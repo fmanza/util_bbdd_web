@@ -1,7 +1,8 @@
 # Database documentation
 
 Generates the data dictionary of a schema in **Word**, **Excel**, **HTML** and/or **Markdown**: tables, columns, keys,
-indexes, views, routines and diagrams. It only reads the connection. It is launched from the project's *Runs* tab → **Launch run**.
+indexes, views, routines and diagrams. It only reads the connection. It is launched from the project's
+*Runs* tab → **Launch run**.
 
 <a id="source"></a>
 
@@ -67,7 +68,7 @@ changes page).
 ## Table filter
 
 **Include** and **Exclude** with patterns (`MVG_*`, `TMP_*`…) to document a module. **Try patterns** shows which
-tables are included before launching. The “frontier” is the tables outside the filter that foreign keys point to.
+tables are included before launching. The “boundary” is the tables outside the filter that foreign keys point to.
 
 <a id="resultado"></a>
 

@@ -2,6 +2,8 @@
 
 - **Estado**: Aceptado (implementado en la Fase 1, 0.2.0)
 - **Fecha**: 2026-10-19
+- **Modificado por**: [ADR-014](ADR-014-roles-y-permisos.md) (los roles dejan de ser `admin`/`user`: roles con
+  permisos de un catálogo)
 
 ## Contexto
 
