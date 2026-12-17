@@ -285,7 +285,7 @@ describe('tema de la cuenta', () => {
   }, 15_000);
 
   it('solo reacciona a cambios del tema de la cuenta y lo olvida al cerrar sesión', () => {
-    const wrapper = ({ children }: { children: ReactNode }) => <Providers>{children}</Providers>;
+    const wrapper = ({ children }: { children: ReactNode }) => <Providers env="test">{children}</Providers>;
     const ana: Me = { ...USER, color_scheme: 'dark' };
     const { result, rerender } = renderHook(
       ({ me }: { me: Me | null | undefined }) => {

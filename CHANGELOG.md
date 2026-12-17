@@ -12,8 +12,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Suelo de cobertura en el CI: backend 90 % (`fail_under`), frontend 90/81/88/91 % (sentencias, ramas, funciones,
   líneas) con `npm run test:coverage`.
 - **frontend**: la pestaña Carga se divide en `UploadCard`, `BulkOptions` y su reducer (exclusiones entre opciones en
-  un solo sitio). Dependencias al día dentro de su versión mayor (corte 2026-12-10); `@mantine/*` sigue en 9.9.0
-  porque la 9.9.1 no muestra las opciones de los combobox en jsdom.
+  un solo sitio). Dependencias al día dentro de su versión mayor (corte 2026-12-10), con `@mantine/*` 9.9.1: las
+  pruebas montan Mantine con `env="test"` (en jsdom el desplegable de un combobox esperaba sin fin a que floating-ui
+  lo posicionara; en el navegador funciona igual que con la 9.9.0).
 
 ## [3.2.1] - 2026-12-17
 

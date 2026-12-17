@@ -12,7 +12,7 @@ export function renderRoute(path: string) {
   queryClient.setDefaultOptions({ queries: { retry: false } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   return render(
-    <Providers queryClient={queryClient} withGlobalClasses={false}>
+    <Providers queryClient={queryClient} withGlobalClasses={false} env="test">
       <RouterProvider router={router} />
     </Providers>,
   );
@@ -20,7 +20,7 @@ export function renderRoute(path: string) {
 
 export function renderWithProviders(ui: ReactElement) {
   return render(
-    <Providers queryClient={createQueryClient()} withGlobalClasses={false}>
+    <Providers queryClient={createQueryClient()} withGlobalClasses={false} env="test">
       {ui}
     </Providers>,
   );

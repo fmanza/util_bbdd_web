@@ -21,7 +21,7 @@ function switchToDark() {
 describe('MarkdownPreview', () => {
   it('al cambiar de tema vuelve a dibujar el documento una sola vez, con estilos y diagramas a la par', async () => {
     render(
-      <Providers>
+      <Providers env="test">
         <MarkdownPreview title="Vista previa" source={'# Hola'} />
       </Providers>,
     );
@@ -45,7 +45,7 @@ describe('MarkdownPreview', () => {
 describe('Vista previa de artefactos', () => {
   it('resalta los bloques ```sql del Markdown', async () => {
     render(
-      <Providers>
+      <Providers env="test">
         <MarkdownPreview title="Vista previa" source={['```sql', 'SELECT 1;', '```'].join('\n')} />
       </Providers>,
     );
@@ -58,7 +58,7 @@ describe('Vista previa de artefactos', () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
     render(
-      <Providers>
+      <Providers env="test">
         <ArtifactBrowser
           runId="r1"
           operation="migrate_plan"

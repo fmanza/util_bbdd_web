@@ -37,7 +37,7 @@ i18n.addResourceBundle('es', 'translation', {
 
 function renderTable(rows: Row[] = ROWS) {
   return render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <DataTable
         mode="client"
         label="Tablas"
