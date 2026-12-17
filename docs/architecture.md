@@ -36,16 +36,17 @@ flowchart TB
     jobs[jobs/ worker] --> domain
     jobs --> integ
     jobs --> ws[workspace/]
-    integ --> lib[(util_bbdd 5.10.0)]
+    integ --> lib[(util_bbdd<br/>versión fijada en backend/pyproject.toml)]
 ```
 
 | Paquete | Responsabilidad | Fase |
 |---|---|---|
 | `core/` | Ajustes `UBW_*` y Docker secrets, logging JSON con `request_id`, errores RFC 9457, tokens de sesión y CSRF, middleware HTTP (cabeceras, rate limiting, métricas) | 0 → 10 |
 | `db/` | Engine SQLite con PRAGMA, base declarativa, modelos (`users`, `sessions`, `audit_log`…), Alembic, copia y restauración (`backup.py`) | 0 → 10 |
-| `api/` | `/api/health`, `/metrics` (Prometheus), `upload_guard.py` (rechaza una subida solo con sus cabeceras: sesión, CSRF y `Content-Length`); `api/v1/` con los routers de negocio | 0 → 10 |
+| `api/` | `/api/health`, `/metrics` (Prometheus), `upload_guard.py` (rechaza una subida solo con sus cabeceras: sesión, CSRF y `Content-Length`); `api/v1/` con los routers de negocio (entre ellos `roles.py`, ADR-014, y `admin_run_limits.py`: `/api/v1/admin/run-limits`, ADR-017) | 0 → 10 |
 | `integrations/util_bbdd/` | Único importador de util_bbdd: `catalog.py`, `isolated.py` (subproceso con timeout), `probe.py`, `metadata.py` (schemas, snapshot, DDL), `sql.py` (guardián `sqlglot`, solo lectura, queries nombradas), `audit_sink.py`, `progress.py` (progreso y cancelación cooperativa), una por operación (`documentation.py`, `compare.py`, `migrate.py`, `dump.py`, `bulk.py`), `table_filter.py` (filtro de tablas por patrones) y `excel_template.py` | 0 → 9 |
-| `domain/` | `identity/`, `engines/`, `connections/`, `projects/`, `runs/` (cola, reglas de escritura en una BD destino, vistas previas y resultados, borrado por un admin, índice Markdown), `explorer/` (caché de metadatos, queries nombradas, SQL libre), `uploads/` (ficheros de carga validados), `templates/` (plantillas de documento y mapas de trazabilidad, ADR-011), `storage/` (ajustes administrables, purga por cuota, ADR-012) y `sorting.py` (orden de las listas por lista blanca) | 1 → 9 |
+| `domain/` | `identity/` (usuarios, sesiones y auditoría; `roles.py` y `permissions.py`: roles con permisos de un catálogo, ADR-014; `transfer.py`: transferir lo de un usuario antes de borrarlo, ADR-013), `engines/`, `connections/`, `projects/`, `runs/` (cola, reglas de escritura en una BD destino, vistas previas y resultados, borrado por un admin, índice Markdown; `limits.py` y `limit_settings.py`: límites de tiempo por operación e inactividad, administrables, ADR-017; `health.py`: estado del worker para `/api/health`), `explorer/` (caché de metadatos, queries nombradas, SQL libre), `uploads/` (ficheros de carga validados), `templates/` (plantillas de documento y mapas de trazabilidad, ADR-011), `storage/` (ajustes administrables, purga por cuota, ADR-012) y `sorting.py` (orden de las listas por lista blanca) | 1 → 9 |
+| `i18n/` | Idioma de los mensajes del backend (ADR-015): errores de la API y fallos de las ejecuciones como clave del catálogo (`i18n/catalog/*.py`) con parámetros, compuestos en el idioma de `Accept-Language` | — (2.1.0) |
 | `cli.py` | `create-admin`, `rotate-secrets` (rotación Fernet), `backup`, `verify-backup` y `restore` | 1 → 10 |
 | `jobs/` | Worker (`worker.py`), cola sobre `runs` (`queue.py`), subproceso por job (`runner.py`), contexto y `operations/` (`documentation`, `compare`, `migrate`, `dump`, `bulk` y `noop`) | 3 → 9 |
 | `workspace/` | `layout.py`: carpetas por ejecución, rutas seguras, `run.json`, artefactos, ZIP en *streaming* | 3 |
@@ -57,8 +58,12 @@ src/
   app/        # App, Providers (Mantine + TanStack Query), router, Layout, menú lateral (navigation.ts), 404, tema
   api/        # client.ts (openapi-fetch) + schema.d.ts (generado)
   features/   # una carpeta por funcionalidad: health, auth, engines, connections, explorer, projects, runs (con
-              # documentation/, compare/, migrate/, dump/, bulk/, launch/), bulk, templates, storage, admin
-  i18n/       # es/core.json (inicial) y es/features.json (con la primera ruta lazy)
+              # documentation/, compare/, migrate/, dump/, bulk/, launch/, results/ y graphs/), bulk, templates,
+              # storage, admin; runs/results/: secciones, visores y descargas comunes de resultados (ADR-016);
+              # runs/graphs/: grafos de relaciones agrupados por tabla
+  help/       # ayuda de la aplicación: panel (F1), centro de ayuda y primeros pasos; pages.ts carga
+              # docs/help/{es,en}/*.md con import.meta.glob, cada página en su propio chunk
+  i18n/       # es/ y en/, cada uno con core.json (inicial) y features.json (con la primera ruta lazy)
   components/ # UI compartida (DataTable, ResultTable, ErrorAlert, NoPermission, estado de listas, formato de fechas)
   test/       # setup de Vitest, render y stub de la API por ruta
 public/
@@ -124,7 +129,8 @@ Decisiones: [ADR-001](adr/ADR-001-stack-y-proyecto-aparte.md) ·
 [ADR-008](adr/ADR-008-aplicar-migraciones.md) · [ADR-009](adr/ADR-009-volcado-de-datos.md) ·
 [ADR-010](adr/ADR-010-carga-bulk.md) · [ADR-011](adr/ADR-011-plantillas-de-documento.md) ·
 [ADR-012](adr/ADR-012-almacenamiento-administrable.md) · [ADR-013](adr/ADR-013-borrado-de-usuarios.md) · [ADR-014](adr/ADR-014-roles-y-permisos.md) ·
-[ADR-015](adr/ADR-015-idioma-de-los-mensajes-de-la-api.md).
+[ADR-015](adr/ADR-015-idioma-de-los-mensajes-de-la-api.md) ·
+[ADR-016](adr/ADR-016-pantallas-de-resultados.md) · [ADR-017](adr/ADR-017-limites-de-tiempo-de-los-jobs.md).
 
 \* *Administrable*: la variable es el valor por defecto; un admin puede cambiarlo en *Administración → Almacenamiento*
 sin reiniciar, y entonces manda el de la web hasta que lo restablezca

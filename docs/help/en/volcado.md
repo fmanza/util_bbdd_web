@@ -1,7 +1,8 @@
 # Data dump
 
 Copies the **rows** from one connection to another whose tables already exist, in the order the foreign keys require.
-First a **preview** (writes nothing); from it, the **dump**. It is launched from the project's *Runs* tab → **Launch run**.
+First a **preview** (writes nothing); from it, the **dump**. It is launched from the project's *Runs* tab →
+**Launch run**.
 
 <a id="source"></a>
 
@@ -27,7 +28,8 @@ Connection and schema they are written to (it cannot be read-only to dump).
 
 **Empty the target before loading** (otherwise rows are **added** and keys may be duplicated), sync the primary key
 sequences, what to do with rows the target rejects (fail the table or **set them aside** in `rechazos.csv`) and the
-language of the Excel report.
+language of the Excel report. When setting them aside, **Maximum rejects per table** appears: how many rows a table
+can set aside before its load fails; empty = no limit.
 
 <a id="performance"></a>
 
@@ -50,6 +52,6 @@ filtered rows** and **CSV of everything** download the report.
 ## Dump
 
 With a successful preview from the last hour, the **owner** with the *Write data* permission presses **Dump**,
-confirms, types the target alias and, if it empties the tables, the word shown. The **result** shows per table the
+confirms, types the target alias and, if it empties the tables, “VACIAR”. The **result** shows per table the
 state, the rows before and after, the ones set aside and the error, with the same filters and CSV, plus the **Data
 dump report (Excel)**. If an interrupted dump left constraints disabled, the detail offers **Restore constraints**.

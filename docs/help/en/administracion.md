@@ -6,9 +6,9 @@ Each section only appears if your role has its permission.
 
 ## Users
 
-Create, edit, role, special permissions, own quota, deactivate, unlock, reset the password, delete (if it has no
-dependencies) and transfer their projects and connections to another user. There is always at least one active
-administrator.
+Create, edit, role, own quota, deactivate, unlock, reset the password, delete (if it has no dependencies) and
+transfer their projects and connections to another user. A user's permissions are those of their role; changing the
+role closes their sessions. There is always at least one active administrator.
 
 <a id="roles"></a>
 

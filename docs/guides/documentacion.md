@@ -49,7 +49,8 @@ Una tabla **sin relaciones** se dibuja sola, en el Word y en el sitio HTML (grup
 
 Desde la 1.15.0 (util_bbdd 5.5.0) se puede documentar solo una parte del schema, por ejemplo un módulo. El filtro vale
 para **todos los formatos** y se aplica a tablas y vistas (no a rutinas). Desde la 1.19.0 el mismo filtro está en el
-[plan de migración DDL](migracion.md) y en la [vista previa del volcado](volcado.md) (solo tablas).
+[plan de migración DDL](migracion.md) y en la [vista previa del volcado](volcado.md) (solo tablas), y desde la 2.8.0
+en el [grafo de relaciones](#grafo-de-relaciones) (solo sin tabla central).
 
 | Campo | Qué hace |
 |---|---|
@@ -221,7 +222,8 @@ previa (antes daban un error genérico al abrirlos): se descargan.
 
 Dibuja con Graphviz las claves foráneas alrededor de una tabla (`GraphvizRelationshipGraphExt`).
 
-El formulario tiene las tarjetas *Origen* (conexión, schema y tabla central), *Alcance* y *Aspecto*.
+El formulario tiene las tarjetas *Origen* (conexión, schema y tabla central), *Alcance*, *Aspecto* y *Filtro de
+tablas*.
 
 | Parámetro | Efecto |
 |---|---|
@@ -233,6 +235,7 @@ El formulario tiene las tarjetas *Origen* (conexión, schema y tabla central), *
 | Mostrar tipos | Tipo de cada columna |
 | Relaciones en ángulo recto | Activado por defecto; desmárcalo (curvas) si Graphviz no puede dibujar el grafo |
 | Formato | SVG o PNG |
+| Filtro de tablas (`table_include`, `table_exclude`) | Desde la 2.8.0 (util_bbdd 6.0.0): **Incluir** y **Excluir** (patrones) con **Probar patrones**, como en la [documentación](#filtro-de-tablas). Solo sin tabla central: eligen las tablas que tienen grafo, y sus tablas relacionadas se dibujan aunque no casen. Con tabla central y patrones a la vez, la ejecución se rechaza (422) |
 
 El detalle muestra la sección **Grafos** (2.6.0): la lista de tablas con grafo (búsqueda por nombre, 20 por página;
 la tabla sale del nombre de la imagen) y, al elegir una, sus imágenes (una por página si el grafo se repartió) en un

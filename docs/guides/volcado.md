@@ -55,7 +55,9 @@ Mientras carga, el detalle muestra las tablas terminadas y las filas escritas de
 > espera del cliente por sentencia). Durante el volcado, las consultas al catálogo pueden esperar a los bloqueos del
 > vaciado y de los índices secundarios, y pasar de 30 s corta la conexión: falla con
 > `util_bbdd falló (InterfaceError)` y `Lost connection to server during query` en `volcado.jsonl`. Sube los dos
-> parámetros en la conexión destino (p. ej. `600`) antes de volcar.
+> parámetros en la conexión destino (p. ej. `600`) antes de volcar. Desde la 3.2.0, en MariaDB `query_timeout` corta
+> también las escrituras: en la conexión destino déjalo en 0 o con un valor holgado
+> ([conexiones](conexiones.md#crear-una-conexión)).
 
 > Un volcado **en curso se puede cancelar** (con confirmación): para **entre lotes**, deshace la tabla en curso,
 > reactiva las constraints y termina como *cancelado*. Las tablas ya terminadas **quedan cargadas** en el destino; el

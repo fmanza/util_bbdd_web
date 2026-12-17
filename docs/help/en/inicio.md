@@ -11,7 +11,7 @@ engine, copy their data and load files.
 | Concept | What it is |
 |---|---|
 | **Connection** | The details to connect to a specific database. The password is stored encrypted and nobody sees it. |
-| **Project** | Your workspace: it has members, connections associated with an **alias** (`origen`, `destino`…) and the run history. |
+| **Project** | Your workspace: it has members, connections attached with an **alias** (`origen`, `destino`…) and the run history. |
 | **Run** | An operation launched in a project. It runs in the background, shows its progress and keeps its results. |
 | **Artefact** | Each file a run leaves behind: reports, SQL scripts, images, logs… |
 
@@ -27,7 +27,7 @@ and come back later; the result stays in the project history.
    ([Connections](conexiones.md)).
 2. **Explore** the connection (**Explore** button on its page) to see schemas, tables, columns and DDL
    ([Explorer](explorador.md)).
-3. **Create a project** in *Projects → New project* and, in its *Connections* tab, associate the connection with an
+3. **Create a project** in *Projects → New project* and, in its *Connections* tab, attach the connection with an
    alias ([Projects](proyectos.md)).
 4. **Launch a run** from the project's *Runs* tab → **Launch run**: choose the operation on the left and fill in the
    form ([Runs](ejecuciones.md)).

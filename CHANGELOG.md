@@ -5,6 +5,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Docs
+
+- **Ayuda de la aplicación** (es y en): permisos por rol, estado *Purgada*, operación *Diagnóstico* y opciones que
+  faltaban en carga, migración, volcado, comparación, grafo y explorador; términos del glosario en inglés.
+- **Guías**: roles y permisos (ADR-014), TLS por motor, tipos de datos de la migración, filtro del grafo, variables de
+  límites de los jobs y comprobación de versión al publicar; `architecture.md`, `ROADMAP.md` y `UTIL_BBDD_GAPS_PLAN.md`
+  al día con util_bbdd 8.1.0.
+
 ## [3.2.0] - 2026-12-16
 
 SemVer: MINOR. Parámetros de conexión nuevos, opcionales y sin efecto si no se indican; sin migraciones ni variables

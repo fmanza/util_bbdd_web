@@ -2,6 +2,8 @@
 
 - **Estado**: Aceptado
 - **Fecha**: 2026-10-22
+- **Modificado por**: [ADR-014](ADR-014-roles-y-permisos.md) (`can_apply_ddl` pasa a ser el permiso `ddl.apply` del
+  rol)
 
 ## Contexto
 

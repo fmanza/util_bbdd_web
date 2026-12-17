@@ -1,8 +1,8 @@
 # Motores y conexiones
 
 Guía de uso del catálogo de motores y de las conexiones. Disponible desde la versión 0.3.0 (Fase 2); vigente en
-3.0.0 (util_bbdd 8.0.0: parámetros con nombres comunes entre motores, formulario por grupos y readiness por
-categoría).
+3.2.0 (util_bbdd 8.1.0; desde la 3.0.0, parámetros con nombres comunes entre motores, formulario por grupos y
+readiness por categoría).
 
 ## Catálogo de motores
 
@@ -67,8 +67,17 @@ Notas por motor:
   y sin `odbc_driver` se usa el «ODBC Driver NN for SQL Server» más reciente instalado (en esa imagen, el 18), así
   que `odbc_driver` solo hace falta para elegir otro. Para la **carga bulk**, `pyodbc` es mucho más rápido:
   6 veces al insertar y 18 al actualizar ([rendimiento de la carga](carga.md#rendimiento-por-motor)).
-- El cifrado se configura igual en todos los motores: `tls_mode` (`disable`, `require`, `verify-ca`, `verify-full`,
-  según el motor) y los certificados `tls_ca`, `tls_cert` y `tls_key`, que deben estar en la carpeta de ficheros.
+- El cifrado se configura con los mismos nombres en todos los motores: `tls_mode` (`disable`, `prefer`, `require`,
+  `verify-ca`, `verify-full`, según el motor) y los certificados `tls_ca`, `tls_cert` y `tls_key`, que deben estar en
+  la carpeta de ficheros. Cada motor admite estos (SQLite y HSQLDB no tienen cifrado):
+
+    | Motor | `tls_mode` (por defecto) | Certificados |
+    |---|---|---|
+    | PostgreSQL, MySQL | `disable`, `prefer`, `require`, `verify-ca`, `verify-full` (`prefer`) | `tls_ca`, `tls_cert`, `tls_key` |
+    | MariaDB | `disable`, `require`, `verify-ca`, `verify-full` (`disable`) | `tls_ca`, `tls_cert`, `tls_key` |
+    | SQL Server | `disable`, `prefer`, `require`, `verify-full` (`prefer`) | Ninguno: solo `tls_mode` |
+    | Oracle | `disable`, `verify-ca`, `verify-full` (`disable`) | Solo `tls_ca`, y solo en modo thin |
+
 - **MySQL y MariaDB** (desde la 3.2.0): `query_timeout` y `lock_timeout`, en segundos (0, sin límite), en el grupo
   *Tiempos de espera*. En MariaDB `query_timeout` corta **cualquier** sentencia, también las escrituras, igual que en
   PostgreSQL: en una conexión que sea destino de un volcado o una carga, déjalo en 0 o pon un valor holgado. En MySQL
@@ -149,8 +158,10 @@ En la API: `GET /api/v1/engines/{db_type}/readiness-checks` (textos según `Acce
 
 ## Conexiones compartidas
 
-Un administrador puede crear conexiones **compartidas** (campo *Visibilidad*). Todos los usuarios las ven y pueden
-probarlas, pero **no ven la contraseña** ni pueden editarlas o borrarlas: solo los administradores.
+Quien tiene el permiso *Compartir conexiones* en su rol
+([roles y permisos](usuarios_y_sesiones.md#roles-y-permisos)) puede crear conexiones **compartidas** (campo
+*Visibilidad*). Todos los usuarios las ven y pueden probarlas, pero **no ven la contraseña** ni pueden editarlas o
+borrarlas: solo quien tiene ese permiso.
 
 Las conexiones **privadas** solo las ve su propietario; ni siquiera los administradores ven las privadas de otros.
 

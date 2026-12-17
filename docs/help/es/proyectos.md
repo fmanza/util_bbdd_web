@@ -18,7 +18,7 @@ Un **proyecto** reúne a las personas, las conexiones y las ejecuciones de un tr
 | Lanzar, cancelar, relanzar y purgar ejecuciones | | ✓ | ✓ |
 | Asociar conexiones y subir plantillas | | ✓ | ✓ |
 | Gestionar miembros y ajustes, borrar el proyecto | | | ✓ |
-| Escribir en una base de datos destino | | | ✓ y el permiso especial |
+| Escribir en una base de datos destino | | | ✓ y el permiso *Escribir datos* (volcado, carga) o *Aplicar DDL* (migración) de su rol |
 
 En *Miembros*, escribe al menos dos letras del usuario para ver sugerencias.
 

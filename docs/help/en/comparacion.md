@@ -1,7 +1,8 @@
 # Schema comparison
 
 Compares two connections (or two schemas) and tells you which tables, views and routines are extra, missing or
-changed. It only reads both connections; the SQL script is generated but **not executed**. It is launched from the project's *Runs* tab → **Launch run**.
+changed. It only reads both connections; the SQL script is generated but **not executed**. It is launched from the
+project's *Runs* tab → **Launch run**.
 
 <a id="source"></a>
 
@@ -28,6 +29,7 @@ noise.
 
 HTML, Excel, Word, Markdown and an **SQL script** that would transform the target to match the source, in the
 dialect you choose. The script includes `DROP` statements for anything extra: review it before applying it manually.
+**Language** chooses the reports' language (Spanish or English); in the SQL script it only changes the comments.
 
 <a id="resultado"></a>
 

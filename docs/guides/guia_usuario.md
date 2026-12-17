@@ -1,6 +1,6 @@
 # Guía de usuario
 
-Visión de conjunto de util_bbdd_web (vigente en 1.21.0): qué se puede hacer, quién puede hacerlo y en qué orden.
+Visión de conjunto de util_bbdd_web (vigente en 3.2.0): qué se puede hacer, quién puede hacerlo y en qué orden.
 Cada apartado enlaza con su guía detallada.
 
 ## 1. Para qué sirve
@@ -34,11 +34,10 @@ artefactos o en un ZIP.
 
 ## 3. Quién puede hacer qué
 
-**Rol en la aplicación**:
-
-- `user`: trabaja en sus proyectos.
-- `admin`: además gestiona usuarios, sesiones, destinos permitidos, auditoría, plantillas globales, queries
-  nombradas, almacenamiento y las ejecuciones de todos los proyectos.
+**Rol en la aplicación**: cada usuario tiene un rol, y el rol es una lista de permisos que se configura en
+*Administración → Roles*. Hay dos roles base, *Administrador* (todos los permisos) y *Usuario* (ninguno: trabaja en
+los proyectos de los que es miembro), y se pueden crear otros con los permisos que hagan falta
+([roles y permisos](usuarios_y_sesiones.md#roles-y-permisos)).
 
 **Rol en cada proyecto**:
 
@@ -68,7 +67,8 @@ centro de ayuda (*Ayuda* en el menú con tu nombre) tiene el índice, un buscado
 el asistente **¿Qué operación necesito?**. La tarjeta **Primeros pasos** del inicio marca lo que ya has hecho.
 
 El **menú de la izquierda** agrupa las secciones por uso: *Inicio*; *Trabajo* (Proyectos y Ejecuciones); *Datos*
-(Conexiones y Motores) y *Mi cuenta* (Mi espacio). Los administradores ven además *Administración*. Cada grupo se
+(Conexiones y Motores) y *Mi cuenta* (Mi espacio). Si tu rol tiene permisos de administración, ves además
+*Administración*, solo con las secciones que permiten. Cada grupo se
 pliega pulsando su título (el de la página en la que estás queda siempre abierto), y el botón junto al título de la
 aplicación contrae el menú entero a una barra de iconos (al pasar por encima se ve el nombre); el navegador recuerda
 ambas cosas. En el móvil, el menú se abre con el botón de la cabecera y se cierra al elegir una sección. En el menú con tu nombre
@@ -115,9 +115,12 @@ cancela, y solo puede haber una a la vez por destino.
 ## 7. Para administradores
 
 - Puesta en marcha y operación: [Puesta en marcha](puesta_en_marcha.md) y [Despliegue](deployment.md).
+
 - *Administración* (en el menú, plegable y agrupada):
     - *Acceso y seguridad*:
-        - **Usuarios**: altas, roles, permisos especiales, desactivar y restablecer contraseña.
+        - **Usuarios**: altas, rol de cada usuario, desactivar y restablecer contraseña.
+        - **Roles**: roles con sus permisos (permiso *Gestionar roles*,
+          [Gestionar roles](usuarios_y_sesiones.md#gestionar-roles)).
         - **Sesiones**: ver y cerrar sesiones activas.
         - **Destinos permitidos**: hosts y redes a los que se puede conectar.
         - **Auditoría**: inicios de sesión, cambios y escrituras.

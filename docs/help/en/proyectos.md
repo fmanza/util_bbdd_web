@@ -16,9 +16,9 @@ A **project** brings together the people, connections and runs of a piece of wor
 |---|:-:|:-:|:-:|
 | See the project, its history and download results | ✓ | ✓ | ✓ |
 | Launch, cancel, relaunch and purge runs | | ✓ | ✓ |
-| Associate connections and upload templates | | ✓ | ✓ |
+| Attach connections and upload templates | | ✓ | ✓ |
 | Manage members and settings, delete the project | | | ✓ |
-| Write to a target database | | | ✓ and the special permission |
+| Write to a target database | | | ✓ and their role's *Write data* (dump, load) or *Apply DDL* (migration) permission |
 
 In *Members*, type at least two letters of the user to see suggestions.
 
@@ -26,7 +26,7 @@ In *Members*, type at least two letters of the user to see suggestions.
 
 ## Project connections
 
-In the *Connections* tab you associate connections with an **alias** (`origen`, `destino`, `production`…). The
+In the *Connections* tab you attach connections with an **alias** (`origen`, `destino`, `production`…). The
 operation forms use the alias, so the same project keeps working even if the connection behind it changes.
 
 <a id="plantillas"></a>

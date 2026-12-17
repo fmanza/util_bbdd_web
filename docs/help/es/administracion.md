@@ -6,9 +6,9 @@ Cada sección aparece solo si tu rol tiene su permiso.
 
 ## Usuarios
 
-Altas, edición, rol, permisos especiales, cuota propia, desactivar, desbloquear, restablecer la contraseña, borrar
-(si no tiene dependencias) y transferir sus proyectos y conexiones a otro usuario. Siempre queda al menos un
-administrador activo.
+Altas, edición, rol, cuota propia, desactivar, desbloquear, restablecer la contraseña, borrar (si no tiene
+dependencias) y transferir sus proyectos y conexiones a otro usuario. Los permisos de un usuario son los de su rol;
+cambiar el rol cierra sus sesiones. Siempre queda al menos un administrador activo.
 
 <a id="roles"></a>
 

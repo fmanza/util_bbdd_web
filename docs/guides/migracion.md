@@ -18,6 +18,7 @@ otra base de datos* de la lista de operaciones):
 | Destino: motor | Motor para el que se genera el DDL (empieza en «Elige…»); en la misma tarjeta, las opciones de ese motor (charset, collation, schema destino, autoincrementales…), solo las del motor elegido. «Ancho de INT» (destino MariaDB/MySQL) solo aparece con origen Oracle |
 | Conversión | Vistas (reescribirlas al dialecto destino o copiarlas) y, solo con origen Oracle, tipo para `NUMBER` sin precisión |
 | Filtro de tablas | Desde la 1.19.0: **Incluir** y **Excluir** (patrones) y **Probar patrones**, como en la [documentación](documentacion.md#filtro-de-tablas); se aplica a tablas y vistas, no a rutinas |
+| Tipos de datos | Desde la 2.8.0: un selector por cada tipo origen con varias traducciones posibles en el par de motores (las alternativas salen de `GET /api/v1/engines/migration/type-choices`); vacío = el tipo por defecto. Se guarda en el parámetro `type_overrides`, vale para todas las columnas de ese tipo y cada columna cambiada lleva el aviso `TYPE_OVERRIDDEN` (`INFO`) |
 
 El plan **no escribe en ninguna base de datos**. Su detalle muestra:
 
