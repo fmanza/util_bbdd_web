@@ -19,8 +19,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   un solo sitio). Dependencias al día dentro de su versión mayor (corte 2026-12-10), con `@mantine/*` 9.9.1: las
   pruebas montan Mantine con `env="test"` (en jsdom el desplegable de un combobox esperaba sin fin a que floating-ui
   lo posicionara; en el navegador funciona igual que con la 9.9.0).
-- **frontend**: TypeScript 6.0.3 (antes 5.9.3), sin cambios de configuración. TypeScript 7 espera a que
-  `typescript-eslint` lo admita (hoy `<6.1.0`).
 
 ## [3.2.1] - 2026-12-17
 
