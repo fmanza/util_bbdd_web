@@ -65,7 +65,7 @@ line-length = 120
 target-version = "py315"
 
 [tool.ruff.lint]
-# C901 y PLR0915: la complejidad no crece (D10); el máximo es el de las funciones más complejas de hoy.
+# C901 y PLR0915: la complejidad no crece (D10); máximo 10 desde la 3.2.2 (deuda B1).
 select = ["E", "W", "F", "I", "B", "C4", "UP", "S", "ASYNC", "C901", "PLR0915"]
 ignore = ["E501"]
 
@@ -74,7 +74,7 @@ ignore = ["E501"]
 "alembic/versions/**" = ["C901", "PLR0915"]  # migraciones: se escriben una vez y no se tocan
 
 [tool.ruff.lint.mccabe]
-max-complexity = 12
+max-complexity = 10
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
@@ -102,3 +102,11 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra --strict-markers"
 markers = ["integration: requiere bases de datos reales (no se ejecuta en CI)"]
+
+[tool.coverage.run]
+source = ["app"]
+
+[tool.coverage.report]
+# Suelo de cobertura (deuda B4, 3.2.2): 91 % medido el 2026-12-17; se sube cuando suba la medida, nunca se baja.
+fail_under = 90
+skip_covered = true

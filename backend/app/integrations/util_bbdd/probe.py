@@ -15,7 +15,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from app.integrations.util_bbdd.isolated import TaskResult, run_isolated
 
@@ -123,8 +123,8 @@ def readiness_task(db_type: str, conn_params: dict[str, Any], locale: str = "es"
 def _error(result: TaskResult) -> ProbeError | None:
     if result.error is None:
         return None
-    code = result.error.code if result.error.code in _PROBE_CODES else "unknown"
-    return ProbeError(code=code, exc_type=result.error.exc_type)  # type: ignore[arg-type]
+    code = cast(ErrorCode, result.error.code) if result.error.code in _PROBE_CODES else "unknown"
+    return ProbeError(code=code, exc_type=result.error.exc_type)
 
 
 _PROBE_CODES = frozenset({"driver_missing", "invalid_config", "connection_failed", "timeout", "unknown"})

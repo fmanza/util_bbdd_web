@@ -5,6 +5,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- **backend**: ruff limita la complejidad ciclomática (C901) a 10 (antes 12); `update_user` y `transfer_user` se
+  dividen en fases. Sin `# type: ignore` en `app/` (`cast` documentados y `files.parse_kind`).
+- Suelo de cobertura en el CI: backend 90 % (`fail_under`), frontend 90/81/88/91 % (sentencias, ramas, funciones,
+  líneas) con `npm run test:coverage`.
+- **frontend**: la pestaña Carga se divide en `UploadCard`, `BulkOptions` y su reducer (exclusiones entre opciones en
+  un solo sitio). Dependencias al día dentro de su versión mayor (corte 2026-12-10); `@mantine/*` sigue en 9.9.0
+  porque la 9.9.1 no muestra las opciones de los combobox en jsdom.
+
 ## [3.2.1] - 2026-12-17
 
 ### Fixed

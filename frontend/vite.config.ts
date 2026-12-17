@@ -50,5 +50,10 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    coverage: {
+      provider: 'v8',
+      // Suelo de cobertura (deuda B4, 3.2.2): 1-2 puntos bajo lo medido el 2026-12-17; se sube, nunca se baja.
+      thresholds: { statements: 90, branches: 81, functions: 88, lines: 91 },
+    },
   },
 });

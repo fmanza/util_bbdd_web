@@ -148,7 +148,7 @@ Las salidas largas de validación (`.txt`, informes) van a `build/logs/`.
 - Auditoría en el CI (también semanal): `pip-audit` y `npm audit --omit=dev` (job `audit`) y Trivy sobre la imagen
   (job `image`) bloquean; excepciones con motivo y fecha de revisión en `docs/guides/onboarding_dev.md` › Auditoría
   de dependencias.
-- Complejidad (ruff): C901 con máximo 12 y PLR0915 en `app/`; si una función los supera, se divide en fases.
+- Complejidad (ruff): C901 con máximo 10 y PLR0915 en `app/`; si una función los supera, se divide en fases.
 
 ### Formato de commits
 

@@ -8,7 +8,7 @@ import logging
 import time
 from collections.abc import AsyncIterable
 from pathlib import Path, PurePosixPath
-from typing import Annotated, Any, Final, Literal
+from typing import Annotated, Any, Final, Literal, cast
 
 import anyio
 from fastapi import APIRouter, Depends, Query, status
@@ -118,7 +118,7 @@ def _error_message(run: Run) -> str | None:
 
 def _run_out(run: Run, artifacts_count: int) -> RunOut:
     duration = (run.finished_at - run.started_at).total_seconds() if run.finished_at and run.started_at else None
-    status_value: RunStatus = run.status  # type: ignore[assignment]
+    status_value = cast(RunStatus, run.status)  # validado por el CHECK de la columna
     return RunOut(
         id=run.id,
         project_id=run.project_id,

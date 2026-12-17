@@ -14,7 +14,7 @@ from app.domain.projects.service import get_membership, get_project_connection
 from app.domain.runs.bulks import PREVIEW_PATH, RESULT_PATH, load_preview, project_upload, target_changed
 from app.domain.runs.operations import BulkApplyParams, BulkPreviewParams
 from app.domain.uploads.errors import UploadContentError
-from app.domain.uploads.files import ReadOptions, iter_frames
+from app.domain.uploads.files import Kind, ReadOptions, iter_frames, parse_kind
 from app.domain.uploads.service import upload_file
 from app.i18n import Msg
 from app.integrations.util_bbdd.bulk import (
@@ -75,7 +75,7 @@ def _write(path: Path, data: dict[str, Any]) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
 
 
-def _source(ctx: JobContext, params: BulkPreviewParams) -> tuple[Path, str, dict[str, Any]]:
+def _source(ctx: JobContext, params: BulkPreviewParams) -> tuple[Path, Kind, dict[str, Any]]:
     """Fichero de la carga (ruta, tipo) y datos que fija la vista previa: id de la conexión y huella del fichero."""
     with new_session() as db:
         run = db.get(Run, ctx.run_id)
@@ -93,10 +93,10 @@ def _source(ctx: JobContext, params: BulkPreviewParams) -> tuple[Path, str, dict
             "upload_sha256": upload.sha256,
             "upload_filename": upload.filename,
         }
-        return upload_file(upload, ctx.settings), upload.kind, fixed
+        return upload_file(upload, ctx.settings), parse_kind(upload.kind), fixed
 
 
-def _frames(ctx: JobContext, params: BulkPreviewParams, path: Path, kind: str) -> Frames:
+def _frames(ctx: JobContext, params: BulkPreviewParams, path: Path, kind: Kind) -> Frames:
     """Bloques del fichero (la integración lo recorre de 2 a 3 veces: columnas, recuento y carga).
 
     Un CSV se vuelve a abrir en cada pasada (por bloques, nunca entero). Un Excel se lee entero de todos modos: se lee
@@ -107,12 +107,12 @@ def _frames(ctx: JobContext, params: BulkPreviewParams, path: Path, kind: str) -
     options = ReadOptions(sheet=params.sheet, delimiter=params.delimiter, encoding=params.encoding)
     max_rows = ctx.settings.bulk_max_rows
     if kind == "csv":
-        return lambda: iter_frames(path, kind, options, max_rows=max_rows)  # type: ignore[arg-type]
+        return lambda: iter_frames(path, kind, options, max_rows=max_rows)
     read: list[Any] = []
 
     def frames() -> Iterator[Any]:
         if not read:
-            read.extend(iter_frames(path, kind, options, max_rows=max_rows))  # type: ignore[arg-type]
+            read.extend(iter_frames(path, kind, options, max_rows=max_rows))
         return iter(read)
 
     return frames

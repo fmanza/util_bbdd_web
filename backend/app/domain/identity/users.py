@@ -212,6 +212,70 @@ def create_user(
     return user
 
 
+def _check_update_allowed(db: Session, user: User, changes: UserChanges, new_role: Role | None, *, actor: User) -> bool:
+    """Valida autoedición, escalada y último administrador; devuelve si ``user`` pierde el rol de admin."""
+    if user.id == actor.id and (new_role is not None or changes.is_active is False):
+        raise SelfModificationError()
+    if new_role is not None:
+        check_grant(actor, set(user.permissions) | set(new_role.permission_list))
+    loses_admin = (
+        user.is_admin
+        and user.is_active
+        and ((new_role is not None and new_role.builtin != "admin") or changes.is_active is False)
+    )
+    if loses_admin and count_active_admins(db) <= 1:
+        raise LastAdminError()
+    return loses_admin
+
+
+def _apply_profile_changes(db: Session, user: User, changes: UserChanges, new_role: Role | None) -> list[str]:
+    """Aplica nombre, rol y cuota; devuelve los campos cambiados."""
+    changed: list[str] = []
+    if changes.display_name is not None and changes.display_name.strip() != user.display_name:
+        user.display_name = changes.display_name.strip() or user.username
+        changed.append("display_name")
+    if new_role is not None:
+        user.role = new_role
+        revoke_user_sessions(db, user.id)
+        changed.append("role")
+    quota = None if changes.global_storage_quota else changes.storage_quota_mb
+    if (changes.global_storage_quota or quota is not None) and quota != user.storage_quota_mb:
+        user.storage_quota_mb = quota
+        changed.append("storage_quota_mb")
+    return changed
+
+
+def _reset_password(
+    db: Session, user: User, password: str, *, actor: User, settings: Settings, ctx: RequestContext
+) -> None:
+    check_policy(password, username=user.username, min_length=settings.password_min_length)
+    user.password_hash = hash_password(password)
+    user.password_changed_at = utcnow()
+    user.failed_attempts = 0
+    user.locked_until = None
+    revoke_user_sessions(db, user.id)
+    audit.record(
+        db, action=AuditAction.USER_PASSWORD_RESET, ctx=ctx, actor_id=actor.id, target_type="user", target_id=user.id
+    )
+
+
+def _set_active(db: Session, user: User, active: bool, *, actor: User, ctx: RequestContext) -> None:
+    user.is_active = active
+    if active:
+        user.failed_attempts = 0
+        user.locked_until = None
+    else:
+        revoke_user_sessions(db, user.id)
+    audit.record(
+        db,
+        action=AuditAction.USER_REACTIVATE if active else AuditAction.USER_DEACTIVATE,
+        ctx=ctx,
+        actor_id=actor.id,
+        target_type="user",
+        target_id=user.id,
+    )
+
+
 def update_user(
     db: Session, user: User, changes: UserChanges, *, actor: User, settings: Settings, ctx: RequestContext
 ) -> User:
@@ -230,61 +294,13 @@ def update_user(
         PasswordPolicyError: La contraseña nueva no cumple la política.
     """
     new_role = changes.role if changes.role is not None and changes.role.id != user.role_id else None
-    if user.id == actor.id and (new_role is not None or changes.is_active is False):
-        raise SelfModificationError()
-    if new_role is not None:
-        check_grant(actor, set(user.permissions) | set(new_role.permission_list))
-    loses_admin = (
-        user.is_admin
-        and user.is_active
-        and ((new_role is not None and new_role.builtin != "admin") or changes.is_active is False)
-    )
-    if loses_admin and count_active_admins(db) <= 1:
-        raise LastAdminError()
-
-    changed: list[str] = []
-    if changes.display_name is not None and changes.display_name.strip() != user.display_name:
-        user.display_name = changes.display_name.strip() or user.username
-        changed.append("display_name")
+    loses_admin = _check_update_allowed(db, user, changes, new_role, actor=actor)
     previous_role = user.role.name
-    if new_role is not None:
-        user.role = new_role
-        revoke_user_sessions(db, user.id)
-        changed.append("role")
-    quota = None if changes.global_storage_quota else changes.storage_quota_mb
-    if (changes.global_storage_quota or quota is not None) and quota != user.storage_quota_mb:
-        user.storage_quota_mb = quota
-        changed.append("storage_quota_mb")
+    changed = _apply_profile_changes(db, user, changes, new_role)
     if changes.password is not None:
-        check_policy(changes.password, username=user.username, min_length=settings.password_min_length)
-        user.password_hash = hash_password(changes.password)
-        user.password_changed_at = utcnow()
-        user.failed_attempts = 0
-        user.locked_until = None
-        revoke_user_sessions(db, user.id)
-        audit.record(
-            db,
-            action=AuditAction.USER_PASSWORD_RESET,
-            ctx=ctx,
-            actor_id=actor.id,
-            target_type="user",
-            target_id=user.id,
-        )
+        _reset_password(db, user, changes.password, actor=actor, settings=settings, ctx=ctx)
     if changes.is_active is not None and changes.is_active != user.is_active:
-        user.is_active = changes.is_active
-        if changes.is_active:
-            user.failed_attempts = 0
-            user.locked_until = None
-        else:
-            revoke_user_sessions(db, user.id)
-        audit.record(
-            db,
-            action=AuditAction.USER_REACTIVATE if changes.is_active else AuditAction.USER_DEACTIVATE,
-            ctx=ctx,
-            actor_id=actor.id,
-            target_type="user",
-            target_id=user.id,
-        )
+        _set_active(db, user, changes.is_active, actor=actor, ctx=ctx)
     if changed:
         audit.record(
             db,

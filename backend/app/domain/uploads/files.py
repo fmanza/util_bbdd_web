@@ -25,6 +25,17 @@ from app.domain.uploads.errors import NoColumnsError, UploadContentError, Upload
 from app.i18n import Msg
 
 Kind = Literal["csv", "xlsx"]
+
+
+def parse_kind(value: str) -> Kind:
+    """``value`` como :data:`Kind`; un tipo desconocido es un error de programación (lo valida la subida)."""
+    if value == "csv":
+        return "csv"
+    if value == "xlsx":
+        return "xlsx"
+    raise ValueError(f"Tipo de fichero no soportado: {value!r}")
+
+
 KINDS: Final[dict[str, Kind]] = {".csv": "csv", ".xlsx": "xlsx"}
 ENCODINGS: Final = ("utf-8", "cp1252", "latin-1")
 DELIMITERS: Final = (",", ";", "\t", "|")

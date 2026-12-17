@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields
 from functools import cache
-from typing import Any, Literal, get_args
+from typing import Any, Literal, cast, get_args
 
 from app.i18n import LocalizedError, Msg
 
@@ -175,7 +175,7 @@ _TYPES: dict[str, ParamType] = {
 
 def _kind(raw: object) -> ParamKind:
     """Clase de un parámetro; una que la web no conoce falla cerrado (``blocked``)."""
-    return raw if raw in get_args(ParamKind) else "blocked"  # type: ignore[return-value]
+    return cast(ParamKind, raw) if raw in get_args(ParamKind) else "blocked"
 
 
 #: Parámetros cuyo valor por defecto se resuelve al conectar y no es el que publica el catálogo de util_bbdd (GAPS

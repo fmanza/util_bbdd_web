@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from contextvars import ContextVar
+from contextvars import ContextVar, Token
 from typing import Final
 
 from app.core.ulid import new_ulid
@@ -30,13 +30,13 @@ def accept_or_generate(incoming: str | None) -> str:
     return new_ulid()
 
 
-def bind_request_id(value: str) -> object:
+def bind_request_id(value: str) -> Token[str | None]:
     """Fija el ``request_id`` del contexto; devuelve el token para restaurarlo con :func:`reset_request_id`."""
     return _request_id.set(value)
 
 
-def reset_request_id(token: object) -> None:
-    _request_id.reset(token)  # type: ignore[arg-type]
+def reset_request_id(token: Token[str | None]) -> None:
+    _request_id.reset(token)
 
 
 class RequestIdFilter(logging.Filter):

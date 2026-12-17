@@ -221,6 +221,34 @@ def _move(settings: Settings, source: str, destination: str) -> bool:
     return True
 
 
+def _reassign(db: Session, plan: TransferPlan, *, origin: User, target: User) -> list[dict[str, object]]:
+    """Pasa a ``target`` proyectos creados, propiedad y conexiones; devuelve las carpetas a mover."""
+    moves: list[dict[str, object]] = []
+    for item in plan.created_projects:
+        project = db.get(Project, item.id)
+        if project is None:  # no puede pasar con el bloqueo tomado
+            continue
+        old, new = project_prefix(origin.id, project.id), project_prefix(target.id, project.id)
+        project.owner_id = target.id
+        if item.new_name:
+            project.name = item.new_name
+        _repoint(db, project.id, old, new)
+        moves.append({"project_id": project.id, "from": old, "to": new})
+    for item in plan.owned_projects:
+        member = db.get(ProjectMember, (item.id, target.id))
+        if member is None:
+            db.add(ProjectMember(project_id=item.id, user_id=target.id, role="owner"))
+        else:
+            member.role = "owner"
+    for item in plan.connections:
+        connection = db.get(Connection, item.id)
+        if connection is not None:
+            connection.owner_id = target.id
+            if item.new_name:
+                connection.name = item.new_name
+    return moves
+
+
 def transfer_user(
     db: Session,
     origin: User,
@@ -247,29 +275,7 @@ def transfer_user(
         db.rollback()
         raise TransferBlockedError(Msg("identity.transfer_blocked"), **plan.as_extra())
 
-    moves: list[dict[str, object]] = []
-    for item in plan.created_projects:
-        project = db.get(Project, item.id)
-        if project is None:  # no puede pasar con el bloqueo tomado
-            continue
-        old, new = project_prefix(origin.id, project.id), project_prefix(target.id, project.id)
-        project.owner_id = target.id
-        if item.new_name:
-            project.name = item.new_name
-        _repoint(db, project.id, old, new)
-        moves.append({"project_id": project.id, "from": old, "to": new})
-    for item in plan.owned_projects:
-        member = db.get(ProjectMember, (item.id, target.id))
-        if member is None:
-            db.add(ProjectMember(project_id=item.id, user_id=target.id, role="owner"))
-        else:
-            member.role = "owner"
-    for item in plan.connections:
-        connection = db.get(Connection, item.id)
-        if connection is not None:
-            connection.owner_id = target.id
-            if item.new_name:
-                connection.name = item.new_name
+    moves = _reassign(db, plan, origin=origin, target=target)
     removed: list[int] = []
     if remove_memberships:
         db.flush()  # el destino ya es owner donde el origen lo era: ningún proyecto se queda sin owner

@@ -1,106 +1,42 @@
 import {
-  ActionIcon,
   Alert,
   Autocomplete,
   Button,
   Card,
-  FileInput,
   Group,
   Loader,
   NativeSelect,
-  Progress,
   SimpleGrid,
   Stack,
-  Switch,
   Table,
   Text,
   TextInput,
   Title,
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { useMemo, useState } from 'react';
+import { useMemo, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
-import { InlineAction } from '../../components/InlineAction';
-import { formatBytes, formatDateTime } from '../../components/format';
 import { useSchemas, useSchemaTree, useTable } from '../explorer/useExplorer';
 import { type Project, useProjectConnections } from '../projects/useProjects';
 import { useLaunchRun } from '../runs/useRuns';
-import { useMyStorage } from '../storage/useStorage';
-import {
-  isAbort,
-  type ReadOptions,
-  suggestTarget,
-  type Upload,
-  useDeleteUpload,
-  useUploadFile,
-  useUploadInfo,
-  useUploads,
-} from './useBulk';
+import { BulkOptions } from './BulkOptions';
+import { bulkOptionsReducer, INITIAL_BULK_OPTIONS } from './bulkOptionsState';
+import { type ReadOptions, suggestTarget, useUploadInfo, useUploads } from './useBulk';
+import { UploadCard } from './UploadCard';
 
 const NO_TARGET = '';
 const OPERATIONS = ['insert', 'update', 'delete'] as const;
-
-function UploadsList({ project, uploads }: { project: Project; uploads: Upload[] }) {
-  const { t } = useTranslation();
-  const remove = useDeleteUpload(project.id);
-  if (uploads.length === 0) return <Text c="dimmed">{t('bulk.uploads.empty')}</Text>;
-  return (
-    <Stack gap="xs">
-      {remove.isError && <ErrorAlert error={remove.error} />}
-      <Table striped withTableBorder aria-label={t('bulk.uploads.title')}>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{t('bulk.uploads.file')}</Table.Th>
-            <Table.Th>{t('bulk.uploads.size')}</Table.Th>
-            <Table.Th>{t('bulk.uploads.created')}</Table.Th>
-            <Table.Th />
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {uploads.map((u) => (
-            <Table.Tr key={u.id}>
-              <Table.Td>{u.filename}</Table.Td>
-              <Table.Td>{formatBytes(u.size_bytes)}</Table.Td>
-              <Table.Td>
-                {formatDateTime(u.created_at)}
-                {u.username ? ` · ${u.username}` : ''}
-              </Table.Td>
-              <Table.Td>
-                <ActionIcon
-                  variant="subtle"
-                  color="red"
-                  aria-label={t('bulk.uploads.delete', { name: u.filename })}
-                  onClick={() => remove.mutate(u.id)}
-                >
-                  ×
-                </ActionIcon>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Stack>
-  );
-}
 
 /** Pestaña *Carga* del proyecto (Fase 9): subir ficheros y lanzar la vista previa de una carga (ADR-010). */
 export function BulkTab({ project }: { project: Project }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const uploads = useUploads(project.id);
-  const send = useUploadFile(project.id);
-  // Máximo vigente (Administración → Almacenamiento): se avisa antes de enviar un fichero que no cabe.
-  const maxMb = useMyStorage().data?.upload_max_mb;
   const connections = useProjectConnections(project.id);
   const launch = useLaunchRun(project.id);
-  const [file, setFile] = useState<File | null>(null);
-  const tooBig = Boolean(file && maxMb && file.size > maxMb * 1024 * 1024);
-  const uploadedPct = send.progress?.total
-    ? Math.min(100, Math.round((send.progress.loaded * 100) / send.progress.total))
-    : 0;
   const [uploadId, setUploadId] = useState('');
   const [alias, setAlias] = useState('');
   const [schema, setSchema] = useState('');
@@ -108,13 +44,7 @@ export function BulkTab({ project }: { project: Project }) {
   const [operation, setOperation] = useState<(typeof OPERATIONS)[number]>('insert');
   const [read, setRead] = useState<ReadOptions>({ sheet: null, delimiter: null, encoding: null });
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [isolate, setIsolate] = useState(false);
-  const [parallel, setParallel] = useState(false);
-  const [syncPk, setSyncPk] = useState(true);
-  const [overrideIdentity, setOverrideIdentity] = useState(false);
-  const [excludePk, setExcludePk] = useState(false);
-  const [disableIndexes, setDisableIndexes] = useState(false);
-  const [verifyCounts, setVerifyCounts] = useState(true);
+  const [options, setOption] = useReducer(bulkOptionsReducer, INITIAL_BULK_OPTIONS);
 
   const info = useUploadInfo(project.id, uploadId || null, read);
   // Excel: el selector de hoja depende del tipo del fichero, no de que la última lectura fuera bien, y las hojas son
@@ -205,17 +135,17 @@ export function BulkTab({ project }: { project: Project }) {
           ...(read.sheet ? { sheet: read.sheet } : {}),
           ...(read.delimiter ? { delimiter: read.delimiter } : {}),
           ...(read.encoding ? { encoding: read.encoding } : {}),
-          on_error: isolate ? 'isolate' : 'raise',
-          parallel,
-          verify_counts: verifyCounts,
+          on_error: options.isolate ? 'isolate' : 'raise',
+          parallel: options.parallel,
+          verify_counts: options.verifyCounts,
           // Solo en un insert; `override_identity` solo en PostgreSQL (GENERATED ALWAYS AS IDENTITY).
           ...(operation === 'insert'
             ? {
-                sync_pk_sequences: syncPk,
-                override_identity: postgres && overrideIdentity,
-                exclude_autoincrement_pk: excludePk,
+                sync_pk_sequences: options.syncPk,
+                override_identity: postgres && options.overrideIdentity,
+                exclude_autoincrement_pk: options.excludePk,
                 // W-15.2: solo por bloques, sin plan paralelo (la API lo rechaza con él).
-                disable_indexes: disableIndexes && !parallel,
+                disable_indexes: options.disableIndexes && !options.parallel,
               }
             : {}),
         },
@@ -225,76 +155,7 @@ export function BulkTab({ project }: { project: Project }) {
 
   return (
     <Stack>
-      <Card withBorder>
-        <Stack>
-          <Title order={3}>{t('bulk.uploads.title')}</Title>
-          <Text size="sm" c="dimmed">
-            {t('bulk.uploads.hint')}
-          </Text>
-          {send.isError && !isAbort(send.error) && <ErrorAlert error={send.error} />}
-          {tooBig && (
-            <Alert color="red" role="alert">
-              {t('bulk.uploads.tooBig', { size: formatBytes(file?.size ?? 0), max: maxMb })}
-            </Alert>
-          )}
-          <Group align="flex-start">
-            <FileInput
-              label={t('bulk.uploads.choose')}
-              description={maxMb ? t('bulk.uploads.max', { max: maxMb }) : undefined}
-              accept=".csv,.xlsx"
-              value={file}
-              onChange={setFile}
-              clearable
-              disabled={send.isPending}
-              w={320}
-            />
-            <InlineAction>
-              <Group gap="sm">
-                <Button
-                  disabled={!file || tooBig}
-                  loading={send.isPending}
-                  onClick={() =>
-                    file &&
-                    send.mutate(file, {
-                      onSuccess: (created) => {
-                        setFile(null);
-                        setUploadId(created.id);
-                      },
-                    })
-                  }
-                >
-                  {t('bulk.uploads.send')}
-                </Button>
-                {send.isPending && (
-                  <Button variant="default" onClick={send.cancel}>
-                    {t('bulk.uploads.cancel')}
-                  </Button>
-                )}
-              </Group>
-            </InlineAction>
-          </Group>
-          {send.progress && (
-            <Stack gap={4}>
-              <Progress
-                value={uploadedPct}
-                animated={uploadedPct >= 100}
-                aria-label={t('bulk.uploads.progressLabel')}
-              />
-              <Text size="xs" c="dimmed" role="status">
-                {uploadedPct >= 100
-                  ? t('bulk.uploads.checking')
-                  : t('bulk.uploads.progress', {
-                      pct: uploadedPct,
-                      loaded: formatBytes(send.progress.loaded),
-                      total: formatBytes(send.progress.total),
-                    })}
-              </Text>
-            </Stack>
-          )}
-          {uploads.isError && <ErrorAlert error={uploads.error} />}
-          {uploads.data && <UploadsList project={project} uploads={uploads.data} />}
-        </Stack>
-      </Card>
+      <UploadCard project={project} onUploaded={setUploadId} />
 
       <Card withBorder>
         <Stack>
@@ -472,76 +333,19 @@ export function BulkTab({ project }: { project: Project }) {
                   ))}
                 </Table.Tbody>
               </Table>
-              {operation === 'insert' && !excludePk && loadedAutoPk.length > 0 && (
+              {operation === 'insert' && !options.excludePk && loadedAutoPk.length > 0 && (
                 <Alert color="yellow" title={t('bulk.form.autoPkLoadedTitle')}>
                   {t('bulk.form.autoPkLoaded', { columns: loadedAutoPk.join(', ') })}
                 </Alert>
               )}
             </Stack>
           )}
-          <Group>
-            <Switch
-              label={t('bulk.form.isolate')}
-              checked={isolate}
-              onChange={(event) => setIsolate(event.currentTarget.checked)}
-            />
-            <Switch
-              label={t('bulk.form.parallel')}
-              description={t('bulk.form.parallelHint')}
-              checked={parallel}
-              onChange={(event) => {
-                setParallel(event.currentTarget.checked);
-                if (event.currentTarget.checked) setDisableIndexes(false);
-              }}
-            />
-            <Switch
-              label={t('bulk.form.verifyCounts')}
-              description={t('bulk.form.verifyCountsHint')}
-              checked={verifyCounts}
-              onChange={(event) => setVerifyCounts(event.currentTarget.checked)}
-            />
-            {operation === 'insert' && (
-              <Switch
-                label={t('bulk.form.disableIndexes')}
-                description={t('bulk.form.disableIndexesHint')}
-                checked={disableIndexes}
-                onChange={(event) => {
-                  setDisableIndexes(event.currentTarget.checked);
-                  if (event.currentTarget.checked) setParallel(false);
-                }}
-              />
-            )}
-            {operation === 'insert' && (
-              <Switch
-                label={t('bulk.form.syncPk')}
-                description={t('bulk.form.syncPkHint')}
-                checked={syncPk}
-                onChange={(event) => setSyncPk(event.currentTarget.checked)}
-              />
-            )}
-            {operation === 'insert' && (
-              <Switch
-                label={t('bulk.form.excludePk')}
-                description={t('bulk.form.excludePkHint')}
-                checked={excludePk}
-                onChange={(event) => {
-                  setExcludePk(event.currentTarget.checked);
-                  if (event.currentTarget.checked) setOverrideIdentity(false);
-                }}
-              />
-            )}
-            {operation === 'insert' && postgres && (
-              <Switch
-                label={t('bulk.form.overrideIdentity')}
-                description={t('bulk.form.overrideIdentityHint')}
-                checked={overrideIdentity}
-                onChange={(event) => {
-                  setOverrideIdentity(event.currentTarget.checked);
-                  if (event.currentTarget.checked) setExcludePk(false);
-                }}
-              />
-            )}
-          </Group>
+          <BulkOptions
+            options={options}
+            onChange={setOption}
+            insert={operation === 'insert'}
+            postgres={postgres}
+          />
           {launch.isError && <ErrorAlert error={launch.error} />}
           <Stack gap={4} align="flex-end">
             <Button disabled={!ready} loading={launch.isPending} onClick={submit}>

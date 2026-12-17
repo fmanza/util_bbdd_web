@@ -49,7 +49,7 @@ from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, cast
 
 from app.i18n import LocalizedError, Msg
 from app.integrations.util_bbdd.compare import resolve_schema
@@ -197,7 +197,7 @@ def _frame_records(frame: Any, limit: int) -> list[list[str | None]]:
 def _frames(source: Any) -> Frames:
     """``source`` como ``Frames``: un ``DataFrame`` es un solo bloque."""
     if callable(source):
-        return source  # type: ignore[no-any-return]
+        return cast(Frames, source)
     return lambda: iter([source])
 
 
