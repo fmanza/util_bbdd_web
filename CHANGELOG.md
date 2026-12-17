@@ -9,6 +9,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - **frontend**: F1 en cada pestaña del proyecto abre su ayuda (ejecuciones, conexiones, miembros, plantillas, SQL,
   carga y ajustes); antes abría siempre «Miembros».
+- Los avisos de permisos usan los nombres reales de los permisos del rol («Escribir datos», «Aplicar DDL»,
+  «Ejecutar SQL libre») y una conexión compartida la modifica quien tenga «Compartir conexiones», no solo un
+  administrador (ADR-014).
 
 ## [3.2.0] - 2026-12-16
 

@@ -3,8 +3,9 @@
 Autorización (en el servicio, no solo en el router):
 
 - Visibles: las propias y las compartidas. Una privada ajena da 404.
-- Editables: las propias; las compartidas, además, cualquier admin. Visible pero no editable da 403.
-- Solo un admin crea o convierte conexiones en compartidas.
+- Editables: las propias; las compartidas, además, quien tenga el permiso ``connections.share`` en su rol (ADR-014).
+  Visible pero no editable da 403.
+- Solo quien tiene ``connections.share`` crea o convierte conexiones en compartidas.
 """
 
 from __future__ import annotations
