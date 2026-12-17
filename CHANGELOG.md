@@ -12,6 +12,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Los avisos de permisos usan los nombres reales de los permisos del rol («Escribir datos», «Aplicar DDL»,
   «Ejecutar SQL libre») y una conexión compartida la modifica quien tenga «Compartir conexiones», no solo un
   administrador (ADR-014).
+- **backend**: el formulario de SQL Server ya no muestra «ODBC Driver 17» como valor por defecto del driver ODBC:
+  sin indicarlo se usa el más reciente instalado (rodeo de GAPS G83).
 
 ## [3.2.0] - 2026-12-16
 
