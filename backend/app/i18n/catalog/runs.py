@@ -60,6 +60,9 @@ ES: Final[dict[str, str]] = {
     "runs.documentation_no_format": "Elige al menos un formato (Word, Excel, HTML o Markdown).",
     "runs.compare_nothing": "Elige al menos tablas, vistas o rutinas.",
     "runs.dump_tables_or_patterns": "Indica la lista exacta de tablas o los patrones de incluir/excluir, no los dos.",
+    "runs.dump_all_indexes": (
+        "Desactivar también los índices únicos exige vaciar el destino y fallar la tabla ante filas no admitidas."
+    ),
     "runs.graph_table_or_patterns": "Indica una tabla central o los patrones de incluir/excluir, no los dos.",
     "runs.type_overrides_invalid": "Tipos de datos: «{part}» no es TIPO=TIPO DESTINO",
     "runs.type_overrides_repeated": "Tipos de datos: {source} aparece dos veces",
@@ -224,6 +227,9 @@ EN: Final[dict[str, str]] = {
     "runs.documentation_no_format": "Choose at least one format (Word, Excel, HTML or Markdown).",
     "runs.compare_nothing": "Choose at least tables, views or routines.",
     "runs.dump_tables_or_patterns": "Give either the exact list of tables or the include/exclude patterns, not both.",
+    "runs.dump_all_indexes": (
+        "Disabling unique indexes too requires emptying the target and failing the table on rejected rows."
+    ),
     "runs.graph_table_or_patterns": "Give either a central table or the include/exclude patterns, not both.",
     "runs.type_overrides_invalid": "Data types: “{part}” is not TYPE=TARGET TYPE",
     "runs.type_overrides_repeated": "Data types: {source} appears twice",

@@ -5,6 +5,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Added
+
+- Volcado: opciones de rendimiento nuevas en *Opciones avanzadas* (W-04). «Índices durante la carga» admite también
+  los únicos y PK/UNIQUE (`manage_indexes="all"`, solo con el destino vaciado y «Fallar la tabla»); «Rangos de PK en
+  paralelo» (`parallel_pk_ranges`: no o automático) y «Confirmar cada N lotes» (`commit_every_n_chunks`). Las
+  vistas previas guardadas siguen valiendo: las opciones nuevas toman su valor por defecto.
+
 ### Changed
 
 - **backend**: aplicar un volcado ya no repite los `COUNT(*)` de la vista previa en cada tabla de origen y destino:

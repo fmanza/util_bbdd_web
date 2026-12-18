@@ -83,7 +83,10 @@ class DumpOptions:
     max_rejects: int | None = None
     chunk_size: int = 5000
     max_parallel_tables: int = 1
-    manage_indexes: Literal["none", "secondary"] = "none"
+    manage_indexes: Literal["none", "secondary", "all"] = "none"
+    #: W-04: rangos de PK en paralelo por tabla (``"1"`` = sin particionar) y cadencia de commit (``None`` = por tabla)
+    parallel_pk_ranges: Literal["1", "auto"] = "1"
+    commit_every_n_chunks: int | None = None
     sync_pk_sequences: bool = True
     #: Idioma del informe Excel (util_bbdd 5.10.0): ``es`` o ``en``
     locale: Literal["es", "en"] = "es"
@@ -123,7 +126,9 @@ def _config(
         chunk_size=options.chunk_size,
         truncate_target=options.truncate_target,
         max_parallel_tables=options.max_parallel_tables,
-        manage_indexes="secondary" if options.manage_indexes == "secondary" else False,
+        manage_indexes=False if options.manage_indexes == "none" else options.manage_indexes,
+        parallel_pk_ranges="auto" if options.parallel_pk_ranges == "auto" else 1,
+        commit_every_n_chunks=options.commit_every_n_chunks,
         sync_pk_sequences=options.sync_pk_sequences,
         on_error=options.on_error,
         rejects_csv_path=rejects if options.on_error == "isolate" else None,

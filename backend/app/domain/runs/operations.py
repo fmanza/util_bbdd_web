@@ -518,8 +518,26 @@ class DumpPreviewParams(BaseModel):
     )
     chunk_size: int = _group("performance", 5000, "Filas por lote de lectura y escritura.", ge=100, le=100_000)
     max_parallel_tables: int = _group("performance", 1, "Tablas independientes en paralelo.", ge=1, le=4)
-    manage_indexes: Literal["none", "secondary"] = _group(
-        "performance", "none", "Desactivar los índices secundarios no únicos durante la carga y reconstruirlos."
+    manage_indexes: Literal["none", "secondary", "all"] = _group(
+        "performance",
+        "none",
+        "Índices del destino durante la carga: no tocarlos; desactivar los secundarios no únicos y reconstruirlos; o "
+        "también los únicos y PK/UNIQUE, sin comprobar la unicidad hasta reconstruirlos (exige vaciar el destino y "
+        "fallar la tabla ante filas no admitidas).",
+    )
+    parallel_pk_ranges: Literal["1", "auto"] = _group(
+        "performance",
+        "1",
+        "Partir cada tabla por rangos de su PK entera y cargarlos en paralelo: no, o automático (util_bbdd decide por "
+        "motor destino y filas; hoy solo particiona hacia SQL Server con 3,5 M de filas o más).",
+    )
+    commit_every_n_chunks: int | None = _group(
+        "performance",
+        None,
+        "Confirmar cada N lotes en lugar de una transacción por tabla (acota undo/log; una tabla deja de ser "
+        "atómica). Vacío = una transacción por tabla.",
+        ge=1,
+        le=100_000,
     )
 
     model_config = ConfigDict(extra="forbid")
@@ -532,6 +550,17 @@ class DumpPreviewParams(BaseModel):
             raise PydanticCustomError(
                 "runs.dump_tables_or_patterns",
                 "Indica la lista exacta de tablas o los patrones de incluir/excluir, no los dos.",
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _all_indexes(self) -> DumpPreviewParams:
+        """``manage_indexes="all"`` (util_bbdd 3.3.0): solo con destino vaciado y ``on_error="raise"`` (W-04)."""
+        if self.manage_indexes == "all" and (not self.truncate_target or self.on_error != "raise"):
+            raise PydanticCustomError(
+                "runs.dump_all_indexes",
+                "Desactivar también los índices únicos exige vaciar el destino y fallar la tabla ante filas no "
+                "admitidas.",
             )
         return self
 

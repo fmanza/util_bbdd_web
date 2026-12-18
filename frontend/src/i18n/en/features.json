@@ -747,7 +747,9 @@
         "max_rejects": "Maximum rejects per table",
         "chunk_size": "Rows per batch",
         "max_parallel_tables": "Tables in parallel",
-        "manage_indexes": "Secondary indexes",
+        "manage_indexes": "Indexes during the load",
+        "parallel_pk_ranges": "PK ranges in parallel",
+        "commit_every_n_chunks": "Commit every N batches",
         "locale": "Language"
       },
       "bulk_preview": {
@@ -949,6 +951,16 @@
       "markdown": "Markdown",
       "output": "Output language",
       "types": "Data types"
+    },
+    "fieldOptions": {
+      "manage_indexes": {
+        "secondary": "Disable secondary ones and rebuild",
+        "all": "Also disable unique and PK (uniqueness not checked)"
+      },
+      "parallel_pk_ranges": {
+        "1": "No",
+        "auto": "Automatic (target engine and rows)"
+      }
     },
     "options": {
       "both": "Both directions",

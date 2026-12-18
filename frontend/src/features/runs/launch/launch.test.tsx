@@ -46,6 +46,12 @@ const DUMP_PREVIEW = operation(
     param('on_error', 'string', { default: 'raise', group: 'errors', options: ['raise', 'isolate'] }),
     param('max_rejects', 'integer', { group: 'errors', minimum: 1, maximum: 1000 }),
     param('chunk_size', 'integer', { default: 5000, group: 'performance', minimum: 100, maximum: 100000 }),
+    param('manage_indexes', 'string', {
+      default: 'none',
+      group: 'performance',
+      options: ['none', 'secondary', 'all'],
+    }),
+    param('parallel_pk_ranges', 'string', { default: '1', group: 'performance', options: ['1', 'auto'] }),
   ],
   'Volcado de datos: vista previa',
 );
@@ -245,6 +251,13 @@ describe('modal «Lanzar ejecución»', () => {
     const toggle = within(dialog).getByRole('button', { name: /Opciones avanzadas/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(toggle);
+    // W-04: etiquetas propias del campo para valores que en otros campos significan otra cosa
+    const indexes = within(dialog).getByRole('combobox', { name: 'Índices durante la carga' });
+    expect(within(indexes).getByRole('option', { name: /únicos y PK/ })).toHaveValue('all');
+    const ranges = within(dialog).getByRole('combobox', { name: 'Rangos de PK en paralelo' });
+    expect(within(ranges).getByRole('option', { name: 'Automático (motor destino y filas)' })).toHaveValue(
+      'auto',
+    );
     const chunk = within(dialog).getByRole('textbox', { name: 'Filas por lote' });
     await user.clear(chunk);
     await user.type(chunk, '5');

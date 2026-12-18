@@ -35,7 +35,10 @@ cuántas filas puede apartar una tabla antes de que su carga falle; vacío = sin
 
 ## Rendimiento
 
-Filas por lote, tablas en paralelo y desactivar los índices secundarios mientras se carga.
+Filas por lote, tablas en paralelo e índices durante la carga: desactivar los secundarios no únicos o también los
+únicos y la PK (solo con el destino vaciado y «Fallar la tabla»: la unicidad no se comprueba hasta reconstruirlos).
+«Rangos de PK en paralelo» en automático parte las tablas grandes hacia SQL Server; «Confirmar cada N lotes» acota la
+transacción de cada tabla, que deja de ser atómica.
 
 <a id="resultado"></a>
 

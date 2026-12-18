@@ -165,7 +165,13 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
     {
       id: 'performance',
       title: 'runs.groups.performance',
-      items: ['chunk_size', 'max_parallel_tables', 'manage_indexes'],
+      items: [
+        'chunk_size',
+        'max_parallel_tables',
+        'manage_indexes',
+        'parallel_pk_ranges',
+        'commit_every_n_chunks',
+      ],
       advanced: true,
       span: 'full',
       cols: 3,

@@ -35,7 +35,10 @@ can set aside before its load fails; empty = no limit.
 
 ## Performance
 
-Rows per batch, tables in parallel and disabling secondary indexes while loading.
+Rows per batch, tables in parallel and indexes during the load: disable the non-unique secondary ones, or also the
+unique ones and the PK (only with the target emptied and "Fail the table": uniqueness is not checked until they are
+rebuilt). "PK ranges in parallel" set to automatic splits large tables loaded into SQL Server; "Commit every N
+batches" bounds each table's transaction, which then stops being atomic.
 
 <a id="resultado"></a>
 

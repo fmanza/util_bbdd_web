@@ -48,6 +48,8 @@ def _options(params: DumpPreviewParams) -> DumpOptions:
         chunk_size=params.chunk_size,
         max_parallel_tables=params.max_parallel_tables,
         manage_indexes=params.manage_indexes,
+        parallel_pk_ranges=params.parallel_pk_ranges,
+        commit_every_n_chunks=params.commit_every_n_chunks,
         sync_pk_sequences=params.sync_pk_sequences,
         locale=params.locale,
     )

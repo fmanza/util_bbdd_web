@@ -164,11 +164,49 @@ def test_result_errors_never_carry_row_data() -> None:
         {"source_connection": "o", "target_connection": "d", "chunk_size": 10},
         {"source_connection": "o", "target_connection": "d", "max_parallel_tables": 9},
         {"source_connection": "o", "target_connection": "d", "output_dir": "/x"},
+        # W-04: «all» sin vaciar el destino o con «apartar»; rangos que no son 1 ni auto; cadencia 0
+        {"source_connection": "o", "target_connection": "d", "manage_indexes": "all"},
+        {
+            "source_connection": "o",
+            "target_connection": "d",
+            "manage_indexes": "all",
+            "truncate_target": True,
+            "on_error": "isolate",
+        },
+        {"source_connection": "o", "target_connection": "d", "parallel_pk_ranges": "4"},
+        {"source_connection": "o", "target_connection": "d", "commit_every_n_chunks": 0},
     ],
 )
 def test_preview_params_rejected(bad: dict[str, object]) -> None:
     with pytest.raises(RunParamsError):
         validate_params(get_operation("dump_preview"), bad)
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        (DumpOptions(), {"manage_indexes": False, "parallel_pk_ranges": 1, "commit_every_n_chunks": None}),
+        (
+            DumpOptions(
+                truncate_target=True, manage_indexes="all", parallel_pk_ranges="auto", commit_every_n_chunks=10
+            ),
+            {"manage_indexes": "all", "parallel_pk_ranges": "auto", "commit_every_n_chunks": 10},
+        ),
+        (DumpOptions(manage_indexes="secondary"), {"manage_indexes": "secondary"}),
+    ],
+)
+def test_performance_options_reach_dump_config(
+    tmp_path: Path, options: DumpOptions, expected: dict[str, object]
+) -> None:
+    """W-04: las opciones del formulario llegan a ``DumpConfig`` (que valida «all» con truncado y «raise»)."""
+    from sqlalchemy import create_engine
+
+    from app.integrations.util_bbdd.dump import _config
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'x.db'}")
+    config = _config(engine, engine, None, None, [], options, tmp_path / "r.csv")
+
+    assert {key: getattr(config, key) for key in expected} == expected
 
 
 def test_apply_params_only_reference_the_preview() -> None:

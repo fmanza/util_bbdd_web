@@ -747,7 +747,9 @@
         "max_rejects": "Rechazos máximos por tabla",
         "chunk_size": "Filas por lote",
         "max_parallel_tables": "Tablas en paralelo",
-        "manage_indexes": "Índices secundarios",
+        "manage_indexes": "Índices durante la carga",
+        "parallel_pk_ranges": "Rangos de PK en paralelo",
+        "commit_every_n_chunks": "Confirmar cada N lotes",
         "locale": "Idioma"
       },
       "bulk_preview": {
@@ -949,6 +951,16 @@
       "markdown": "Markdown",
       "output": "Idioma de salida",
       "types": "Tipos de datos"
+    },
+    "fieldOptions": {
+      "manage_indexes": {
+        "secondary": "Desactivar los secundarios y reconstruir",
+        "all": "Desactivar también únicos y PK (sin comprobar unicidad)"
+      },
+      "parallel_pk_ranges": {
+        "1": "No",
+        "auto": "Automático (motor destino y filas)"
+      }
     },
     "options": {
       "both": "Ambas direcciones",

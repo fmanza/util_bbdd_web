@@ -380,7 +380,10 @@ export function LaunchForm({
                 ...placeholder,
                 ...param.options.map((option) => ({
                   value: option,
-                  label: t(`runs.options.${option}`, { defaultValue: option }),
+                  // Etiqueta propia del campo si el valor significa otra cosa allí (`manage_indexes: all`), si no la común.
+                  label: t(`runs.fieldOptions.${param.name}.${option}`, {
+                    defaultValue: t(`runs.options.${option}`, { defaultValue: option }),
+                  }),
                 })),
               ]);
             }
