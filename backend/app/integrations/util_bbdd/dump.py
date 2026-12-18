@@ -257,7 +257,10 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
         "cycles": [list(c) for c in plan.cycles],
         "load_order": list(plan.load_order),
     }
-    data["structure_hash"] = structure_hash(plan.fingerprint(), src_schema, dst_schema)
+    # util_bbdd 9.1.0 (W-02): la huella del plan, para que ``run_dump`` la compruebe sin volver a planificar.
+    fingerprint: str = plan.fingerprint()
+    data["fingerprint"] = fingerprint
+    data["structure_hash"] = structure_hash(fingerprint, src_schema, dst_schema)
     return data
 
 
@@ -340,8 +343,13 @@ def run_dump(
     outputs_dir: Path,
     work_dir: Path,
     progress: DumpProgress | None = None,
+    reviewed: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Recalcula la vista previa, exige la misma estructura y ejecuta ``DumpOrchestrator``.
+    """Exige la misma estructura que la vista previa revisada y ejecuta ``DumpOrchestrator``.
+
+    Con ``reviewed`` (la vista previa guardada) que lleva ``fingerprint`` (desde util_bbdd 9.1.0), ``run()`` comprueba
+    la huella al planificar (``expected_fingerprint``, W-02): una sola planificación. Sin ella (vistas previas
+    anteriores), se recalcula la vista previa sin recuentos y se compara ``structure_hash``, como antes.
 
     Returns:
         Resultado serializable (``result.json``): por tabla, constraints, contadores PK, orden y ciclos; si se canceló
@@ -352,9 +360,12 @@ def run_dump(
     """
     from util_bbdd.audit import JsonLinesAuditSink
 
-    preview = build_preview(source, target, options, counts=False)
-    if preview["structure_hash"] != expected_structure:
-        raise PreviewChangedError(preview["structure_hash"])
+    if reviewed is not None and reviewed.get("fingerprint") and reviewed["structure_hash"] == expected_structure:
+        preview = reviewed
+    else:
+        preview = build_preview(source, target, options, counts=False)
+        if preview["structure_hash"] != expected_structure:
+            raise PreviewChangedError(preview["structure_hash"])
     rejects = outputs_dir / "rejects" / REJECTS_FILE
     audit_path = outputs_dir / "audit" / AUDIT_FILE
     for folder in (rejects.parent, audit_path.parent, work_dir):
@@ -380,8 +391,12 @@ def _orchestrate(
     work_dir: Path,
     progress: DumpProgress | None,
 ) -> dict[str, Any]:
-    """``DumpOrchestrator`` con la configuración de la vista previa; mueve el Excel a ``outputs/excel``."""
-    from util_bbdd.dump import DumpOrchestrator, DumpReportError
+    """``DumpOrchestrator`` con la configuración de la vista previa; mueve el Excel a ``outputs/excel``.
+
+    Con ``preview["fingerprint"]``, ``run()`` replanifica una vez y, si el plan cambió, lanza ``DumpPlanChangedError``
+    antes de escribir nada (``PreviewChangedError`` aquí).
+    """
+    from util_bbdd.dump import DumpOrchestrator, DumpPlanChangedError, DumpReportError
 
     with (
         sync_engine(source.db_type, source.conn_params) as source_engine,
@@ -400,9 +415,14 @@ def _orchestrate(
         )
         try:
             result = DumpOrchestrator(config).run(
-                on_progress=progress, cancel_token=progress.token if progress is not None else None
+                on_progress=progress,
+                cancel_token=progress.token if progress is not None else None,
+                expected_fingerprint=preview.get("fingerprint"),
             )
             report_ok = True
+        except DumpPlanChangedError as exc:
+            source_schema, target_schema = preview["source_schema"], preview["target_schema"]
+            raise PreviewChangedError(structure_hash(exc.actual, source_schema, target_schema)) from None
         except DumpReportError as exc:  # la carga terminó; solo falló el Excel
             result, report_ok = exc.result, False
         except Exception as exc:

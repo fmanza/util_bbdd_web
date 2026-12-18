@@ -344,6 +344,89 @@ def test_run_dump_checks_the_structure_without_counting_rows(tmp_path: Path, mon
     assert counted == []
 
 
+def _one_table(tmp_path: Path) -> tuple[Endpoint, Endpoint]:
+    from app.integrations.util_bbdd.catalog import build_params
+
+    for name in ("o.db", "d.db"):
+        con = sqlite3.connect(tmp_path / name)
+        con.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)")
+        con.commit()
+        con.close()
+    con = sqlite3.connect(tmp_path / "o.db")
+    con.execute("INSERT INTO t VALUES (1, 'x')")
+    con.commit()
+    con.close()
+    source = Endpoint("sqlite", build_params("sqlite", {"database": str(tmp_path / "o.db")}), None)
+    target = Endpoint("sqlite", build_params("sqlite", {"database": str(tmp_path / "d.db")}), None)
+    return source, target
+
+
+def test_run_dump_with_the_reviewed_preview_plans_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """W-02 (util_bbdd 9.1.0): con la vista previa guardada, ``run(expected_fingerprint=…)`` planifica una sola vez."""
+    from util_bbdd.dump import DumpOrchestrator
+
+    from app.integrations.util_bbdd import dump as dump_module
+
+    source, target = _one_table(tmp_path)
+    options = DumpOptions()
+    preview = build_preview(source, target, options)
+    assert preview["fingerprint"]
+
+    def no_preview(*_: Any, **__: Any) -> Any:
+        raise AssertionError("no debe recalcular la vista previa")
+
+    analyses: list[int] = []
+    real_analysis = DumpOrchestrator._analysis
+    monkeypatch.setattr(dump_module, "build_preview", no_preview)
+    monkeypatch.setattr(DumpOrchestrator, "_analysis", lambda self: analyses.append(1) or real_analysis(self))
+    result = run_dump(
+        source, target, options=options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "out",
+        work_dir=tmp_path / "work", reviewed=preview,
+    )  # fmt: skip
+
+    assert analyses == [1]  # el catálogo se lee una vez: la comprobación y la carga comparten el análisis
+    assert [(t["table"], t["status"], t["target_rows_after"]) for t in result["tables"]] == [("t", "success", 1)]
+
+
+def test_run_dump_detects_a_changed_structure_before_writing(tmp_path: Path) -> None:
+    """W-02: si el origen cambió desde la vista previa, ``DumpPlanChangedError`` → ``PreviewChangedError``, sin escribir."""
+    from app.integrations.util_bbdd.dump import PreviewChangedError
+
+    source, target = _one_table(tmp_path)
+    options = DumpOptions()
+    preview = build_preview(source, target, options)
+    con = sqlite3.connect(tmp_path / "o.db")  # columna nueva solo en el origen: se omitiría al cargar
+    con.execute("ALTER TABLE t ADD COLUMN extra TEXT")
+    con.commit()
+    con.close()
+
+    with pytest.raises(PreviewChangedError) as info:
+        run_dump(
+            source, target, options=options, expected_structure=preview["structure_hash"],
+            outputs_dir=tmp_path / "out", work_dir=tmp_path / "work", reviewed=preview,
+        )  # fmt: skip
+
+    assert str(info.value) == build_preview(source, target, options)["structure_hash"]
+    con = sqlite3.connect(tmp_path / "d.db")
+    assert con.execute("SELECT COUNT(*) FROM t").fetchone()[0] == 0
+    con.close()
+
+
+def test_run_dump_with_a_preview_saved_before_the_fingerprint(tmp_path: Path) -> None:
+    """Vistas previas de la 3.2.x (sin ``fingerprint``): se recalcula la vista previa y se compara ``structure_hash``."""
+    source, target = _one_table(tmp_path)
+    options = DumpOptions()
+    preview = build_preview(source, target, options)
+    old = {key: value for key, value in preview.items() if key != "fingerprint"}
+
+    result = run_dump(
+        source, target, options=options, expected_structure=old["structure_hash"], outputs_dir=tmp_path / "out",
+        work_dir=tmp_path / "work", reviewed=old,
+    )  # fmt: skip
+
+    assert result["tables"][0]["status"] == "success"
+
+
 def _event(phase: str, current: int, total: int | None, message: str = "") -> Any:
     from util_bbdd.progress import ProgressEvent
 

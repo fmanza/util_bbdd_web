@@ -20,6 +20,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - **backend**: aplicar un volcado ya no repite los `COUNT(*)` de la vista previa en cada tabla de origen y destino:
   solo compara la huella de la estructura, que no depende de las filas (W-01).
+- **backend**: aplicar un volcado tampoco vuelve a planificar para comprobar la huella: la vista previa guarda la de
+  util_bbdd (`fingerprint`) y `DumpOrchestrator.run(expected_fingerprint=…)` la comprueba al planificar la carga, que
+  lee el catálogo una sola vez (util_bbdd 9.1.0, W-02). Las vistas previas guardadas antes siguen el camino anterior.
 - **backend**: la carga y el volcado ya no abren una conexión directa por base de datos que no usaban (cuatro de más
   al aplicar un volcado): crean solo el engine de util_bbdd (`integrations/util_bbdd/engine.py`) y lo cierran con
   `dispose()` (W-08).

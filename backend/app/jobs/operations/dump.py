@@ -171,6 +171,7 @@ def run_apply(ctx: JobContext) -> None:
             outputs_dir=ctx.run_dir / "outputs",
             work_dir=ctx.run_dir / "work",
             progress=progress,
+            reviewed=preview,
         )
     except PreviewChangedError:
         raise JobError("preview_changed", Msg("jobs.dump.structure_changed")) from None
