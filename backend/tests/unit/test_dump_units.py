@@ -471,6 +471,61 @@ def test_preview_exact_rows_by_default(tmp_path: Path) -> None:
     assert preview["row_count"] == "exact"
 
 
+def test_preview_lists_the_plan_type_warnings(tmp_path: Path) -> None:
+    """W-B5 (util_bbdd 9.1.0): los avisos de tipos del plan llegan a la vista previa; los que ya muestra, no."""
+    from app.integrations.util_bbdd.catalog import build_params
+
+    for name, ddl in (
+        ("o.db", "CREATE TABLE t (id INTEGER PRIMARY KEY, v VARCHAR(50))"),
+        ("d.db", "CREATE TABLE t (id INTEGER PRIMARY KEY, v VARCHAR(5))"),
+    ):
+        con = sqlite3.connect(tmp_path / name)
+        con.execute(ddl)
+        con.commit()
+        con.close()
+    source = Endpoint("sqlite", build_params("sqlite", {"database": str(tmp_path / "o.db")}), None)
+    target = Endpoint("sqlite", build_params("sqlite", {"database": str(tmp_path / "d.db")}), None)
+
+    warned = build_preview(source, target, DumpOptions())
+    silent = build_preview(source, target, DumpOptions(type_check="off"))
+
+    assert {"code": "TYPE_NARROWING", "table": "t", "message": "v: texto de 50 a 5 caracteres."} in warned["warnings"]
+    assert not {w["code"] for w in warned["warnings"]} & {"CONSTRAINTS_NOT_MANAGED", "MISSING_TARGET"}
+    assert "TYPE_NARROWING" not in {w["code"] for w in silent["warnings"]}
+    assert warned["structure_hash"] == silent["structure_hash"]
+
+
+def test_data_options_reach_the_dump_config(tmp_path: Path) -> None:
+    from app.integrations.util_bbdd.dump import _config
+
+    options = DumpOptions(
+        server_side_copy="auto", max_chunk_mb=16, type_check="strict", profile_data=True, timezone_policy="utc",
+        empty_string_policy="space", nan_policy="keep", zero_date_policy="null", unsupported_columns="as_text",
+        bfile_mode="skip",
+    )  # fmt: skip
+    config = _config(object(), object(), None, None, [], options, tmp_path / "r.csv")
+
+    assert (config.server_side_copy, config.max_chunk_bytes, config.type_check, config.profile_data) == (
+        "auto",
+        16 * 1024 * 1024,
+        "strict",
+        True,
+    )
+    assert (config.timezone_policy, config.empty_string_policy, config.nan_policy) == ("utc", "space", "keep")
+    assert (config.zero_date_policy, config.unsupported_columns, config.bfile_mode) == ("null", "as_text", "skip")
+    assert _config(object(), object(), None, None, [], DumpOptions(), tmp_path / "r.csv").max_chunk_bytes is None
+
+
+def test_strict_type_check_has_its_own_message() -> None:
+    from util_bbdd.exceptions import DumpError
+
+    from app.jobs.operations.dump import _job_error
+
+    error = _job_error(DumpError("x", code="DUMP_TYPE_CHECK_FAILED", params={"warnings": 3}))
+    assert error.code == "invalid_params"
+    assert (error.message.key, error.message.params["warnings"]) == ("jobs.dump.type_check_failed", 3)
+
+
 def _event(phase: str, current: int, total: int | None, message: str = "") -> Any:
     from util_bbdd.progress import ProgressEvent
 

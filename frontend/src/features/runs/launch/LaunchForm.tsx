@@ -36,6 +36,7 @@ import { LaunchCard } from './LaunchCard';
 import {
   DISABLED_WITHOUT,
   ENGINE_GROUPS,
+  engineApplies,
   itemParams,
   type ResolvedCard,
   type ResolvedItem,
@@ -90,7 +91,6 @@ function defaultValue(param: OperationParam): string | boolean {
 }
 
 /** Parámetros de `migrate_plan` que util_bbdd solo usa con origen Oracle (`NUMBER` sin precisión, ancho de INT). */
-const ORACLE_SOURCE_PARAMS: ReadonlySet<string> = new Set(['number_fallback', 'int_display_width']);
 
 /**
  * Operaciones con «Probar patrones» en su filtro (1.15.0 documentación; 1.19.0 migración y volcado; 2.8.0 grafos): campos de la
@@ -199,6 +199,10 @@ export function LaunchForm({
   const values = useWatch({ control: form.control });
   const patternPreview = PATTERN_PREVIEW[operation.name];
   const sourceType = connections.find((c) => c.alias === values['source_connection'])?.db_type;
+  // Destino: el motor elegido (`migrate_plan`) o el de la conexión destino (volcado).
+  const targetType =
+    text(values['target_engine']) ??
+    connections.find((c) => c.alias === values['target_connection'])?.db_type;
   const shownWhen = SHOWN_WHEN[operation.name] ?? NONE;
   const disabledWithout = DISABLED_WITHOUT[operation.name] ?? NONE;
   const dumpHidden = hasDumpSelection
@@ -218,7 +222,7 @@ export function LaunchForm({
       (param.requires
         ? values[param.requires] === true
         : param.type !== 'template' || !param.template_kind || values[param.template_kind] === true) &&
-      (!ORACLE_SOURCE_PARAMS.has(param.name) || sourceType === 'oracle') &&
+      engineApplies(param.name, sourceType, targetType) &&
       (!condition || values[condition.param] === condition.value) &&
       !dumpHidden.has(param.name)
     );
@@ -230,12 +234,16 @@ export function LaunchForm({
       const condition = shownWhen[param.name];
       const hidden =
         (param.requires && values[param.requires] !== true) ||
-        (condition && values[condition.param] !== condition.value);
+        (condition && values[condition.param] !== condition.value) ||
+        // Con los motores ya conocidos: una opción de otro motor vuelve a su valor por defecto (W-B5).
+        (sourceType !== undefined &&
+          targetType !== undefined &&
+          !engineApplies(param.name, sourceType, targetType));
       if (hidden && values[param.name] !== defaultValue(param)) {
         form.resetField(param.name);
       }
     }
-  }, [operation, values, form, shownWhen]);
+  }, [operation, values, form, shownWhen, sourceType, targetType]);
   // Una ejecución anterior elegida que deja de ser comparable (otra conexión o schema) se quita.
   const selectedRun = runParam ? values[runParam.name] : undefined;
   useEffect(() => {
@@ -285,7 +293,14 @@ export function LaunchForm({
     const nulled = new Set(hiddenParams.filter((p) => NULL_WHEN_HIDDEN.has(p.type)).map((p) => p.name));
     const omitted = new Set(
       hiddenParams
-        .filter((p) => (p.requires || shownWhen[p.name] || dumpHidden.has(p.name)) && !nulled.has(p.name))
+        .filter(
+          (p) =>
+            (p.requires ||
+              shownWhen[p.name] ||
+              dumpHidden.has(p.name) ||
+              !engineApplies(p.name, sourceType, targetType)) &&
+            !nulled.has(p.name),
+        )
         .map((p) => p.name),
     );
     const params = Object.fromEntries(

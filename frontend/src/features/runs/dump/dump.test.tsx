@@ -132,6 +132,36 @@ describe('vista previa del volcado', () => {
     expect(screen.getByText(/≈ 1208 filas en origen \(estimadas\)/)).toBeInTheDocument();
   });
 
+  it('agrupa los avisos de tipos del plan y resume los que pasan de diez (W-B5)', async () => {
+    const narrowing = {
+      code: 'TYPE_NARROWING',
+      table: 'clientes',
+      message: 'nombre: VARCHAR(200) en VARCHAR(50)',
+    };
+    stubPreview({
+      preview: {
+        ...PREVIEW,
+        warnings: [
+          narrowing,
+          ...Array.from({ length: 11 }, (_, i) => ({
+            code: 'NUEVO_CODIGO',
+            table: null,
+            message: `aviso ${i}`,
+          })),
+        ],
+      },
+    });
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    const alert = (await screen.findByText('Tipos y datos')).closest('[role="alert"]') as HTMLElement;
+    expect(within(alert).getByText('Puede no caber')).toBeInTheDocument();
+    expect(within(alert).getByText(/clientes: nombre: VARCHAR\(200\) en VARCHAR\(50\)/)).toBeInTheDocument();
+    // Un código sin traducir se muestra tal cual.
+    expect(within(alert).getAllByText('NUEVO_CODIGO')).toHaveLength(9);
+    expect(within(alert).getByText('Y 2 avisos más.')).toBeInTheDocument();
+  });
+
   it('explica por qué no se puede volcar', async () => {
     stubPreview({ me: ADMIN });
     renderRoute(`/runs/${PREVIEW_ID}`);

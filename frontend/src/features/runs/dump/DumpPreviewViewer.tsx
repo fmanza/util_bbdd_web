@@ -76,6 +76,41 @@ function Warnings({ preview }: { preview: DumpPreview }) {
   );
 }
 
+/** Como mucho estos avisos del plan en la lista; el resto se cuenta (ADR-016). */
+const PLAN_WARNINGS_SHOWN = 10;
+
+/**
+ * Avisos del plan de util_bbdd que la vista previa no muestra por su cuenta (3.3.0, util_bbdd 9.1.0): tipos que pueden
+ * no caber, LOB a texto, zona horaria, tipos no legibles… El texto viene de util_bbdd (en español); la etiqueta, del
+ * código.
+ */
+function PlanWarnings({ preview }: { preview: DumpPreview }) {
+  const { t } = useTranslation();
+  const warnings = preview.warnings ?? [];
+  if (warnings.length === 0) return null;
+  const rest = warnings.length - PLAN_WARNINGS_SHOWN;
+  return (
+    <Alert color="yellow" title={t('dump.planWarnings.title')}>
+      <List size="sm">
+        {warnings.slice(0, PLAN_WARNINGS_SHOWN).map((warning, index) => (
+          <List.Item key={`${warning.code}-${warning.table ?? ''}-${index}`}>
+            <Badge size="xs" variant="light" mr="xs">
+              {t(`dump.planWarnings.codes.${warning.code}`, { defaultValue: warning.code })}
+            </Badge>
+            {warning.table ? `${warning.table}: ` : ''}
+            {warning.message}
+          </List.Item>
+        ))}
+      </List>
+      {rest > 0 && (
+        <Text size="sm" mt="xs">
+          {t('dump.planWarnings.more', { count: rest })}
+        </Text>
+      )}
+    </Alert>
+  );
+}
+
 function ConfirmDump({
   alias,
   truncate,
@@ -282,6 +317,7 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
           </Text>
           <TableFilterSummary filter={data.filter} />
           <Warnings preview={data} />
+          <PlanWarnings preview={data} />
           <PreviewTables preview={data} runId={run.id} />
           <DumpApplyPanel run={run} preview={data} />
         </>

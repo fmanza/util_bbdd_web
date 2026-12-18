@@ -2762,6 +2762,27 @@ export interface components {
             table: string;
         };
         /**
+         * DumpPlanWarningOut
+         * @description Aviso del plan de util_bbdd (``DumpPlan.warnings``): tipos que no caben, LOB a texto, zona horaria…
+         */
+        DumpPlanWarningOut: {
+            /**
+             * Code
+             * @description Código estable (TYPE_NARROWING, TYPE_LOB_TO_VARCHAR, TYPE_TZ_LOSS…)
+             */
+            code: string;
+            /**
+             * Message
+             * @description Explicación (en español, de util_bbdd)
+             */
+            message: string;
+            /**
+             * Table
+             * @description Tabla de origen; null = general
+             */
+            table: string | null;
+        };
+        /**
          * DumpPreviewOut
          * @description Modo seco de un volcado: orden de carga por FK, ciclos, filas y avisos por tabla.
          */
@@ -2798,6 +2819,11 @@ export interface components {
             target_schema: string | null;
             /** Truncate Target */
             truncate_target: boolean;
+            /**
+             * Warnings
+             * @description Avisos del plan de util_bbdd (desde la 3.3.0; vacío en las anteriores)
+             */
+            warnings?: components["schemas"]["DumpPlanWarningOut"][];
         };
         /** DumpPreviewTableOut */
         DumpPreviewTableOut: {

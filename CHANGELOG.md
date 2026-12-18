@@ -15,6 +15,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   toma las filas de las estadísticas del motor sin recorrer las tablas y solo cuenta las que no tienen; la tabla y el
   total las marcan con «≈». Contrato: `row_count` en la vista previa y `source_rows_estimated`/`target_rows_estimated`
   por tabla.
+- Volcado: grupo *Datos y tipos* en *Opciones avanzadas* y escritura más rápida (W-B5, util_bbdd 9.1.0): comprobación de
+  tipos (`type_check`), medir el texto del origen (`profile_data`), fechas con zona, cadenas vacías hacia Oracle, `NaN`,
+  fechas cero, columnas de tipo no legible y `BFILE`; en *Rendimiento*, copia en el servidor (`server_side_copy`) y MiB
+  máximos por lote (`max_chunk_mb`). La vista previa muestra los avisos de tipos del plan (contrato: `warnings` en
+  `DumpPreviewOut`). Las opciones de un motor solo aparecen, y solo se envían, con ese motor (también *NUMBER sin
+  precisión* y compañía en la migración). Error propio `jobs.dump.type_check_failed` con «fallar antes de escribir».
 
 - Migración: opciones de util_bbdd 9.1.0 en el plan (W-B4). *Versión del destino* (`target_version`) limita los tipos
   elegibles a los que esa versión tiene; *NUMERIC sin precisión* (`numeric_fallback`, origen PostgreSQL) y `NUMERIC`

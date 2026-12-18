@@ -348,7 +348,7 @@ def test_sqlite_dates_stored_as_text_are_dumped(
     settings: Settings,
     allowed: User,
 ) -> None:
-    """G33 (util_bbdd 4.4.0): SQLite guarda DATE como texto ISO y util_bbdd lo convierte al leer; sin aviso."""
+    """G33 (util_bbdd 4.4.0): SQLite guarda DATE como texto ISO y util_bbdd lo convierte al leer; sin aviso propio."""
     for name in ("origen.db", "destino.db"):
         con = sqlite3.connect(settings.files_dir / name)
         con.execute("CREATE TABLE altas (id INTEGER PRIMARY KEY, alta DATE)")
@@ -361,7 +361,9 @@ def test_sqlite_dates_stored_as_text_are_dumped(
     body = user_client.get(f"/api/v1/runs/{preview_id}/dump-preview").json()
     run = wait_for(worker, db, apply(user_client, project, preview_id).json()["id"], timeout=180)
 
-    assert "warnings" not in body and "date_columns" not in body["tables"][0]
+    # Solo el aviso general de util_bbdd sobre el origen SQLite (W-B5); la web no añade uno propio de fechas.
+    assert [w["code"] for w in body["warnings"]] == ["SQLITE_SOURCE"]
+    assert "date_columns" not in body["tables"][0]
     assert run.status == "succeeded", (run.error_code, run.error_message)
     con = sqlite3.connect(settings.files_dir / "destino.db")
     try:

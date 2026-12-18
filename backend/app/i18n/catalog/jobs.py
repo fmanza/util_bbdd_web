@@ -68,6 +68,9 @@ ES: Final[dict[str, str]] = {
     "jobs.dump.no_matching_tables": "Ninguna tabla del origen casa con el filtro de tablas.",
     "jobs.dump.unknown_tables": "Tablas que no existen en el origen: {tables}",
     "jobs.dump.structure_changed": "Las tablas o columnas cambiaron desde la vista previa: repítela.",
+    "jobs.dump.type_check_failed": (
+        "Comprobación estricta de tipos: {warnings} avisos de tipos (los de la vista previa); no se ha escrito nada."
+    ),
     "jobs.dump.cancelled": "Cancelada por un usuario: {loaded} de {total} tablas cargadas; la tabla en curso se deshizo.",
     "jobs.dump.cancelled_pending": (
         "Cancelada por un usuario: {loaded} de {total} tablas cargadas; la tabla en curso se deshizo; quedan "
@@ -214,6 +217,9 @@ EN: Final[dict[str, str]] = {
     "jobs.dump.no_matching_tables": "No source table matches the table filter.",
     "jobs.dump.unknown_tables": "Tables that do not exist in the source: {tables}",
     "jobs.dump.structure_changed": "The tables or columns changed since the preview: run it again.",
+    "jobs.dump.type_check_failed": (
+        "Strict type check: {warnings} type warnings (those in the preview); nothing has been written."
+    ),
     "jobs.dump.cancelled": "Cancelled by a user: {loaded} of {total} tables loaded; the table in progress was rolled back.",
     "jobs.dump.cancelled_pending": (
         "Cancelled by a user: {loaded} of {total} tables loaded; the table in progress was rolled back; some "

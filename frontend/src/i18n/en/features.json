@@ -755,7 +755,17 @@
         "parallel_pk_ranges": "PK ranges in parallel",
         "commit_every_n_chunks": "Commit every N batches",
         "row_count": "Row count",
-        "locale": "Language"
+        "locale": "Language",
+        "server_side_copy": "Server-side copy",
+        "max_chunk_mb": "Maximum MiB per batch",
+        "type_check": "Check types",
+        "profile_data": "Measure the source text",
+        "timezone_policy": "Dates with time zone",
+        "empty_string_policy": "Empty strings (Oracle target)",
+        "nan_policy": "NaN in numbers",
+        "zero_date_policy": "Zero dates (0000-00-00)",
+        "unsupported_columns": "Columns of an unreadable type",
+        "bfile_mode": "BFILE columns"
       },
       "bulk_preview": {
         "upload": "Uploaded file",
@@ -955,7 +965,8 @@
       "templates": "Templates",
       "markdown": "Markdown",
       "output": "Output language",
-      "types": "Data types"
+      "types": "Data types",
+      "data": "Data and types"
     },
     "fieldOptions": {
       "manage_indexes": {
@@ -977,6 +988,44 @@
       "oracle_max_string_size": {
         "4000": "STANDARD (4000)",
         "32767": "EXTENDED (32767)"
+      },
+      "server_side_copy": {
+        "off": "No",
+        "auto": "If the target connection sees the source"
+      },
+      "type_check": {
+        "warn": "Warn in the preview",
+        "strict": "Fail before writing",
+        "off": "Do not check"
+      },
+      "timezone_policy": {
+        "naive": "As before (local time)",
+        "utc": "In UTC",
+        "offset_text": "ISO text with offset"
+      },
+      "empty_string_policy": {
+        "null": "NULL (as Oracle does)",
+        "space": "A space",
+        "error": "Fail the table"
+      },
+      "nan_policy": {
+        "null": "NULL",
+        "error": "Fail the table",
+        "keep": "Write NaN"
+      },
+      "zero_date_policy": {
+        "error": "The target rejects them",
+        "null": "NULL"
+      },
+      "unsupported_columns": {
+        "error": "Try to read them",
+        "skip": "Skip them",
+        "as_text": "Read them as text"
+      },
+      "bfile_mode": {
+        "path": "The path as text",
+        "content": "The file content",
+        "skip": "Skip them"
       }
     },
     "options": {
@@ -1534,6 +1583,20 @@
       "confirmTitle": "Restore constraints",
       "confirmBody": "The constraints that the data dump left disabled in “{{alias}}” will be re-enabled. If some rows violate them, those constraints will stay disabled and the result will say which.",
       "submit": "Restore now"
+    },
+    "planWarnings": {
+      "title": "Types and data",
+      "more": "And {{count}} more warnings.",
+      "codes": {
+        "TYPE_NARROWING": "May not fit",
+        "TYPE_LOB_TO_VARCHAR": "LOB to text",
+        "TYPE_TZ_LOSS": "Time zone",
+        "TYPE_UNSUPPORTED_SOURCE": "Unreadable type",
+        "ORACLE_EMPTY_STRING": "Empty string",
+        "GENERATED_TARGET_COLUMNS": "Computed in the target",
+        "NO_COMMON_COLUMNS": "No common columns",
+        "SQLITE_SOURCE": "SQLite source"
+      }
     }
   },
   "bulk": {

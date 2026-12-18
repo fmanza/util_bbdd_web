@@ -92,6 +92,17 @@ class DumpOptions:
     locale: Literal["es", "en"] = "es"
     #: Recuento de la vista previa (util_bbdd 9.1.0, D-03): ``COUNT(*)`` o estadísticas del catálogo
     row_count: Literal["exact", "estimate"] = "exact"
+    #: util_bbdd 9.1.0 (W-B5): copia en el servidor, tope de MiB por lote, tipos y políticas de valores
+    server_side_copy: Literal["off", "auto"] = "off"
+    max_chunk_mb: int | None = None
+    type_check: Literal["warn", "strict", "off"] = "warn"
+    profile_data: bool = False
+    timezone_policy: Literal["naive", "utc", "offset_text"] = "naive"
+    empty_string_policy: Literal["null", "space", "error"] = "null"
+    nan_policy: Literal["null", "error", "keep"] = "null"
+    zero_date_policy: Literal["error", "null"] = "error"
+    unsupported_columns: Literal["error", "skip", "as_text"] = "error"
+    bfile_mode: Literal["path", "content", "skip"] = "path"
 
 
 def parse_tables(raw: str | None) -> tuple[str, ...]:
@@ -136,6 +147,16 @@ def _config(
         rejects_csv_path=rejects if options.on_error == "isolate" else None,
         max_rejects=options.max_rejects if options.on_error == "isolate" else None,
         locale=options.locale,
+        server_side_copy=options.server_side_copy,
+        max_chunk_bytes=options.max_chunk_mb * 1024 * 1024 if options.max_chunk_mb else None,
+        type_check=options.type_check,
+        profile_data=options.profile_data,
+        timezone_policy=options.timezone_policy,
+        empty_string_policy=options.empty_string_policy,
+        nan_policy=options.nan_policy,
+        zero_date_policy=options.zero_date_policy,
+        unsupported_columns=options.unsupported_columns,
+        bfile_mode=options.bfile_mode,
         **extra,
     )
 
@@ -153,6 +174,20 @@ def _estimated(engine: Any, tables: list[str], schema: str | None) -> dict[str, 
     from util_bbdd.metadata import estimate_row_counts
 
     return {table: rows for table, rows in estimate_row_counts(engine, schema, tables).items() if rows is not None}
+
+
+#: Avisos de ``DumpPlan`` que la vista previa ya muestra con sus propios datos (tablas sin destino, columnas
+#: obligatorias, ciclos, constraints, notas por tabla); el resto va en ``warnings`` (util_bbdd 9.1.0, W-B5).
+SHOWN_PLAN_WARNINGS: Final = frozenset(
+    {
+        "MISSING_TARGET",
+        "REQUIRED_TARGET_COLUMNS",
+        "FK_CYCLE",
+        "CONSTRAINTS_NOT_MANAGED",
+        "SKIPPED_COLUMNS",
+        "OUTSIDE_REFERENCES",
+    }
+)
 
 
 #: Hilos de los ``COUNT(*)`` de la vista previa (W-03): por lado, nunca más que el pool del engine de util_bbdd.
@@ -280,6 +315,13 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
         "tables": rows,
         "cycles": [list(c) for c in plan.cycles],
         "load_order": list(plan.load_order),
+        # util_bbdd 4.4.0/9.1.0: avisos del plan que la vista previa no muestra ya por su cuenta (tipos que no caben,
+        # LOB a texto, zona horaria…); fuera de la huella
+        "warnings": [
+            {"code": w.code, "table": w.table, "message": w.message}
+            for w in plan.warnings
+            if w.code not in SHOWN_PLAN_WARNINGS
+        ],
     }
     # util_bbdd 9.1.0 (W-02): la huella del plan, para que ``run_dump`` la compruebe sin volver a planificar.
     fingerprint: str = plan.fingerprint()

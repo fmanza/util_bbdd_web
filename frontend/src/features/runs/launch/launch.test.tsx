@@ -284,4 +284,57 @@ describe('modal «Lanzar ejecución»', () => {
     expect(params).toMatchObject({ on_error: 'raise', chunk_size: 500, truncate_target: true });
     expect(params).not.toHaveProperty('max_rejects');
   });
+
+  it('volcado: las opciones de datos que dependen del motor solo aparecen con él y no se envían si no aplican (W-B5)', async () => {
+    const op = {
+      ...DUMP_PREVIEW,
+      params: [
+        ...DUMP_PREVIEW.params,
+        param('server_side_copy', 'string', {
+          default: 'off',
+          group: 'performance',
+          options: ['off', 'auto'],
+        }),
+        param('empty_string_policy', 'string', {
+          default: 'null',
+          group: 'data',
+          options: ['null', 'space', 'error'],
+        }),
+        param('zero_date_policy', 'string', { default: 'error', group: 'data', options: ['error', 'null'] }),
+        param('bfile_mode', 'string', {
+          default: 'path',
+          group: 'data',
+          options: ['path', 'content', 'skip'],
+        }),
+      ],
+    };
+    const fetchMock = stubLaunch([op]);
+    const { user, dialog } = await openLaunch();
+    await chooseOperation(user, dialog, 'Volcado de datos: vista previa');
+    await user.click(within(dialog).getByRole('button', { name: /Opciones avanzadas/ }));
+
+    // Sin conexiones elegidas no se sabe el motor: se ocultan.
+    expect(within(dialog).queryByRole('combobox', { name: 'Columnas BFILE' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('combobox', { name: 'Copia en el servidor' })).not.toBeInTheDocument();
+
+    const [source, target] = within(dialog).getAllByRole('combobox', { name: /^Conexión/ });
+    await user.selectOptions(source as HTMLElement, 'ventas');
+    await user.selectOptions(target as HTMLElement, 'ventas');
+
+    // Oracle → Oracle: BFILE (origen Oracle), cadenas vacías (destino Oracle) y copia en el servidor (mismo motor).
+    expect(within(dialog).getByRole('combobox', { name: 'Columnas BFILE' })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('combobox', { name: 'Cadenas vacías (destino Oracle)' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Copia en el servidor' })).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'Fechas cero (0000-00-00)' }),
+    ).not.toBeInTheDocument();
+
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Columnas BFILE' }), 'content');
+    await user.click(within(dialog).getByRole('button', { name: 'Lanzar' }));
+    const params = await postedParams(fetchMock);
+    expect(params).toMatchObject({ bfile_mode: 'content' });
+    expect(params).not.toHaveProperty('zero_date_policy');
+  });
 });

@@ -40,7 +40,24 @@ unique ones and the PK (only with the target emptied and "Fail the table": uniqu
 rebuilt). "PK ranges in parallel" set to automatic splits large tables loaded into SQL Server; "Commit every N
 batches" bounds each table's transaction, which then stops being atomic. An estimated "Row count" takes the preview
 rows from the engine statistics without scanning the tables: the table shows them with "≈" and they may be out of date;
-tables without statistics are still counted.
+tables without statistics are still counted. "Server-side copy" set to automatic copies each table with an
+`INSERT … SELECT` inside the server when source and target are the same engine and the target connection can see the
+source table (only with "Fail the table"; otherwise it loads as usual); it only appears with the same engine on both
+sides. "Maximum MiB per batch" lowers the rows of each batch in tables with large LOBs to bound memory.
+
+<a id="data"></a>
+
+## Data and types
+
+Advanced options on the values. **Check types**: *warn in the preview* (default) lists the columns that may not fit
+or may lose data; *fail before writing* fails the preview and the dump; *do not check* skips it. **Measure the source
+text** queries the real text length of the flagged columns and drops the warning when they fit. **Dates with time
+zone**: as before, in UTC or as ISO text with offset. **Empty strings** (Oracle target only, which stores them as
+NULL): NULL, a space or fail the table. **NaN in numbers**: NULL, fail the table or write NaN (PostgreSQL, Oracle
+`BINARY_DOUBLE`). **Zero dates** (MariaDB/MySQL source only): the target rejects them (as before) or NULL. **Columns
+of an unreadable type**: try to read them (as before), skip them or read them as text. **BFILE columns** (Oracle
+source only): the path as text, the file content or skip them. Options that do not apply to the chosen engines are
+neither shown nor sent.
 
 <a id="resultado"></a>
 
@@ -50,7 +67,9 @@ Counters that filter the list: **With issues**, **No target table**, **In a cycl
 (with more than 50 tables the list starts on *With issues*). The list (search, sorting, 25 per page) shows the load
 order, the rows in source and target and each table's notes: columns that are not copied, target columns that are
 required but missing from the source (their load will fail) and foreign keys to tables outside the dump. **CSV of the
-filtered rows** and **CSV of everything** download the report.
+filtered rows** and **CSV of everything** download the report. The **Types and data** warning gathers what util_bbdd
+detects while planning: columns that may not fit, LOBs turned into text, lost time zones, types it cannot read and
+empty strings into Oracle (10 are shown; the rest as "And N more warnings").
 
 <a id="volcar"></a>
 

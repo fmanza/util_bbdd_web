@@ -575,6 +575,64 @@ class DumpPreviewParams(BaseModel):
         "Filas de la vista previa: contarlas (COUNT(*) en cada tabla) o estimarlas con las estadísticas del motor, sin "
         "recorrer las tablas (rápido en tablas grandes; puede estar desfasado). Las tablas sin estadísticas se cuentan.",
     )
+    server_side_copy: Literal["off", "auto"] = _group(
+        "performance",
+        "off",
+        "Mismo motor en origen y destino: copiar cada tabla dentro del servidor (INSERT … SELECT) si la conexión destino "
+        "ve las tablas del origen; si no, por la vía normal. Solo con «Fallar la tabla»; esas tablas no tienen registro "
+        "en la auditoría de la carga.",
+    )
+    max_chunk_mb: int | None = _group(
+        "performance",
+        None,
+        "Tope aproximado de MiB por lote de lectura: con LOB grandes, menos filas por lote (menos memoria y paquetes "
+        "más pequeños hacia MySQL/MariaDB). Vacío = «Filas por lote».",
+        ge=1,
+        le=1024,
+    )
+    type_check: Literal["warn", "strict", "off"] = _group(
+        "data",
+        "warn",
+        "Tipos de origen y destino: avisar en la vista previa de lo que puede no caber o perderse (recortes, LOB a "
+        "texto, zona horaria, tipos que no se leen), fallar antes de escribir si hay alguno, o no comprobarlos.",
+    )
+    profile_data: bool = _group(
+        "data",
+        False,
+        "Al comprobar los tipos, medir el texto más largo del origen (recorre las columnas): solo se avisa del recorte "
+        "si de verdad no cabe.",
+    )
+    timezone_policy: Literal["naive", "utc", "offset_text"] = _group(
+        "data",
+        "naive",
+        "Fechas con zona horaria del origen: como hasta ahora (hora local), en UTC o como texto ISO 8601 con el desfase.",
+    )
+    empty_string_policy: Literal["null", "space", "error"] = _group(
+        "data",
+        "null",
+        "Destino Oracle (guarda la cadena vacía como NULL): dejar NULL, escribir un espacio o fallar la tabla.",
+    )
+    nan_policy: Literal["null", "error", "keep"] = _group(
+        "data",
+        "null",
+        "NaN en columnas numéricas: NULL, fallar la tabla o escribirlo (solo destinos que lo admiten).",
+    )
+    zero_date_policy: Literal["error", "null"] = _group(
+        "data",
+        "error",
+        "Origen MariaDB/MySQL: fechas cero (0000-00-00): dejar que el destino las rechace o escribir NULL.",
+    )
+    unsupported_columns: Literal["error", "skip", "as_text"] = _group(
+        "data",
+        "error",
+        "Columnas de un tipo que el volcado no sabe leer: intentarlo como hasta ahora, omitirlas o leerlas como texto.",
+    )
+    bfile_mode: Literal["path", "content", "skip"] = _group(
+        "data",
+        "path",
+        "Origen Oracle, columnas BFILE: la ruta (DIRECTORIO/fichero) como texto, el contenido del fichero (destino "
+        "binario; el directorio debe ser legible) u omitirlas.",
+    )
 
     model_config = ConfigDict(extra="forbid")
 

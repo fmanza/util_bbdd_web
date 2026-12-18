@@ -755,7 +755,17 @@
         "parallel_pk_ranges": "Rangos de PK en paralelo",
         "commit_every_n_chunks": "Confirmar cada N lotes",
         "row_count": "Recuento de filas",
-        "locale": "Idioma"
+        "locale": "Idioma",
+        "server_side_copy": "Copia en el servidor",
+        "max_chunk_mb": "MiB máximos por lote",
+        "type_check": "Comprobar tipos",
+        "profile_data": "Medir el texto del origen",
+        "timezone_policy": "Fechas con zona horaria",
+        "empty_string_policy": "Cadenas vacías (destino Oracle)",
+        "nan_policy": "NaN en números",
+        "zero_date_policy": "Fechas cero (0000-00-00)",
+        "unsupported_columns": "Columnas de tipo no legible",
+        "bfile_mode": "Columnas BFILE"
       },
       "bulk_preview": {
         "upload": "Fichero subido",
@@ -955,7 +965,8 @@
       "templates": "Plantillas",
       "markdown": "Markdown",
       "output": "Idioma de salida",
-      "types": "Tipos de datos"
+      "types": "Tipos de datos",
+      "data": "Datos y tipos"
     },
     "fieldOptions": {
       "manage_indexes": {
@@ -977,6 +988,44 @@
       "oracle_max_string_size": {
         "4000": "STANDARD (4000)",
         "32767": "EXTENDED (32767)"
+      },
+      "server_side_copy": {
+        "off": "No",
+        "auto": "Si la conexión destino ve el origen"
+      },
+      "type_check": {
+        "warn": "Avisar en la vista previa",
+        "strict": "Fallar antes de escribir",
+        "off": "No comprobar"
+      },
+      "timezone_policy": {
+        "naive": "Como hasta ahora (hora local)",
+        "utc": "En UTC",
+        "offset_text": "Texto ISO con desfase"
+      },
+      "empty_string_policy": {
+        "null": "NULL (como Oracle)",
+        "space": "Un espacio",
+        "error": "Fallar la tabla"
+      },
+      "nan_policy": {
+        "null": "NULL",
+        "error": "Fallar la tabla",
+        "keep": "Escribir NaN"
+      },
+      "zero_date_policy": {
+        "error": "Las rechaza el destino",
+        "null": "NULL"
+      },
+      "unsupported_columns": {
+        "error": "Intentar leerlas",
+        "skip": "Omitirlas",
+        "as_text": "Leerlas como texto"
+      },
+      "bfile_mode": {
+        "path": "La ruta como texto",
+        "content": "El contenido del fichero",
+        "skip": "Omitirlas"
       }
     },
     "options": {
@@ -1534,6 +1583,20 @@
       "confirmTitle": "Restaurar constraints",
       "confirmBody": "Se reactivarán en «{{alias}}» las constraints que el volcado dejó desactivadas. Si hay filas que no las cumplen, esas constraints seguirán desactivadas y el resultado dirá cuáles.",
       "submit": "Restaurar ahora"
+    },
+    "planWarnings": {
+      "title": "Tipos y datos",
+      "more": "Y {{count}} avisos más.",
+      "codes": {
+        "TYPE_NARROWING": "Puede no caber",
+        "TYPE_LOB_TO_VARCHAR": "LOB a texto",
+        "TYPE_TZ_LOSS": "Zona horaria",
+        "TYPE_UNSUPPORTED_SOURCE": "Tipo no legible",
+        "ORACLE_EMPTY_STRING": "Cadena vacía",
+        "GENERATED_TARGET_COLUMNS": "Calculadas en el destino",
+        "NO_COMMON_COLUMNS": "Sin columnas comunes",
+        "SQLITE_SOURCE": "Origen SQLite"
+      }
     }
   },
   "bulk": {

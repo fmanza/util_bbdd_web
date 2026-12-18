@@ -40,7 +40,24 @@ Filas por lote, tablas en paralelo e índices durante la carga: desactivar los s
 «Rangos de PK en paralelo» en automático parte las tablas grandes hacia SQL Server; «Confirmar cada N lotes» acota la
 transacción de cada tabla, que deja de ser atómica. «Recuento de filas» estimado toma las filas de la vista previa de
 las estadísticas del motor, sin recorrer las tablas: la tabla las muestra con «≈» y pueden estar desfasadas; las tablas
-sin estadísticas se cuentan igualmente.
+sin estadísticas se cuentan igualmente. «Copia en el servidor» en automático copia cada tabla con un `INSERT … SELECT`
+dentro del servidor cuando origen y destino son el mismo motor y la conexión destino ve la tabla del origen (solo
+con «Fallar la tabla»; si no puede, carga como siempre); solo aparece con el mismo motor en los dos lados. «MiB máximos
+por lote» reduce las filas de cada lote en tablas con LOB grandes para acotar la memoria.
+
+<a id="data"></a>
+
+## Datos y tipos
+
+Opciones avanzadas sobre los valores. **Comprobar tipos**: *avisar en la vista previa* (por defecto) lista las
+columnas que pueden no caber o perder datos; *fallar antes de escribir* hace fallar la vista previa y el volcado; *no
+comprobar* no mira. **Medir el texto del origen** consulta la longitud real del texto de las columnas avisadas y quita
+el aviso si caben. **Fechas con zona horaria**: como hasta ahora, en UTC o como texto ISO con desfase. **Cadenas
+vacías** (solo destino Oracle, que las guarda como NULL): NULL, un espacio o fallar la tabla. **NaN en números**:
+NULL, fallar la tabla o escribir NaN (PostgreSQL, Oracle `BINARY_DOUBLE`). **Fechas cero** (solo origen
+MariaDB/MySQL): las rechaza el destino (como hasta ahora) o NULL. **Columnas de tipo no legible**: intentar leerlas
+(como hasta ahora), omitirlas o leerlas como texto. **Columnas BFILE** (solo origen Oracle): la ruta como texto, el
+contenido del fichero u omitirlas. Las opciones que no aplican a los motores elegidos no se muestran ni se envían.
 
 <a id="resultado"></a>
 
@@ -50,7 +67,9 @@ Contadores que filtran la lista: **Con incidencias**, **Sin tabla destino**, **E
 (con más de 50 tablas la lista empieza en *Con incidencias*). La lista (búsqueda, orden, 25 por página) enseña el orden
 de carga, las filas en origen y destino y las notas de cada tabla: columnas que no se copian, columnas obligatorias
 del destino sin dato en el origen (su carga fallará) y claves foráneas hacia tablas fuera del volcado. **CSV de lo
-filtrado** y **CSV de todo** descargan el informe.
+filtrado** y **CSV de todo** descargan el informe. El aviso **Tipos y datos** reúne lo que util_bbdd detecta al
+planificar: columnas que pueden no caber, LOB que pasan a texto, zonas horarias que se pierden, tipos que no sabe leer
+y cadenas vacías hacia Oracle (se muestran 10; el resto, como «Y N avisos más»).
 
 <a id="volcar"></a>
 

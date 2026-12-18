@@ -177,6 +177,26 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
         'parallel_pk_ranges',
         'commit_every_n_chunks',
         'row_count',
+        'server_side_copy',
+        'max_chunk_mb',
+      ],
+      advanced: true,
+      span: 'full',
+      cols: 3,
+    },
+    // 3.3.0 (util_bbdd 9.1.0, W-B5): comprobación de tipos y políticas de valores
+    {
+      id: 'data',
+      title: 'runs.groups.data',
+      items: [
+        'type_check',
+        'profile_data',
+        'timezone_policy',
+        'empty_string_policy',
+        'nan_policy',
+        'zero_date_policy',
+        'unsupported_columns',
+        'bfile_mode',
       ],
       advanced: true,
       span: 'full',
@@ -184,6 +204,32 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
     },
   ],
 };
+
+/**
+ * Parámetros que solo aplican con ciertos motores (los de las conexiones del formulario; el destino de `migrate_plan`
+ * es `target_engine`): se ocultan con los demás. `same`: solo con el mismo motor en origen y destino.
+ */
+export const PARAM_ENGINES: Readonly<
+  Record<string, { source?: readonly string[]; target?: readonly string[]; same?: boolean }>
+> = {
+  number_fallback: { source: ['oracle'] },
+  int_display_width: { source: ['oracle'] },
+  numeric_fallback: { source: ['postgresql'] },
+  empty_string_policy: { target: ['oracle'] },
+  zero_date_policy: { source: ['mariadb', 'mysql'] },
+  bfile_mode: { source: ['oracle'] },
+  server_side_copy: { same: true },
+};
+
+/** Si `name` aplica con esos motores (ver `PARAM_ENGINES`); sin motor conocido, se oculta lo que depende de él. */
+export function engineApplies(name: string, source: string | undefined, target: string | undefined): boolean {
+  const rule = PARAM_ENGINES[name];
+  if (!rule) return true;
+  if (rule.source && !(source && rule.source.includes(source))) return false;
+  if (rule.target && !(target && rule.target.includes(target))) return false;
+  if (rule.same && !(source && source === target)) return false;
+  return true;
+}
 
 /**
  * Parámetros que se muestran desactivados mientras su interruptor principal esté apagado (util_bbdd los ignora sin

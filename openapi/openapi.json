@@ -2021,6 +2021,40 @@
         "title": "DumpPkSyncOut",
         "type": "object"
       },
+      "DumpPlanWarningOut": {
+        "description": "Aviso del plan de util_bbdd (``DumpPlan.warnings``): tipos que no caben, LOB a texto, zona horaria…",
+        "properties": {
+          "code": {
+            "description": "Código estable (TYPE_NARROWING, TYPE_LOB_TO_VARCHAR, TYPE_TZ_LOSS…)",
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "description": "Explicación (en español, de util_bbdd)",
+            "title": "Message",
+            "type": "string"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tabla de origen; null = general",
+            "title": "Table"
+          }
+        },
+        "required": [
+          "code",
+          "table",
+          "message"
+        ],
+        "title": "DumpPlanWarningOut",
+        "type": "object"
+      },
       "DumpPreviewOut": {
         "description": "Modo seco de un volcado: orden de carga por FK, ciclos, filas y avisos por tabla.",
         "properties": {
@@ -2111,6 +2145,14 @@
           "truncate_target": {
             "title": "Truncate Target",
             "type": "boolean"
+          },
+          "warnings": {
+            "description": "Avisos del plan de util_bbdd (desde la 3.3.0; vacío en las anteriores)",
+            "items": {
+              "$ref": "#/components/schemas/DumpPlanWarningOut"
+            },
+            "title": "Warnings",
+            "type": "array"
           }
         },
         "required": [

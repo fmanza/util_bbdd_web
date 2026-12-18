@@ -51,6 +51,16 @@ def _options(params: DumpPreviewParams) -> DumpOptions:
         parallel_pk_ranges=params.parallel_pk_ranges,
         commit_every_n_chunks=params.commit_every_n_chunks,
         row_count=params.row_count,
+        server_side_copy=params.server_side_copy,
+        max_chunk_mb=params.max_chunk_mb,
+        type_check=params.type_check,
+        profile_data=params.profile_data,
+        timezone_policy=params.timezone_policy,
+        empty_string_policy=params.empty_string_policy,
+        nan_policy=params.nan_policy,
+        zero_date_policy=params.zero_date_policy,
+        unsupported_columns=params.unsupported_columns,
+        bfile_mode=params.bfile_mode,
         sync_pk_sequences=params.sync_pk_sequences,
         locale=params.locale,
     )
@@ -71,6 +81,9 @@ def _job_error(exc: Exception) -> JobError:
         return JobError("invalid_params", exc.msg)
     if isinstance(exc, UnknownTablesError):
         return JobError("invalid_params", Msg("jobs.dump.unknown_tables", tables=", ".join(exc.tables)))
+    if getattr(exc, "code", None) == "DUMP_TYPE_CHECK_FAILED":  # util_bbdd 9.1.0: type_check="strict", nada escrito
+        warnings = getattr(exc, "params", {}).get("warnings", 0)
+        return JobError("invalid_params", Msg("jobs.dump.type_check_failed", warnings=warnings))
     code = classify(exc)
     return JobError(code, library_msg(code, exc))
 

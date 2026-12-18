@@ -32,6 +32,14 @@ class DumpPreviewTableOut(_Dump):
     outside_references: list[str] = Field(description="Tablas referenciadas por FK que no entran en el volcado")
 
 
+class DumpPlanWarningOut(_Dump):
+    """Aviso del plan de util_bbdd (``DumpPlan.warnings``): tipos que no caben, LOB a texto, zona horaria…"""
+
+    code: str = Field(description="Código estable (TYPE_NARROWING, TYPE_LOB_TO_VARCHAR, TYPE_TZ_LOSS…)")
+    table: str | None = Field(description="Tabla de origen; null = general")
+    message: str = Field(description="Explicación (en español, de util_bbdd)")
+
+
 class DumpPreviewOut(_Dump):
     """Modo seco de un volcado: orden de carga por FK, ciclos, filas y avisos por tabla."""
 
@@ -47,6 +55,9 @@ class DumpPreviewOut(_Dump):
     cycles: list[list[str]]
     load_order: list[str]
     structure_hash: str
+    warnings: list[DumpPlanWarningOut] = Field(
+        default_factory=list, description="Avisos del plan de util_bbdd (desde la 3.3.0; vacío en las anteriores)"
+    )
 
 
 class DumpTableResultOut(_Dump):
