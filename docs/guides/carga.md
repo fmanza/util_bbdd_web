@@ -114,8 +114,8 @@ Mientras carga, el detalle muestra las filas enviadas («Filas: 5000 de 20000 (c
 
 > Una carga **en curso se puede cancelar** (con confirmación): para **entre lotes**. Sin plan paralelo va en una sola
 > transacción y **se deshace entera**: no queda nada en el destino. Con plan paralelo, las particiones ya terminadas
-> quedan confirmadas y el resultado dice cuántas filas. Si se agota el tiempo máximo (`UBW_JOB_TIMEOUT_SECONDS`), el
-> proceso se termina a mitad: la transacción en curso la deshace el motor.
+> quedan confirmadas y el resultado dice cuántas filas. Si se agota el tiempo máximo (6 h por defecto, ajustable en
+> *Administración → Límites de las ejecuciones*), el proceso se termina a mitad: la transacción en curso la deshace el motor.
 
 ## 4. Resultado
 

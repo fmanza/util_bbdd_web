@@ -62,7 +62,7 @@ Mientras carga, el detalle muestra las tablas terminadas y las filas escritas de
 > Un volcado **en curso se puede cancelar** (con confirmación): para **entre lotes**, deshace la tabla en curso,
 > reactiva las constraints y termina como *cancelado*. Las tablas ya terminadas **quedan cargadas** en el destino; el
 > resultado las lista y el detalle por tabla está en `volcado.jsonl`. Si se agota el tiempo máximo
-> (`UBW_JOB_TIMEOUT_SECONDS`), el proceso se termina a mitad: ver [Constraints sin
+> (6 h por defecto, ajustable en *Administración → Límites de las ejecuciones*), el proceso se termina a mitad: ver [Constraints sin
 > restaurar](#constraints-sin-restaurar).
 
 ## 3. Resultado

@@ -209,7 +209,7 @@ worker (como mucho unos segundos) y a las nuevas al lanzarlas. Los valores se es
 |---|---|---|
 | Tiempo máximo general | 60 min (`UBW_JOB_TIMEOUT_SECONDS`) | Para las operaciones sin límite propio |
 | Parada por inactividad | 30 min (`UBW_JOB_IDLE_TIMEOUT_SECONDS`) | Detiene el grafo de relaciones si pasa ese tiempo sin avanzar (una tabla que no termina); `0` la desactiva |
-| Por operación | 6 h documentación, grafos y comparación; el general el resto | Límite de una operación concreta; la tabla dice de dónde sale su valor por defecto (de la operación, el límite general o `UBW_JOB_TIMEOUT_OVERRIDES`) |
+| Por operación | 6 h documentación, grafos, comparación, volcado y carga bulk; el general el resto | Límite de una operación concreta; la tabla dice de dónde sale su valor por defecto (de la operación, el límite general o `UBW_JOB_TIMEOUT_OVERRIDES`) |
 
 **Restablecer** vuelve al valor por defecto. Cuando una ejecución se detiene por tiempo, los ficheros generados hasta
 entonces se conservan y el motivo dice el último progreso. «Lanzar ejecución» muestra el límite de cada operación.

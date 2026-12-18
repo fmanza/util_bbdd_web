@@ -18,6 +18,9 @@ def test_timeout_precedence_override_catalog_global() -> None:
     assert job_timeout("relationship_graph", settings) == LONG_JOB_TIMEOUT  # el del catálogo
     assert job_timeout("compare", settings) == 120  # la variable manda
     assert job_timeout("operacion_retirada", settings) == 600
+    # W-05: el volcado y la carga escalan con el volumen, como la documentación y los grafos
+    assert job_timeout("dump_apply", settings) == job_timeout("bulk_apply", settings) == LONG_JOB_TIMEOUT
+    assert job_timeout("dump_preview", settings) == job_timeout("bulk_preview", settings) == 600
 
 
 def test_override_out_of_range_is_rejected() -> None:

@@ -256,7 +256,7 @@ baja todas (`archive?format=graphs`). Las imágenes no se listan en *Artefactos*
 | `invalid_previous` | La documentación anterior se purgó antes de empezar la ejecución, o es de otro motor | Elige otra o lanza sin comparar |
 
 Documentar un schema grande lleva tiempo (cada diagrama de Word o HTML es un proceso `dot`). Desde la 2.5.0,
-documentación, grafos y comparación tienen **6 horas** (el resto de ejecuciones, 1 hora), y «Lanzar ejecución» dice el
+documentación, grafos, comparación, volcado y carga bulk tienen **6 horas** (el resto de ejecuciones, 1 hora), y «Lanzar ejecución» dice el
 límite de cada operación. El grafo de todas las tablas se detiene además si pasa **30 minutos sin avanzar** (una tabla
 que no termina). Si se corta, el motivo dice el último progreso y las imágenes generadas hasta entonces se conservan
 (galería y ZIP). Para ir más rápido: el grafo de una sola tabla. Un administrador puede ampliar el límite de una

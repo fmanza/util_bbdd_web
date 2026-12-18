@@ -56,6 +56,6 @@ and where. `run.json` summarises the run and `run.log` is its log.
 
 ## Maximum time
 
-Each operation has a maximum time (documentation, graphs and comparison, 6 h; the rest, 1 h, unless an administrator
+Each operation has a maximum time (documentation, graphs, comparison, data dump and bulk load, 6 h; the rest, 1 h, unless an administrator
 changes it). If it is exceeded, the run stops, **keeps the generated files** and the message gives the last progress.
 Narrow the scope (one table, a filter) or ask the administrator to raise the limit.

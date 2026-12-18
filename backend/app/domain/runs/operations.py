@@ -652,8 +652,9 @@ class OperationParam:
     requires: str | None = None
 
 
-#: Duración máxima de las operaciones que recorren todo un schema y escalan con su tamaño (documentación, grafos,
-#: comparación): 6 h (ADR-017; un grafo de 3 300 imágenes superaba la hora).
+#: Duración máxima de las operaciones que recorren todo un schema o escalan con el volumen (documentación, grafos,
+#: comparación, volcado y carga bulk): 6 h (ADR-017; un grafo de 3 300 imágenes superaba la hora y un volcado o una
+#: carga de millones de filas también).
 LONG_JOB_TIMEOUT: Final = 6 * 3600
 
 
@@ -780,6 +781,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         description="Copia las filas según una vista previa correcta y reciente.",
         model=DumpApplyParams,
         form=False,
+        timeout_seconds=LONG_JOB_TIMEOUT,
     ),
     "dump_restore": OperationSpec(
         name="dump_restore",
@@ -801,6 +803,7 @@ OPERATIONS: dict[str, OperationSpec] = {
         description="Inserta, actualiza o borra filas desde un fichero según una vista previa correcta y reciente.",
         model=BulkApplyParams,
         form=False,
+        timeout_seconds=LONG_JOB_TIMEOUT,
     ),
 }
 

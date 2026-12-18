@@ -55,6 +55,6 @@ hay y dónde. `run.json` resume la ejecución y `run.log` es su registro.
 
 ## Tiempo máximo
 
-Cada operación tiene un tiempo máximo (documentación, grafos y comparación, 6 h; el resto, 1 h, salvo que un
+Cada operación tiene un tiempo máximo (documentación, grafos, comparación, volcado y carga bulk, 6 h; el resto, 1 h, salvo que un
 administrador lo cambie). Si se supera, la ejecución se detiene, **conserva los ficheros generados** y el mensaje dice
 el último progreso. Reduce el alcance (una tabla, un filtro) o pide al administrador que amplíe el límite.

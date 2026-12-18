@@ -22,7 +22,8 @@ inactividad, y paralelizar o filtrar los grafos (exige cambios en util_bbdd: hue
 
 1. **Límite por operación** (`app/domain/runs/limits.py`, `job_timeout`): manda `UBW_JOB_TIMEOUT_OVERRIDES` (JSON
    `{"operación": segundos}`, de 1 s a 7 días); si no, el del catálogo (`OperationSpec.timeout_seconds`: **6 h** para
-   `documentation`, `relationship_graph` y `compare`, que recorren todo un schema); si no, `UBW_JOB_TIMEOUT_SECONDS`.
+   `documentation`, `relationship_graph` y `compare`, que recorren todo un schema, y desde la 3.3.0 para `dump_apply` y
+   `bulk_apply`, que escalan con el número de filas); si no, `UBW_JOB_TIMEOUT_SECONDS`.
 2. **Límite por inactividad** (`idle_timeout`): las operaciones que avisan objeto a objeto (`OperationSpec.idle_timeout`;
    hoy solo `relationship_graph`, que avisa tabla a tabla) se detienen si pasan `UBW_JOB_IDLE_TIMEOUT_SECONDS` (30 min
    por defecto; `0` lo desactiva) sin cambiar su progreso. El worker compara en memoria fase, mensaje y porcentaje del
