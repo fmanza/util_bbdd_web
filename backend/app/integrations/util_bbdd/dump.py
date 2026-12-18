@@ -26,6 +26,7 @@ import json
 import re
 import shutil
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final, Literal
@@ -140,6 +141,36 @@ def _count(engine: Any, table: str, schema: str | None) -> int:
         return int(connection.execute(select(func.count()).select_from(sa_table(table, schema=schema))).scalar_one())
 
 
+#: Hilos de los ``COUNT(*)`` de la vista previa (W-03): por lado, nunca más que el pool del engine de util_bbdd.
+COUNT_WORKERS: Final = 4
+
+
+def _counts(
+    source_engine: Any,
+    source_tables: list[str],
+    src_schema: str | None,
+    target_engine: Any,
+    target_tables: list[str],
+    dst_schema: str | None,
+) -> tuple[dict[str, int], dict[str, int]]:
+    """``COUNT(*)`` de las tablas de origen y destino en paralelo (hasta ``COUNT_WORKERS`` hilos por lado).
+
+    Cada hilo toma una conexión del pool de su engine; con una tabla por lado no se abren hilos.
+    """
+    if len(source_tables) <= 1 and len(target_tables) <= 1:
+        return (
+            {t: _count(source_engine, t, src_schema) for t in source_tables},
+            {t: _count(target_engine, t, dst_schema) for t in target_tables},
+        )
+    with (
+        ThreadPoolExecutor(COUNT_WORKERS, thread_name_prefix="dump-count-src") as src_pool,
+        ThreadPoolExecutor(COUNT_WORKERS, thread_name_prefix="dump-count-dst") as dst_pool,
+    ):
+        src = {t: src_pool.submit(_count, source_engine, t, src_schema) for t in source_tables}
+        dst = {t: dst_pool.submit(_count, target_engine, t, dst_schema) for t in target_tables}
+        return {t: f.result() for t, f in src.items()}, {t: f.result() for t, f in dst.items()}
+
+
 def _source_tables(inspector: Any, schema: str | None, wanted: tuple[str, ...]) -> list[str]:
     """Tablas del origen (nombres del catálogo); si se piden, ordenadas como hace util_bbdd y sin distinguir caja."""
     available = list(inspector.get_table_names(schema=schema))
@@ -181,6 +212,18 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
             raise NoMatchingTablesError()
         plan = DumpOrchestrator(config).plan()
         in_cycle = {t for component in plan.cycles for t in component}
+        source_rows, target_rows = (
+            _counts(
+                source_engine,
+                [t.table_name for t in plan.tables],
+                src_schema,
+                target_engine,
+                [t.target_table for t in plan.tables if t.target_table is not None],
+                dst_schema,
+            )
+            if counts
+            else ({}, {})
+        )
         rows: list[dict[str, Any]] = []
         # Posición en ``load_order``, también para las tablas sin destino (util_bbdd les da -1).
         for position, table in enumerate(plan.tables):
@@ -189,14 +232,12 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
                 "target_table": table.target_table,
                 "position": position,
                 "in_cycle": table.table_name in in_cycle,
-                "source_rows": _count(source_engine, table.table_name, src_schema) if counts else None,
-                "target_rows": None,
+                "source_rows": source_rows.get(table.table_name),
+                "target_rows": target_rows.get(table.target_table) if table.target_table is not None else None,
                 "skipped_columns": list(table.skipped_columns),
                 "missing_target_columns": list(table.required_target_columns),
                 "outside_references": list(table.outside_references),
             }
-            if counts and table.target_table is not None:
-                entry["target_rows"] = _count(target_engine, table.target_table, dst_schema)
             rows.append(entry)
     data = {
         "source_engine": source.db_type,

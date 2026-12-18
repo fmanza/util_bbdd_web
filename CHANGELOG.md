@@ -12,6 +12,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **backend**: la carga y el volcado ya no abren una conexión directa por base de datos que no usaban (cuatro de más
   al aplicar un volcado): crean solo el engine de util_bbdd (`integrations/util_bbdd/engine.py`) y lo cierran con
   `dispose()` (W-08).
+- **backend**: la vista previa del volcado cuenta las filas de origen y destino en paralelo, con hasta 4 hilos por lado
+  sobre el pool del engine (antes, una tabla tras otra) (W-03).
 
 ### Fixed
 

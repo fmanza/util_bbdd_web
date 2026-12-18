@@ -234,6 +234,41 @@ def test_work_dir_is_removed_when_util_bbdd_fails(tmp_path: Path, monkeypatch: p
     assert not (tmp_path / "work").exists()
 
 
+def test_preview_counts_rows_in_parallel_threads(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """W-03: con varias tablas, los ``COUNT(*)`` de cada lado corren en hilos acotados y dan los mismos números."""
+    import threading
+
+    from app.integrations.util_bbdd import dump as dump_module
+    from app.integrations.util_bbdd.catalog import build_params
+
+    for name, rows in (("o.db", 3), ("d.db", 1)):
+        con = sqlite3.connect(tmp_path / name)
+        for table in ("a", "b", "c"):
+            con.execute(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY)")
+            con.executemany(f"INSERT INTO {table} VALUES (?)", [(i,) for i in range(rows)])
+        con.commit()
+        con.close()
+    threads: set[str] = set()
+    real_count = dump_module._count
+
+    def spy(*args: Any) -> int:
+        threads.add(threading.current_thread().name.rsplit("_", 1)[0])
+        return real_count(*args)
+
+    monkeypatch.setattr(dump_module, "_count", spy)
+    source = Endpoint("sqlite", build_params("sqlite", {"database": str(tmp_path / "o.db")}), None)
+    target = Endpoint("sqlite", build_params("sqlite", {"database": str(tmp_path / "d.db")}), None)
+
+    preview = build_preview(source, target, DumpOptions())
+
+    assert {t["table"]: (t["source_rows"], t["target_rows"]) for t in preview["tables"]} == {
+        "a": (3, 1),
+        "b": (3, 1),
+        "c": (3, 1),
+    }
+    assert threads == {"dump-count-src", "dump-count-dst"}
+
+
 def test_run_dump_checks_the_structure_without_counting_rows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """W-01: al aplicar solo se compara la huella; los ``COUNT(*)`` de la vista previa no se repiten."""
     from app.integrations.util_bbdd import dump as dump_module
