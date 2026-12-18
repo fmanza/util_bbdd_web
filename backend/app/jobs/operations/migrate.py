@@ -10,7 +10,12 @@ from app.db.models import Run, User
 from app.db.session import new_session
 from app.domain.projects.service import get_membership, get_project_connection
 from app.domain.runs.migrations import REPORT_PATH, load_plan, load_stored_plan
-from app.domain.runs.operations import MigrateApplyParams, MigratePlanParams, parse_type_overrides
+from app.domain.runs.operations import (
+    MigrateApplyParams,
+    MigratePlanParams,
+    parse_column_overrides,
+    parse_type_overrides,
+)
 from app.i18n import Msg
 from app.integrations.util_bbdd.isolated import classify
 from app.integrations.util_bbdd.migrate import (
@@ -40,10 +45,22 @@ _UNSUPPORTED_CODES = frozenset(
 )
 
 
+#: Códigos de util_bbdd 9.1.0 de ``column_overrides`` → clave del mensaje (la versión, como ``type_overrides``).
+_COLUMN_OVERRIDE_CODES = {
+    "MIGRATE_COLUMN_OVERRIDE_UNKNOWN_COLUMN": "jobs.migrate.column_override_unknown",
+    "MIGRATE_COLUMN_OVERRIDE_FK_COLUMN": "jobs.migrate.column_override_fk",
+    "MIGRATE_COLUMN_OVERRIDE_NO_CHOICES": "jobs.migrate.column_override_no_choices",
+    "MIGRATE_COLUMN_OVERRIDE_INVALID": "jobs.migrate.column_override_invalid",
+    "MIGRATE_COLUMN_OVERRIDE_KEY_INVALID": "jobs.migrate.column_override_unknown",
+    "MIGRATE_COLUMN_OVERRIDE_NOT_TEXT": "jobs.migrate.column_override_unknown",
+}
+
+
 def _options(params: MigratePlanParams) -> PlannerOptions:
     return PlannerOptions(
-        **params.model_dump(include=set(PlannerOptions.__dataclass_fields__) - {"type_overrides"}),
+        **params.model_dump(include=set(PlannerOptions.__dataclass_fields__) - {"type_overrides", "column_overrides"}),
         type_overrides=tuple(parse_type_overrides(params.type_overrides).items()),
+        column_overrides=tuple(parse_column_overrides(params.column_overrides).items()),
     )
 
 
@@ -51,7 +68,18 @@ def _job_error(exc: Exception) -> JobError:
     if isinstance(exc, JobError):
         return exc
     code = getattr(exc, "code", None)  # util_bbdd 6.0.0: código estable de la validación (G58)
-    if code == "MIGRATE_TYPE_OVERRIDE_UNAVAILABLE":  # util_bbdd 9.1.0: la versión del destino no la tiene
+    if code in _COLUMN_OVERRIDE_CODES:  # util_bbdd 9.1.0: tipo por columna (se valida al planificar)
+        params = getattr(exc, "params", {})
+        return JobError(
+            "invalid_params",
+            Msg(
+                _COLUMN_OVERRIDE_CODES[code],
+                key=str(params.get("key", "")),
+                source_type=str(params.get("source_type", "")),
+                target_type=str(params.get("target_type", "")),
+            ),
+        )
+    if code in {"MIGRATE_TYPE_OVERRIDE_UNAVAILABLE", "MIGRATE_COLUMN_OVERRIDE_UNAVAILABLE"}:  # util_bbdd 9.1.0
         params = getattr(exc, "params", {})
         return JobError(
             "invalid_params",

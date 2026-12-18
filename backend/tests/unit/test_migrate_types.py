@@ -11,7 +11,13 @@ import pytest
 from util_bbdd.metadata.model import ColumnMeta, PrimaryKeyMeta, TableMeta
 
 from app.domain.runs.errors import RunParamsError
-from app.domain.runs.operations import MigratePlanParams, get_operation, parse_type_overrides, validate_params
+from app.domain.runs.operations import (
+    MigratePlanParams,
+    get_operation,
+    parse_column_overrides,
+    parse_type_overrides,
+    validate_params,
+)
 from app.integrations.util_bbdd.catalog import UnknownEngineError, migration_type_choices
 from app.integrations.util_bbdd.migrate import PlannerOptions, create_plan
 from app.jobs.operations.migrate import _job_error, _options
@@ -219,3 +225,68 @@ def test_no_matching_tables_is_recognized_by_code(tmp_path: Path, monkeypatch: p
         create_plan("oracle", {}, schema="S", target_engine="mariadb", options=options, outputs_dir=tmp_path)
 
     assert _job_error(raised.value).message.key == "jobs.migrate.no_matching_tables"
+
+
+# --- W-B6: tipo destino por columna (util_bbdd 9.1.0, TY-13 B5) ---
+
+
+def test_parse_column_overrides_keeps_the_key_and_uppercases_the_type() -> None:
+    assert parse_column_overrides(" pedidos . fecha = date ; S.T.C=timestamp(6);") == {
+        "pedidos.fecha": "DATE",
+        "S.T.C": "TIMESTAMP(6)",
+    }
+    assert parse_column_overrides(None) == {}
+
+
+@pytest.mark.parametrize(
+    "bad", ["FECHA=DATE", "PEDIDOS.FECHA", "A.B.C.D=DATE", "PEDIDOS.FECHA=DATE; pedidos.fecha=DATE"]
+)
+def test_column_overrides_rejected_by_the_form(bad: str) -> None:
+    with pytest.raises(RunParamsError):
+        validate_params(
+            get_operation("migrate_plan"),
+            {"source_connection": "o", "target_engine": "mariadb", "column_overrides": bad},
+        )
+
+
+def test_plan_uses_the_type_chosen_for_a_column_and_proposes_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _managers(monkeypatch, oracle=_oracle_dates())
+    params = MigratePlanParams.model_validate(
+        {"source_connection": "o", "target_engine": "mariadb", "column_overrides": "pedidos.fecha=date"}
+    )
+
+    create_plan("oracle", {}, schema="S", target_engine="mariadb", options=_options(params), outputs_dir=tmp_path)
+
+    viewer = json.loads((tmp_path / "plan" / "plan.json").read_text(encoding="utf-8"))
+    assert viewer["column_overrides"] == {"pedidos.fecha": "DATE"}
+    assert viewer["type_overrides"] == {}
+    assert any("`FECHA` DATE" in s or "FECHA DATE" in s for s in viewer["statements"]), viewer["statements"]
+    available = [w for w in viewer["warnings"] if w.get("code") == "TYPE_CHOICE_AVAILABLE"]
+    assert [(w["table"], w["column"], w["severity"]) for w in available] == [("PEDIDOS", "FECHA", "INFO")]
+    assert "DATE" in available[0]["proposals"] and len(available[0]["proposals"]) > 1
+
+
+@pytest.mark.parametrize(
+    ("overrides", "key"),
+    [
+        ({"PEDIDOS.NO_EXISTE": "DATE"}, "jobs.migrate.column_override_unknown"),
+        ({"PEDIDOS.FECHA": "VARCHAR(10)"}, "jobs.migrate.column_override_invalid"),
+        ({"PEDIDOS.ID": "DATE"}, None),
+    ],
+)
+def test_column_override_errors_have_their_own_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, overrides: dict[str, str], key: str | None
+) -> None:
+    _managers(monkeypatch, oracle=_oracle_dates())
+    options = PlannerOptions(column_overrides=tuple(overrides.items()))
+
+    with pytest.raises(Exception) as raised:  # noqa: PT011 - la frontera de util_bbdd lanza varias clases
+        create_plan("oracle", {}, schema="S", target_engine="mariadb", options=options, outputs_dir=tmp_path)
+
+    error = _job_error(raised.value)
+    assert error.code == "invalid_params"
+    if key is not None:
+        assert error.message.key == key
+    assert "PEDIDOS." in str(error.message.params.get("key", ""))

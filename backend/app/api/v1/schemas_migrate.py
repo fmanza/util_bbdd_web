@@ -107,6 +107,9 @@ class MigrationPlanOut(_Plan):
     type_overrides: dict[str, str] = Field(
         default={}, description="Tipo destino elegido por tipo origen (util_bbdd 6.0.0); vacío = los por defecto"
     )
+    column_overrides: dict[str, str] = Field(
+        default={}, description="Tipo destino elegido por columna, TABLA.COLUMNA (util_bbdd 9.1.0); vacío = ninguno"
+    )
 
 
 class ViewValidationOut(_Plan):

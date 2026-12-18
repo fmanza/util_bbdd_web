@@ -151,7 +151,7 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
     {
       id: 'types',
       title: 'runs.groups.types',
-      items: ['type_overrides'],
+      items: ['type_overrides', 'column_overrides'],
       span: 'full',
       widget: 'typeChoices',
     },

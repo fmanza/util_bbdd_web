@@ -3314,6 +3314,15 @@
       "MigrationPlanOut": {
         "description": "Plan de migración guardado por ``migrate_plan``.",
         "properties": {
+          "column_overrides": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "Tipo destino elegido por columna, TABLA.COLUMNA (util_bbdd 9.1.0); vacío = ninguno",
+            "title": "Column Overrides",
+            "type": "object"
+          },
           "error_count": {
             "title": "Error Count",
             "type": "integer"

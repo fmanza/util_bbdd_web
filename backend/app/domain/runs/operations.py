@@ -384,6 +384,9 @@ TYPE_OVERRIDES_PATTERN = r"^[A-Za-z0-9_ (),=;]{1,1000}$"
 #: Versión del motor destino (util_bbdd 9.1.0): números separados por puntos (``10.11``, ``23``, ``16.0``).
 TARGET_VERSION_PATTERN = r"^\d{1,4}(\.\d{1,4}){0,3}$"
 _TYPE_NAME = r"[A-Za-z][A-Za-z0-9_ (),]{0,63}"
+#: ``column_overrides`` de ``migrate_plan``: pares ``TABLA.COLUMNA=TIPO DESTINO`` separados por ``;`` (util_bbdd 9.1.0).
+COLUMN_OVERRIDES_PATTERN = r"^[\w$# (),.=;]+$"
+_COLUMN_KEY = r"[\w$#]{1,128}(\.[\w$#]{1,128}){1,2}"
 
 
 def parse_type_overrides(value: str | None) -> dict[str, str]:
@@ -407,6 +410,38 @@ def parse_type_overrides(value: str | None) -> dict[str, str]:
                 "runs.type_overrides_repeated", "Tipos de datos: {source} aparece dos veces", {"source": source}
             )
         result[source] = target
+    return result
+
+
+def parse_column_overrides(value: str | None) -> dict[str, str]:
+    """``"clientes.nombre=VARCHAR2(4000 CHAR); s.t.c=TIMESTAMP"`` → ``{"clientes.nombre": "VARCHAR2(4000 CHAR)", ...}``.
+
+    La clave (``TABLA.COLUMNA`` o ``ESQUEMA.TABLA.COLUMNA``) conserva sus mayúsculas: util_bbdd la busca tal cual y,
+    si no la encuentra, sin distinguirlas; el tipo pasa a mayúsculas.
+
+    Raises:
+        PydanticCustomError: Un par sin ``=``, con una clave que no es ``TABLA.COLUMNA``, un tipo vacío o una columna
+            repetida (sin distinguir mayúsculas).
+    """
+    result: dict[str, str] = {}
+    seen: set[str] = set()
+    for part in (value or "").split(";"):
+        if not part.strip():
+            continue
+        key, sep, target = part.partition("=")
+        key, target = "".join(key.split()), " ".join(target.split()).upper()
+        if not sep or not re.fullmatch(_COLUMN_KEY, key) or not re.fullmatch(_TYPE_NAME, target):
+            raise PydanticCustomError(
+                "runs.column_overrides_invalid",
+                "Tipo por columna: «{part}» no es TABLA.COLUMNA=TIPO DESTINO",
+                {"part": part[:60]},
+            )
+        if key.casefold() in seen:
+            raise PydanticCustomError(
+                "runs.column_overrides_repeated", "Tipo por columna: {key} aparece dos veces", {"key": key}
+            )
+        seen.add(key.casefold())
+        result[key] = target
     return result
 
 
@@ -478,6 +513,15 @@ class MigratePlanParams(BaseModel):
         "motores; vacío = los tipos por defecto.",
         pattern=TYPE_OVERRIDES_PATTERN,
     )
+    column_overrides: str | None = _group(
+        "types",
+        None,
+        "Tipo destino elegido por columna (TABLA.COLUMNA=TIPO DESTINO separados por «;»), entre las alternativas de su "
+        "tipo origen; gana al tipo elegido por tipo origen. El plan propone las columnas que lo admiten (util_bbdd "
+        "9.1.0); vacío = ninguna.",
+        pattern=COLUMN_OVERRIDES_PATTERN,
+        max_length=4000,
+    )
 
     model_config = ConfigDict(extra="forbid")
 
@@ -487,6 +531,8 @@ class MigratePlanParams(BaseModel):
         normalize_filter_patterns(self)
         overrides = parse_type_overrides(self.type_overrides)
         self.type_overrides = "; ".join(f"{k}={v}" for k, v in overrides.items()) or None
+        columns = parse_column_overrides(self.column_overrides)
+        self.column_overrides = "; ".join(f"{k}={v}" for k, v in columns.items()) or None
         return self
 
 

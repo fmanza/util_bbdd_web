@@ -91,6 +91,8 @@ class PlannerOptions:
     table_exclude: str | None = None
     #: Tipo destino por tipo origen (util_bbdd 6.0.0, G59); lo valida ``MigrationPlanner`` contra ``type_choices``.
     type_overrides: tuple[tuple[str, str], ...] = ()
+    #: Tipo destino por columna (util_bbdd 9.1.0, TY-13 B5): ``("TABLA.COLUMNA", "TIPO")``; gana a ``type_overrides``.
+    column_overrides: tuple[tuple[str, str], ...] = ()
 
     def kwargs(self) -> dict[str, Any]:
         """Argumentos de ``MigrationPlanner`` (sin los ``None``: util_bbdd pone sus valores por defecto)."""
@@ -105,6 +107,7 @@ class PlannerOptions:
             "oracle_identity_mode": ORACLE_IDENTITY_MODES[self.oracle_identity_mode],
             "view_strategy": self.view_strategy,
             "type_overrides": dict(self.type_overrides) or None,
+            "column_overrides": dict(self.column_overrides) or None,
             "target_version": self.target_version,
             "numeric_fallback": self.numeric_fallback,
             "oracle_length_semantics": self.oracle_length_semantics,
@@ -211,6 +214,8 @@ def plan_to_dict(plan: Any, statements: list[str]) -> dict[str, Any]:
         "frontier": list(getattr(plan, "frontier", None) or []),
         # util_bbdd 6.0.0: tipos destino elegidos (planes anteriores: ninguno)
         "type_overrides": dict(getattr(plan, "type_overrides", None) or {}),
+        # util_bbdd 9.1.0: tipos destino elegidos por columna (planes anteriores: ninguno)
+        "column_overrides": dict(getattr(plan, "column_overrides", None) or {}),
     }
     data["fk_mismatches"] = fk_mismatches(data["tables"])
     data["fk_blocking"] = bool(data["fk_mismatches"]) and plan.target_engine in FK_STRICT_TARGETS

@@ -3371,6 +3371,14 @@ export interface components {
          * @description Plan de migración guardado por ``migrate_plan``.
          */
         MigrationPlanOut: {
+            /**
+             * Column Overrides
+             * @description Tipo destino elegido por columna, TABLA.COLUMNA (util_bbdd 9.1.0); vacío = ninguno
+             * @default {}
+             */
+            column_overrides: {
+                [key: string]: string;
+            };
             /** Error Count */
             error_count: number;
             /** @description Filtro de tablas y vistas; null = todo el schema */

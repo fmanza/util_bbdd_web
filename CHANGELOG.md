@@ -28,6 +28,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   (4000/32767). «Tipos de datos» muestra la versión mínima de cada alternativa. Contrato: `GET
   /engines/migration/type-choices?target_version=` y `min_version`/`value_adapters` en `TypeChoiceOut`. Errores
   propios para una alternativa que la versión no tiene y para `VARCHAR2(32767 CHAR)` sin `EXTENDED`.
+- Migración: tipo destino por columna (W-B6, util_bbdd 9.1.0, TY-13 B5). Parámetro *Tipo por columna*
+  (`column_overrides`: `TABLA.COLUMNA=TIPO` separados por «;»), que gana a *Tipos de datos*. El plan tiene la pestaña
+  **Tipos elegibles**: las columnas con aviso `TYPE_CHOICE_AVAILABLE`, un selector con sus alternativas y
+  **Replanificar** (rol editor), que lanza otro plan con los mismos parámetros y esos tipos. Contrato:
+  `column_overrides` en `MigrationPlanOut`. Errores propios para una columna que no existe, una FK hacia otra tabla del
+  plan y un tipo que no es alternativa de la columna.
 
 ### Changed
 

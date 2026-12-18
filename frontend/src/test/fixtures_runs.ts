@@ -372,6 +372,7 @@ export const MIGRATION_PLAN: MigrationPlan = {
   filter: null,
   frontier: [],
   type_overrides: {},
+  column_overrides: {},
 };
 
 export const MYSQL_TARGET = {

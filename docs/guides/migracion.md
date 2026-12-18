@@ -20,6 +20,7 @@ otra base de datos* de la lista de operaciones):
 | Filtro de tablas | Desde la 1.19.0: **Incluir** y **Excluir** (patrones) y **Probar patrones**, como en la [documentación](documentacion.md#filtro-de-tablas); se aplica a tablas y vistas, no a rutinas |
 | Tipos de datos | Desde la 2.8.0: un selector por cada tipo origen con varias traducciones posibles en el par de motores (las alternativas salen de `GET /api/v1/engines/migration/type-choices`); vacío = el tipo por defecto. Se guarda en el parámetro `type_overrides`, vale para todas las columnas de ese tipo y cada columna cambiada lleva el aviso `TYPE_OVERRIDDEN` (`INFO`). Desde la 3.3.0 (util_bbdd 9.1.0) cada alternativa trae su versión mínima del destino (`min_version`) y su conversión de valores (`value_adapters`); con *Versión del destino* (`target_version`) la API solo devuelve las que esa versión tiene |
 | Opciones de 3.3.0 | Con util_bbdd 9.1.0: *Versión del destino* (`target_version`), *NUMERIC sin precisión* de PostgreSQL (`numeric_fallback`), `NUMERIC` también en *NUMBER sin precisión*, y en destino Oracle *Longitud de VARCHAR2* (`oracle_length_semantics`: `CHAR` por defecto, `BYTE` como hasta 9.0) y *MAX_STRING_SIZE* (`oracle_max_string_size`: 4000 o 32767). **Cambio**: hacia Oracle el texto va ahora a `VARCHAR2(n CHAR)`; con `BYTE` se vuelve a `VARCHAR2(n)` |
+| Tipo por columna | Desde la 3.3.0 (util_bbdd 9.1.0, `column_overrides`): `TABLA.COLUMNA=TIPO` (o `ESQUEMA.TABLA.COLUMNA=TIPO`) separados por «;», con las alternativas del tipo origen de esa columna; gana a *Tipos de datos*. La clave se busca tal cual y, si no casa, sin distinguir mayúsculas. No admite una FK hacia otra tabla del plan (toma el tipo de la referenciada) |
 
 El plan **no escribe en ninguna base de datos**. Su detalle muestra:
 
@@ -32,6 +33,11 @@ El plan **no escribe en ninguna base de datos**. Su detalle muestra:
   (tipos aproximados, nombres acortados, autoincrementales…);
 - **Tablas**: lista con búsqueda (20 por página) y, al elegir una, sus columnas con el tipo en origen y destino y sus
   avisos; la lista marca con un número los errores y avisos de cada tabla;
+- **Tipos elegibles** (3.3.0, util_bbdd 9.1.0): cada columna con alternativas lleva el aviso `INFO`
+  `TYPE_CHOICE_AVAILABLE` con ellas en `proposals`; la pestaña las lista con un selector («Sin elegir», el tipo por
+  defecto y las alternativas) y **Replanificar** (rol editor) lanza otro `migrate_plan` con los mismos parámetros y
+  `column_overrides`. Las elecciones del plan que no casan con ninguna columna listada (p. ej. con schema) se
+  conservan. El detalle lista los tipos elegidos por columna;
 - **Script**: el script completo (`migracion_<motor>.sql`) con resaltado (hasta 200 000 caracteres) y **Copiar**; se
   descarga también con **Descargar script SQL**, el botón principal de la cabecera de *Plan de migración*.
 
@@ -100,3 +106,4 @@ tablas.
 | `view_invalid` | Una vista no se puede crear en el destino | Revisa su SQL (o usa *Copiar sin cambios*) |
 | `apply_partial` | Falló una sentencia al aplicar | Lee el informe; deshaz lo aplicado o corrige y aplica lo que falta a mano |
 | `invalid_params` «Ninguna tabla ni vista … casa con el filtro» | Los patrones no dejan nada del schema | Usa **Probar patrones** antes de lanzar |
+| `invalid_params` «Tipo por columna: …» | La columna no existe (o hay varias con ese nombre), es una FK hacia otra tabla del plan o el tipo no es una alternativa suya | Elige el tipo desde **Tipos elegibles** del plan |

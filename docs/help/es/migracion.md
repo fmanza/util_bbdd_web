@@ -57,6 +57,12 @@ util_bbdd 6.0.0, `DATETIME(n)` con fracciones de segundo va a Oracle como `TIMES
 alternativa con «(desde la N)» exige esa versión del destino; si su motivo dice que hay que convertir los valores (un
 `RAW(16)` de Oracle como `UUID`), el volcado de datos lo hace solo.
 
+**Tipo por columna** elige el tipo de columnas concretas (`TABLA.COLUMNA=TIPO`, separadas por «;») y gana a la
+elección por tipo. Lo más cómodo es hacerlo desde el plan: la pestaña **Tipos elegibles** lista las columnas que
+admiten otro tipo, con un selector cada una, y **Replanificar** lanza otro plan con los mismos parámetros y esos tipos
+(el plan actual no cambia; hace falta el rol editor). Una FK hacia otra tabla del plan no se elige: toma el tipo de la
+columna que referencia.
+
 <a id="resultado"></a>
 
 ## Cómo leer el plan
@@ -67,6 +73,7 @@ alternativa con «(desde la N)» exige esa versión del destino; si su motivo di
   abre *Avisos* filtrado por ese grupo.
 - **Avisos**: tabla con búsqueda, filtros por severidad y categoría y **CSV**.
 - **Tablas**: lista con búsqueda; al elegir una, el tipo de cada columna en origen y destino y sus avisos.
+- **Tipos elegibles** (si los hay): las columnas que admiten otro tipo destino y su selector, para replanificar.
 - **Script**: el script completo, que también se descarga con **Descargar script SQL**.
 
 <a id="aplicar"></a>

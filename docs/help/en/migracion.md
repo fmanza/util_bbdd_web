@@ -58,6 +58,12 @@ util_bbdd 6.0.0, `DATETIME(n)` with fractions of a second goes to Oracle as `TIM
 An alternative marked "(since N)" requires that version of the target; if its reason says the values must be converted
 (an Oracle `RAW(16)` as `UUID`), the data dump does it by itself.
 
+**Type per column** chooses the type of specific columns (`TABLE.COLUMN=TYPE`, separated by ";") and wins over the
+choice per type. The easiest way is from the plan: the **Selectable types** tab lists the columns that accept another
+type, each with a selector, and **Replan** launches another plan with the same parameters and those types (the current
+plan does not change; the editor role is required). A FK to another table of the plan cannot be chosen: it takes the
+type of the column it references.
+
 <a id="resultado"></a>
 
 ## How to read the plan
@@ -68,6 +74,7 @@ An alternative marked "(since N)" requires that version of the target; if its re
   **View** opens *Warnings* filtered by that group.
 - **Warnings**: table with search, filters by severity and category, and **CSV**.
 - **Tables**: list with search; choosing one shows each column's type in source and target and its warnings.
+- **Selectable types** (if any): the columns that accept another target type and their selector, to replan.
 - **Script**: the full script, also downloadable with **Download SQL script**.
 
 <a id="aplicar"></a>

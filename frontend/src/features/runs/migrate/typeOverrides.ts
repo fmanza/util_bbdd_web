@@ -13,3 +13,8 @@ export function formatOverrides(overrides: Record<string, string>): string {
     .map(([source, target]) => `${source}=${target}`)
     .join('; ');
 }
+
+/** Clave de `column_overrides` de una columna: `TABLA.COLUMNA` con los nombres del origen. */
+export function columnKey(table: string, column: string | null | undefined): string {
+  return `${table}.${column ?? ''}`;
+}

@@ -735,7 +735,8 @@
         "oracle_max_string_size": "MAX_STRING_SIZE",
         "table_include": "Include (patterns)",
         "table_exclude": "Exclude (patterns)",
-        "type_overrides": "Data types"
+        "type_overrides": "Data types",
+        "column_overrides": "Type per column"
       },
       "dump_preview": {
         "source_connection": "Source connection",
@@ -1374,7 +1375,8 @@
       "tables": "Tables",
       "summary": "Summary",
       "script_one": "Script ({{count}} statement)",
-      "script_other": "Script ({{count}} statements)"
+      "script_other": "Script ({{count}} statements)",
+      "columnTypes": "Selectable types"
     },
     "columnsCount_one": "{{count}} column",
     "columnsCount_other": "{{count}} columns",
@@ -1474,7 +1476,25 @@
       "noWarnings": "No warnings."
     },
     "messageFilter": "Message: “{{message}}”",
-    "clearMessage": "Remove"
+    "clearMessage": "Remove",
+    "columnTypes": {
+      "title": "Selectable types in this schema",
+      "intro_one": "{{count}} column accepts another target type. Choose its type and replan: it wins over the type chosen per source type.",
+      "intro_other": "{{count}} columns accept another target type. Choose their type and replan: it wins over the type chosen per source type.",
+      "search": "Search column or type",
+      "planType": "Type in the plan",
+      "choice": "Chosen type",
+      "choiceFor": "Target type of {{column}}",
+      "unchosen": "Not chosen",
+      "byDefault": "{{type}} (default)",
+      "more_one": "And {{count}} more column: filter to see it.",
+      "more_other": "And {{count}} more columns: filter to see them.",
+      "replan": "Replan",
+      "replanHint": "Launches another plan with the same parameters and these types; this one does not change.",
+      "readOnly": "Replanning with other types requires the editor role in the project.",
+      "none": "No column of this plan accepts another target type.",
+      "chosen": "Types chosen per column"
+    }
   },
   "dump": {
     "preview": {

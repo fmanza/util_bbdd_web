@@ -10,6 +10,7 @@ import { StatTiles } from '../results/StatTiles';
 import { TableFilterSummary } from '../TableFilterSummary';
 import type { RunDetail } from '../useRuns';
 import { ApplyPanel } from './ApplyPanel';
+import { ColumnChoices } from './ColumnChoices';
 import {
   ScriptView,
   TablesBrowser,
@@ -59,6 +60,7 @@ export function PlanViewer({ run }: { run: RunDetail }) {
   // Pestaña y filtro de los avisos: el resumen los cambia con «Ver» (ADR-016: agrupar antes que listar 1 258 avisos).
   const [tab, setTab] = useState('summary');
   const [filter, setFilter] = useState<WarningFilter>({ severity: 'all', category: '', message: '' });
+  const eligible = plan.data?.warnings?.filter((w) => w.code === 'TYPE_CHOICE_AVAILABLE').length ?? 0;
   return (
     <ResultSection
       id="run-plan"
@@ -113,6 +115,17 @@ export function PlanViewer({ run }: { run: RunDetail }) {
                 .join(', ')}
             </Text>
           )}
+          {Object.keys(plan.data.column_overrides ?? {}).length > 0 && (
+            // 3.3.0 (util_bbdd 9.1.0): tipos destino elegidos por columna
+            <Text size="sm">
+              <Text span fw={500}>
+                {t('migrate.columnTypes.chosen')}:
+              </Text>{' '}
+              {Object.entries(plan.data.column_overrides ?? {})
+                .map(([column, target]) => `${column} → ${target}`)
+                .join(', ')}
+            </Text>
+          )}
           <FkMismatches items={plan.data.fk_mismatches ?? []} blocking={plan.data.fk_blocking ?? false} />
           <Tabs value={tab} onChange={(value) => setTab(value ?? 'summary')} keepMounted={false}>
             <Tabs.List>
@@ -123,6 +136,11 @@ export function PlanViewer({ run }: { run: RunDetail }) {
               <Tabs.Tab value="tables">
                 {t('migrate.tabs.tables')} ({plan.data.tables?.length ?? 0})
               </Tabs.Tab>
+              {eligible > 0 && (
+                <Tabs.Tab value="columnTypes">
+                  {t('migrate.tabs.columnTypes')} ({eligible})
+                </Tabs.Tab>
+              )}
               <Tabs.Tab value="script">
                 {t('migrate.tabs.script', { count: plan.data.statements.length })}
               </Tabs.Tab>
@@ -146,6 +164,9 @@ export function PlanViewer({ run }: { run: RunDetail }) {
             </Tabs.Panel>
             <Tabs.Panel value="tables" pt="sm">
               <TablesBrowser plan={plan.data} />
+            </Tabs.Panel>
+            <Tabs.Panel value="columnTypes" pt="sm">
+              <ColumnChoices run={run} plan={plan.data} />
             </Tabs.Panel>
             <Tabs.Panel value="script" pt="sm">
               <ScriptView runId={run.id} script={script} />

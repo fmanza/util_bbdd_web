@@ -153,6 +153,77 @@ describe('visor del plan', () => {
     expect(screen.getByText('Este plan no se puede aplicar (ver los avisos de arriba).')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Modo seco' })).not.toBeInTheDocument();
   });
+
+  const eligible = (column: string, sourceType: string, targetType: string, proposals: string[]) => ({
+    table: 'clientes',
+    column,
+    category: 'TYPE',
+    target_type: targetType,
+    message: `${sourceType} admite otro tipo destino con column_overrides`,
+    severity: 'INFO' as const,
+    source_type: sourceType,
+    proposals,
+    code: 'TYPE_CHOICE_AVAILABLE',
+  });
+  const ELIGIBLE_PLAN = {
+    ...MIGRATION_PLAN,
+    warnings: [
+      ...MIGRATION_PLAN.warnings,
+      eligible('alta', 'TIMESTAMPTZ', 'DATETIME(6)', ['TIMESTAMP(6)', 'DATETIME(6)', 'VARCHAR(40)']),
+      eligible('datos', 'JSONB', 'JSON', ['JSON', 'LONGTEXT']),
+    ],
+    column_overrides: { 'CLIENTES.ALTA': 'DATETIME(6)', 'public.clientes.notas': 'TEXT' },
+  };
+
+  it('elige el tipo destino por columna y replanifica con los mismos parámetros (W-B6)', async () => {
+    const fetchMock = stubPlan({ plan: ELIGIBLE_PLAN });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PLAN_ID}`);
+
+    expect(
+      await screen.findByText(/CLIENTES\.ALTA → DATETIME\(6\), public\.clientes\.notas → TEXT/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Tipos elegibles (2)' }));
+    const alta = screen.getByRole('combobox', { name: 'Tipo destino de clientes.alta' });
+    // La elección guardada casa con la columna sin distinguir mayúsculas.
+    expect(alta).toHaveValue('DATETIME(6)');
+    expect(within(alta).getByRole('option', { name: 'TIMESTAMP(6) (por defecto)' })).toHaveValue(
+      'TIMESTAMP(6)',
+    );
+    const replan = screen.getByRole('button', { name: 'Replanificar' });
+    expect(replan).toBeDisabled();
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Tipo destino de clientes.datos' }),
+      'LONGTEXT',
+    );
+    await user.selectOptions(alta, '');
+    expect(replan).toBeEnabled();
+    await user.click(replan);
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
+    const body = (await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()) as unknown;
+    expect(body).toEqual({
+      operation: 'migrate_plan',
+      params: {
+        ...PLAN_RUN.params,
+        column_overrides: 'public.clientes.notas=TEXT; clientes.datos=LONGTEXT',
+      },
+    });
+  });
+
+  it('sin rol editor se ven los tipos elegibles pero no se replanifica (W-B6)', async () => {
+    stubPlan({ plan: ELIGIBLE_PLAN, role: 'viewer' });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PLAN_ID}`);
+
+    await user.click(await screen.findByRole('tab', { name: 'Tipos elegibles (2)' }));
+    expect(screen.getByRole('combobox', { name: 'Tipo destino de clientes.datos' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Replanificar' })).not.toBeInTheDocument();
+    expect(screen.getByText(/hace falta el rol editor/)).toBeInTheDocument();
+  });
 });
 
 describe('aplicar un plan', () => {
