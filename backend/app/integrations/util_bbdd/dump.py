@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 from app.integrations.util_bbdd.compare import resolve_schema
+from app.integrations.util_bbdd.engine import sync_engine
 from app.integrations.util_bbdd.progress import RunProgress, is_cancellation
 from app.integrations.util_bbdd.sql import MAX_ENGINE_MESSAGE
 from app.integrations.util_bbdd.table_filter import build_table_filter, filter_summary
@@ -164,15 +165,12 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
         SchemaNotFoundError: El schema no existe en un lado.
     """
     from sqlalchemy import inspect
-    from util_bbdd import SyncDatabaseManager
     from util_bbdd.dump import DumpOrchestrator
 
     with (
-        SyncDatabaseManager(source.db_type, source.conn_params, use_pool=False) as source_manager,
-        SyncDatabaseManager(target.db_type, target.conn_params, use_pool=False) as target_manager,
+        sync_engine(source.db_type, source.conn_params) as source_engine,
+        sync_engine(target.db_type, target.conn_params) as target_engine,
     ):
-        source_engine = source_manager.get_sqlalchemy_engine()
-        target_engine = target_manager.get_sqlalchemy_engine()
         src_inspector = inspect(source_engine)
         src_schema = _resolve(src_inspector, "source", source.schema)
         dst_schema = _resolve(inspect(target_engine), "target", target.schema)
@@ -337,16 +335,15 @@ def _orchestrate(
     progress: DumpProgress | None,
 ) -> dict[str, Any]:
     """``DumpOrchestrator`` con la configuración de la vista previa; mueve el Excel a ``outputs/excel``."""
-    from util_bbdd import SyncDatabaseManager
     from util_bbdd.dump import DumpOrchestrator, DumpReportError
 
     with (
-        SyncDatabaseManager(source.db_type, source.conn_params, use_pool=False) as source_manager,
-        SyncDatabaseManager(target.db_type, target.conn_params, use_pool=False) as target_manager,
+        sync_engine(source.db_type, source.conn_params) as source_engine,
+        sync_engine(target.db_type, target.conn_params) as target_engine,
     ):
         config = _config(
-            source_manager.get_sqlalchemy_engine(),
-            target_manager.get_sqlalchemy_engine(),
+            source_engine,
+            target_engine,
             preview["source_schema"],
             preview["target_schema"],
             [t["table"] for t in preview["tables"]],
@@ -384,11 +381,10 @@ def restore_constraints(target: Endpoint, journal: Path) -> dict[str, Any]:
     Raises:
         ValueError: El fichero no es un diario válido o es de otro motor.
     """
-    from util_bbdd import SyncDatabaseManager
     from util_bbdd.dump import restore_constraints as restore
 
-    with SyncDatabaseManager(target.db_type, target.conn_params, use_pool=False) as manager:
-        results = restore(manager.get_sqlalchemy_engine(), journal)
+    with sync_engine(target.db_type, target.conn_params) as engine:
+        results = restore(engine, journal)
     return {
         "constraints": [
             {

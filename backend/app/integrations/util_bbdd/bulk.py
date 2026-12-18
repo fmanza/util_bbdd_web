@@ -54,6 +54,7 @@ from typing import Any, Final, Literal, cast
 from app.i18n import LocalizedError, Msg
 from app.integrations.util_bbdd.compare import resolve_schema
 from app.integrations.util_bbdd.dump import clean_message
+from app.integrations.util_bbdd.engine import create_sync_engine
 from app.integrations.util_bbdd.progress import RunProgress, is_cancellation
 
 Operation = Literal["insert", "update", "delete"]
@@ -222,11 +223,9 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     Devuelve lo que necesitan vista previa y carga; ``frame`` es ese bloque ya mapeado (``_mapped``).
     """
     from sqlalchemy import inspect
-    from util_bbdd import SyncDatabaseManager
     from util_bbdd.bulk import BulkCrud
 
-    manager = SyncDatabaseManager(target.db_type, target.conn_params, use_pool=False)
-    engine = manager.get_sqlalchemy_engine()
+    engine = create_sync_engine(target.db_type, target.conn_params)
     inspector = inspect(engine)
     schema = (
         resolve_schema("target", target.schema, list(inspector.get_schema_names()), inspector.dialect)
@@ -237,7 +236,7 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     try:
         table = crud.reflect_table(_qualified(schema, options.table))
     except Exception:
-        manager.close()
+        engine.dispose()
         raise TableNotFoundError(Msg("integrations.bulk.table_not_found", table=options.table)) from None
     pk = [c.name for c in table.primary_key.columns]
     # util_bbdd 7.1.0 (G67): mapeo, columnas obligatorias, PK e identity los resuelve ``BulkCrud.preview``; las
@@ -254,7 +253,7 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     mapping = {"resolved": dict(preview.mapping), "ignored": list(preview.ignored_columns)}
     errors = [_issue_message(issue.code, list(issue.params.get("columns", []))) for issue in preview.issues]
     prepared = {
-        "crud": crud, "manager": manager, "engine": engine, "table": table, "pk": pk,
+        "crud": crud, "engine": engine, "table": table, "pk": pk,
         "schema": schema, "mapping": mapping, "errors": errors, "fingerprint": preview.fingerprint(),
         "update_strategy": preview.update_strategy,
     }  # fmt: skip
@@ -373,7 +372,7 @@ def build_bulk_preview(
             "disable_indexes": options.disable_indexes,
         }
     finally:
-        prepared["manager"].close()
+        prepared["engine"].dispose()
 
 
 #: ``BulkUpdateStrategy.reason`` (util_bbdd 7.2.0, G72) → aviso de la vista previa. ``row_by_row`` va por ``kind``.
@@ -677,7 +676,7 @@ def run_bulk(
             "index_results": _index_results(crud) if options.disable_indexes else [],
         }
     finally:
-        prepared["manager"].close()
+        prepared["engine"].dispose()
 
 
 def _prefetch(engine: Any, options: BulkOptions) -> bool:
