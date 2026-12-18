@@ -21,6 +21,10 @@ class DumpPreviewTableOut(_Dump):
     in_cycle: bool
     source_rows: int
     target_rows: int | None
+    source_rows_estimated: bool = Field(
+        default=False, description="source_rows sale de las estadísticas del motor, no de un COUNT(*) (util_bbdd 9.1.0)"
+    )
+    target_rows_estimated: bool = Field(default=False, description="Ídem para target_rows")
     skipped_columns: list[str] = Field(description="Columnas del origen que el destino no tiene (no se copian)")
     missing_target_columns: list[str] = Field(
         description="Columnas del destino obligatorias que el origen no tiene (la carga de la tabla fallará)"
@@ -36,6 +40,7 @@ class DumpPreviewOut(_Dump):
     source_schema: str | None
     target_schema: str | None
     truncate_target: bool
+    row_count: Literal["exact", "estimate"] = Field(default="exact", description="Recuento pedido en la vista previa")
     filter: TableFilterOut | None = Field(default=None, description="Patrones con que se eligieron las tablas")
     constraints_managed: bool = Field(description="util_bbdd desactiva y reactiva las constraints de este destino")
     tables: list[DumpPreviewTableOut]

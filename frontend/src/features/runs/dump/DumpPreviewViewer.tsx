@@ -269,11 +269,16 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
             )}
           </Text>
           <Text size="sm" c="dimmed">
-            {t('dump.preview.totals', {
-              tables: data.tables.length,
-              rows: data.tables.reduce((sum, x) => sum + x.source_rows, 0),
-              cycles: data.cycles.length,
-            })}
+            {t(
+              data.tables.some((x) => x.source_rows_estimated)
+                ? 'dump.preview.totalsEstimated'
+                : 'dump.preview.totals',
+              {
+                tables: data.tables.length,
+                rows: data.tables.reduce((sum, x) => sum + x.source_rows, 0),
+                cycles: data.cycles.length,
+              },
+            )}
           </Text>
           <TableFilterSummary filter={data.filter} />
           <Warnings preview={data} />

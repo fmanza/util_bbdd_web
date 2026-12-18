@@ -50,6 +50,7 @@ def _options(params: DumpPreviewParams) -> DumpOptions:
         manage_indexes=params.manage_indexes,
         parallel_pk_ranges=params.parallel_pk_ranges,
         commit_every_n_chunks=params.commit_every_n_chunks,
+        row_count=params.row_count,
         sync_pk_sequences=params.sync_pk_sequences,
         locale=params.locale,
     )

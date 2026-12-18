@@ -539,6 +539,12 @@ class DumpPreviewParams(BaseModel):
         ge=1,
         le=100_000,
     )
+    row_count: Literal["exact", "estimate"] = _group(
+        "performance",
+        "exact",
+        "Filas de la vista previa: contarlas (COUNT(*) en cada tabla) o estimarlas con las estadísticas del motor, sin "
+        "recorrer las tablas (rápido en tablas grandes; puede estar desfasado). Las tablas sin estadísticas se cuentan.",
+    )
 
     model_config = ConfigDict(extra="forbid")
 

@@ -171,6 +171,7 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
         'manage_indexes',
         'parallel_pk_ranges',
         'commit_every_n_chunks',
+        'row_count',
       ],
       advanced: true,
       span: 'full',

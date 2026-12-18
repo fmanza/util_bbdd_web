@@ -27,20 +27,21 @@ const PREVIEW: DumpPreview = {
   source_schema: 'public',
   target_schema: null,
   truncate_target: false,
+  row_count: 'exact',
   constraints_managed: true,
   load_order: ['clientes', 'pedidos', 'a', 'b', 'sueltas'],
   cycles: [['a', 'b']],
   structure_hash: 'h'.repeat(64),
   tables: [
-    { table: 'clientes', target_table: 'clientes', position: 0, in_cycle: false, source_rows: 2, target_rows: 3,
+    { table: 'clientes', target_table: 'clientes', position: 0, in_cycle: false, source_rows: 2, target_rows: 3, source_rows_estimated: false, target_rows_estimated: false,
       skipped_columns: ['email'], missing_target_columns: [], outside_references: [] },
-    { table: 'pedidos', target_table: 'pedidos', position: 1, in_cycle: false, source_rows: 5, target_rows: 0,
+    { table: 'pedidos', target_table: 'pedidos', position: 1, in_cycle: false, source_rows: 5, target_rows: 0, source_rows_estimated: false, target_rows_estimated: false,
       skipped_columns: [], missing_target_columns: ['alta'], outside_references: ['facturas'] },
-    { table: 'a', target_table: 'a', position: 2, in_cycle: true, source_rows: 1, target_rows: 0,
+    { table: 'a', target_table: 'a', position: 2, in_cycle: true, source_rows: 1, target_rows: 0, source_rows_estimated: false, target_rows_estimated: false,
       skipped_columns: [], missing_target_columns: [], outside_references: [] },
-    { table: 'b', target_table: 'b', position: 3, in_cycle: true, source_rows: 1, target_rows: 0,
+    { table: 'b', target_table: 'b', position: 3, in_cycle: true, source_rows: 1, target_rows: 0, source_rows_estimated: false, target_rows_estimated: false,
       skipped_columns: [], missing_target_columns: [], outside_references: [] },
-    { table: 'sueltas', target_table: null, position: 4, in_cycle: false, source_rows: 1, target_rows: null,
+    { table: 'sueltas', target_table: null, position: 4, in_cycle: false, source_rows: 1, target_rows: null, source_rows_estimated: false, target_rows_estimated: false,
       skipped_columns: [], missing_target_columns: [], outside_references: [] },
   ],
 }; // prettier-ignore
@@ -107,6 +108,28 @@ describe('vista previa del volcado', () => {
     expect(screen.getByText(/columnas obligatorias .* su carga fallará: pedidos/)).toBeInTheDocument();
     expect(screen.getByText(/ya tiene filas en clientes: se añadirán/)).toBeInTheDocument();
     expect(screen.getByText(/Hay 1 ciclo de FK/)).toBeInTheDocument();
+  });
+
+  it('marca con «≈» las filas estimadas con las estadísticas del motor', async () => {
+    stubPreview({
+      preview: {
+        ...PREVIEW,
+        row_count: 'estimate',
+        tables: PREVIEW.tables.map((x, i) =>
+          i === 0 ? { ...x, source_rows: 1200, source_rows_estimated: true } : x,
+        ),
+      },
+    });
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    const order = await screen.findByRole('table', { name: 'Orden de carga' });
+    expect(within(order).getByText('≈ 1200')).toHaveAttribute(
+      'title',
+      'Estimado con las estadísticas del motor',
+    );
+    expect(within(order).queryAllByText(/^≈/)).toHaveLength(1);
+    expect(screen.getByText(/≈ 1208 filas en origen \(estimadas\)/)).toBeInTheDocument();
   });
 
   it('explica por qué no se puede volcar', async () => {

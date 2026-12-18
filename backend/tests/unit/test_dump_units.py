@@ -427,6 +427,50 @@ def test_run_dump_with_a_preview_saved_before_the_fingerprint(tmp_path: Path) ->
     assert result["tables"][0]["status"] == "success"
 
 
+def test_preview_estimated_rows_count_only_tables_without_statistics(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D-03 (util_bbdd 9.1.0): con ``row_count="estimate"`` se cuentan solo las tablas sin estadísticas del catálogo."""
+    from app.integrations.util_bbdd import dump as dump_module
+
+    source, target = _one_table(tmp_path)
+    con = sqlite3.connect(tmp_path / "o.db")
+    con.execute("CREATE TABLE u (id INTEGER PRIMARY KEY)")
+    con.execute("INSERT INTO u VALUES (1)")
+    con.commit()
+    con.close()
+    con = sqlite3.connect(tmp_path / "d.db")
+    con.execute("CREATE TABLE u (id INTEGER PRIMARY KEY)")
+    con.commit()
+    con.close()
+    counted: list[str] = []
+    real_count = dump_module._count
+    monkeypatch.setattr(dump_module, "_count", lambda *a: counted.append(a[1]) or real_count(*a))
+    monkeypatch.setattr(
+        "util_bbdd.metadata.estimate_row_counts",
+        lambda engine, schema, tables: {t: 1000 if t == "t" else None for t in tables},
+    )
+
+    preview = build_preview(source, target, DumpOptions(row_count="estimate"))
+
+    rows = {
+        t["table"]: (t["source_rows"], t["source_rows_estimated"], t["target_rows"], t["target_rows_estimated"])
+        for t in preview["tables"]
+    }
+    assert rows == {"t": (1000, True, 1000, True), "u": (1, False, 0, False)}
+    assert sorted(counted) == ["u", "u"]
+    assert preview["row_count"] == "estimate"
+    assert preview["structure_hash"] == build_preview(source, target, DumpOptions())["structure_hash"]
+
+
+def test_preview_exact_rows_by_default(tmp_path: Path) -> None:
+    source, target = _one_table(tmp_path)
+    preview = build_preview(source, target, DumpOptions())
+    table = preview["tables"][0]
+    assert (table["source_rows"], table["source_rows_estimated"], table["target_rows_estimated"]) == (1, False, False)
+    assert preview["row_count"] == "exact"
+
+
 def _event(phase: str, current: int, total: int | None, message: str = "") -> Any:
     from util_bbdd.progress import ProgressEvent
 

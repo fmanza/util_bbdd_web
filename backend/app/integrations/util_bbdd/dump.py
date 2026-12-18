@@ -90,6 +90,8 @@ class DumpOptions:
     sync_pk_sequences: bool = True
     #: Idioma del informe Excel (util_bbdd 5.10.0): ``es`` o ``en``
     locale: Literal["es", "en"] = "es"
+    #: Recuento de la vista previa (util_bbdd 9.1.0, D-03): ``COUNT(*)`` o estadísticas del catálogo
+    row_count: Literal["exact", "estimate"] = "exact"
 
 
 def parse_tables(raw: str | None) -> tuple[str, ...]:
@@ -146,6 +148,13 @@ def _count(engine: Any, table: str, schema: str | None) -> int:
         return int(connection.execute(select(func.count()).select_from(sa_table(table, schema=schema))).scalar_one())
 
 
+def _estimated(engine: Any, tables: list[str], schema: str | None) -> dict[str, int]:
+    """Filas de ``tables`` según las estadísticas del catálogo (util_bbdd 9.1.0, D-03); sin las que no tienen."""
+    from util_bbdd.metadata import estimate_row_counts
+
+    return {table: rows for table, rows in estimate_row_counts(engine, schema, tables).items() if rows is not None}
+
+
 #: Hilos de los ``COUNT(*)`` de la vista previa (W-03): por lado, nunca más que el pool del engine de util_bbdd.
 COUNT_WORKERS: Final = 4
 
@@ -191,7 +200,9 @@ def _source_tables(inspector: Any, schema: str | None, wanted: tuple[str, ...]) 
 def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, counts: bool = True) -> dict[str, Any]:
     """Vista previa (modo seco, solo lectura): orden por FK, ciclos, filas, columnas y avisos por tabla.
 
-    Con ``counts=False`` no cuenta filas (``source_rows`` y ``target_rows`` quedan en ``None``): lo usa ``run_dump``,
+    Con ``options.row_count="estimate"`` las filas salen de las estadísticas del catálogo
+    (``util_bbdd.metadata.estimate_row_counts``, 9.1.0) y solo se cuentan las tablas sin ellas; cada tabla dice en
+    ``source_rows_estimated``/``target_rows_estimated`` si su número es estimado. Con ``counts=False`` no cuenta filas (``source_rows`` y ``target_rows`` quedan en ``None``): lo usa ``run_dump``,
     que solo necesita la huella, y se ahorra un ``COUNT(*)`` por tabla en cada lado (W-01). La huella no depende de
     las filas.
 
@@ -217,18 +228,28 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
             raise NoMatchingTablesError()
         plan = DumpOrchestrator(config).plan()
         in_cycle = {t for component in plan.cycles for t in component}
+        source_tables = [t.table_name for t in plan.tables]
+        target_tables = [t.target_table for t in plan.tables if t.target_table is not None]
+        source_estimated: dict[str, int] = {}
+        target_estimated: dict[str, int] = {}
+        if counts and options.row_count == "estimate":
+            source_estimated = _estimated(source_engine, source_tables, src_schema)
+            target_estimated = _estimated(target_engine, target_tables, dst_schema)
         source_rows, target_rows = (
             _counts(
                 source_engine,
-                [t.table_name for t in plan.tables],
+                [t for t in source_tables if t not in source_estimated],
                 src_schema,
                 target_engine,
-                [t.target_table for t in plan.tables if t.target_table is not None],
+                [t for t in target_tables if t not in target_estimated],
                 dst_schema,
             )
             if counts
             else ({}, {})
         )
+        # Estimadas donde el catálogo tiene estadísticas; el resto, contadas (D-03).
+        source_rows |= source_estimated
+        target_rows |= target_estimated
         rows: list[dict[str, Any]] = []
         # Posición en ``load_order``, también para las tablas sin destino (util_bbdd les da -1).
         for position, table in enumerate(plan.tables):
@@ -239,6 +260,8 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
                 "in_cycle": table.table_name in in_cycle,
                 "source_rows": source_rows.get(table.table_name),
                 "target_rows": target_rows.get(table.target_table) if table.target_table is not None else None,
+                "source_rows_estimated": table.table_name in source_estimated,
+                "target_rows_estimated": table.target_table in target_estimated,
                 "skipped_columns": list(table.skipped_columns),
                 "missing_target_columns": list(table.required_target_columns),
                 "outside_references": list(table.outside_references),
@@ -250,6 +273,7 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
         "source_schema": src_schema,
         "target_schema": dst_schema,
         "truncate_target": options.truncate_target,
+        "row_count": options.row_count,
         # util_bbdd 5.9.0: patrones con que se eligieron las tablas (las tablas ya van en ``structure_hash``)
         "filter": filter_summary(table_filter),
         "constraints_managed": plan.constraints_managed,

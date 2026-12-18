@@ -38,7 +38,9 @@ cuántas filas puede apartar una tabla antes de que su carga falle; vacío = sin
 Filas por lote, tablas en paralelo e índices durante la carga: desactivar los secundarios no únicos o también los
 únicos y la PK (solo con el destino vaciado y «Fallar la tabla»: la unicidad no se comprueba hasta reconstruirlos).
 «Rangos de PK en paralelo» en automático parte las tablas grandes hacia SQL Server; «Confirmar cada N lotes» acota la
-transacción de cada tabla, que deja de ser atómica.
+transacción de cada tabla, que deja de ser atómica. «Recuento de filas» estimado toma las filas de la vista previa de
+las estadísticas del motor, sin recorrer las tablas: la tabla las muestra con «≈» y pueden estar desfasadas; las tablas
+sin estadísticas se cuentan igualmente.
 
 <a id="resultado"></a>
 

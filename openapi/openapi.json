@@ -2057,6 +2057,16 @@
             "title": "Load Order",
             "type": "array"
           },
+          "row_count": {
+            "default": "exact",
+            "description": "Recuento pedido en la vista previa",
+            "enum": [
+              "exact",
+              "estimate"
+            ],
+            "title": "Row Count",
+            "type": "string"
+          },
           "source_engine": {
             "title": "Source Engine",
             "type": "string"
@@ -2156,6 +2166,12 @@
             "title": "Source Rows",
             "type": "integer"
           },
+          "source_rows_estimated": {
+            "default": false,
+            "description": "source_rows sale de las estadísticas del motor, no de un COUNT(*) (util_bbdd 9.1.0)",
+            "title": "Source Rows Estimated",
+            "type": "boolean"
+          },
           "table": {
             "title": "Table",
             "type": "string"
@@ -2170,6 +2186,12 @@
               }
             ],
             "title": "Target Rows"
+          },
+          "target_rows_estimated": {
+            "default": false,
+            "description": "Ídem para target_rows",
+            "title": "Target Rows Estimated",
+            "type": "boolean"
           },
           "target_table": {
             "anyOf": [

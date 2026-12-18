@@ -2777,6 +2777,13 @@ export interface components {
             filter?: components["schemas"]["TableFilterOut"] | null;
             /** Load Order */
             load_order: string[];
+            /**
+             * Row Count
+             * @description Recuento pedido en la vista previa
+             * @default exact
+             * @enum {string}
+             */
+            row_count: "exact" | "estimate";
             /** Source Engine */
             source_engine: string;
             /** Source Schema */
@@ -2815,10 +2822,22 @@ export interface components {
             skipped_columns: string[];
             /** Source Rows */
             source_rows: number;
+            /**
+             * Source Rows Estimated
+             * @description source_rows sale de las estadísticas del motor, no de un COUNT(*) (util_bbdd 9.1.0)
+             * @default false
+             */
+            source_rows_estimated: boolean;
             /** Table */
             table: string;
             /** Target Rows */
             target_rows: number | null;
+            /**
+             * Target Rows Estimated
+             * @description Ídem para target_rows
+             * @default false
+             */
+            target_rows_estimated: boolean;
             /**
              * Target Table
              * @description Tabla del destino; null = no existe (no se cargará)

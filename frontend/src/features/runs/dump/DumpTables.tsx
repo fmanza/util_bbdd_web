@@ -58,6 +58,13 @@ export function PreviewTables({ preview, runId }: { preview: DumpPreview; runId:
     onClick: () => setFilter(filter === key && key !== 'all' ? 'all' : key),
   });
 
+  // Estimadas con las estadísticas del motor (util_bbdd 9.1.0): «≈ N» con la explicación en el título.
+  const rowsCell = (rows: number | null, estimated: boolean) =>
+    estimated && rows !== null ? (
+      <span title={t('dump.preview.estimatedHint')}>{t('dump.preview.estimated', { rows })}</span>
+    ) : (
+      rows
+    );
   const headers = [
     '#',
     t('dump.preview.table'),
@@ -98,7 +105,7 @@ export function PreviewTables({ preview, runId }: { preview: DumpPreview; runId:
       nowrap: true,
       sortable: true,
       value: (x) => x.source_rows,
-      cell: (x) => x.source_rows,
+      cell: (x) => rowsCell(x.source_rows, x.source_rows_estimated ?? false),
     },
     {
       key: 'target',
@@ -106,7 +113,10 @@ export function PreviewTables({ preview, runId }: { preview: DumpPreview; runId:
       nowrap: true,
       sortable: true,
       value: (x) => x.target_rows,
-      cell: (x) => (x.target_table === null ? t('dump.preview.noTarget') : x.target_rows),
+      cell: (x) =>
+        x.target_table === null
+          ? t('dump.preview.noTarget')
+          : rowsCell(x.target_rows, x.target_rows_estimated ?? false),
     },
     { key: 'notes', header: headers[4] ?? '', cell: (x) => previewNotes(x, t) },
   ];

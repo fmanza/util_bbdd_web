@@ -750,6 +750,7 @@
         "manage_indexes": "Indexes during the load",
         "parallel_pk_ranges": "PK ranges in parallel",
         "commit_every_n_chunks": "Commit every N batches",
+        "row_count": "Row count",
         "locale": "Language"
       },
       "bulk_preview": {
@@ -960,6 +961,10 @@
       "parallel_pk_ranges": {
         "1": "No",
         "auto": "Automatic (target engine and rows)"
+      },
+      "row_count": {
+        "exact": "Exact (COUNT(*) on each table)",
+        "estimate": "Estimated (engine statistics)"
       }
     },
     "options": {
@@ -1430,7 +1435,10 @@
       },
       "search": "Search table",
       "noneInFilter": "No table matches this filter.",
-      "totals": "{{tables}} tables · {{rows}} source rows · {{cycles}} FK cycles"
+      "totals": "{{tables}} tables · {{rows}} source rows · {{cycles}} FK cycles",
+      "totalsEstimated": "{{tables}} tables · ≈ {{rows}} source rows (estimated) · {{cycles}} FK cycles",
+      "estimated": "≈ {{rows}}",
+      "estimatedHint": "Estimated from the engine statistics"
     },
     "warnings": {
       "title": "Warnings",

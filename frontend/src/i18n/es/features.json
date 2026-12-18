@@ -750,6 +750,7 @@
         "manage_indexes": "Índices durante la carga",
         "parallel_pk_ranges": "Rangos de PK en paralelo",
         "commit_every_n_chunks": "Confirmar cada N lotes",
+        "row_count": "Recuento de filas",
         "locale": "Idioma"
       },
       "bulk_preview": {
@@ -960,6 +961,10 @@
       "parallel_pk_ranges": {
         "1": "No",
         "auto": "Automático (motor destino y filas)"
+      },
+      "row_count": {
+        "exact": "Exacto (COUNT(*) en cada tabla)",
+        "estimate": "Estimado (estadísticas del motor)"
       }
     },
     "options": {
@@ -1430,7 +1435,10 @@
       },
       "search": "Buscar tabla",
       "noneInFilter": "Ninguna tabla con este filtro.",
-      "totals": "{{tables}} tablas · {{rows}} filas en origen · {{cycles}} ciclos de FK"
+      "totals": "{{tables}} tablas · {{rows}} filas en origen · {{cycles}} ciclos de FK",
+      "totalsEstimated": "{{tables}} tablas · ≈ {{rows}} filas en origen (estimadas) · {{cycles}} ciclos de FK",
+      "estimated": "≈ {{rows}}",
+      "estimatedHint": "Estimado con las estadísticas del motor"
     },
     "warnings": {
       "title": "Avisos",

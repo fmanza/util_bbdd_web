@@ -38,7 +38,9 @@ can set aside before its load fails; empty = no limit.
 Rows per batch, tables in parallel and indexes during the load: disable the non-unique secondary ones, or also the
 unique ones and the PK (only with the target emptied and "Fail the table": uniqueness is not checked until they are
 rebuilt). "PK ranges in parallel" set to automatic splits large tables loaded into SQL Server; "Commit every N
-batches" bounds each table's transaction, which then stops being atomic.
+batches" bounds each table's transaction, which then stops being atomic. An estimated "Row count" takes the preview
+rows from the engine statistics without scanning the tables: the table shows them with "≈" and they may be out of date;
+tables without statistics are still counted.
 
 <a id="resultado"></a>
 

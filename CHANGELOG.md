@@ -11,6 +11,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   los únicos y PK/UNIQUE (`manage_indexes="all"`, solo con el destino vaciado y «Fallar la tabla»); «Rangos de PK en
   paralelo» (`parallel_pk_ranges`: no o automático) y «Confirmar cada N lotes» (`commit_every_n_chunks`). Las
   vistas previas guardadas siguen valiendo: las opciones nuevas toman su valor por defecto.
+- Volcado: «Recuento de filas» exacto o estimado en *Rendimiento* (D-03, util_bbdd 9.1.0). Estimado, la vista previa
+  toma las filas de las estadísticas del motor sin recorrer las tablas y solo cuenta las que no tienen; la tabla y el
+  total las marcan con «≈». Contrato: `row_count` en la vista previa y `source_rows_estimated`/`target_rows_estimated`
+  por tabla.
 
 ### Changed
 
