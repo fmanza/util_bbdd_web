@@ -187,9 +187,11 @@ Sesión `2026-12-12-parametros-readiness` (W-15.1 y W-15.2, G71 y G72; web 2.15.
   `CREATE TEMPORARY TABLES`: de 2 a 12 veces más lento), `update_privilege_unverified` (MySQL/MariaDB con roles) o
   `update_openjson_unavailable` (SQL Server con nivel de compatibilidad < 130). Informativos; no cambian la carga.
 - **Desactivar los índices secundarios** (G71), opción `disable_indexes` de la vista previa:
-  - Solo **insert** y **sin plan paralelo** (422 `runs.bulk.disable_indexes_insert_only` /
-    `runs.bulk.disable_indexes_parallel`): util_bbdd la aplica en `bulk_insert_from_chunks(disable_indexes="secondary")`,
-    dentro de la misma sesión atómica; los índices únicos y la PK no se tocan.
+  - Solo **insert** (422 `runs.bulk.disable_indexes_insert_only`): util_bbdd la aplica en
+    `bulk_insert_from_chunks(disable_indexes="secondary")`, dentro de la misma sesión atómica; los índices únicos y la PK
+    no se tocan. Desde la 3.3.0 (util_bbdd 9.1.0, W-06) también con el plan paralelo: el insert paralelo va por bloques
+    (`bulk_insert_from_chunks(parallel=…)`, sin juntar el fichero) y los índices se desactivan una vez antes de los
+    hilos (hasta la 3.2.x, 422 `runs.bulk.disable_indexes_parallel`).
   - Es **DDL en el destino**, así que la regla 6 gana una confirmación: con una vista previa que la pide, la carga
     exige `accept_index_ddl` además del alias (422 `runs.bulk.accept_index_ddl`). La vista previa explica el coste de
     cada motor: PostgreSQL bloquea la tabla (`ACCESS EXCLUSIVE`) y SQL Server (`Sch-M`) mientras dura; Oracle confirma

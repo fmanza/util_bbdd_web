@@ -144,8 +144,8 @@ export function BulkTab({ project }: { project: Project }) {
                 sync_pk_sequences: options.syncPk,
                 override_identity: postgres && options.overrideIdentity,
                 exclude_autoincrement_pk: options.excludePk,
-                // W-15.2: solo por bloques, sin plan paralelo (la API lo rechaza con él).
-                disable_indexes: options.disableIndexes && !options.parallel,
+                // W-15.2; con el plan paralelo desde util_bbdd 9.1.0 (W-06).
+                disable_indexes: options.disableIndexes,
               }
             : {}),
         },

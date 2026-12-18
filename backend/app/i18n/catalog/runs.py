@@ -97,7 +97,6 @@ ES: Final[dict[str, str]] = {
         "La carga desactiva y reconstruye índices de la tabla destino (DDL): acéptalo para continuar."
     ),
     "runs.bulk.disable_indexes_insert_only": "Los índices solo se pueden desactivar al insertar.",
-    "runs.bulk.disable_indexes_parallel": "Desactivar índices no se puede combinar con el plan paralelo.",
     "runs.bulk.upload_changed": "El fichero de la vista previa ya no está o ha cambiado.",
     "runs.dump.owner_only": "Solo el propietario del proyecto puede volcar datos.",
     "runs.dump.confirm_truncate": "Escribe «{word}» para confirmar que se vacía el destino.",
@@ -262,7 +261,6 @@ EN: Final[dict[str, str]] = {
         "The load disables and rebuilds indexes of the target table (DDL): accept this to continue."
     ),
     "runs.bulk.disable_indexes_insert_only": "Indexes can only be disabled when inserting.",
-    "runs.bulk.disable_indexes_parallel": "Disabling indexes cannot be combined with the parallel plan.",
     "runs.bulk.upload_changed": "The preview file is gone or has changed.",
     "runs.dump.owner_only": "Only the project owner can dump data.",
     "runs.dump.confirm_truncate": "Type “{word}” to confirm that the target will be emptied.",

@@ -17,7 +17,7 @@ fichero.
 
 Separador y codificación del CSV, hoja del Excel, qué hacer con las filas que el destino no admite, carga en paralelo
 (más rápida pero no atómica) y, al insertar, que la base de datos asigne los ids o **desactivar los índices
-secundarios** durante la carga (más rápido con tablas con índices; no se combina con la carga en paralelo).
+secundarios** durante la carga (más rápido con tablas con índices; también con la carga en paralelo).
 **Comprobar el recuento del destino** (activado) cuenta la tabla antes y después para comprobar lo cargado; en tablas
 de millones de filas cada recuento tarda segundos o minutos, y desactivarlo los evita.
 

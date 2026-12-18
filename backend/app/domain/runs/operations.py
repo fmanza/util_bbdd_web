@@ -629,8 +629,8 @@ class BulkPreviewParams(BaseModel):
     )
     disable_indexes: bool = Field(
         default=False,
-        description="Insert por bloques: desactivar los índices secundarios no únicos durante la carga y reconstruirlos "
-        "al terminar (DDL en el destino; no con «Paralelo»).",
+        description="Insert: desactivar los índices secundarios no únicos durante la carga y reconstruirlos al terminar "
+        "(DDL en el destino; con «Paralelo», una vez antes de repartir los bloques entre los hilos).",
     )
     verify_counts: bool = Field(
         default=True,
@@ -642,12 +642,10 @@ class BulkPreviewParams(BaseModel):
 
     @model_validator(mode="after")
     def _disable_indexes(self) -> BulkPreviewParams:
-        """Índices desactivados (W-15.2, G71): solo en el insert y sin plan paralelo (util_bbdd los desactiva en la
-        carga por bloques, atómica)."""
+        """Índices desactivados (W-15.2, G71): solo en el insert. Desde util_bbdd 9.1.0 (W-06) también con el plan
+        paralelo: ``bulk_insert_from_chunks(parallel=…)`` los desactiva una vez, antes de los hilos."""
         if self.disable_indexes and self.operation != "insert":
             raise PydanticCustomError("runs.bulk.disable_indexes_insert_only", "runs.bulk.disable_indexes_insert_only")
-        if self.disable_indexes and self.parallel:
-            raise PydanticCustomError("runs.bulk.disable_indexes_parallel", "runs.bulk.disable_indexes_parallel")
         return self
 
 

@@ -511,7 +511,11 @@ def _call(crud: Any, options: BulkOptions, frame: Any, table: str, **kwargs: Any
 
 
 def _stream(crud: Any, options: BulkOptions, chunks: Iterator[Any], table: str, **kwargs: Any) -> None:
-    """Carga por bloques (``bulk_*_from_chunks``): una sola transacción, sin generar SQL ni plan paralelo."""
+    """Carga por bloques (``bulk_*_from_chunks``): una sola transacción, sin generar SQL.
+
+    Con ``parallel=ParallelOptions`` (util_bbdd 9.1.0, solo el insert de la web) cada bloque va en su hilo y su
+    transacción; si el plan da un hilo, util_bbdd sigue en serie y atómico.
+    """
     if options.operation == "insert":
         crud.bulk_insert_from_chunks(
             chunks, table, override_identity=options.override_identity,
@@ -745,7 +749,13 @@ def _load(
     tracking = {"on_progress": progress, "cancel_token": progress.token if progress is not None else None}
     rows = [0]
     try:
-        if _whole(crud, options, planned_rows):  # el reparto en hilos necesita el DataFrame entero (bulk_max_rows)
+        if _whole(crud, options, planned_rows) and options.operation == "insert":
+            # util_bbdd 9.1.0 (W-06): cada bloque en su hilo y su transacción, sin juntar el fichero en memoria.
+            with closing(_mapped_chunks(frames, prepared, options, rows)) as chunks:
+                _stream(crud, options, chunks, table_name, parallel=crud.options.parallel, **tracking)
+        elif _whole(crud, options, planned_rows):
+            # UPDATE/DELETE: el reparto por PK en particiones disjuntas necesita el DataFrame entero (bulk_max_rows);
+            # por bloques, una clave repetida en dos bloques bloquearía dos hilos sobre la misma fila.
             with closing(_mapped_chunks(frames, prepared, options, rows)) as chunks:
                 whole = pd.concat(list(chunks), ignore_index=True)
             _call(crud, options, whole, table_name, dry_run=False, **tracking)

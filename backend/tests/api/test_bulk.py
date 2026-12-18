@@ -470,7 +470,9 @@ def test_disable_indexes_insert_only_with_ddl_acceptance(
         return [str(e["code"]) for e in response.json()["errors"]]
 
     assert "runs.bulk.disable_indexes_insert_only" in refused(operation="update", disable_indexes=True)
-    assert "runs.bulk.disable_indexes_parallel" in refused(operation="insert", disable_indexes=True, parallel=True)
+    # util_bbdd 9.1.0 (W-06): con el plan paralelo también
+    run = preview(user_client, project, worker, db, upload_id, disable_indexes=True, parallel=True)
+    assert run.status == "succeeded", (run.error_code, run.error_message)
 
     run = preview(user_client, project, worker, db, upload_id, on_error="isolate", disable_indexes=True)
     assert run.status == "succeeded", (run.error_code, run.error_message)

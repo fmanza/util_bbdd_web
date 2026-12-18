@@ -22,6 +22,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   Las novedades que usa la web van en las entradas de abajo; los cambios de comportamiento de util_bbdd (DDL de
   algunos tipos, más avisos `INFO` en los planes), en su CHANGELOG.
 
+- Carga: el insert con «Paralelo» y un plan de varios hilos ya no junta el fichero en memoria: cada bloque va a su hilo
+  y su transacción (`bulk_insert_from_chunks(parallel=…)`, util_bbdd 9.1.0, W-06), con como mucho el doble de bloques
+  que hilos en memoria. «Desactivar índices» se puede combinar ahora con «Paralelo» (se desactivan una vez, antes de
+  los hilos); desaparece el error `runs.bulk.disable_indexes_parallel`. Update y delete en paralelo siguen juntando el
+  fichero para repartir por PK.
 - **backend**: aplicar un volcado ya no repite los `COUNT(*)` de la vista previa en cada tabla de origen y destino:
   solo compara la huella de la estructura, que no depende de las filas (W-01).
 - **backend**: aplicar un volcado tampoco vuelve a planificar para comprobar la huella: la vista previa guarda la de

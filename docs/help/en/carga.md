@@ -16,7 +16,7 @@ file column to a table column, or “(do not load)”. To update and delete, the
 
 CSV delimiter and encoding, Excel sheet, what to do with rows the target rejects, parallel load (faster but not
 atomic) and, when inserting, letting the database assign the ids or **disabling secondary indexes** during the load
-(faster on tables with indexes; it cannot be combined with the parallel load). **Check the target row count** (on)
+(faster on tables with indexes; also with the parallel load). **Check the target row count** (on)
 counts the table before and after to check what was loaded; on tables with millions of rows each count takes seconds
 or minutes, and turning it off avoids them.
 

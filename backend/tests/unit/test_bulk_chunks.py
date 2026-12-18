@@ -218,6 +218,45 @@ def test_parallel_with_a_one_thread_plan_loads_by_chunks(tmp_path: Path, monkeyp
     assert [row[0] for row in _rows(database)] == [1, 2, 3, 4, 5]
 
 
+@pytest.mark.parametrize("operation", ["insert", "update"])
+def test_a_parallel_plan_joins_the_file_only_for_update_and_delete(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    """W-06 (util_bbdd 9.1.0): con varios hilos, el insert va por bloques (``bulk_insert_from_chunks(parallel=…)``) sin
+    juntar el fichero; update y delete lo siguen juntando para repartir por PK en particiones disjuntas."""
+    target, database = _target(tmp_path)
+    text = "id,nombre\n3,eva\n4,leo\n5,max\n" if operation == "insert" else "id,nombre\n1,ANA\n2,LUIS\n"
+    frames = partial(iter_frames, _csv(tmp_path, text), "csv", ReadOptions(), max_rows=10, chunk_rows=1)
+    options = BulkOptions(table="clientes", operation=operation, parallel=True)  # type: ignore[arg-type]
+    preview = build_bulk_preview(target, frames, options, outputs_dir=tmp_path / "p", work_dir=tmp_path / "w")
+    used: list[tuple[str, object]] = []
+    real_stream, real_call = bulk._stream, bulk._call
+
+    def stream(*args: object, **kwargs: object) -> None:
+        used.append(("chunks", kwargs.get("parallel")))
+        real_stream(*args, **kwargs)  # type: ignore[arg-type]
+
+    def call(*args: object, **kwargs: object) -> None:
+        used.append(("whole", None))
+        real_call(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(bulk, "_whole", lambda *_: True)  # SQLite planifica un hilo: se fuerza el plan de varios
+    monkeypatch.setattr(bulk, "_stream", stream)
+    monkeypatch.setattr(bulk, "_call", call)
+    result = run_bulk(
+        target, frames, options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "o",
+        expected_rows=preview["rows"], expected_matches=preview["matches"],
+    )  # fmt: skip
+
+    assert result["error"] is None
+    if operation == "insert":
+        assert len(used) == 1 and used[0][0] == "chunks" and used[0][1] is not None
+        assert [row[0] for row in _rows(database)] == [1, 2, 3, 4, 5]
+    else:
+        assert used == [("whole", None)]
+        assert _rows(database) == [(1, "ANA"), (2, "LUIS")]
+
+
 @pytest.mark.parametrize(
     ("parallel", "workers", "rows", "whole"),
     [(False, 4, 10, False), (True, 4, 10, True), (True, 1, 10, False), (True, 1, None, True)],

@@ -1586,7 +1586,7 @@
       "parallel": "Plan paralelo automático",
       "parallelHint": "Más rápido en tablas grandes, pero deja de ser atómico (una transacción por partición).",
       "disableIndexes": "Desactivar los índices secundarios durante la carga",
-      "disableIndexesHint": "Los índices no únicos se desactivan antes de insertar y se reconstruyen al terminar: más rápido en tablas con índices (hasta un 85 % en Oracle), pero cambia la estructura del destino mientras dura. No se combina con el plan paralelo.",
+      "disableIndexesHint": "Los índices no únicos se desactivan antes de insertar y se reconstruyen al terminar: más rápido en tablas con índices (hasta un 85 % en Oracle), pero cambia la estructura del destino mientras dura. Con el plan paralelo se desactivan una vez, antes de repartir los bloques.",
       "verifyCounts": "Comprobar el recuento del destino",
       "verifyCountsHint": "Cuenta las filas de la tabla en la vista previa y antes y después de cargar, para comprobar lo que se confirmó y detectar escrituras de otros procesos. En tablas muy grandes cada recuento puede tardar segundos o minutos.",
       "preview": "Vista previa",
