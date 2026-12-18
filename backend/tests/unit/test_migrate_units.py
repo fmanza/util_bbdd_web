@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import typing
 from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,33 @@ def test_planner_options_drop_none_and_rename_engine() -> None:
 
     assert "charset" not in kwargs and "collation" not in kwargs
     assert kwargs["engine"] == "Aria" and kwargs["pg_schema"] == "destino"
+
+
+def _literal_options() -> list[tuple[str, str]]:
+    hints = typing.get_type_hints(PlannerOptions)
+    return [
+        (name, value)
+        for name, hint in hints.items()
+        if typing.get_origin(hint) is typing.Literal
+        for value in typing.get_args(hint)
+    ]
+
+
+@pytest.mark.parametrize(("name", "value"), _literal_options())
+def test_util_bbdd_accepts_every_choice_of_the_form(name: str, value: str) -> None:
+    """Cada valor de un ``Literal`` del formulario llega a ``MigrationPlanner`` con un valor que acepta (W-13)."""
+    from util_bbdd.migrate import MigrationPlanner
+
+    options = PlannerOptions(**{name: value})  # type: ignore[arg-type]
+
+    MigrationPlanner(source_engine="mariadb", target_engine="oracle", **options.kwargs())
+
+
+def test_oracle_identity_reaches_util_bbdd_with_its_name() -> None:
+    assert PlannerOptions(oracle_identity_mode="identity").kwargs()["oracle_identity_mode"] == (
+        "identity_by_default_on_null"
+    )
+    assert PlannerOptions().kwargs()["oracle_identity_mode"] == "sequence_trigger"
 
 
 def test_plan_form_options_match_the_integration() -> None:

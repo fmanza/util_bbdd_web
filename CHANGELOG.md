@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Fixed
+
+- **backend**: el plan de migración hacia Oracle con «IDENTITY» ya no falla. La web pasaba `identity` y util_bbdd solo
+  acepta `identity_by_default_on_null`; el valor guardado en las ejecuciones no cambia (W-13).
+
 ## [3.2.2] - 2026-12-17
 
 ### Changed

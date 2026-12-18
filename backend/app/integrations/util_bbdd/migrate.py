@@ -35,6 +35,9 @@ PLAN_FORMAT: Final = 1
 #: Destinos que rechazan siempre una FK entre tipos distintos (InnoDB).
 FK_STRICT_TARGETS: Final = frozenset({"mariadb", "mysql"})
 _INT_WIDTH = re.compile(r"^(TINYINT|SMALLINT|MEDIUMINT|INT|INTEGER|BIGINT)\(\d+\)")
+#: Valor de ``oracle_identity_mode`` del formulario → el que acepta ``MigrationPlanner`` (la web guarda ``identity``
+#: desde la 1.x; la librería solo admite ``identity_by_default_on_null``).
+ORACLE_IDENTITY_MODES: Final = {"sequence_trigger": "sequence_trigger", "identity": "identity_by_default_on_null"}
 PLAN_FILE: Final = "plan.json"
 #: ``MigrationPlan.to_dict()`` de util_bbdd (desde la 1.3.0); los planes anteriores no lo tienen.
 UTIL_BBDD_PLAN_FILE: Final = "migration_plan.json"
@@ -94,7 +97,7 @@ class PlannerOptions:
             "int_display_width": self.int_display_width,
             "sql_server_collation": self.sql_server_collation,
             "pg_schema": self.pg_schema,
-            "oracle_identity_mode": self.oracle_identity_mode,
+            "oracle_identity_mode": ORACLE_IDENTITY_MODES[self.oracle_identity_mode],
             "view_strategy": self.view_strategy,
             "type_overrides": dict(self.type_overrides) or None,
         }
