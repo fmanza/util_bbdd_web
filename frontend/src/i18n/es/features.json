@@ -722,6 +722,8 @@
         "target_engine": "Motor destino",
         "view_strategy": "Vistas",
         "number_fallback": "NUMBER sin precisión",
+        "numeric_fallback": "NUMERIC sin precisión",
+        "target_version": "Versión del destino",
         "charset": "Charset",
         "collation": "Collation",
         "storage_engine": "Motor de almacenamiento",
@@ -729,6 +731,8 @@
         "sql_server_collation": "Collation",
         "pg_schema": "Schema destino",
         "oracle_identity_mode": "Autoincrementales",
+        "oracle_length_semantics": "Longitud de VARCHAR2",
+        "oracle_max_string_size": "MAX_STRING_SIZE",
         "table_include": "Incluir (patrones)",
         "table_exclude": "Excluir (patrones)",
         "type_overrides": "Tipos de datos"
@@ -965,6 +969,14 @@
       "row_count": {
         "exact": "Exacto (COUNT(*) en cada tabla)",
         "estimate": "Estimado (estadísticas del motor)"
+      },
+      "oracle_length_semantics": {
+        "CHAR": "En caracteres (CHAR)",
+        "BYTE": "En bytes (BYTE, como hasta util_bbdd 9.0)"
+      },
+      "oracle_max_string_size": {
+        "4000": "STANDARD (4000)",
+        "32767": "EXTENDED (32767)"
       }
     },
     "options": {
@@ -1121,8 +1133,14 @@
         "TYPE_CHOICE_DATE_HAS_TIME": "El DATE de Oracle incluye la hora; DATE solo si la columna no la usa.",
         "TYPE_CHOICE_TIME_ZONE": "Zona horaria: un tipo la conserva y el otro no.",
         "TYPE_CHOICE_NATIVE_TYPE": "El destino tiene un tipo nativo (según su versión).",
-        "TYPE_CHOICE_SAME_RANGE": "Alternativa con el mismo rango de valores."
-      }
+        "TYPE_CHOICE_SAME_RANGE": "Alternativa con el mismo rango de valores.",
+        "TYPE_CHOICE_BOOLEAN": "Booleano: el tipo lógico del destino solo si la columna guarda 0 y 1.",
+        "TYPE_CHOICE_INLINE_TEXT": "Texto largo: un VARCHAR admite comparar e indexar, si los valores caben.",
+        "TYPE_CHOICE_NARROWER_RANGE": "Alternativa con menos rango: solo si los valores caben.",
+        "TYPE_CHOICE_SMALLER_STORAGE": "Alternativa que ocupa menos, con el mismo uso.",
+        "TYPE_CHOICE_VALUE_CONVERSION": "El tipo elegido exige convertir los valores al copiar los datos (la carga lo hace)."
+      },
+      "since": "{{type}} (desde la {{version}})"
     }
   },
   "explorer": {

@@ -20,7 +20,12 @@ El **motor destino** (distinto del origen) y sus opciones:
   `InnoDB`) y *Ancho de INT* (el ancho de los `INT` al venir de Oracle; por defecto 11, 0 = sin ancho).
 - SQL Server: *Collation* por columna (vacío = la de la base de datos).
 - PostgreSQL: *Schema destino* (el script empieza con `SET search_path`).
-- Oracle: *Autoincrementales* (secuencia y trigger o `IDENTITY`).
+- Oracle: *Autoincrementales* (secuencia y trigger o `IDENTITY`), *Longitud de VARCHAR2* (en caracteres, como el
+  origen, o en bytes como hasta util_bbdd 9.0) y *MAX_STRING_SIZE* de la base de datos destino (con `EXTENDED`, 32767,
+  el texto largo puede elegirse como `VARCHAR2(32767 CHAR)` en lugar de `CLOB`).
+
+*Versión del destino* (opcional, p. ej. `10.11`, `23`, `16.0`): los tipos de datos ofrecen solo lo que esa versión tiene
+(el `UUID` de MariaDB desde la 10.7, el `BOOLEAN` de Oracle desde la 23). Vacía, se ofrecen todos con su versión mínima.
 
 <a id="general"></a>
 
@@ -29,7 +34,8 @@ El **motor destino** (distinto del origen) y sus opciones:
 *Vistas*: qué hacer con su SQL. *Automático (motor destino)* (por defecto) lo reescribe al dialecto destino si el
 servidor puede (tiene `sqlglot`) y, si no, lo copia tal cual; *Reescribir (exige sqlglot)* exige poder reescribirlo;
 *Copiar sin cambios* no lo toca. Una vista que no se puede reescribir de forma fiable se copia sin reescribir, con
-aviso. *NUMBER sin precisión*: el tipo destino para los `NUMBER` de Oracle sin precisión.
+aviso. *NUMBER sin precisión*: el tipo destino para los `NUMBER` de Oracle sin precisión; *NUMERIC sin precisión*, el
+de los `NUMERIC` de PostgreSQL sin precisión. `NUMERIC` en los dos es el decimal exacto más amplio del destino.
 
 <a id="filter"></a>
 
@@ -47,7 +53,9 @@ MySQL a Oracle puede ser `DATE` (sin fracciones de segundo) o `TIMESTAMP`, y `DA
 `DATE`. La tarjeta muestra un selector por cada tipo con alternativas en el par de motores elegido (cambia al cambiar
 la conexión origen o el motor destino); vacío = el tipo por defecto. La elección vale para todas las columnas de ese
 tipo, y cada columna cambiada lleva un aviso **INFO** en el plan, que además lista los tipos elegidos. Desde
-util_bbdd 6.0.0, `DATETIME(n)` con fracciones de segundo va a Oracle como `TIMESTAMP(n)` sin elegir nada.
+util_bbdd 6.0.0, `DATETIME(n)` con fracciones de segundo va a Oracle como `TIMESTAMP(n)` sin elegir nada. Una
+alternativa con «(desde la N)» exige esa versión del destino; si su motivo dice que hay que convertir los valores (un
+`RAW(16)` de Oracle como `UUID`), el volcado de datos lo hace solo.
 
 <a id="resultado"></a>
 

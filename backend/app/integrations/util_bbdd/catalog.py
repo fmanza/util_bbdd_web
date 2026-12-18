@@ -140,11 +140,19 @@ class TypeChoiceSpec:
     alternatives: tuple[str, ...]
     code: str
     reason: str
+    #: util_bbdd 9.1.0: versión mínima del motor destino de cada alternativa (``None``: cualquiera), en su orden
+    min_version: tuple[str | None, ...] = ()
+    #: util_bbdd 9.1.0: conversión de valores que aplica ``BulkCrud`` al copiar los datos, por alternativa
+    value_adapters: tuple[str | None, ...] = ()
 
 
 @cache
-def migration_type_choices(source_engine: str, target_engine: str) -> tuple[TypeChoiceSpec, ...]:
+def migration_type_choices(
+    source_engine: str, target_engine: str, target_version: str | None = None
+) -> tuple[TypeChoiceSpec, ...]:
     """Elecciones de tipo destino del par (util_bbdd 6.0.0, GAPS G59); vacío si el par no tiene ninguna.
+
+    Con ``target_version`` (util_bbdd 9.1.0), solo las alternativas que esa versión del motor destino tiene.
 
     Raises:
         UnknownEngineError: Par no soportado por ``MigrationPlanner`` (motor desconocido o el mismo en los dos lados).
@@ -152,10 +160,21 @@ def migration_type_choices(source_engine: str, target_engine: str) -> tuple[Type
     from util_bbdd.migrate import MigrationPlanner
 
     try:
-        choices = MigrationPlanner.type_choices(source_engine, target_engine)
+        choices = MigrationPlanner.type_choices(source_engine, target_engine, target_version=target_version)
     except ValueError:
         raise UnknownEngineError(f"{source_engine} → {target_engine}") from None
-    return tuple(TypeChoiceSpec(c.source_type, c.default, tuple(c.alternatives), c.code, c.reason) for c in choices)
+    return tuple(
+        TypeChoiceSpec(
+            c.source_type,
+            c.default,
+            tuple(c.alternatives),
+            c.code,
+            c.reason,
+            min_version=tuple(c.min_version),
+            value_adapters=tuple(c.value_adapters),
+        )
+        for c in choices
+    )
 
 
 class UnknownEngineError(LookupError):

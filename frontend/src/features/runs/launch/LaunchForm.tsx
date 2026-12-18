@@ -470,6 +470,7 @@ export function LaunchForm({
         <TypeChoices
           sourceEngine={sourceType}
           targetEngine={text(values['target_engine'])}
+          targetVersion={text(values['target_version'])}
           value={text(values['type_overrides'])}
           onChange={changeTypeOverrides}
         />

@@ -45,13 +45,17 @@ def get_readiness_checks(db_type: str) -> tuple[ReadinessCheck, ...]:
         raise EngineNotFoundError(Msg("engines.not_supported", db_type=db_type)) from None
 
 
-def get_type_choices(source_engine: str, target_engine: str) -> tuple[TypeChoiceSpec, ...]:
+def get_type_choices(
+    source_engine: str, target_engine: str, target_version: str | None = None
+) -> tuple[TypeChoiceSpec, ...]:
     """Tipos con alternativas de tipo destino al migrar de ``source_engine`` a ``target_engine`` (util_bbdd 6.0.0).
+
+    Con ``target_version`` (util_bbdd 9.1.0), solo las alternativas de esa versión del destino o anteriores.
 
     Raises:
         EngineNotFoundError: Par no soportado por la migración.
     """
     try:
-        return migration_type_choices(source_engine.strip().lower(), target_engine.strip().lower())
+        return migration_type_choices(source_engine.strip().lower(), target_engine.strip().lower(), target_version)
     except UnknownEngineError:
         raise EngineNotFoundError(Msg("engines.not_supported", db_type=f"{source_engine} → {target_engine}")) from None

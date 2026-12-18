@@ -6990,6 +6990,21 @@
             "title": "Default",
             "type": "string"
           },
+          "min_version": {
+            "description": "Versión mínima del motor destino de cada alternativa, en su orden; null = cualquiera (util_bbdd 9.1.0)",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Min Version",
+            "type": "array"
+          },
           "reason": {
             "description": "Motivo (en español)",
             "title": "Reason",
@@ -6999,6 +7014,21 @@
             "description": "Tipo origen (mayúsculas, sin parámetros): clave de type_overrides",
             "title": "Source Type",
             "type": "string"
+          },
+          "value_adapters": {
+            "description": "Conversión de valores que hace la carga para cada alternativa, en su orden; null = ninguna (util_bbdd 9.1.0)",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Value Adapters",
+            "type": "array"
           }
         },
         "required": [
@@ -10480,6 +10510,25 @@
               "minLength": 1,
               "title": "Target",
               "type": "string"
+            }
+          },
+          {
+            "description": "Versión del motor destino (p. ej. 10.11, 23, 16.0): solo las alternativas que tiene",
+            "in": "query",
+            "name": "target_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{1,4}(\\.\\d{1,4}){0,3}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Versión del motor destino (p. ej. 10.11, 23, 16.0): solo las alternativas que tiene",
+              "title": "Target Version"
             }
           }
         ],

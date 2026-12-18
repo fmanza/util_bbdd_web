@@ -51,6 +51,19 @@ def _job_error(exc: Exception) -> JobError:
     if isinstance(exc, JobError):
         return exc
     code = getattr(exc, "code", None)  # util_bbdd 6.0.0: código estable de la validación (G58)
+    if code == "MIGRATE_TYPE_OVERRIDE_UNAVAILABLE":  # util_bbdd 9.1.0: la versión del destino no la tiene
+        params = getattr(exc, "params", {})
+        return JobError(
+            "invalid_params",
+            Msg(
+                "jobs.migrate.type_override_unavailable",
+                source_type=str(params.get("source_type", "")),
+                target_type=str(params.get("target_type", "")),
+                version=str(params.get("min_version") or "—"),
+            ),
+        )
+    if code == "MIGRATE_TYPE_OVERRIDE_NEEDS_EXTENDED":
+        return JobError("invalid_params", Msg("jobs.migrate.type_override_needs_extended"))
     if code in {"MIGRATE_TYPE_OVERRIDE_INVALID", "MIGRATE_TYPE_OVERRIDE_NO_CHOICES"}:
         params = getattr(exc, "params", {})
         return JobError(

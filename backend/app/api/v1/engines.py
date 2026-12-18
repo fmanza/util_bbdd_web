@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query
 from app.api.deps import CurrentUser
 from app.api.v1.schemas import EngineDetailOut, EngineOut, ReadinessCheckOut, TypeChoiceOut
 from app.domain import engines
+from app.domain.runs.operations import TARGET_VERSION_PATTERN
 
 router = APIRouter(prefix="/engines", tags=["engines"])
 
@@ -31,9 +32,16 @@ def migration_type_choices(
     _: CurrentUser,
     source: Annotated[str, Query(min_length=1, max_length=32, description="Motor origen")],
     target: Annotated[str, Query(min_length=1, max_length=32, description="Motor destino")],
+    target_version: Annotated[
+        str | None,
+        Query(
+            pattern=TARGET_VERSION_PATTERN,
+            description="Versión del motor destino (p. ej. 10.11, 23, 16.0): solo las alternativas que tiene",
+        ),
+    ] = None,
 ) -> list[TypeChoiceOut]:
     """Tipos origen cuyo tipo destino se puede elegir con ``type_overrides`` en ``migrate_plan`` (util_bbdd 6.0.0)."""
-    return [TypeChoiceOut.model_validate(c) for c in engines.get_type_choices(source, target)]
+    return [TypeChoiceOut.model_validate(c) for c in engines.get_type_choices(source, target, target_version)]
 
 
 @router.get(

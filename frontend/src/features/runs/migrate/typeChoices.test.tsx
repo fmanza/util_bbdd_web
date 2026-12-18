@@ -38,7 +38,8 @@ const MIGRATE_PLAN: Operation = {
   params: [
     param('source_connection', 'connection', { required: true }),
     param('source_schema', 'string'),
-    param('target_engine', 'string', { required: true, options: ['mariadb', 'postgresql'] }),
+    param('target_engine', 'string', { required: true, options: ['mariadb', 'postgresql', 'sqlserver'] }),
+    param('target_version', 'string', { group: 'general' }),
     param('type_overrides', 'string', { group: 'types' }),
   ],
 };
@@ -60,6 +61,16 @@ const CHOICES = [
   },
 ];
 
+const WITH_VERSION = {
+  source_type: 'RAW(16)',
+  default: 'BYTEA',
+  alternatives: ['UUID'],
+  code: 'TYPE_CHOICE_VALUE_CONVERSION',
+  reason: 'uuid',
+  min_version: ['10'],
+  value_adapters: ['uuid_from_bytes'],
+};
+
 function stubForm() {
   stubEventSource();
   return stubApi({
@@ -70,6 +81,15 @@ function stubForm() {
     'GET /api/v1/operations': { body: [NOOP, MIGRATE_PLAN] },
     'GET /api/v1/engines/migration/type-choices': (request: Request) => {
       const query = new URL(request.url).searchParams;
+      if (query.get('target') === 'sqlserver') {
+        // util_bbdd 9.1.0: con la versión del destino solo vuelven las alternativas que tiene
+        return {
+          body:
+            query.get('target_version') === '9'
+              ? [{ ...WITH_VERSION, alternatives: [], min_version: [] }]
+              : [WITH_VERSION],
+        };
+      }
       return { body: query.get('source') === 'oracle' && query.get('target') === 'mariadb' ? CHOICES : [] };
     },
     'POST /api/v1/projects/5/runs': { status: 202, body: { ...RUN, status: 'queued' } },
@@ -102,6 +122,34 @@ describe('tipos de datos del plan de migración', () => {
       operation: 'migrate_plan',
       params: { source_connection: 'ventas', target_engine: 'mariadb', type_overrides: 'DATE=DATE' },
     });
+  });
+
+  it('muestra la versión mínima de cada alternativa y la pide a la API con la versión del destino', async () => {
+    const fetchMock = stubForm();
+    const user = userEvent.setup();
+    renderRoute('/projects/5');
+    await user.click(await screen.findByRole('button', { name: 'Lanzar ejecución' }));
+    const dialog = await screen.findByRole('dialog');
+    await chooseOperation(user, dialog, MIGRATE_PLAN.title);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Conexión origen' }), 'ventas');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Motor destino' }), 'sqlserver');
+
+    const types = within(dialog).getByRole('group', { name: 'Tipos de datos' });
+    const raw = await within(types).findByRole('combobox', { name: /^RAW\(16\)/ });
+    expect(within(raw).getByRole('option', { name: 'UUID (desde la 10)' })).toBeInTheDocument();
+    expect(within(types).getByText(/convertir los valores al copiar/)).toBeInTheDocument();
+
+    await user.type(within(dialog).getByRole('textbox', { name: 'Versión del destino' }), '9');
+    await waitFor(() =>
+      expect(
+        callsTo(fetchMock, 'GET', '/api/v1/engines/migration/type-choices').some(
+          (r) => new URL(r.url).searchParams.get('target_version') === '9',
+        ),
+      ).toBe(true),
+    );
+    await waitFor(() =>
+      expect(within(types).queryByRole('option', { name: /UUID/ })).not.toBeInTheDocument(),
+    );
   });
 
   it('sin alternativas para el par lo dice y no envía tipos', async () => {

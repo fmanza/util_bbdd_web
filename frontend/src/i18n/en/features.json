@@ -722,6 +722,8 @@
         "target_engine": "Target engine",
         "view_strategy": "Views",
         "number_fallback": "NUMBER without precision",
+        "numeric_fallback": "NUMERIC without precision",
+        "target_version": "Target version",
         "charset": "Charset",
         "collation": "Collation",
         "storage_engine": "Storage engine",
@@ -729,6 +731,8 @@
         "sql_server_collation": "Collation",
         "pg_schema": "Target schema",
         "oracle_identity_mode": "Auto-increment columns",
+        "oracle_length_semantics": "VARCHAR2 length",
+        "oracle_max_string_size": "MAX_STRING_SIZE",
         "table_include": "Include (patterns)",
         "table_exclude": "Exclude (patterns)",
         "type_overrides": "Data types"
@@ -965,6 +969,14 @@
       "row_count": {
         "exact": "Exact (COUNT(*) on each table)",
         "estimate": "Estimated (engine statistics)"
+      },
+      "oracle_length_semantics": {
+        "CHAR": "In characters (CHAR)",
+        "BYTE": "In bytes (BYTE, as up to util_bbdd 9.0)"
+      },
+      "oracle_max_string_size": {
+        "4000": "STANDARD (4000)",
+        "32767": "EXTENDED (32767)"
       }
     },
     "options": {
@@ -1121,8 +1133,14 @@
         "TYPE_CHOICE_DATE_HAS_TIME": "Oracle DATE includes the time; DATE only if the column does not use it.",
         "TYPE_CHOICE_TIME_ZONE": "Time zone: one type keeps it and the other does not.",
         "TYPE_CHOICE_NATIVE_TYPE": "The target has a native type (depending on its version).",
-        "TYPE_CHOICE_SAME_RANGE": "Alternative with the same range of values."
-      }
+        "TYPE_CHOICE_SAME_RANGE": "Alternative with the same range of values.",
+        "TYPE_CHOICE_BOOLEAN": "Boolean: the target logical type only if the column holds 0 and 1.",
+        "TYPE_CHOICE_INLINE_TEXT": "Long text: a VARCHAR can be compared and indexed, if the values fit.",
+        "TYPE_CHOICE_NARROWER_RANGE": "Narrower alternative: only if the values fit.",
+        "TYPE_CHOICE_SMALLER_STORAGE": "Alternative that takes less space, with the same use.",
+        "TYPE_CHOICE_VALUE_CONVERSION": "The chosen type needs the values converted when copying the data (the load does it)."
+      },
+      "since": "{{type}} (since {{version}})"
     }
   },
   "explorer": {

@@ -74,7 +74,12 @@ class PlannerOptions:
 
     charset: str | None = None
     collation: str | None = None
-    number_fallback: Literal["DOUBLE", "DECIMAL(38,10)", "DECIMAL(18,4)"] = "DOUBLE"
+    number_fallback: Literal["DOUBLE", "DECIMAL(38,10)", "DECIMAL(18,4)", "NUMERIC"] = "DOUBLE"
+    #: util_bbdd 9.1.0: versión del destino, NUMERIC de PostgreSQL sin precisión y texto en destino Oracle
+    target_version: str | None = None
+    numeric_fallback: Literal["DECIMAL(38,10)", "NUMERIC", "DOUBLE"] = "DECIMAL(38,10)"
+    oracle_length_semantics: Literal["CHAR", "BYTE"] = "CHAR"
+    oracle_max_string_size: Literal["4000", "32767"] = "4000"
     storage_engine: str = "InnoDB"
     int_display_width: int = 11
     sql_server_collation: str | None = None
@@ -100,6 +105,10 @@ class PlannerOptions:
             "oracle_identity_mode": ORACLE_IDENTITY_MODES[self.oracle_identity_mode],
             "view_strategy": self.view_strategy,
             "type_overrides": dict(self.type_overrides) or None,
+            "target_version": self.target_version,
+            "numeric_fallback": self.numeric_fallback,
+            "oracle_length_semantics": self.oracle_length_semantics,
+            "oracle_max_string_size": int(self.oracle_max_string_size),
         }
         return {key: value for key, value in values.items() if value is not None}
 

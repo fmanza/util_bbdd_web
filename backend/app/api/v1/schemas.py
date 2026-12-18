@@ -371,6 +371,16 @@ class TypeChoiceOut(_Out):
     alternatives: list[str] = Field(description="Otros tipos destino admitidos")
     code: str = Field(description="Código estable del motivo")
     reason: str = Field(description="Motivo (en español)")
+    min_version: list[str | None] = Field(
+        default_factory=list,
+        description="Versión mínima del motor destino de cada alternativa, en su orden; null = cualquiera "
+        "(util_bbdd 9.1.0)",
+    )
+    value_adapters: list[str | None] = Field(
+        default_factory=list,
+        description="Conversión de valores que hace la carga para cada alternativa, en su orden; null = ninguna "
+        "(util_bbdd 9.1.0)",
+    )
 
 
 class EngineOut(_Out):

@@ -89,6 +89,8 @@ ES: Final[dict[str, str]] = {
     "jobs.migrate.engines_unsupported": "Combinación de motores no soportada por util_bbdd.",
     "jobs.migrate.no_matching_tables": "Ninguna tabla ni vista del schema casa con el filtro de tablas.",
     "jobs.migrate.type_override_invalid": "Tipos de datos: {target_type} no es una alternativa de {source_type} para ese par de motores.",
+    "jobs.migrate.type_override_unavailable": "Tipos de datos: {target_type} para {source_type} no existe en esa versión del motor destino (desde {version}).",
+    "jobs.migrate.type_override_needs_extended": "Tipos de datos: VARCHAR2(32767 CHAR) exige MAX_STRING_SIZE=EXTENDED (32767) en la BD Oracle destino.",
     "jobs.migrate.plan_gone": "El plan ya no existe.",
     "jobs.migrate.plan_unavailable": "El plan ya no está disponible (¿purgado?).",
     "jobs.migrate.plan_outdated": (
@@ -230,6 +232,8 @@ EN: Final[dict[str, str]] = {
     "jobs.migrate.engines_unsupported": "Engine combination not supported by util_bbdd.",
     "jobs.migrate.no_matching_tables": "No table or view in the schema matches the table filter.",
     "jobs.migrate.type_override_invalid": "Data types: {target_type} is not an alternative for {source_type} for that pair of engines.",
+    "jobs.migrate.type_override_unavailable": "Data types: {target_type} for {source_type} does not exist in that version of the target engine (since {version}).",
+    "jobs.migrate.type_override_needs_extended": "Data types: VARCHAR2(32767 CHAR) requires MAX_STRING_SIZE=EXTENDED (32767) in the target Oracle database.",
     "jobs.migrate.plan_gone": "The plan no longer exists.",
     "jobs.migrate.plan_unavailable": "The plan is no longer available (purged?).",
     "jobs.migrate.plan_outdated": "The plan was generated with another version of util_bbdd or is damaged: plan again.",

@@ -381,6 +381,8 @@ MigrationEngine = Literal["mariadb", "mysql", "sqlserver", "postgresql", "oracle
 
 #: ``type_overrides`` de ``migrate_plan``: pares ``TIPO=TIPO DESTINO`` separados por ``;`` (util_bbdd 6.0.0).
 TYPE_OVERRIDES_PATTERN = r"^[A-Za-z0-9_ (),=;]{1,1000}$"
+#: Versión del motor destino (util_bbdd 9.1.0): números separados por puntos (``10.11``, ``23``, ``16.0``).
+TARGET_VERSION_PATTERN = r"^\d{1,4}(\.\d{1,4}){0,3}$"
 _TYPE_NAME = r"[A-Za-z][A-Za-z0-9_ (),]{0,63}"
 
 
@@ -419,8 +421,24 @@ class MigratePlanParams(BaseModel):
     view_strategy: Literal["auto", "transpile", "passthrough"] = _group(
         "general", "auto", "Vistas: reescribirlas al dialecto destino (auto/transpile) o copiarlas sin cambios."
     )
-    number_fallback: Literal["DOUBLE", "DECIMAL(38,10)", "DECIMAL(18,4)"] = _group(
-        "general", "DOUBLE", "Tipo destino para NUMBER de Oracle sin precisión (origen Oracle)."
+    target_version: str | None = _group(
+        "general",
+        None,
+        "Versión del motor destino (p. ej. 10.11, 23, 16.0): limita los tipos elegibles a los que tiene; vacío = no se "
+        "comprueba la versión.",
+        pattern=TARGET_VERSION_PATTERN,
+    )
+    number_fallback: Literal["DOUBLE", "DECIMAL(38,10)", "DECIMAL(18,4)", "NUMERIC"] = _group(
+        "general",
+        "DOUBLE",
+        "Tipo destino para NUMBER de Oracle sin precisión (origen Oracle); NUMERIC es el decimal exacto más amplio del "
+        "destino.",
+    )
+    numeric_fallback: Literal["DECIMAL(38,10)", "NUMERIC", "DOUBLE"] = _group(
+        "general",
+        "DECIMAL(38,10)",
+        "Tipo destino para NUMERIC/DECIMAL de PostgreSQL sin precisión (origen PostgreSQL); NUMERIC es el decimal "
+        "exacto más amplio del destino.",
     )
     charset: str | None = _group("mysql", None, "CHARACTER SET (destino MariaDB/MySQL).", pattern=_CHARSET_PATTERN)
     collation: str | None = _group("mysql", None, "COLLATE (destino MariaDB/MySQL).", pattern=_CHARSET_PATTERN)
@@ -436,6 +454,18 @@ class MigratePlanParams(BaseModel):
     )
     oracle_identity_mode: Literal["sequence_trigger", "identity"] = _group(
         "oracle", "sequence_trigger", "Autoincrementales en destino Oracle: secuencia + trigger o IDENTITY."
+    )
+    oracle_length_semantics: Literal["CHAR", "BYTE"] = _group(
+        "oracle",
+        "CHAR",
+        "Longitud de VARCHAR2 en destino Oracle: en caracteres, como el origen (CHAR), o en bytes según "
+        "NLS_LENGTH_SEMANTICS (BYTE, como hasta util_bbdd 9.0).",
+    )
+    oracle_max_string_size: Literal["4000", "32767"] = _group(
+        "oracle",
+        "4000",
+        "MAX_STRING_SIZE de la BD Oracle destino: STANDARD (4000) o EXTENDED (32767). Con 32767 el texto largo puede "
+        "ir a VARCHAR2(32767 CHAR) en lugar de CLOB.",
     )
     table_include: str | None = _filter_field(
         f"Patrones de las tablas y vistas que se migran, {_INCLUDE_HELP} Vacío = todas. Las rutinas no se filtran."

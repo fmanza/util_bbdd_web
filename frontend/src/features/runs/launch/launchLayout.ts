@@ -135,12 +135,17 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
     SOURCE(['source_connection', 'source_schema']),
     TARGET([
       'target_engine',
+      'target_version',
       { group: 'mysql' },
       { group: 'sqlserver' },
       { group: 'postgresql' },
       { group: 'oracle' },
     ]),
-    { id: 'general', title: 'runs.groups.general', items: ['view_strategy', 'number_fallback'] },
+    {
+      id: 'general',
+      title: 'runs.groups.general',
+      items: ['view_strategy', 'number_fallback', 'numeric_fallback'],
+    },
     FILTER(['table_include', 'table_exclude'], 'patternPreview'),
     // 2.8.0 (util_bbdd 6.0.0, G59): tipo destino elegido por tipo origen
     {

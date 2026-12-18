@@ -4845,6 +4845,11 @@ export interface components {
              */
             default: string;
             /**
+             * Min Version
+             * @description Versión mínima del motor destino de cada alternativa, en su orden; null = cualquiera (util_bbdd 9.1.0)
+             */
+            min_version?: (string | null)[];
+            /**
              * Reason
              * @description Motivo (en español)
              */
@@ -4854,6 +4859,11 @@ export interface components {
              * @description Tipo origen (mayúsculas, sin parámetros): clave de type_overrides
              */
             source_type: string;
+            /**
+             * Value Adapters
+             * @description Conversión de valores que hace la carga para cada alternativa, en su orden; null = ninguna (util_bbdd 9.1.0)
+             */
+            value_adapters?: (string | null)[];
         };
         /**
          * UploadInfoOut
@@ -7519,6 +7529,8 @@ export interface operations {
                 source: string;
                 /** @description Motor destino */
                 target: string;
+                /** @description Versión del motor destino (p. ej. 10.11, 23, 16.0): solo las alternativas que tiene */
+                target_version?: string | null;
             };
             header?: never;
             path?: never;

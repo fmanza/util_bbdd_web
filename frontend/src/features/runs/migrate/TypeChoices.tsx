@@ -11,6 +11,8 @@ interface Props {
   sourceEngine: string | undefined;
   /** Motor destino elegido (`target_engine`). */
   targetEngine: string | undefined;
+  /** Versión del destino (`target_version`, util_bbdd 9.1.0): quita las alternativas que esa versión no tiene. */
+  targetVersion?: string | undefined;
   value: string | null | undefined;
   onChange: (value: string | null) => void;
 }
@@ -20,9 +22,9 @@ interface Props {
  * que tiene alternativas en el par de motores; vacío = el tipo por defecto. La elección es por tipo, para todas las
  * columnas de ese tipo.
  */
-export function TypeChoices({ sourceEngine, targetEngine, value, onChange }: Props) {
+export function TypeChoices({ sourceEngine, targetEngine, targetVersion, value, onChange }: Props) {
   const { t } = useTranslation();
-  const choices = useTypeChoices(sourceEngine, targetEngine);
+  const choices = useTypeChoices(sourceEngine, targetEngine, targetVersion);
   const overrides = parseOverrides(value);
 
   // Al cambiar el par de motores, se quitan las elecciones que ya no son válidas (el plan fallaría con ellas).
@@ -76,8 +78,13 @@ export function TypeChoices({ sourceEngine, targetEngine, value, onChange }: Pro
           data={[
             { value: '', label: t('runs.types.default', { type: choice.default }) },
             ...choice.alternatives
-              .filter((type) => type !== choice.default)
-              .map((type) => ({ value: type, label: type })),
+              .map((type, index) => ({ type, since: choice.min_version?.[index] ?? null }))
+              .filter(({ type }) => type !== choice.default)
+              .map(({ type, since }) => ({
+                value: type,
+                // Sin versión del destino, la mínima de la alternativa (util_bbdd 9.1.0).
+                label: since ? t('runs.types.since', { type, version: since }) : type,
+              })),
           ]}
         />
       ))}

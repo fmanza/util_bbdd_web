@@ -16,12 +16,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   total las marcan con «≈». Contrato: `row_count` en la vista previa y `source_rows_estimated`/`target_rows_estimated`
   por tabla.
 
+- Migración: opciones de util_bbdd 9.1.0 en el plan (W-B4). *Versión del destino* (`target_version`) limita los tipos
+  elegibles a los que esa versión tiene; *NUMERIC sin precisión* (`numeric_fallback`, origen PostgreSQL) y `NUMERIC`
+  en *NUMBER sin precisión*; en destino Oracle, *Longitud de VARCHAR2* (`CHAR`/`BYTE`) y *MAX_STRING_SIZE*
+  (4000/32767). «Tipos de datos» muestra la versión mínima de cada alternativa. Contrato: `GET
+  /engines/migration/type-choices?target_version=` y `min_version`/`value_adapters` en `TypeChoiceOut`. Errores
+  propios para una alternativa que la versión no tiene y para `VARCHAR2(32767 CHAR)` sin `EXTENDED`.
+
 ### Changed
 
 - **backend**: util_bbdd 9.1.0 (antes 9.0.1). Solo cambia util-bbdd en `uv.lock` (hash = `.sha256` de la release).
   Las novedades que usa la web van en las entradas de abajo; los cambios de comportamiento de util_bbdd (DDL de
   algunos tipos, más avisos `INFO` en los planes), en su CHANGELOG.
 
+- **Cambio de comportamiento** (util_bbdd 9.1.0): el plan hacia Oracle emite `VARCHAR2(n CHAR)` (la longitud en
+  caracteres, como el origen); *Longitud de VARCHAR2* = `BYTE` vuelve al `VARCHAR2(n)` de antes. Los planes ya
+  guardados no cambian.
 - Carga: el insert con «Paralelo» y un plan de varios hilos ya no junta el fichero en memoria: cada bloque va a su hilo
   y su transacción (`bulk_insert_from_chunks(parallel=…)`, util_bbdd 9.1.0, W-06), con como mucho el doble de bloques
   que hilos en memoria. «Desactivar índices» se puede combinar ahora con «Paralelo» (se desactivan una vez, antes de

@@ -35,14 +35,32 @@ export function useEngine(dbType: string | null | undefined) {
 
 export type TypeChoice = components['schemas']['TypeChoiceOut'];
 
-/** Tipos con alternativas de tipo destino al migrar de `source` a `target` (util_bbdd 6.0.0, `type_choices`). */
-export function useTypeChoices(source: string | null | undefined, target: string | null | undefined) {
+/** Versión del motor destino que acepta la API (`10.11`, `23`, `16.0`). */
+export const TARGET_VERSION = /^\d{1,4}(\.\d{1,4}){0,3}$/;
+
+/**
+ * Tipos con alternativas de tipo destino al migrar de `source` a `target` (util_bbdd 6.0.0, `type_choices`). Con una
+ * `version` válida del destino (util_bbdd 9.1.0), solo las alternativas que esa versión tiene; si no, todas con su
+ * versión mínima (`min_version`).
+ */
+export function useTypeChoices(
+  source: string | null | undefined,
+  target: string | null | undefined,
+  version?: string | null,
+) {
+  const targetVersion = version && TARGET_VERSION.test(version) ? version : undefined;
   return useQuery({
-    queryKey: ['engines', 'type-choices', source, target],
+    queryKey: ['engines', 'type-choices', source, target, targetVersion ?? null],
     queryFn: async () =>
       unwrap(
         await api.GET('/api/v1/engines/migration/type-choices', {
-          params: { query: { source: source ?? '', target: target ?? '' } },
+          params: {
+            query: {
+              source: source ?? '',
+              target: target ?? '',
+              ...(targetVersion ? { target_version: targetVersion } : {}),
+            },
+          },
         }),
       ),
     enabled: Boolean(source && target && source !== target),

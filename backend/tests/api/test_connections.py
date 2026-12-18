@@ -70,6 +70,19 @@ def test_migration_type_choices(user_client: TestClient) -> None:
     assert user_client.get(url, params={"source": "oracle", "target": "oracle"}).status_code == 404
 
 
+def test_migration_type_choices_by_target_version(user_client: TestClient) -> None:
+    """util_bbdd 9.1.0: ``min_version`` por alternativa y ``target_version`` para quitar las que no tiene."""
+    url = "/api/v1/engines/migration/type-choices"
+    every = user_client.get(url, params={"source": "postgresql", "target": "mariadb"}).json()
+    uuid = next(c for c in every if c["source_type"] == "UUID")
+    assert dict(zip(uuid["alternatives"], uuid["min_version"], strict=True))["UUID"] == "10.7"
+
+    old = user_client.get(url, params={"source": "postgresql", "target": "mariadb", "target_version": "10.6"}).json()
+    assert all("UUID" not in c["alternatives"] for c in old if c["source_type"] == "UUID")
+    bad = user_client.get(url, params={"source": "postgresql", "target": "mariadb", "target_version": "diez"})
+    assert bad.status_code == 422
+
+
 def test_engine_catalog_and_detail(user_client: TestClient) -> None:
     engines = user_client.get("/api/v1/engines").json()
     detail = user_client.get("/api/v1/engines/PostgreSQL").json()

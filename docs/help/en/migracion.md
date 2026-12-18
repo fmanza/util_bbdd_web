@@ -20,7 +20,12 @@ The **target engine** (different from the source) and its options:
   *INT display width* (the width of `INT` columns when coming from Oracle; 11 by default, 0 = no width).
 - SQL Server: per-column *Collation* (empty = the database's).
 - PostgreSQL: *Target schema* (the script starts with `SET search_path`).
-- Oracle: *Auto-increment columns* (sequence and trigger or `IDENTITY`).
+- Oracle: *Auto-increment columns* (sequence and trigger or `IDENTITY`), *VARCHAR2 length* (in characters, like the
+  source, or in bytes as up to util_bbdd 9.0) and the target database *MAX_STRING_SIZE* (with `EXTENDED`, 32767, long
+  text can be chosen as `VARCHAR2(32767 CHAR)` instead of `CLOB`).
+
+*Target version* (optional, e.g. `10.11`, `23`, `16.0`): the data types offer only what that version has (MariaDB
+`UUID` since 10.7, Oracle `BOOLEAN` since 23). Empty, all of them are offered with their minimum version.
 
 <a id="general"></a>
 
@@ -29,7 +34,9 @@ The **target engine** (different from the source) and its options:
 *Views*: what to do with their SQL. *Automatic (target engine)* (the default) rewrites it in the target dialect if the
 server can (it has `sqlglot`) and, otherwise, copies it as it is; *Rewrite (requires sqlglot)* requires being able to
 rewrite it; *Copy unchanged* leaves it untouched. A view that cannot be rewritten reliably is copied without
-rewriting, with a warning. *NUMBER without precision*: the target type for Oracle `NUMBER` columns without precision.
+rewriting, with a warning. *NUMBER without precision*: the target type for Oracle `NUMBER` columns without precision;
+*NUMERIC without precision*, the one for PostgreSQL `NUMERIC` columns without precision. `NUMERIC` in both is the
+widest exact decimal of the target.
 
 <a id="filter"></a>
 
@@ -48,6 +55,8 @@ or `DATE`. The card shows a selector for each type with alternatives for the cho
 you change the source connection or the target engine); empty = the default type. The choice applies to every column
 of that type, and each changed column gets an **INFO** warning in the plan, which also lists the chosen types. Since
 util_bbdd 6.0.0, `DATETIME(n)` with fractions of a second goes to Oracle as `TIMESTAMP(n)` without choosing anything.
+An alternative marked "(since N)" requires that version of the target; if its reason says the values must be converted
+(an Oracle `RAW(16)` as `UUID`), the data dump does it by itself.
 
 <a id="resultado"></a>
 
