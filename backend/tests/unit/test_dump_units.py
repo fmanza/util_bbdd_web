@@ -234,6 +234,43 @@ def test_work_dir_is_removed_when_util_bbdd_fails(tmp_path: Path, monkeypatch: p
     assert not (tmp_path / "work").exists()
 
 
+def test_run_dump_checks_the_structure_without_counting_rows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """W-01: al aplicar solo se compara la huella; los ``COUNT(*)`` de la vista previa no se repiten."""
+    from app.integrations.util_bbdd import dump as dump_module
+    from app.integrations.util_bbdd.catalog import build_params
+
+    for name in ("o.db", "d.db"):
+        con = sqlite3.connect(tmp_path / name)
+        con.execute("CREATE TABLE t (id INTEGER PRIMARY KEY)")
+        con.execute("INSERT INTO t VALUES (1)")
+        con.commit()
+        con.close()
+    source = Endpoint("sqlite", build_params("sqlite", {"database": str(tmp_path / "o.db")}), None)
+    target = Endpoint("sqlite", build_params("sqlite", {"database": str(tmp_path / "d.db")}), None)
+    options = DumpOptions()
+    preview = build_preview(source, target, options)
+    lean = build_preview(source, target, options, counts=False)
+    assert (preview["tables"][0]["source_rows"], preview["tables"][0]["target_rows"]) == (1, 1)
+    assert (lean["tables"][0]["source_rows"], lean["tables"][0]["target_rows"]) == (None, None)
+    assert lean["structure_hash"] == preview["structure_hash"]
+
+    counted: list[str] = []
+    real_count = dump_module._count
+    monkeypatch.setattr(dump_module, "_count", lambda *a: counted.append(a[1]) or real_count(*a))
+
+    def stop(self: Any, **_: Any) -> Any:
+        raise RuntimeError("parada tras comprobar la huella")
+
+    monkeypatch.setattr("util_bbdd.dump.DumpOrchestrator.run", stop)
+    with pytest.raises(RuntimeError, match="parada"):
+        run_dump(
+            source, target, options=options, expected_structure=preview["structure_hash"],
+            outputs_dir=tmp_path / "out", work_dir=tmp_path / "work",
+        )  # fmt: skip
+
+    assert counted == []
+
+
 def _event(phase: str, current: int, total: int | None, message: str = "") -> Any:
     from util_bbdd.progress import ProgressEvent
 

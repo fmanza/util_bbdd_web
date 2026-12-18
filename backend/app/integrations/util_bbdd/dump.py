@@ -151,8 +151,12 @@ def _source_tables(inspector: Any, schema: str | None, wanted: tuple[str, ...]) 
     return sorted({by_lower[t.lower()] for t in wanted})
 
 
-def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions) -> dict[str, Any]:
+def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, counts: bool = True) -> dict[str, Any]:
     """Vista previa (modo seco, solo lectura): orden por FK, ciclos, filas, columnas y avisos por tabla.
+
+    Con ``counts=False`` no cuenta filas (``source_rows`` y ``target_rows`` quedan en ``None``): lo usa ``run_dump``,
+    que solo necesita la huella, y se ahorra un ``COUNT(*)`` por tabla en cada lado (W-01). La huella no depende de
+    las filas.
 
     Raises:
         UnknownTablesError: Alguna tabla pedida no existe en el origen.
@@ -187,13 +191,13 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions) -> d
                 "target_table": table.target_table,
                 "position": position,
                 "in_cycle": table.table_name in in_cycle,
-                "source_rows": _count(source_engine, table.table_name, src_schema),
+                "source_rows": _count(source_engine, table.table_name, src_schema) if counts else None,
                 "target_rows": None,
                 "skipped_columns": list(table.skipped_columns),
                 "missing_target_columns": list(table.required_target_columns),
                 "outside_references": list(table.outside_references),
             }
-            if table.target_table is not None:
+            if counts and table.target_table is not None:
                 entry["target_rows"] = _count(target_engine, table.target_table, dst_schema)
             rows.append(entry)
     data = {
@@ -304,7 +308,7 @@ def run_dump(
     """
     from util_bbdd.audit import JsonLinesAuditSink
 
-    preview = build_preview(source, target, options)
+    preview = build_preview(source, target, options, counts=False)
     if preview["structure_hash"] != expected_structure:
         raise PreviewChangedError(preview["structure_hash"])
     rejects = outputs_dir / "rejects" / REJECTS_FILE

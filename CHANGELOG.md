@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- **backend**: aplicar un volcado ya no repite los `COUNT(*)` de la vista previa en cada tabla de origen y destino:
+  solo compara la huella de la estructura, que no depende de las filas (W-01).
+
 ### Fixed
 
 - **backend**: el plan de migración hacia Oracle con «IDENTITY» ya no falla. La web pasaba `identity` y util_bbdd solo
