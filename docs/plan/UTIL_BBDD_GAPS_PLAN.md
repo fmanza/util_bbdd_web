@@ -19,7 +19,9 @@ tiene sus fases, y **cada fase es un commit** en un solo repositorio.
   2.13.0). Ola 13 y W-15 hechas (util_bbdd 7.2.0 y 7.2.1, web 2.14.0 y 2.15.0). Ola 14 y W-16 hechas (util_bbdd
   8.0.0, web 3.0.0). Ola 15 (Grupo 15, sesión `.ai/sessions/2026-12-15-plan-pendientes/`) hecha: util_bbdd 8.0.1
   → web 3.1.2 y util_bbdd 8.1.0 → web 3.2.0 (registro en §6). Con 8.1.0 solo queda abierto G83 (con rodeo en la
-  web, 2026-12-17): G16, G69 y G70 son informativos.
+  web, 2026-12-17): G16, G69 y G70 son informativos. La 9.0.1 de util_bbdd resuelve G83 (web 3.2.2). Ola 16 (sesión
+  `.ai/sessions/2026-12-18-ola15-rendimiento-tipos/` de util_bbdd) hecha: util_bbdd 9.1.0 → web 3.3.0, G84-G89
+  (registro en §6).
 - **Base**: util_bbdd `4.0.1` (rama de trabajo) · util_bbdd_web `1.0.0` + cambios sin publicar, que fija
   util_bbdd `4.0.0` (wheel de GitHub Releases, ADR-006).
 - **Sesión**: `.ai/sessions/2026-10-25-plan-gaps/`.
@@ -1046,3 +1048,25 @@ de `tls_ca` (`5200726`) y `release: v8.1.0` (`0f5d55a`), PR #40 a `main`, tag `v
 | release | `4ba11e1` | util_bbdd_web **3.1.2** (PR #67) |
 | B5 | `730110f` | Pin 8.1.0; `query_timeout`/`lock_timeout` de MySQL/MariaDB y `tls_ca` de Oracle en el formulario; guías y GAPS (G73, G77) |
 | release | `fb2da19` | util_bbdd_web **3.2.0** (PR #68) |
+
+### Ola 16 — util_bbdd 9.1.0 (2026-12-18)
+
+Rendimiento de `bulk` y `dump` y selección de tipos entre motores (propuestas de
+`.ai/sessions/2026-12-17-propuestas-rendimiento-bulk-dump/` de util_bbdd), un commit por historia en la rama
+`feat/ola15-rendimiento-tipos` y una sola versión: **9.1.0**.
+
+### Web 3.3.0 — util_bbdd 9.1.0 (2026-12-18, rama `feat/ola15-rendimiento-tipos`)
+
+Parte A (sin cambio de pin): W-A1 a W-A7. Parte B, desarrollada contra la librería local y llevada a la rama tras
+fijar 9.1.0 (los commits se anotan al llevarlos):
+
+| Fase | Hueco | Notas |
+|---|---|---|
+| W-B0 | — | Pin util_bbdd 9.1.0 |
+| W-B1 | G84 | Aplicar el volcado no replanifica ni recuenta: huella de util_bbdd en la vista previa |
+| W-B2 | G85 | «Recuento de filas» exacto o estimado |
+| W-B3 | G86 | Insert en paralelo por bloques sin juntar el fichero; «Desactivar índices» con «Paralelo» |
+| W-B4 | G87 | Versión del destino, versión mínima por alternativa y opciones de texto y `NUMERIC` del planner |
+| W-B5 | G88 | Grupo «Datos y tipos», copia en el servidor, MiB por lote y avisos de tipos en la vista previa |
+| W-B6 | G89 | Tipo destino por columna: «Tipos elegibles» y «Replanificar» |
+| W-B7 | — | GAPS G84-G89 y este registro |
