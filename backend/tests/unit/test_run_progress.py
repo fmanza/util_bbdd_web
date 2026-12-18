@@ -152,7 +152,11 @@ def test_worker_never_kills_a_write_that_stops_between_steps(monkeypatch: pytest
     w.enforce()
     assert stopped == [] and w.children["ddl"].cancel_seen is not None
 
-    monkeypatch.setattr(worker_module.time, "monotonic", lambda: 3601.0)
+    # El límite de cada operación (W-05: 6 h para dump_apply y bulk_apply, el general para migrate_apply)
+    from app.domain.runs.limits import job_timeout
+
+    limit = job_timeout(operation, w.settings)
+    monkeypatch.setattr(worker_module.time, "monotonic", lambda: limit + 1.0)
     w.enforce()
     assert stopped == [("ddl", "job_timeout")]
 
