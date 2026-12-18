@@ -185,6 +185,35 @@ def test_noop_succeeds_with_artifacts_manifest_and_log(
     assert detail["duration_seconds"] is not None and detail["size_bytes"] > 0
 
 
+def test_finalize_hashes_each_artifact_once(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,
+    db: Session,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """W-10: al cerrar un run cada fichero se lee una sola vez para su SHA-256 (antes, dos veces)."""
+    from app.jobs.runner import finalize_run
+    from app.workspace import layout
+
+    run_id = str(launch(user_client, project["id"], steps=1, step_seconds=0)["id"])
+    run = wait_for(worker, db, run_id)
+    hashed: list[str] = []
+    real_sha = layout._sha256
+    monkeypatch.setattr(layout, "_sha256", lambda path: hashed.append(path.name) or real_sha(path))
+
+    assert finalize_run(run_id, "succeeded", only_if_running=False)
+
+    db.expire_all()
+    paths = sorted(a.path for a in db.scalars(select(Artifact).where(Artifact.run_id == run.id)))
+    assert len(hashed) == len(paths) and len(set(hashed)) == len(hashed)
+    assert "run.json" in paths and "outputs/markdown/resumen.md" in paths
+    directory = run_dir(settings.workspace_dir, str(run.workspace_path))
+    manifest = json.loads((directory / "run.json").read_text(encoding="utf-8"))
+    assert {a["path"] for a in manifest["artifacts"]} == set(paths) - {"run.json"}
+
+
 def test_artifact_download_preview_and_archive(
     user_client: TestClient, project: dict[str, object], worker: Worker, db: Session
 ) -> None:

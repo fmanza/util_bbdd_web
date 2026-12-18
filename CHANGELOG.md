@@ -14,6 +14,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   `dispose()` (W-08).
 - **backend**: la vista previa del volcado cuenta las filas de origen y destino en paralelo, con hasta 4 hilos por lado
   sobre el pool del engine (antes, una tabla tras otra) (W-03).
+- **backend**: al cerrar una ejecución, el SHA-256 de cada artefacto se calcula una sola vez y antes de abrir la
+  transacción de escritura de SQLite (antes, dos veces y la segunda con la transacción abierta) (W-10).
 
 ### Fixed
 

@@ -28,6 +28,7 @@ from app.workspace.layout import (
     MANIFEST,
     RUN_LOG,
     TEMPLATES_INPUT,
+    artifact_file,
     ensure_layout,
     run_dir,
     scan_artifacts,
@@ -164,6 +165,10 @@ def finalize_run(
         run = db.get(Run, run_id)
         if run is None or (only_if_running and run.status != "running"):
             return False
+        directory = run_dir(settings.workspace_dir, run.workspace_path) if run.workspace_path else None
+        # W-10: los hashes se calculan una vez y antes de tocar el ORM, sin la transacción de escritura de SQLite
+        # abierta; tras escribir ``run.json`` solo se añade el suyo.
+        files = scan_artifacts(directory, skip=frozenset({MANIFEST})) if directory and directory.exists() else []
         run.status = status
         run.phase = "done"
         run.finished_at = utcnow()
@@ -171,18 +176,13 @@ def finalize_run(
         run.error_detail = error_message.to_dict() if error_message else None
         run.error_message = error_message.render(DEFAULT_LANG)[:500] if error_message else None
         run.cancel_requested = False
-        directory = run_dir(settings.workspace_dir, run.workspace_path) if run.workspace_path else None
-        files = scan_artifacts(directory) if directory and directory.exists() else []
-        listed = [
-            {"path": f.path, "kind": f.kind, "size_bytes": f.size_bytes, "sha256": f.sha256}
-            for f in files
-            if f.path != MANIFEST
-        ]
-        run.manifest = _manifest(run, listed, _connections(db, run), _template_inputs(directory))
+        listed = [{"path": f.path, "kind": f.kind, "size_bytes": f.size_bytes, "sha256": f.sha256} for f in files]
+        with db.no_autoflush:
+            run.manifest = _manifest(run, listed, _connections(db, run), _template_inputs(directory))
         if directory is not None:
             ensure_layout(directory)
             write_json_atomic(directory / MANIFEST, run.manifest)
-            files = scan_artifacts(directory)
+            files = sorted([*files, artifact_file(directory, MANIFEST)], key=lambda f: f.path)
         db.execute(delete(Artifact).where(Artifact.run_id == run.id))
         for f in files:
             db.add(

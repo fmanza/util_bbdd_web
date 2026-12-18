@@ -166,8 +166,22 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def scan_artifacts(directory: Path) -> list[ArtifactFile]:
-    """Ficheros del run (``run.json``, ``logs/run.log`` y ``outputs/**``), sin enlaces simbólicos ni temporales."""
+def _artifact(base: Path, path: Path) -> ArtifactFile:
+    relative = PurePosixPath(path.relative_to(base).as_posix())
+    return ArtifactFile(
+        path=relative.as_posix(),
+        kind=_kind(relative),
+        mime=mime_type(relative.name),
+        size_bytes=path.stat().st_size,
+        sha256=_sha256(path),
+    )
+
+
+def scan_artifacts(directory: Path, *, skip: frozenset[str] = frozenset()) -> list[ArtifactFile]:
+    """Ficheros del run (``run.json``, ``logs/run.log`` y ``outputs/**``), sin enlaces simbólicos ni temporales.
+
+    ``skip``: rutas relativas (``run.json``) que no se leen ni se devuelven.
+    """
     files: list[ArtifactFile] = []
     base = directory.resolve()
     for path in sorted(base.rglob("*")):
@@ -176,16 +190,16 @@ def scan_artifacts(directory: Path) -> list[ArtifactFile]:
         relative = PurePosixPath(path.relative_to(base).as_posix())
         if relative.parts[0] not in ("outputs", "logs") and relative.as_posix() != MANIFEST:
             continue
-        files.append(
-            ArtifactFile(
-                path=relative.as_posix(),
-                kind=_kind(relative),
-                mime=mime_type(relative.name),
-                size_bytes=path.stat().st_size,
-                sha256=_sha256(path),
-            )
-        )
+        if relative.as_posix() in skip:
+            continue
+        files.append(_artifact(base, path))
     return files
+
+
+def artifact_file(directory: Path, relative: str) -> ArtifactFile:
+    """``ArtifactFile`` de un solo fichero del run (``run.json`` recién escrito), con su hash."""
+    base = directory.resolve()
+    return _artifact(base, base / relative)
 
 
 def directory_size(directory: Path) -> int:
