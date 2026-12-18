@@ -14,6 +14,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Changed
 
+- **backend**: util_bbdd 9.1.0 (antes 9.0.1). Solo cambia util-bbdd en `uv.lock` (hash = `.sha256` de la release).
+  Las novedades que usa la web van en las entradas de abajo; los cambios de comportamiento de util_bbdd (DDL de
+  algunos tipos, más avisos `INFO` en los planes), en su CHANGELOG.
+
 - **backend**: aplicar un volcado ya no repite los `COUNT(*)` de la vista previa en cada tabla de origen y destino:
   solo compara la huella de la estructura, que no depende de las filas (W-01).
 - **backend**: la carga y el volcado ya no abren una conexión directa por base de datos que no usaban (cuatro de más
