@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-20
+
 ### Changed
 
 - **backend**: util_bbdd 9.1.1 (antes 9.1.0). Solo cambia util-bbdd en `uv.lock` (hash = `.sha256` de la release).
