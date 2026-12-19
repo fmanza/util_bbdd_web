@@ -164,7 +164,7 @@ wheel de util_bbdd 4.0.0 en la release `v4.0.0` con hash en `uv.lock`.
 
 Resolver en util_bbdd los huecos de [UTIL_BBDD_GAPS.md](UTIL_BBDD_GAPS.md) y retirar los rodeos de la web, por
 tipo de ejecución y en paralelo en los dos repositorios: [UTIL_BBDD_GAPS_PLAN.md](UTIL_BBDD_GAPS_PLAN.md).
-Con util_bbdd 9.1.0 no queda ningún hueco abierto: G83 (valor por defecto del driver ODBC) se resolvió en la 9.0.1 y
+Con util_bbdd 9.1.1 no queda ningún hueco abierto: G83 (valor por defecto del driver ODBC) se resolvió en la 9.0.1 y
 la web retiró su rodeo, y G84-G89 (rendimiento y tipos) en la 9.1.0; G16, G69 y G70 son informativos (la web mantiene su bloqueo o su defensa) y G7 se cerró el 2026-12-16 (no es deuda).
 
 ## Después de la 1.0: documentación Markdown ✅

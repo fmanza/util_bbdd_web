@@ -5,6 +5,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- **backend**: util_bbdd 9.1.1 (antes 9.1.0). Solo cambia util-bbdd en `uv.lock` (hash = `.sha256` de la release).
+  La migración hacia Oracle ya no genera `NVARCHAR2`, `NCHAR` ni `CHAR` más largos de lo que Oracle admite (antes
+  ORA-00910): pasan al tipo que cabe con un aviso `WARNING` en el plan.
+
 ## [3.3.0] - 2026-12-19
 
 ### Added
