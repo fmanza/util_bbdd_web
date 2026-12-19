@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-19
+
 ### Added
 
 - Volcado: opciones de rendimiento nuevas en *Opciones avanzadas* (W-04). «Índices durante la carga» admite también
