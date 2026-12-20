@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
 import { useTypeChoices } from '../../engines/useEngines';
-import { formatOverrides, parseOverrides } from './typeOverrides';
+import { alternativeLabel, formatOverrides, parseOverrides } from './typeOverrides';
 
 interface Props {
   /** Motor de la conexión origen (`db_type`). */
@@ -78,12 +78,16 @@ export function TypeChoices({ sourceEngine, targetEngine, targetVersion, value, 
           data={[
             { value: '', label: t('runs.types.default', { type: choice.default }) },
             ...choice.alternatives
-              .map((type, index) => ({ type, since: choice.min_version?.[index] ?? null }))
+              .map((type, index) => ({
+                type,
+                since: choice.min_version?.[index] ?? null,
+                adapter: choice.value_adapters?.[index] ?? null,
+              }))
               .filter(({ type }) => type !== choice.default)
-              .map(({ type, since }) => ({
+              .map(({ type, since, adapter }) => ({
                 value: type,
-                // Sin versión del destino, la mínima de la alternativa (util_bbdd 9.1.0).
-                label: since ? t('runs.types.since', { type, version: since }) : type,
+                // Sin versión del destino, la mínima de la alternativa; y la conversión de valores (util_bbdd 9.1.0).
+                label: alternativeLabel(t, type, since, adapter),
               })),
           ]}
         />

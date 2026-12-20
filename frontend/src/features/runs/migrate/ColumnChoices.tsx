@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { useTypeChoices } from '../../engines/useEngines';
 import { canRole } from '../../projects/useProjects';
 import { type RunDetail, useLaunchRun } from '../useRuns';
-import { columnKey, formatOverrides } from './typeOverrides';
+import { alternativeLabel, choiceForProposals, columnKey, formatOverrides } from './typeOverrides';
 import type { MigrationPlan } from './useMigrate';
 
 function sameChoices(a: Record<string, string>, b: Record<string, string>): boolean {
@@ -27,6 +28,10 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
   const navigate = useNavigate();
   const launch = useLaunchRun(run.project_id);
   const editor = canRole(run.my_role, 'editor');
+  // Catálogo del par, para mostrar la versión mínima y la conversión de cada alternativa; sin él, solo los tipos.
+  const targetVersion =
+    typeof run.params['target_version'] === 'string' ? run.params['target_version'] : null;
+  const catalog = useTypeChoices(plan.source_engine, plan.target_engine, targetVersion);
   const columns = useMemo(
     () => (plan.warnings ?? []).filter((w) => w.code === 'TYPE_CHOICE_AVAILABLE' && w.column),
     [plan.warnings],
@@ -91,6 +96,7 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
           {filtered.slice(0, SHOWN).map((w) => {
             const key = columnKey(w.table, w.column);
             const [byDefault, ...alternatives] = w.proposals ?? [];
+            const choice = choiceForProposals(catalog.data, w.proposals);
             return (
               <Table.Tr key={key}>
                 <Table.Td>{key}</Table.Td>
@@ -119,7 +125,15 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
                             },
                           ]
                         : []),
-                      ...alternatives.map((type) => ({ value: type, label: type })),
+                      ...alternatives.map((type, index) => ({
+                        value: type,
+                        label: alternativeLabel(
+                          t,
+                          type,
+                          choice?.min_version?.[index],
+                          choice?.value_adapters?.[index],
+                        ),
+                      })),
                     ]}
                   />
                 </Table.Td>

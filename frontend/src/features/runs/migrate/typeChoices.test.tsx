@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 
 import { ADMIN, callsTo, session, stubApi } from '../../../test/api';
@@ -8,7 +9,7 @@ import { NOOP, ORACLE_CONNECTION, PROJECT, RUN, RUN_ID } from '../../../test/fix
 import { chooseOperation } from '../../../test/launch';
 import { renderRoute } from '../../../test/render';
 import type { Operation } from '../useRuns';
-import { formatOverrides, parseOverrides } from './typeOverrides';
+import { alternativeLabel, choiceForProposals, formatOverrides, parseOverrides } from './typeOverrides';
 
 // «Tipos de datos» del plan de migración (2.8.0, util_bbdd 6.0.0 `type_overrides`/`type_choices`).
 
@@ -136,7 +137,10 @@ describe('tipos de datos del plan de migración', () => {
 
     const types = within(dialog).getByRole('group', { name: 'Tipos de datos' });
     const raw = await within(types).findByRole('combobox', { name: /^RAW\(16\)/ });
-    expect(within(raw).getByRole('option', { name: 'UUID (desde la 10)' })).toBeInTheDocument();
+    // Versión mínima y conversión de valores de la alternativa (util_bbdd 9.1.0, W-1 de la ola 16).
+    expect(
+      within(raw).getByRole('option', { name: 'UUID (desde la 10) · convierte los valores: bytes → UUID' }),
+    ).toBeInTheDocument();
     expect(within(types).getByText(/convertir los valores al copiar/)).toBeInTheDocument();
 
     await user.type(within(dialog).getByRole('textbox', { name: 'Versión del destino' }), '9');
@@ -164,6 +168,26 @@ describe('tipos de datos del plan de migración', () => {
 
     const types = within(dialog).getByRole('group', { name: 'Tipos de datos' });
     expect(await within(types).findByText(/no tiene tipos con alternativas/)).toBeInTheDocument();
+  });
+});
+
+describe('alternativeLabel y choiceForProposals', () => {
+  const t = ((key: string, options?: Record<string, string>) =>
+    key === 'runs.types.since'
+      ? `${options?.type} (desde la ${options?.version})`
+      : key === 'runs.types.converts'
+        ? `${options?.label} · ${options?.adapter}`
+        : (options?.defaultValue ?? key)) as unknown as TFunction;
+
+  it('compone la versión mínima y la conversión, o solo el tipo', () => {
+    expect(alternativeLabel(t, 'UUID', '10', 'uuid_from_bytes')).toBe('UUID (desde la 10) · uuid_from_bytes');
+    expect(alternativeLabel(t, 'TIMESTAMP', null, null)).toBe('TIMESTAMP');
+  });
+
+  it('casa un aviso por sus proposals, sin distinguir mayúsculas', () => {
+    expect(choiceForProposals([WITH_VERSION], ['bytea', 'uuid'])).toBe(WITH_VERSION);
+    expect(choiceForProposals([WITH_VERSION], ['BYTEA'])).toBeUndefined();
+    expect(choiceForProposals(undefined, ['BYTEA', 'UUID'])).toBeUndefined();
   });
 });
 

@@ -47,6 +47,7 @@ function stubPlan({
   applications = [] as unknown[],
   role = 'owner',
   post = { status: 202, body: { ...RUN, id: DRY_ID, status: 'queued' } } as StubResponse,
+  extra = {} as Record<string, StubResponse>,
 } = {}) {
   stubEventSource();
   return stubApi({
@@ -62,6 +63,7 @@ function stubPlan({
     [`GET /api/v1/runs/${DRY_ID}`]: {
       body: { ...dryRun(new Date().toISOString()), status: 'queued', finished_at: null, my_role: 'owner' },
     },
+    ...extra,
   });
 }
 
@@ -211,6 +213,47 @@ describe('visor del plan', () => {
         column_overrides: 'public.clientes.notas=TEXT; clientes.datos=LONGTEXT',
       },
     });
+  });
+
+  it('muestra la versión mínima y la conversión de cada alternativa por columna (ola 16, W-1)', async () => {
+    const fetchMock = stubPlan({
+      plan: {
+        ...MIGRATION_PLAN,
+        warnings: [...MIGRATION_PLAN.warnings, eligible('uid', 'RAW', 'LONGBLOB', ['LONGBLOB', 'UUID'])],
+      },
+      extra: {
+        'GET /api/v1/engines/migration/type-choices': {
+          body: [
+            {
+              source_type: 'RAW(16)',
+              default: 'LONGBLOB',
+              alternatives: ['UUID'],
+              code: 'TYPE_CHOICE_VALUE_CONVERSION',
+              reason: 'uuid',
+              min_version: ['10.7'],
+              value_adapters: ['uuid_from_bytes'],
+            },
+          ],
+        },
+      },
+    });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PLAN_ID}`);
+
+    await user.click(await screen.findByRole('tab', { name: 'Tipos elegibles (1)' }));
+    const uid = screen.getByRole('combobox', { name: 'Tipo destino de clientes.uid' });
+    expect(
+      await within(uid).findByRole('option', {
+        name: 'UUID (desde la 10.7) · convierte los valores: bytes → UUID',
+      }),
+    ).toHaveValue('UUID');
+    const query = new URL(callsTo(fetchMock, 'GET', '/api/v1/engines/migration/type-choices')[0]?.url ?? '')
+      .searchParams;
+    expect([query.get('source'), query.get('target')]).toEqual([
+      MIGRATION_PLAN.source_engine,
+      MIGRATION_PLAN.target_engine,
+    ]);
   });
 
   it('sin rol editor se ven los tipos elegibles pero no se replanifica (W-B6)', async () => {

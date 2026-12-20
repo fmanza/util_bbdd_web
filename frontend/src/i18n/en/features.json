@@ -1190,7 +1190,15 @@
         "TYPE_CHOICE_SMALLER_STORAGE": "Alternative that takes less space, with the same use.",
         "TYPE_CHOICE_VALUE_CONVERSION": "The chosen type needs the values converted when copying the data (the load does it)."
       },
-      "since": "{{type}} (since {{version}})"
+      "since": "{{type}} (since {{version}})",
+      "converts": "{{label}} · converts values: {{adapter}}",
+      "adapter": {
+        "uuid_from_bytes": "bytes → UUID",
+        "uuid_to_bytes": "UUID → bytes",
+        "bool_to_char": "boolean → 'Y'/'N'",
+        "timedelta_to_micros": "interval → microseconds",
+        "timedelta_to_text": "interval → ISO 8601 text"
+      }
     }
   },
   "explorer": {
