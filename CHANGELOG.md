@@ -22,6 +22,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   traducido con el tipo emitido y, si cabría con `MAX_STRING_SIZE=EXTENDED`, la alternativa (p. ej. «Con
   MAX_STRING_SIZE=EXTENDED (32767) sería VARCHAR2(5000 CHAR)»). El resumen agrupa por código los avisos que lo tienen
   (antes, una fila por mensaje: una por longitud) y «Ver» filtra por ese código (W-5, util_bbdd 9.2.0).
+- Migración, tipos de datos de util_bbdd 9.2.0: `NVARCHAR`/`NCHAR` de SQL Server de más de 2000 caracteres hacia
+  Oracle pueden elegir `VARCHAR2(n CHAR)` en lugar de `NCLOB`, y un `ENUM` de MariaDB/MySQL, texto con `CHECK` que solo
+  admite sus valores. Sus motivos están traducidos y la etiqueta explica qué es `n` (la longitud de la columna o del
+  valor más largo); el valor se envía tal cual. La ayuda de *MAX_STRING_SIZE* dice que con `EXTENDED` el binario va a
+  `RAW` hasta 32767 bytes (W-6).
 
 ### Fixed
 

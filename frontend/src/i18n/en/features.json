@@ -1189,7 +1189,9 @@
         "TYPE_CHOICE_INLINE_TEXT": "Long text: a VARCHAR can be compared and indexed, if the values fit.",
         "TYPE_CHOICE_NARROWER_RANGE": "Narrower alternative: only if the values fit.",
         "TYPE_CHOICE_SMALLER_STORAGE": "Alternative that takes less space, with the same use.",
-        "TYPE_CHOICE_VALUE_CONVERSION": "The chosen type needs the values converted when copying the data (the load does it)."
+        "TYPE_CHOICE_VALUE_CONVERSION": "The chosen type needs the values converted when copying the data (the load does it).",
+        "TYPE_CHOICE_INLINE_TEXT_MAY_NOT_FIT": "Long national text: VARCHAR2(n CHAR) stores it inline (can be compared and indexed), but with multibyte characters it may not fit in 4000 bytes.",
+        "TYPE_CHOICE_ENUM_CHECK": "ENUM: the target has none. Free text (default) or text with a CHECK that only accepts the ENUM values."
       },
       "since": "{{type}} (since {{version}})",
       "converts": "{{label}} · converts values: {{adapter}}",
@@ -1202,7 +1204,9 @@
       },
       "removed_one": "One choice that this target no longer accepts was removed: {{list}}.",
       "removed_other": "{{count}} choices that this target no longer accepts were removed: {{list}}.",
-      "removedClose": "Close the notice"
+      "removedClose": "Close the notice",
+      "columnLength": "{{type}} · n = column length",
+      "enumCheck": "{{type}} · n = longest value; only accepts the ENUM values"
     }
   },
   "explorer": {

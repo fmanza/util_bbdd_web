@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { TFunction } from 'i18next';
+import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
 
 import { ADMIN, callsTo, session, stubApi } from '../../../test/api';
@@ -8,6 +9,8 @@ import { stubEventSource } from '../../../test/eventSource';
 import { NOOP, ORACLE_CONNECTION, PROJECT, RUN, RUN_ID } from '../../../test/fixtures_runs';
 import { chooseOperation } from '../../../test/launch';
 import { renderRoute } from '../../../test/render';
+import enFeatures from '../../../i18n/en/features.json';
+import esFeatures from '../../../i18n/es/features.json';
 import type { Operation } from '../useRuns';
 import { alternativeLabel, choiceForProposals, formatOverrides, parseOverrides } from './typeOverrides';
 
@@ -97,6 +100,15 @@ const TEXT_CHOICE = {
   reason: 'texto',
 };
 
+// util_bbdd 9.2.0 (L5): ENUM con CHECK, de la longitud del valor más largo.
+const ENUM_CHOICE = {
+  source_type: 'ENUM',
+  default: 'VARCHAR2(255 CHAR)',
+  alternatives: ['VARCHAR2(n CHAR) CHECK'],
+  code: 'TYPE_CHOICE_ENUM_CHECK',
+  reason: 'enum',
+};
+
 function stubForm() {
   stubEventSource();
   return stubApi({
@@ -111,7 +123,7 @@ function stubForm() {
         // util_bbdd 9.2.0: con MAX_STRING_SIZE=4000 no se ofrece VARCHAR2(32767 CHAR)
         const extended = query.get('oracle_max_string_size') === '32767';
         const alternatives = ['VARCHAR2(4000 CHAR)', ...(extended ? ['VARCHAR2(32767 CHAR)'] : [])];
-        return { body: [{ ...TEXT_CHOICE, alternatives }] };
+        return { body: [ENUM_CHOICE, { ...TEXT_CHOICE, alternatives }] };
       }
       if (query.get('target') === 'sqlserver') {
         // util_bbdd 9.1.0: con la versión del destino solo vuelven las alternativas que tiene
@@ -198,6 +210,15 @@ describe('tipos de datos del plan de migración', () => {
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Motor destino' }), 'oracle');
     const types = within(dialog).getByRole('group', { name: 'Tipos de datos' });
 
+    // ENUM con CHECK (W-6): motivo traducido y qué es n en la alternativa.
+    const enumSelect = await within(types).findByRole('combobox', { name: /^ENUM/ });
+    expect(within(types).getByText(/solo admite los valores del ENUM\.$/)).toBeInTheDocument();
+    expect(
+      within(enumSelect).getByRole('option', {
+        name: 'VARCHAR2(n CHAR) CHECK · n = valor más largo; solo admite los valores del ENUM',
+      }),
+    ).toHaveValue('VARCHAR2(n CHAR) CHECK');
+
     // Con el valor por defecto (4000, STANDARD) la alternativa de EXTENDED no se ofrece.
     let text = await within(types).findByRole('combobox', { name: /^TEXT/ });
     expect(within(text).queryByRole('option', { name: 'VARCHAR2(32767 CHAR)' })).not.toBeInTheDocument();
@@ -264,6 +285,43 @@ describe('alternativeLabel y choiceForProposals', () => {
     expect(choiceForProposals([WITH_VERSION], ['bytea', 'uuid'])).toBe(WITH_VERSION);
     expect(choiceForProposals([WITH_VERSION], ['BYTEA'])).toBeUndefined();
     expect(choiceForProposals(undefined, ['BYTEA', 'UUID'])).toBeUndefined();
+  });
+});
+
+describe('alternativas de util_bbdd 9.2.0 (W-6)', () => {
+  const i18n = createInstance();
+  void i18n.init({
+    resources: { es: { translation: esFeatures }, en: { translation: enFeatures } },
+    lng: 'es',
+    interpolation: { escapeValue: false },
+  });
+
+  it('explican n y CHECK, con la versión mínima y la conversión si las hay', () => {
+    const es = i18n.getFixedT('es');
+    expect(alternativeLabel(es, 'VARCHAR2(n CHAR)', null, null)).toBe(
+      'VARCHAR2(n CHAR) · n = longitud de la columna',
+    );
+    expect(alternativeLabel(es, 'VARCHAR(n) CHECK', null, null)).toBe(
+      'VARCHAR(n) CHECK · n = valor más largo; solo admite los valores del ENUM',
+    );
+    expect(alternativeLabel(es, 'NVARCHAR(n) CHECK', '2016', null)).toBe(
+      'NVARCHAR(n) CHECK · n = valor más largo; solo admite los valores del ENUM (desde la 2016)',
+    );
+    expect(alternativeLabel(i18n.getFixedT('en'), 'VARCHAR2(n CHAR)', null, null)).toBe(
+      'VARCHAR2(n CHAR) · n = column length',
+    );
+    // Sin n ni CHECK, como antes (NVARCHAR(MAX) o NUMBER(1,0) no son la plantilla de longitud).
+    expect(alternativeLabel(es, 'NVARCHAR(MAX)', null, null)).toBe('NVARCHAR(MAX)');
+    expect(alternativeLabel(es, 'NUMBER(1,0)', null, null)).toBe('NUMBER(1,0)');
+  });
+
+  it('los motivos nuevos están traducidos en los dos idiomas', () => {
+    for (const lng of ['es', 'en']) {
+      const t = i18n.getFixedT(lng);
+      for (const code of ['TYPE_CHOICE_INLINE_TEXT_MAY_NOT_FIT', 'TYPE_CHOICE_ENUM_CHECK']) {
+        expect(t(`runs.types.reason.${code}`)).not.toBe(`runs.types.reason.${code}`);
+      }
+    }
   });
 });
 

@@ -22,7 +22,8 @@ The **target engine** (different from the source) and its options:
 - PostgreSQL: *Target schema* (the script starts with `SET search_path`).
 - Oracle: *Auto-increment columns* (sequence and trigger or `IDENTITY`), *VARCHAR2 length* (in characters, like the
   source, or in bytes as up to util_bbdd 9.0) and the target database *MAX_STRING_SIZE* (with `EXTENDED`, 32767, long
-  text can be chosen as `VARCHAR2(32767 CHAR)` instead of `CLOB`).
+  text can be chosen as `VARCHAR2(32767 CHAR)` instead of `CLOB`, and binary goes to `RAW` up to 32767 bytes instead
+  of `BLOB`; with `STANDARD`, `RAW` holds 2000). *Data types* only offers what fits in the chosen value.
 
 *Target version* (optional, e.g. `10.11`, `23`, `16.0`): the data types offer only what that version has (MariaDB
 `UUID` since 10.7, Oracle `BOOLEAN` since 23). Empty, all of them are offered with their minimum version.
@@ -56,7 +57,13 @@ you change the source connection or the target engine); empty = the default type
 of that type, and each changed column gets an **INFO** warning in the plan, which also lists the chosen types. Since
 util_bbdd 6.0.0, `DATETIME(n)` with fractions of a second goes to Oracle as `TIMESTAMP(n)` without choosing anything.
 An alternative marked "(since N)" requires that version of the target; if its reason says the values must be converted
-(an Oracle `RAW(16)` as `UUID`), the data dump does it by itself.
+(an Oracle `RAW(16)` as `UUID`), the data dump does it by itself. If a choice stops being valid when you change the
+target engine, its version or *MAX_STRING_SIZE*, it is removed and a notice says which one.
+
+In an alternative, `n` is a length taken from each column: `VARCHAR2(n CHAR)` for a SQL Server `NVARCHAR` of more than
+2000 characters to Oracle (inline instead of `NCLOB`; with multibyte characters it may not fit) and, for a MariaDB or
+MySQL `ENUM`, text as long as the longest value with a `CHECK` that only accepts the `ENUM` values (by default, text
+without restriction).
 
 **Type per column** chooses the type of specific columns (`TABLE.COLUMN=TYPE`, separated by ";") and wins over the
 choice per type. The easiest way is from the plan: the **Selectable types** tab lists the columns that accept another
@@ -70,7 +77,8 @@ type of the column it references.
 
 - Counters of tables, statements and warnings by severity. **ERROR** prevents applying; **WARNING** and **INFO** warn
   (approximate types, shortened names…).
-- **Summary**: the warnings grouped by conversion, with how many there are, in how many tables and their alternatives.
+- **Summary**: the warnings grouped by conversion (or by code, like the length one towards Oracle, which says the type
+  it would have with `MAX_STRING_SIZE=EXTENDED`), with how many there are, in how many tables and their alternatives.
   **View** opens *Warnings* filtered by that group.
 - **Warnings**: table with search, filters by severity and category, and **CSV**.
 - **Tables**: list with search; choosing one shows each column's type in source and target and its warnings.

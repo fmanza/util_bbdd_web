@@ -1189,7 +1189,9 @@
         "TYPE_CHOICE_INLINE_TEXT": "Texto largo: un VARCHAR admite comparar e indexar, si los valores caben.",
         "TYPE_CHOICE_NARROWER_RANGE": "Alternativa con menos rango: solo si los valores caben.",
         "TYPE_CHOICE_SMALLER_STORAGE": "Alternativa que ocupa menos, con el mismo uso.",
-        "TYPE_CHOICE_VALUE_CONVERSION": "El tipo elegido exige convertir los valores al copiar los datos (la carga lo hace)."
+        "TYPE_CHOICE_VALUE_CONVERSION": "El tipo elegido exige convertir los valores al copiar los datos (la carga lo hace).",
+        "TYPE_CHOICE_INLINE_TEXT_MAY_NOT_FIT": "Texto nacional largo: VARCHAR2(n CHAR) lo guarda en línea (admite comparar e indexar), pero con caracteres de varios bytes puede no caber en 4000 bytes.",
+        "TYPE_CHOICE_ENUM_CHECK": "ENUM: el destino no lo tiene. Texto libre (por defecto) o texto con CHECK, que solo admite los valores del ENUM."
       },
       "since": "{{type}} (desde la {{version}})",
       "converts": "{{label}} · convierte los valores: {{adapter}}",
@@ -1202,7 +1204,9 @@
       },
       "removed_one": "Se ha quitado una elección que este destino ya no admite: {{list}}.",
       "removed_other": "Se han quitado {{count}} elecciones que este destino ya no admite: {{list}}.",
-      "removedClose": "Cerrar el aviso"
+      "removedClose": "Cerrar el aviso",
+      "columnLength": "{{type}} · n = longitud de la columna",
+      "enumCheck": "{{type}} · n = valor más largo; solo admite los valores del ENUM"
     }
   },
   "explorer": {

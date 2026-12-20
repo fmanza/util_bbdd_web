@@ -500,7 +500,8 @@ class MigratePlanParams(BaseModel):
         "oracle",
         "4000",
         "MAX_STRING_SIZE de la BD Oracle destino: STANDARD (4000) o EXTENDED (32767). Con 32767 el texto largo puede "
-        "ir a VARCHAR2(32767 CHAR) en lugar de CLOB.",
+        "ir a VARCHAR2(32767 CHAR) en lugar de CLOB y el binario, a RAW hasta 32767 bytes en lugar de BLOB (con 4000, "
+        "RAW hasta 2000).",
     )
     table_include: str | None = _filter_field(
         f"Patrones de las tablas y vistas que se migran, {_INCLUDE_HELP} Vacío = todas. Las rutinas no se filtran."

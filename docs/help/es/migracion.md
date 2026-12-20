@@ -22,7 +22,9 @@ El **motor destino** (distinto del origen) y sus opciones:
 - PostgreSQL: *Schema destino* (el script empieza con `SET search_path`).
 - Oracle: *Autoincrementales* (secuencia y trigger o `IDENTITY`), *Longitud de VARCHAR2* (en caracteres, como el
   origen, o en bytes como hasta util_bbdd 9.0) y *MAX_STRING_SIZE* de la base de datos destino (con `EXTENDED`, 32767,
-  el texto largo puede elegirse como `VARCHAR2(32767 CHAR)` en lugar de `CLOB`).
+  el texto largo puede elegirse como `VARCHAR2(32767 CHAR)` en lugar de `CLOB`, y el binario va a `RAW` hasta 32767
+  bytes en lugar de `BLOB`; con `STANDARD`, `RAW` admite 2000). *Tipos de datos* solo ofrece lo que cabe en el valor
+  elegido.
 
 *Versión del destino* (opcional, p. ej. `10.11`, `23`, `16.0`): los tipos de datos ofrecen solo lo que esa versión tiene
 (el `UUID` de MariaDB desde la 10.7, el `BOOLEAN` de Oracle desde la 23). Vacía, se ofrecen todos con su versión mínima.
@@ -55,7 +57,13 @@ la conexión origen o el motor destino); vacío = el tipo por defecto. La elecci
 tipo, y cada columna cambiada lleva un aviso **INFO** en el plan, que además lista los tipos elegidos. Desde
 util_bbdd 6.0.0, `DATETIME(n)` con fracciones de segundo va a Oracle como `TIMESTAMP(n)` sin elegir nada. Una
 alternativa con «(desde la N)» exige esa versión del destino; si su motivo dice que hay que convertir los valores (un
-`RAW(16)` de Oracle como `UUID`), el volcado de datos lo hace solo.
+`RAW(16)` de Oracle como `UUID`), el volcado de datos lo hace solo. Si al cambiar el motor destino, su versión o
+*MAX_STRING_SIZE* una elección deja de valer, se quita y un aviso dice cuál.
+
+En una alternativa, `n` es una longitud que se toma de cada columna: `VARCHAR2(n CHAR)` para un `NVARCHAR` de SQL
+Server de más de 2000 caracteres hacia Oracle (en línea en lugar de `NCLOB`; con caracteres de varios bytes puede no
+caber) y, para un `ENUM` de MariaDB o MySQL, el texto del largo del valor más largo con `CHECK`, que solo admite los
+valores del `ENUM` (por defecto, texto sin restricción).
 
 **Tipo por columna** elige el tipo de columnas concretas (`TABLA.COLUMNA=TIPO`, separadas por «;») y gana a la
 elección por tipo. Lo más cómodo es hacerlo desde el plan: la pestaña **Tipos elegibles** lista las columnas que
@@ -69,7 +77,8 @@ columna que referencia.
 
 - Contadores de tablas, sentencias y avisos por severidad. **ERROR** impide aplicar; **WARNING** e **INFO** avisan
   (tipos aproximados, nombres acortados…).
-- **Resumen**: los avisos agrupados por conversión, con cuántos son, en cuántas tablas y sus alternativas. **Ver**
+- **Resumen**: los avisos agrupados por conversión (o por código, como el de longitud hacia Oracle, que dice el tipo
+  que tendría con `MAX_STRING_SIZE=EXTENDED`), con cuántos son, en cuántas tablas y sus alternativas. **Ver**
   abre *Avisos* filtrado por ese grupo.
 - **Avisos**: tabla con búsqueda, filtros por severidad y categoría y **CSV**.
 - **Tablas**: lista con búsqueda; al elegir una, el tipo de cada columna en origen y destino y sus avisos.

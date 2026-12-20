@@ -256,6 +256,47 @@ describe('visor del plan', () => {
     ]);
   });
 
+  it('ofrece por columna las alternativas de util_bbdd 9.2.0 con n y CHECK, y las envía tal cual (W-6)', async () => {
+    const fetchMock = stubPlan({
+      plan: {
+        ...MIGRATION_PLAN,
+        warnings: [
+          ...MIGRATION_PLAN.warnings,
+          eligible('estado', 'ENUM', 'VARCHAR2(255 CHAR)', ['VARCHAR2(255 CHAR)', 'VARCHAR2(n CHAR) CHECK']),
+          eligible('notas', 'NVARCHAR', 'NCLOB', ['NCLOB', 'VARCHAR2(n CHAR)']),
+        ],
+      },
+      extra: { 'GET /api/v1/engines/migration/type-choices': { body: [] } },
+    });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PLAN_ID}`);
+
+    await user.click(await screen.findByRole('tab', { name: 'Tipos elegibles (2)' }));
+    const estado = screen.getByRole('combobox', { name: 'Tipo destino de clientes.estado' });
+    expect(
+      within(estado).getByRole('option', {
+        name: 'VARCHAR2(n CHAR) CHECK · n = valor más largo; solo admite los valores del ENUM',
+      }),
+    ).toHaveValue('VARCHAR2(n CHAR) CHECK');
+    const notas = screen.getByRole('combobox', { name: 'Tipo destino de clientes.notas' });
+    expect(
+      within(notas).getByRole('option', { name: 'VARCHAR2(n CHAR) · n = longitud de la columna' }),
+    ).toHaveValue('VARCHAR2(n CHAR)');
+
+    await user.selectOptions(estado, 'VARCHAR2(n CHAR) CHECK');
+    await user.selectOptions(notas, 'VARCHAR2(n CHAR)');
+    await user.click(screen.getByRole('button', { name: 'Replanificar' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
+    const body = (await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()) as {
+      params: Record<string, unknown>;
+    };
+    expect(body.params['column_overrides']).toBe(
+      'clientes.estado=VARCHAR2(n CHAR) CHECK; clientes.notas=VARCHAR2(n CHAR)',
+    );
+  });
+
   it('sin rol editor se ven los tipos elegibles pero no se replanifica (W-B6)', async () => {
     stubPlan({ plan: ELIGIBLE_PLAN, role: 'viewer' });
     const user = userEvent.setup();

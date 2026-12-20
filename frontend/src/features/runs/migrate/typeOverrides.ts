@@ -21,16 +21,31 @@ export function columnKey(table: string, column: string | null | undefined): str
   return `${table}.${column ?? ''}`;
 }
 
+/** Alternativa con la longitud de la columna (`VARCHAR2(n CHAR)`, util_bbdd 9.2.0): `n` no es un número fijo. */
+const COLUMN_LENGTH = /\(N[ )]/i;
+/** Alternativa de `ENUM` con `CHECK (columna IN (...))` (util_bbdd 9.2.0): el sufijo ` CHECK` del catálogo. */
+const WITH_CHECK = / CHECK$/i;
+
+/** Tipo destino con lo que significan `n` y ` CHECK` en las alternativas de util_bbdd 9.2.0; si no, tal cual. */
+function describedType(t: TFunction, type: string): string {
+  if (WITH_CHECK.test(type)) return t('runs.types.enumCheck', { type });
+  if (COLUMN_LENGTH.test(type)) return t('runs.types.columnLength', { type });
+  return type;
+}
+
 /**
- * Texto de una alternativa de tipo destino: con su versión mínima del destino (`min_version`, util_bbdd 9.1.0) y la
- * conversión de valores que hace la carga al copiar los datos (`value_adapters`, util_bbdd 9.1.0).
+ * Texto de una alternativa de tipo destino: con su versión mínima del destino (`min_version`, util_bbdd 9.1.0), la
+ * conversión de valores que hace la carga al copiar los datos (`value_adapters`, util_bbdd 9.1.0) y, en las de
+ * util_bbdd 9.2.0, qué es `n` (la longitud de la columna o del valor más largo del `ENUM`) y qué añade ` CHECK`. El
+ * valor que se envía sigue siendo el tipo tal cual.
  */
 export function alternativeLabel(
   t: TFunction,
-  type: string,
+  rawType: string,
   since: string | null | undefined,
   adapter: string | null | undefined,
 ): string {
+  const type = describedType(t, rawType);
   const label = since ? t('runs.types.since', { type, version: since }) : type;
   if (!adapter) return label;
   return t('runs.types.converts', {
