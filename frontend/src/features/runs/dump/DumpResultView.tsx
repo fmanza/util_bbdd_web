@@ -43,8 +43,9 @@ function Constraints({ result }: { result: DumpResult }) {
               <Table.Td>
                 {c.table}.{c.constraint}
               </Table.Td>
-              <Table.Td>
-                <Badge color={statusColor(c.status)} variant="light">
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                {/* Nunca se recorta (ADR-016, regla 6): con errores largos en la columna siguiente se cortaba. */}
+                <Badge color={statusColor(c.status)} variant="light" {...NO_CLIP_BADGE}>
                   {t(`dump.result.constraintStatus.${c.status}`)}
                 </Badge>
               </Table.Td>

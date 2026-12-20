@@ -15,6 +15,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   `GET /api/v1/engines/migration/fallback-choices?target=` (W-2, `number_fallback_choices`/`numeric_fallback_choices`
   de util_bbdd 9.1.0).
 
+### Fixed
+
+- Volcado, resultado: el estado de «Constraints que no se reactivaron» («Sin verificar», «Fallida») ya no sale
+  recortado cuando el error de la fila es largo; tampoco la etiqueta «En ciclo» de la tabla de volcado (ADR-016,
+  regla 6). Con util_bbdd 9.2.0, en MariaDB/MySQL una FK cuya comprobación pierde la conexión (`read_timeout`) ya no deja
+  sin comprobar las siguientes, y su mensaje dice cómo resolverlo.
+
 ## [3.3.1] - 2026-12-20
 
 ### Changed

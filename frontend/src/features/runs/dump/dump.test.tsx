@@ -290,9 +290,12 @@ describe('resultado del volcado', () => {
 
     const tables = await screen.findByRole('table', { name: 'Tablas volcadas' });
     expect(within(tables).getByText('NOT NULL constraint failed: pedidos.alta')).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: 'Constraints que no se reactivaron' })).toHaveTextContent(
-      'pedidos.fk_cli',
-    );
+    const constraints = screen.getByRole('table', { name: 'Constraints que no se reactivaron' });
+    expect(constraints).toHaveTextContent('pedidos.fk_cli');
+    // El estado no se recorta aunque el error sea largo (ADR-016, regla 6; ejecución 01MA8FB2… de 3.3.1).
+    // jsdom no carga el CSS de Mantine: se mira el estilo en línea que pone NO_CLIP_BADGE en la raíz del Badge.
+    const badge = within(constraints).getByText('Fallida').closest('.mantine-Badge-root');
+    expect(badge?.getAttribute('style') ?? '').toMatch(/max-width:\s*none/);
     expect(screen.getByText('Hay filas apartadas')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver la vista previa' })).toHaveAttribute(
       'href',

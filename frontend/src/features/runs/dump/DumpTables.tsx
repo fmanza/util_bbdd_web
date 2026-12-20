@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { DataTable } from '../../../components/DataTable';
 import type { Column } from '../../../components/tableState';
 import type { CsvCell } from '../results/csv';
+import { NO_CLIP_BADGE } from '../results/badges';
 import { CsvButtons } from '../results/CsvButtons';
 import { StatTiles } from '../results/StatTiles';
 import { ISSUES_FIRST_FROM, previewHasIssues } from './dumpIssues';
@@ -92,7 +93,7 @@ export function PreviewTables({ preview, runId }: { preview: DumpPreview; runId:
         <>
           {x.table}
           {x.in_cycle && (
-            <Badge ml="xs" variant="light" color="grape">
+            <Badge ml="xs" variant="light" color="grape" {...NO_CLIP_BADGE}>
               {t('dump.preview.inCycle')}
             </Badge>
           )}
