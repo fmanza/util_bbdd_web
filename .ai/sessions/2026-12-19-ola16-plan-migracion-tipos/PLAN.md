@@ -5,7 +5,7 @@
 - **Versiones**: web 3.3.1 → **3.4.0** (MINOR), con util_bbdd 9.1.1 → **9.2.0**. Una sola subida en cada proyecto.
 - **Rama**: `feat/ola16-plan-migracion-tipos` desde `develop` (`26ba317`).
 - **Estado**: PLAN y AUDIT_PLAN aprobados el 2026-12-20 (recomendaciones de D-2 a D-7; D-1: L3 dentro) con
-  autorización para modificar util_bbdd_web desde util_bbdd. IMPLEMENT en curso.
+  autorización para modificar util_bbdd_web desde util_bbdd. IMPLEMENT hecho; VERSION 3.4.0 el 2026-12-20.
 
 ## 1. Coordinación con util_bbdd
 
@@ -14,7 +14,7 @@
 | H0 | W-0: fijación a 9.1.1 y release 3.3.1 (`36bd4bf`, `8a7bcee`); nota «vuelve a planificar» y cabecera de huecos (`26ba317`) | Hecho |
 | H3 · parte A | W-1 (`edaa157`) y W-2 (`f473244`): solo usan la API de util_bbdd 9.1.x | Hecho |
 | H4 · validación | W-4, W-5 y W-6 (commits en `wip/ola16`; sus hashes cambian al rebasar en H6) contra la librería local en un entorno desechable, sin tocar `backend/pyproject.toml` ni `uv.lock` (ADR-006); rama local `wip/ola16` sin publicar | Hecho (2026-12-20) |
-| H6 · parte B | W-3 (`chore(backend): util_bbdd 9.2.0`) y después W-4, W-5, W-6 y W-7 | Tras la release 9.2.0 (wheel y `.sha256`) |
+| H6 · parte B | W-3 (`chore(backend): util_bbdd 9.2.0`) y después W-4, W-5, W-6 y W-7 | Hecho (2026-12-20, tras la release 9.2.0; hotfix del estado de constraints recortado incluido) |
 | H7 · VERSION | `release: v3.4.0 - …` | Al final |
 
 ## 2. Historias

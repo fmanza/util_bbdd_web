@@ -31,9 +31,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Fixed
 
 - Volcado, resultado: el estado de «Constraints que no se reactivaron» («Sin verificar», «Fallida») ya no sale
-  recortado cuando el error de la fila es largo; tampoco la etiqueta «En ciclo» de la tabla de volcado (ADR-016,
+  recortado cuando el error de la fila es largo; tampoco la etiqueta «en ciclo» de la tabla de volcado (ADR-016,
   regla 6). Con util_bbdd 9.2.0, en MariaDB/MySQL una FK cuya comprobación pierde la conexión (`read_timeout`) ya no deja
   sin comprobar las siguientes, y su mensaje dice cómo resolverlo.
+
+### Changed
+
+- **backend**: util_bbdd 9.2.0 (antes 9.1.1). Solo cambia util-bbdd en `uv.lock` (hash = `.sha256` de la release).
+  Hacia Oracle, `BINARY(n > 2000)` de SQL Server pasa a `BLOB` (antes `RAW(n)`, que fallaba) y con `EXTENDED` los
+  binarios de hasta 32767 bytes van a `RAW(n)`: volver a planificar cambia la huella solo en esas columnas. Huecos
+  G90-G93 resueltos (W-7).
 
 ## [3.3.1] - 2026-12-20
 

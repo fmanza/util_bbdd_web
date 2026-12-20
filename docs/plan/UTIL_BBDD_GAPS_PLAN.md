@@ -21,7 +21,8 @@ tiene sus fases, y **cada fase es un commit** en un solo repositorio.
   → web 3.1.2 y util_bbdd 8.1.0 → web 3.2.0 (registro en §6). Con 8.1.0 solo queda abierto G83 (con rodeo en la
   web, 2026-12-17): G16, G69 y G70 son informativos. La 9.0.1 de util_bbdd resuelve G83 (web 3.2.2). Ola 16 (sesión
   `.ai/sessions/2026-12-18-ola15-rendimiento-tipos/` de util_bbdd) hecha: util_bbdd 9.1.0 → web 3.3.0, G84-G89
-  (registro en §6).
+  (registro en §6). Ola 16 de util_bbdd (sesión `.ai/sessions/2026-12-19-ola16-plan-migracion-tipos/`) hecha:
+  util_bbdd 9.2.0 → web 3.4.0, G90-G93 (registro en §6).
 - **Base**: util_bbdd `4.0.1` (rama de trabajo) · util_bbdd_web `1.0.0` + cambios sin publicar, que fija
   util_bbdd `4.0.0` (wheel de GitHub Releases, ADR-006).
 - **Sesión**: `.ai/sessions/2026-10-25-plan-gaps/`.
@@ -1070,3 +1071,18 @@ fijar 9.1.0 (los commits se anotan al llevarlos):
 | W-B5 | G88 | Grupo «Datos y tipos», copia en el servidor, MiB por lote y avisos de tipos en la vista previa |
 | W-B6 | G89 | Tipo destino por columna: «Tipos elegibles» y «Replanificar» |
 | W-B7 | — | GAPS G84-G89 y este registro |
+
+### Web 3.4.0 — util_bbdd 9.2.0 (2026-12-20, rama `feat/ola16-plan-migracion-tipos`)
+
+Plan: `.ai/sessions/2026-12-19-ola16-plan-migracion-tipos/PLAN.md` (y el plan maestro de util_bbdd). W-1 y W-2 con
+util_bbdd 9.1.1; W-4 a W-6 validadas contra la librería local y llevadas a la rama tras fijar 9.2.0:
+
+| Fase | Hueco | Notas |
+|---|---|---|
+| W-1 | — | Conversión de valores y versión mínima en «Tipos elegibles» |
+| W-2 | — | Tipo real de *NUMBER/NUMERIC sin precisión* |
+| W-3 | — | Pin util_bbdd 9.2.0 |
+| W-4 | G90 | Tipos elegibles según *MAX_STRING_SIZE* de Oracle, con aviso al quitar una elección |
+| W-5 | G90 | `ORACLE_LENGTH_EXCEEDED` traducido con la alternativa EXTENDED; resumen por código |
+| W-6 | G91-G93 | Motivos nuevos, «n» explicado y ayuda de `RAW` |
+| W-7 | — | GAPS G90-G93 y este registro |
