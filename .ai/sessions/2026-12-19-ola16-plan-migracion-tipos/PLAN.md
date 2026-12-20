@@ -12,8 +12,8 @@
 | Hito | Qué | Cuándo |
 |---|---|---|
 | H0 | W-0: fijación a 9.1.1 y release 3.3.1 (`36bd4bf`, `8a7bcee`); nota «vuelve a planificar» y cabecera de huecos (`26ba317`) | Hecho |
-| H3 · parte A | W-1 y W-2: solo usan la API de util_bbdd 9.1.x | En paralelo con la librería |
-| H4 · validación | W-4, W-5 y W-6 contra la librería local en un entorno desechable, sin tocar `backend/pyproject.toml` ni `uv.lock` (ADR-006); rama local `wip/ola16` sin publicar | Antes de la release 9.2.0 |
+| H3 · parte A | W-1 (`edaa157`) y W-2 (`f473244`): solo usan la API de util_bbdd 9.1.x | Hecho |
+| H4 · validación | W-4, W-5 y W-6 (commits en `wip/ola16`; sus hashes cambian al rebasar en H6) contra la librería local en un entorno desechable, sin tocar `backend/pyproject.toml` ni `uv.lock` (ADR-006); rama local `wip/ola16` sin publicar | Hecho (2026-12-20) |
 | H6 · parte B | W-3 (`chore(backend): util_bbdd 9.2.0`) y después W-4, W-5, W-6 y W-7 | Tras la release 9.2.0 (wheel y `.sha256`) |
 | H7 · VERSION | `release: v3.4.0 - …` | Al final |
 
