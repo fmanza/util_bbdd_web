@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-20
+
 ### Added
 
 - Migración, tipos elegibles: cada alternativa dice si la carga convierte sus valores al copiar los datos (p. ej.
