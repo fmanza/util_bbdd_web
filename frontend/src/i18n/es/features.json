@@ -1506,6 +1506,11 @@
       "readOnly": "Para replanificar con otros tipos hace falta el rol editor en el proyecto.",
       "none": "Ninguna columna de este plan admite otro tipo destino.",
       "chosen": "Tipos elegidos por columna"
+    },
+    "codeFilter": "Código: {{code}}",
+    "codes": {
+      "ORACLE_LENGTH_EXCEEDED": "{{source}} supera la longitud máxima de su tipo en Oracle: se emite {{target}}.",
+      "extendedProposal": "Con MAX_STRING_SIZE=EXTENDED (32767) sería {{type}}."
     }
   },
   "dump": {

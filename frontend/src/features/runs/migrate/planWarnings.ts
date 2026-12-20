@@ -1,4 +1,6 @@
-// Avisos del plan de migración: severidades y agrupación del resumen (ADR-016).
+// Avisos del plan de migración: severidades, agrupación del resumen (ADR-016) y texto de los avisos con código.
+
+import type { TFunction } from 'i18next';
 
 import type { PlanWarning } from './useMigrate';
 
@@ -13,34 +15,40 @@ export const MAX_MESSAGES_PER_CATEGORY = 20;
 export interface WarningGroup {
   severity: Severity;
   category: string;
-  /** Mensaje del grupo si se agrupa por mensaje; `undefined` si es la categoría entera. */
+  /** Mensaje del grupo si se agrupa por mensaje; `undefined` si es la categoría entera o un código. */
   message?: string | undefined;
+  /** Código del grupo (`ORACLE_LENGTH_EXCEEDED`, `TYPE_CHOICE_AVAILABLE`…) si sus avisos lo tienen. */
+  code?: string | undefined;
   count: number;
   tables: number;
   sample: PlanWarning;
 }
 
 /**
- * Avisos agrupados para el resumen (ADR-016): por severidad, categoría y **mensaje** cuando los mensajes se repiten
- * («BOOLEAN → NUMBER(1,0)»: 150 tablas); si una categoría tiene más de `MAX_MESSAGES_PER_CATEGORY` mensajes distintos
- * (llevan nombres de tablas o columnas), por categoría. Con 1 258 avisos, unas pocas filas.
+ * Avisos agrupados para el resumen (ADR-016): los que tienen **código** de util_bbdd, por severidad, categoría y código
+ * (sus mensajes cambian con cada columna o longitud: `VARCHAR(5000)`, `VARCHAR(8000)`…); el resto, por severidad,
+ * categoría y **mensaje** cuando los mensajes se repiten («BOOLEAN → NUMBER(1,0)»: 150 tablas) y, si una categoría tiene
+ * más de `MAX_MESSAGES_PER_CATEGORY` mensajes distintos (llevan nombres de tablas o columnas), por categoría. Con 1 258
+ * avisos, unas pocas filas.
  */
 export function groupWarnings(warnings: readonly PlanWarning[]): WarningGroup[] {
   const messages = new Map<string, Set<string>>();
   for (const w of warnings) {
+    if (w.code) continue;
     const key = `${w.severity}|${w.category}`;
     messages.set(key, (messages.get(key) ?? new Set<string>()).add(w.message));
   }
   const groups = new Map<string, { group: WarningGroup; tables: Set<string> }>();
   for (const w of warnings) {
     const category = `${w.severity}|${w.category}`;
-    const byMessage = (messages.get(category)?.size ?? 0) <= MAX_MESSAGES_PER_CATEGORY;
-    const key = byMessage ? `${category}|${w.message}` : category;
+    const byMessage = !w.code && (messages.get(category)?.size ?? 0) <= MAX_MESSAGES_PER_CATEGORY;
+    const key = w.code ? `${category}|code|${w.code}` : byMessage ? `${category}|${w.message}` : category;
     const entry = groups.get(key) ?? {
       group: {
         severity: w.severity,
         category: w.category,
         message: byMessage ? w.message : undefined,
+        code: w.code ?? undefined,
         count: 0,
         tables: 0,
         sample: w,
@@ -55,3 +63,27 @@ export function groupWarnings(warnings: readonly PlanWarning[]): WarningGroup[] 
     .map(({ group, tables }) => ({ ...group, tables: tables.size }))
     .sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || b.count - a.count);
 }
+
+/** Clave estable de un grupo del resumen (para React y los tests). */
+export const groupKey = (g: WarningGroup): string =>
+  `${g.severity}|${g.category}|${g.code ?? ''}|${g.message ?? ''}`;
+
+/**
+ * Texto de un aviso en el idioma de la interfaz: los códigos que la web conoce se traducen con los datos del aviso
+ * (W-5 de la ola 16); el resto, el mensaje de util_bbdd tal cual.
+ *
+ * `ORACLE_LENGTH_EXCEEDED` (util_bbdd 9.2.0): longitud de texto o binario que no cabe en el tipo en línea de Oracle;
+ * `target_type` es el tipo emitido y `proposals[0]`, si lo hay, el que tendría con `MAX_STRING_SIZE=EXTENDED`.
+ */
+export function warningText(t: TFunction, w: PlanWarning): string {
+  if (w.code === 'ORACLE_LENGTH_EXCEEDED' && w.source_type) {
+    const text = t('migrate.codes.ORACLE_LENGTH_EXCEEDED', { source: w.source_type, target: w.target_type });
+    const extended = w.proposals[0];
+    return extended ? `${text} ${t('migrate.codes.extendedProposal', { type: extended })}` : text;
+  }
+  return w.message;
+}
+
+/** Si `warningText` ya incluye las alternativas del aviso (no hace falta la línea «Alternativas: …»). */
+export const textHasProposals = (w: PlanWarning): boolean =>
+  w.code === 'ORACLE_LENGTH_EXCEEDED' && Boolean(w.source_type);

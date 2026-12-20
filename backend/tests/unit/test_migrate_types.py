@@ -290,3 +290,32 @@ def test_column_override_errors_have_their_own_message(
     if key is not None:
         assert error.message.key == key
     assert "PEDIDOS." in str(error.message.params.get("key", ""))
+
+
+def test_oracle_length_exceeded_reaches_the_plan_with_its_code_and_proposals(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """util_bbdd 9.2.0 (W-5 de la ola 16): texto y binario que no caben en línea en Oracle llegan al plan de la web con
+    ``code``, el tipo emitido y, si con ``MAX_STRING_SIZE=EXTENDED`` cabrían, la alternativa en ``proposals``."""
+    _managers(
+        monkeypatch,
+        mariadb=fake_manager(
+            "mariadb",
+            TableMeta("DOCS", None),
+            ColumnMeta("DOCS", "ID", 1, "int(11)", "int", nullable=False),
+            ColumnMeta("DOCS", "NOTAS", 2, "varchar(5000)", "varchar", length=5000, nullable=True),
+            ColumnMeta("DOCS", "HUELLA", 3, "varbinary(3000)", "varbinary", length=3000, nullable=True),
+            ColumnMeta("DOCS", "IMAGEN", 4, "varbinary(40000)", "varbinary", length=40000, nullable=True),
+            PrimaryKeyMeta("DOCS", "PK_DOCS", ("ID",)),
+        ),
+    )
+
+    create_plan("mariadb", {}, schema="S", target_engine="oracle", options=PlannerOptions(), outputs_dir=tmp_path)
+
+    viewer = json.loads((tmp_path / "plan" / "plan.json").read_text(encoding="utf-8"))
+    exceeded = {w["column"]: w for w in viewer["warnings"] if w.get("code") == "ORACLE_LENGTH_EXCEEDED"}
+    assert set(exceeded) == {"NOTAS", "HUELLA", "IMAGEN"}
+    assert (exceeded["NOTAS"]["target_type"], exceeded["NOTAS"]["proposals"]) == ("CLOB", ["VARCHAR2(5000 CHAR)"])
+    assert (exceeded["HUELLA"]["target_type"], exceeded["HUELLA"]["proposals"]) == ("BLOB", ["RAW(3000)"])
+    assert (exceeded["IMAGEN"]["target_type"], exceeded["IMAGEN"]["proposals"]) == ("BLOB", [])
+    assert all(w["severity"] == "WARNING" and w["source_type"] for w in exceeded.values())

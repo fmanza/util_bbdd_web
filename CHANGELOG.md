@@ -18,6 +18,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   *MAX_STRING_SIZE* elegido (`VARCHAR2(32767 CHAR)` solo con `EXTENDED`). Al cambiar motores, versión o
   *MAX_STRING_SIZE*, las elecciones que dejan de valer se quitan con un aviso visible (antes en silencio). Contrato:
   query `oracle_max_string_size` en `GET /api/v1/engines/migration/type-choices` (W-4, util_bbdd 9.2.0).
+- Migración, avisos del plan: `ORACLE_LENGTH_EXCEEDED` (texto o binario que no cabe en línea en Oracle) se muestra
+  traducido con el tipo emitido y, si cabría con `MAX_STRING_SIZE=EXTENDED`, la alternativa (p. ej. «Con
+  MAX_STRING_SIZE=EXTENDED (32767) sería VARCHAR2(5000 CHAR)»). El resumen agrupa por código los avisos que lo tienen
+  (antes, una fila por mensaje: una por longitud) y «Ver» filtra por ese código (W-5, util_bbdd 9.2.0).
 
 ### Fixed
 

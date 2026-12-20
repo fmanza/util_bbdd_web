@@ -1506,6 +1506,11 @@
       "readOnly": "Replanning with other types requires the editor role in the project.",
       "none": "No column of this plan accepts another target type.",
       "chosen": "Types chosen per column"
+    },
+    "codeFilter": "Code: {{code}}",
+    "codes": {
+      "ORACLE_LENGTH_EXCEEDED": "{{source}} exceeds the maximum length of its Oracle type: {{target}} is emitted.",
+      "extendedProposal": "With MAX_STRING_SIZE=EXTENDED (32767) it would be {{type}}."
     }
   },
   "dump": {

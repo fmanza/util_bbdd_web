@@ -23,7 +23,15 @@ import { CsvButtons } from '../results/CsvButtons';
 import { DownloadButton } from '../results/DownloadBar';
 import { MasterDetail } from '../results/MasterDetail';
 import { type Artifact, useArtifactText } from '../useRuns';
-import { groupWarnings, SEVERITIES, SEVERITY_COLORS, type Severity } from './planWarnings';
+import {
+  groupKey,
+  groupWarnings,
+  SEVERITIES,
+  SEVERITY_COLORS,
+  type Severity,
+  textHasProposals,
+  warningText,
+} from './planWarnings';
 import type { MigrationPlan, PlanWarning } from './useMigrate';
 
 type PlanTable = NonNullable<MigrationPlan['tables']>[number];
@@ -34,6 +42,8 @@ export interface WarningFilter {
   category: string;
   /** Mensaje exacto (al venir de un grupo del resumen por mensaje); vacío = cualquiera. */
   message: string;
+  /** Código de util_bbdd (al venir de un grupo del resumen por código); vacío = cualquiera. */
+  code: string;
 }
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
@@ -80,17 +90,24 @@ export function WarningsSummary({
           </Table.Thead>
           <Table.Tbody>
             {groups.map((g) => (
-              <Table.Tr key={`${g.severity}|${g.category}`}>
+              <Table.Tr key={groupKey(g)}>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>
                   <SeverityBadge severity={g.severity} />
                 </Table.Td>
-                <Table.Td>{g.category}</Table.Td>
+                <Table.Td>
+                  {g.category}
+                  {g.code && (
+                    <Text size="xs" c="dimmed">
+                      {g.code}
+                    </Text>
+                  )}
+                </Table.Td>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>
                   {t('migrate.summary.countValue', { count: g.count, tables: g.tables })}
                 </Table.Td>
                 <Table.Td>
-                  <Text size="sm">{g.sample.message}</Text>
-                  {g.sample.proposals.length > 0 && (
+                  <Text size="sm">{warningText(t, g.sample)}</Text>
+                  {g.sample.proposals.length > 0 && !textHasProposals(g.sample) && (
                     <Text size="xs" c="dimmed">
                       {t('migrate.summary.proposals', { proposals: g.sample.proposals.join(' · ') })}
                     </Text>
@@ -101,7 +118,12 @@ export function WarningsSummary({
                     size="compact-xs"
                     variant="subtle"
                     onClick={() =>
-                      onShow({ severity: g.severity, category: g.category, message: g.message ?? '' })
+                      onShow({
+                        severity: g.severity,
+                        category: g.category,
+                        message: g.message ?? '',
+                        code: g.code ?? '',
+                      })
                     }
                     aria-label={t('migrate.summary.showLabel', { category: g.category })}
                   >
@@ -138,14 +160,15 @@ export function WarningsTable({
     (w) =>
       (filter.severity === 'all' || w.severity === filter.severity) &&
       (!filter.category || w.category === filter.category) &&
-      (!filter.message || w.message === filter.message),
+      (!filter.message || w.message === filter.message) &&
+      (!filter.code || w.code === filter.code),
   );
   const headers = [t('migrate.severity'), t('migrate.object'), t('migrate.category'), t('migrate.message')];
   const csvRow = (w: PlanWarning): CsvCell[] => [
     t(`migrate.severities.${w.severity}`),
     objectName(w),
     w.category,
-    w.message,
+    warningText(t, w),
   ];
   const columns: Column<PlanWarning>[] = [
     {
@@ -177,8 +200,8 @@ export function WarningsTable({
       key: 'message',
       header: headers[3] ?? '',
       searchable: true,
-      value: (w) => w.message,
-      cell: (w) => w.message,
+      value: (w) => warningText(t, w),
+      cell: (w) => warningText(t, w),
     },
   ];
   if (warnings.length === 0) return <Text c="dimmed">{t('migrate.noWarnings')}</Text>;
@@ -208,7 +231,9 @@ export function WarningsTable({
           <NativeSelect
             label={t('migrate.category')}
             value={filter.category}
-            onChange={(event) => onFilter({ ...filter, category: event.currentTarget.value, message: '' })}
+            onChange={(event) =>
+              onFilter({ ...filter, category: event.currentTarget.value, message: '', code: '' })
+            }
             data={[{ value: '', label: t('migrate.allCategories') }, ...categories]}
             w={220}
           />
@@ -224,6 +249,16 @@ export function WarningsTable({
                 {t('migrate.messageFilter', { message: filter.message })}
               </Text>
               <Button size="compact-xs" variant="subtle" onClick={() => onFilter({ ...filter, message: '' })}>
+                {t('migrate.clearMessage')}
+              </Button>
+            </Group>
+          )}
+          {filter.code && (
+            <Group gap={4} wrap="nowrap">
+              <Text size="xs" c="dimmed">
+                {t('migrate.codeFilter', { code: filter.code })}
+              </Text>
+              <Button size="compact-xs" variant="subtle" onClick={() => onFilter({ ...filter, code: '' })}>
                 {t('migrate.clearMessage')}
               </Button>
             </Group>
@@ -285,7 +320,7 @@ function TableDetail({ table, warnings }: { table: PlanTable; warnings: readonly
               <SeverityBadge severity={w.severity} />
               <Text size="sm">
                 {w.column ? <strong>{w.column}: </strong> : null}
-                {w.message}
+                {warningText(t, w)}
               </Text>
             </Group>
           ))}

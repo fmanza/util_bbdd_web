@@ -59,7 +59,12 @@ export function PlanViewer({ run }: { run: RunDetail }) {
   const script = run.artifacts.find(isMigrationScript);
   // Pestaña y filtro de los avisos: el resumen los cambia con «Ver» (ADR-016: agrupar antes que listar 1 258 avisos).
   const [tab, setTab] = useState('summary');
-  const [filter, setFilter] = useState<WarningFilter>({ severity: 'all', category: '', message: '' });
+  const [filter, setFilter] = useState<WarningFilter>({
+    severity: 'all',
+    category: '',
+    message: '',
+    code: '',
+  });
   const eligible = plan.data?.warnings?.filter((w) => w.code === 'TYPE_CHOICE_AVAILABLE').length ?? 0;
   return (
     <ResultSection
