@@ -33,5 +33,4 @@ SQL Server disponible (cumplida). Puerta de salida: decisión del usuario con la
 
 Mantener D13-6: **la imagen por defecto sigue sin ODBC** (sin EULA de msodbcsql18 ni el tamaño extra). La variante
 `--build-arg WITH_ODBC=true` sigue disponible para quien necesite pyodbc (p. ej. autenticación de Windows o
-`tls_mode="verify-full"`, que pymssql no admite). W-07 se cierra sin cambios en la imagen, salvo que el usuario decida
-otra cosa.
+`tls_mode="verify-full"`, que pymssql no admite). **Decisión del usuario (2026-12-20): W-07 cerrado sin cambios en la imagen.**
