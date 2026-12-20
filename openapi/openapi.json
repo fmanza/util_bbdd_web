@@ -2591,6 +2591,54 @@
         "title": "EngineOut",
         "type": "object"
       },
+      "FallbackChoiceOut": {
+        "description": "Valor de number_fallback/numeric_fallback y el tipo que emite el destino (util_bbdd 9.1.0).",
+        "properties": {
+          "target_type": {
+            "description": "Tipo que emite el motor destino (p. ej. DECIMAL(65,30) para NUMERIC)",
+            "title": "Target Type",
+            "type": "string"
+          },
+          "value": {
+            "description": "Valor del parámetro de migrate_plan",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "target_type"
+        ],
+        "title": "FallbackChoiceOut",
+        "type": "object"
+      },
+      "FallbackChoicesOut": {
+        "description": "Tipo real de los valores de number_fallback y numeric_fallback en un destino; el por defecto, primero.",
+        "properties": {
+          "number_fallback": {
+            "description": "NUMBER de Oracle sin precisión",
+            "items": {
+              "$ref": "#/components/schemas/FallbackChoiceOut"
+            },
+            "title": "Number Fallback",
+            "type": "array"
+          },
+          "numeric_fallback": {
+            "description": "NUMERIC/DECIMAL de PostgreSQL sin precisión",
+            "items": {
+              "$ref": "#/components/schemas/FallbackChoiceOut"
+            },
+            "title": "Numeric Fallback",
+            "type": "array"
+          }
+        },
+        "required": [
+          "number_fallback",
+          "numeric_fallback"
+        ],
+        "title": "FallbackChoicesOut",
+        "type": "object"
+      },
       "FkMismatchOut": {
         "description": "FK entre columnas de tipos distintos en el destino (GAPS G28).",
         "properties": {
@@ -10527,6 +10575,59 @@
           }
         },
         "summary": "Listar motores",
+        "tags": [
+          "engines"
+        ]
+      }
+    },
+    "/api/v1/engines/migration/fallback-choices": {
+      "get": {
+        "description": "Tipo que emite el destino para cada valor de ``number_fallback`` y ``numeric_fallback`` (util_bbdd 9.1.0).",
+        "operationId": "migration_fallback_choices_api_v1_engines_migration_fallback_choices_get",
+        "parameters": [
+          {
+            "description": "Motor destino",
+            "in": "query",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "description": "Motor destino",
+              "maxLength": 32,
+              "minLength": 1,
+              "title": "Target",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FallbackChoicesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "404": {
+            "description": "Motor destino no soportado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tipo real de number_fallback y numeric_fallback",
         "tags": [
           "engines"
         ]

@@ -177,6 +177,45 @@ def migration_type_choices(
     )
 
 
+@dataclass(frozen=True)
+class FallbackChoice:
+    """Valor de ``number_fallback``/``numeric_fallback`` y el tipo que emite el motor destino (util_bbdd 9.1.0)."""
+
+    value: str
+    target_type: str
+
+
+@dataclass(frozen=True)
+class FallbackChoices:
+    """Tipo real de cada valor de ``number_fallback`` y ``numeric_fallback`` en un destino, el por defecto primero."""
+
+    number_fallback: tuple[FallbackChoice, ...]
+    numeric_fallback: tuple[FallbackChoice, ...]
+
+
+@cache
+def migration_fallback_choices(target_engine: str) -> FallbackChoices:
+    """``MigrationPlanner.number_fallback_choices``/``numeric_fallback_choices`` (util_bbdd 9.1.0, W-2 de la ola 16).
+
+    Con MariaDB, ``NUMERIC`` es ``DECIMAL(65,30)``; con PostgreSQL, ``NUMERIC``.
+
+    Raises:
+        UnknownEngineError: ``target_engine`` no es destino de ``MigrationPlanner``.
+    """
+    from util_bbdd.migrate import MigrationPlanner
+
+    if target_engine not in MigrationPlanner.supported_targets():
+        raise UnknownEngineError(target_engine)
+    return FallbackChoices(
+        number_fallback=tuple(
+            FallbackChoice(v, t) for v, t in MigrationPlanner.number_fallback_choices(target_engine).items()
+        ),
+        numeric_fallback=tuple(
+            FallbackChoice(v, t) for v, t in MigrationPlanner.numeric_fallback_choices(target_engine).items()
+        ),
+    )
+
+
 class UnknownEngineError(LookupError):
     """``db_type`` no soportado por util_bbdd."""
 

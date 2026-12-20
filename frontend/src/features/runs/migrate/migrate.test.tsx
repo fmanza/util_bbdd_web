@@ -579,7 +579,7 @@ describe('formulario de lanzamiento', () => {
           name: 'number_fallback',
           type: 'string',
           default: 'DOUBLE',
-          options: ['DOUBLE', 'DECIMAL(38,10)'],
+          options: ['DOUBLE', 'DECIMAL(38,10)', 'NUMERIC'],
           group: 'general',
         },
         { ...param, name: 'int_display_width', type: 'integer', default: 11, group: 'mysql' },
@@ -600,6 +600,17 @@ describe('formulario de lanzamiento', () => {
       'GET /api/v1/projects/5/connections': { body: [MYSQL_TARGET, ORACLE_SOURCE] },
       'GET /api/v1/operations': { body: [NOOP, MIGRATE_PLAN] },
       'POST /api/v1/projects/5/runs': { status: 202, body: { ...RUN, status: 'queued' } },
+      // W-2 (util_bbdd 9.1.0): tipo real de cada valor en el destino elegido.
+      'GET /api/v1/engines/migration/fallback-choices': {
+        body: {
+          number_fallback: [
+            { value: 'DOUBLE', target_type: 'DOUBLE' },
+            { value: 'DECIMAL(38,10)', target_type: 'DECIMAL(38,10)' },
+            { value: 'NUMERIC', target_type: 'DECIMAL(65,30)' },
+          ],
+          numeric_fallback: [],
+        },
+      },
     });
     const user = userEvent.setup();
 
@@ -620,6 +631,14 @@ describe('formulario de lanzamiento', () => {
     await user.selectOptions(source, 'origen');
     expect(within(dialog).getByLabelText('NUMBER sin precisión')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Ancho de INT')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole('option', { name: 'NUMERIC → DECIMAL(65,30) en el destino' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: 'DOUBLE' })).toBeInTheDocument();
+    const fallbackCalls = fetchMock.mock.calls.map(([r]) => new URL((r as Request).url));
+    expect(
+      fallbackCalls.find((u) => u.pathname.endsWith('/fallback-choices'))?.searchParams.get('target'),
+    ).toBe('mariadb');
 
     await user.click(within(dialog).getByRole('button', { name: 'Lanzar' }));
     await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));

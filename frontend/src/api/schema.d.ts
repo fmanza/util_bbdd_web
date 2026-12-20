@@ -820,6 +820,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engines/migration/fallback-choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tipo real de number_fallback y numeric_fallback
+         * @description Tipo que emite el destino para cada valor de ``number_fallback`` y ``numeric_fallback`` (util_bbdd 9.1.0).
+         */
+        get: operations["migration_fallback_choices_api_v1_engines_migration_fallback_choices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/engines/migration/type-choices": {
         parameters: {
             query?: never;
@@ -3000,6 +3020,38 @@ export interface components {
             name: string;
             /** Version Range */
             version_range: string;
+        };
+        /**
+         * FallbackChoiceOut
+         * @description Valor de number_fallback/numeric_fallback y el tipo que emite el destino (util_bbdd 9.1.0).
+         */
+        FallbackChoiceOut: {
+            /**
+             * Target Type
+             * @description Tipo que emite el motor destino (p. ej. DECIMAL(65,30) para NUMERIC)
+             */
+            target_type: string;
+            /**
+             * Value
+             * @description Valor del parámetro de migrate_plan
+             */
+            value: string;
+        };
+        /**
+         * FallbackChoicesOut
+         * @description Tipo real de los valores de number_fallback y numeric_fallback en un destino; el por defecto, primero.
+         */
+        FallbackChoicesOut: {
+            /**
+             * Number Fallback
+             * @description NUMBER de Oracle sin precisión
+             */
+            number_fallback: components["schemas"]["FallbackChoiceOut"][];
+            /**
+             * Numeric Fallback
+             * @description NUMERIC/DECIMAL de PostgreSQL sin precisión
+             */
+            numeric_fallback: components["schemas"]["FallbackChoiceOut"][];
         };
         /**
          * FkMismatchOut
@@ -7553,6 +7605,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    migration_fallback_choices_api_v1_engines_migration_fallback_choices_get: {
+        parameters: {
+            query: {
+                /** @description Motor destino */
+                target: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FallbackChoicesOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Motor destino no soportado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

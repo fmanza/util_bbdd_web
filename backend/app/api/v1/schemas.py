@@ -363,6 +363,20 @@ class ParamRuleOut(_Out):
     values: list[str]
 
 
+class FallbackChoiceOut(_Out):
+    """Valor de number_fallback/numeric_fallback y el tipo que emite el destino (util_bbdd 9.1.0)."""
+
+    value: str = Field(description="Valor del parámetro de migrate_plan")
+    target_type: str = Field(description="Tipo que emite el motor destino (p. ej. DECIMAL(65,30) para NUMERIC)")
+
+
+class FallbackChoicesOut(_Out):
+    """Tipo real de los valores de number_fallback y numeric_fallback en un destino; el por defecto, primero."""
+
+    number_fallback: list[FallbackChoiceOut] = Field(description="NUMBER de Oracle sin precisión")
+    numeric_fallback: list[FallbackChoiceOut] = Field(description="NUMERIC/DECIMAL de PostgreSQL sin precisión")
+
+
 class TypeChoiceOut(_Out):
     """Tipo origen con alternativas de tipo destino en la migración DDL (util_bbdd 6.0.0)."""
 

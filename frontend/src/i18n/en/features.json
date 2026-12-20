@@ -862,6 +862,7 @@
       "submit": "Launch",
       "noConnection": "No connection",
       "choose": "Choose…",
+      "emittedType": "{{label}} → {{type}} in the target",
       "number": "Must be a valid number",
       "range": "Between {{min}} and {{max}}",
       "noTemplate": "No template (default format)",

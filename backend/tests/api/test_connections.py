@@ -83,6 +83,44 @@ def test_migration_type_choices_by_target_version(user_client: TestClient) -> No
     assert bad.status_code == 422
 
 
+def test_migration_fallback_choices(user_client: TestClient) -> None:
+    """util_bbdd 9.1.0 (W-2 de la ola 16): tipo real de number_fallback y numeric_fallback por destino."""
+    url = "/api/v1/engines/migration/fallback-choices"
+    assert user_client.get(url, params={"target": "mariadb"}).status_code == 200
+    mariadb = user_client.get(url, params={"target": "MariaDB"}).json()
+    postgres = user_client.get(url, params={"target": "postgresql"}).json()
+
+    def numeric(items: list[dict[str, str]]) -> str:
+        return next(i["target_type"] for i in items if i["value"] == "NUMERIC")
+
+    assert numeric(mariadb["number_fallback"]) == "DECIMAL(65,30)"
+    assert numeric(postgres["number_fallback"]) == "NUMERIC"
+    assert mariadb["number_fallback"][0]["value"] == "DOUBLE"
+    assert mariadb["numeric_fallback"][0]["value"] == "DECIMAL(38,10)"
+    assert user_client.get(url, params={"target": "sqlite"}).status_code == 404
+
+
+def test_migration_fallback_choices_require_session(client: TestClient) -> None:
+    url = "/api/v1/engines/migration/fallback-choices"
+    assert client.get(url, params={"target": "mariadb"}).status_code == 401
+
+
+def test_fallback_choices_match_migrate_params() -> None:
+    """Los valores de util_bbdd son los ``Literal`` que acepta ``migrate_plan`` (si cambian, la web debe seguirlos)."""
+    from typing import get_args
+
+    from app.domain.runs.operations import MigratePlanParams
+    from app.integrations.util_bbdd.catalog import migration_fallback_choices
+
+    fields = MigratePlanParams.model_fields
+    for target in ("mariadb", "mysql", "oracle", "postgresql", "sqlserver"):
+        choices = migration_fallback_choices(target)
+        for name in ("number_fallback", "numeric_fallback"):
+            values = [c.value for c in getattr(choices, name)]
+            assert set(values) == set(get_args(fields[name].annotation)), (target, name)
+            assert values[0] == fields[name].default, (target, name)
+
+
 def test_engine_catalog_and_detail(user_client: TestClient) -> None:
     engines = user_client.get("/api/v1/engines").json()
     detail = user_client.get("/api/v1/engines/PostgreSQL").json()

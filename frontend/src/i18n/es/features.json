@@ -862,6 +862,7 @@
       "submit": "Lanzar",
       "noConnection": "Sin conexión",
       "choose": "Elige…",
+      "emittedType": "{{label}} → {{type}} en el destino",
       "number": "Debe ser un número válido",
       "range": "Entre {{min}} y {{max}}",
       "noTemplate": "Sin plantilla (formato por defecto)",

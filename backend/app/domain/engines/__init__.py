@@ -6,11 +6,13 @@ from app.domain.connections.errors import EngineNotFoundError
 from app.i18n import Msg, current_lang
 from app.integrations.util_bbdd.catalog import (
     EngineDetail,
+    FallbackChoices,
     ReadinessCheck,
     TypeChoiceSpec,
     UnknownEngineError,
     engine_detail,
     list_engines,
+    migration_fallback_choices,
     migration_type_choices,
     readiness_checks,
 )
@@ -59,3 +61,15 @@ def get_type_choices(
         return migration_type_choices(source_engine.strip().lower(), target_engine.strip().lower(), target_version)
     except UnknownEngineError:
         raise EngineNotFoundError(Msg("engines.not_supported", db_type=f"{source_engine} → {target_engine}")) from None
+
+
+def get_fallback_choices(target_engine: str) -> FallbackChoices:
+    """Tipo que emite ``target_engine`` para cada valor de ``number_fallback`` y ``numeric_fallback`` (util_bbdd 9.1.0).
+
+    Raises:
+        EngineNotFoundError: ``target_engine`` no es destino de la migración.
+    """
+    try:
+        return migration_fallback_choices(target_engine.strip().lower())
+    except UnknownEngineError:
+        raise EngineNotFoundError(Msg("engines.not_supported", db_type=target_engine)) from None

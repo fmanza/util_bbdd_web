@@ -24,6 +24,7 @@ import { isApiError } from '../../../api/client';
 import { ErrorAlert } from '../../../components/ErrorAlert';
 import { formatDateTime, formatLimit } from '../../../components/format';
 import { zodResolver } from '../../../components/zodResolver';
+import { fallbackTargetType, useFallbackChoices } from '../../engines/useEngines';
 import type { ProjectConnection } from '../../projects/useProjects';
 import { type DocumentTemplate, useTemplates } from '../../templates/useTemplates';
 import { TypeChoices } from '../migrate/TypeChoices';
@@ -203,6 +204,11 @@ export function LaunchForm({
   const targetType =
     text(values['target_engine']) ??
     connections.find((c) => c.alias === values['target_connection'])?.db_type;
+  // `number_fallback`/`numeric_fallback` (util_bbdd 9.1.0): cada opción con el tipo que emite el destino elegido.
+  const fallbackChoices = useFallbackChoices(
+    targetType,
+    operation.params.some((p) => p.name === 'number_fallback' || p.name === 'numeric_fallback'),
+  );
   const shownWhen = SHOWN_WHEN[operation.name] ?? NONE;
   const disabledWithout = DISABLED_WITHOUT[operation.name] ?? NONE;
   const dumpHidden = hasDumpSelection
@@ -393,13 +399,17 @@ export function LaunchForm({
                   : [];
               return select([
                 ...placeholder,
-                ...param.options.map((option) => ({
-                  value: option,
+                ...param.options.map((option) => {
                   // Etiqueta propia del campo si el valor significa otra cosa allí (`manage_indexes: all`), si no la común.
-                  label: t(`runs.fieldOptions.${param.name}.${option}`, {
+                  const base = t(`runs.fieldOptions.${param.name}.${option}`, {
                     defaultValue: t(`runs.options.${option}`, { defaultValue: option }),
-                  }),
-                })),
+                  });
+                  const emitted = fallbackTargetType(fallbackChoices.data, param.name, option);
+                  return {
+                    value: option,
+                    label: emitted ? t('runs.launch.emittedType', { label: base, type: emitted }) : base,
+                  };
+                }),
               ]);
             }
             const numeric = param.type === 'integer' || param.type === 'float';

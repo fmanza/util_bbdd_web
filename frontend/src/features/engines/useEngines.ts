@@ -69,6 +69,41 @@ export function useTypeChoices(
   });
 }
 
+export type FallbackChoices = components['schemas']['FallbackChoicesOut'];
+
+/** Parámetros de `migrate_plan` cuyo tipo emitido depende del motor destino (util_bbdd 9.1.0). */
+export const FALLBACK_PARAMS = ['number_fallback', 'numeric_fallback'] as const;
+
+/**
+ * Tipo que emite `target` para cada valor de `number_fallback` y `numeric_fallback` (util_bbdd 9.1.0,
+ * `number_fallback_choices`): con MariaDB, `NUMERIC` es `DECIMAL(65,30)`.
+ */
+export function useFallbackChoices(target: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['engines', 'fallback-choices', target],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/engines/migration/fallback-choices', {
+          params: { query: { target: target ?? '' } },
+        }),
+      ),
+    enabled: enabled && Boolean(target),
+    staleTime: CATALOG_STALE_TIME,
+    retry: false,
+  });
+}
+
+/** Tipo emitido para `value` de `param` si difiere del valor; si no (o sin datos), `undefined`. */
+export function fallbackTargetType(
+  choices: FallbackChoices | undefined,
+  param: string,
+  value: string,
+): string | undefined {
+  if (!choices || !(FALLBACK_PARAMS as readonly string[]).includes(param)) return undefined;
+  const found = choices[param as (typeof FALLBACK_PARAMS)[number]].find((c) => c.value === value);
+  return found && found.target_type !== value ? found.target_type : undefined;
+}
+
 /** Qué revisa el readiness del motor y por qué (`readiness_catalog` de util_bbdd 8.0.0), sin conectar. */
 export function useReadinessChecks(dbType: string | null | undefined) {
   const { i18n } = useTranslation();

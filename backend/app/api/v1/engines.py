@@ -7,7 +7,13 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUser
-from app.api.v1.schemas import EngineDetailOut, EngineOut, ReadinessCheckOut, TypeChoiceOut
+from app.api.v1.schemas import (
+    EngineDetailOut,
+    EngineOut,
+    FallbackChoicesOut,
+    ReadinessCheckOut,
+    TypeChoiceOut,
+)
 from app.domain import engines
 from app.domain.runs.operations import TARGET_VERSION_PATTERN
 
@@ -42,6 +48,20 @@ def migration_type_choices(
 ) -> list[TypeChoiceOut]:
     """Tipos origen cuyo tipo destino se puede elegir con ``type_overrides`` en ``migrate_plan`` (util_bbdd 6.0.0)."""
     return [TypeChoiceOut.model_validate(c) for c in engines.get_type_choices(source, target, target_version)]
+
+
+@router.get(
+    "/migration/fallback-choices",
+    response_model=FallbackChoicesOut,
+    summary="Tipo real de number_fallback y numeric_fallback",
+    responses={**_401, 404: {"description": "Motor destino no soportado"}},
+)
+def migration_fallback_choices(
+    _: CurrentUser,
+    target: Annotated[str, Query(min_length=1, max_length=32, description="Motor destino")],
+) -> FallbackChoicesOut:
+    """Tipo que emite el destino para cada valor de ``number_fallback`` y ``numeric_fallback`` (util_bbdd 9.1.0)."""
+    return FallbackChoicesOut.model_validate(engines.get_fallback_choices(target))
 
 
 @router.get(

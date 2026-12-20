@@ -10,6 +10,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Migración, tipos elegibles: cada alternativa dice si la carga convierte sus valores al copiar los datos (p. ej.
   `UUID (desde la 10.7) · convierte los valores: bytes → UUID`), en el selector por tipo y, desde ahora también con
   la versión mínima, en la pestaña «Tipos elegibles» del plan (W-1, `value_adapters` de util_bbdd 9.1.0).
+- Migración: *NUMBER sin precisión* y *NUMERIC sin precisión* muestran el tipo que emite el motor destino elegido
+  cuando no es el propio valor (p. ej. `NUMERIC → DECIMAL(65,30) en el destino` con MariaDB). Endpoint nuevo
+  `GET /api/v1/engines/migration/fallback-choices?target=` (W-2, `number_fallback_choices`/`numeric_fallback_choices`
+  de util_bbdd 9.1.0).
 
 ## [3.3.1] - 2026-12-20
 
