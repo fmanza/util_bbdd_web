@@ -496,6 +496,7 @@ export function LaunchForm({
           sourceEngine={sourceType}
           targetEngine={text(values['target_engine'])}
           targetVersion={text(values['target_version'])}
+          oracleMaxStringSize={text(values['oracle_max_string_size'])}
           value={text(values['type_overrides'])}
           onChange={changeTypeOverrides}
         />

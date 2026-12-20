@@ -1,9 +1,9 @@
 import { Alert, Loader, NativeSelect, SimpleGrid, Text } from '@mantine/core';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
-import { useTypeChoices } from '../../engines/useEngines';
+import { type TypeChoice, useTypeChoices } from '../../engines/useEngines';
 import { alternativeLabel, formatOverrides, parseOverrides } from './typeOverrides';
 
 interface Props {
@@ -13,8 +13,22 @@ interface Props {
   targetEngine: string | undefined;
   /** Versión del destino (`target_version`, util_bbdd 9.1.0): quita las alternativas que esa versión no tiene. */
   targetVersion?: string | undefined;
+  /** `MAX_STRING_SIZE` de Oracle destino (util_bbdd 9.2.0): con `4000` no se ofrece `VARCHAR2(32767 CHAR)`. */
+  oracleMaxStringSize?: string | undefined;
   value: string | null | undefined;
   onChange: (value: string | null) => void;
+}
+
+/** Elecciones de `overrides` que el catálogo `data` ya no admite; sin catálogo, ninguna. */
+function invalidChoices(
+  overrides: Record<string, string>,
+  data: TypeChoice[] | undefined,
+): [string, string][] {
+  if (!data) return [];
+  return Object.entries(overrides).filter(([source, target]) => {
+    const choice = data.find((c) => c.source_type === source);
+    return choice === undefined || ![choice.default, ...choice.alternatives].includes(target);
+  });
 }
 
 /**
@@ -22,25 +36,51 @@ interface Props {
  * que tiene alternativas en el par de motores; vacío = el tipo por defecto. La elección es por tipo, para todas las
  * columnas de ese tipo.
  */
-export function TypeChoices({ sourceEngine, targetEngine, targetVersion, value, onChange }: Props) {
+export function TypeChoices({
+  sourceEngine,
+  targetEngine,
+  targetVersion,
+  oracleMaxStringSize,
+  value,
+  onChange,
+}: Props) {
   const { t } = useTranslation();
-  const choices = useTypeChoices(sourceEngine, targetEngine, targetVersion);
+  const choices = useTypeChoices(sourceEngine, targetEngine, targetVersion, oracleMaxStringSize);
   const overrides = parseOverrides(value);
+  // Elecciones quitadas en el último cambio de motores, versión o MAX_STRING_SIZE: se avisa (antes se quitaban en
+  // silencio y el plan salía con el tipo por defecto sin que se notara). Se calcula al llegar un catálogo nuevo,
+  // durante el render (patrón de React para derivar estado de un cambio de datos), no en el efecto.
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [seen, setSeen] = useState(choices.data);
+  if (choices.data !== seen) {
+    setSeen(choices.data);
+    const dropped = invalidChoices(overrides, choices.data);
+    if (dropped.length) setRemoved(dropped.map(([source, target]) => `${source} → ${target}`));
+  }
 
   // Al cambiar el par de motores, se quitan las elecciones que ya no son válidas (el plan fallaría con ellas).
   useEffect(() => {
     if (!choices.data) return;
     const current = parseOverrides(value);
-    const valid = Object.fromEntries(
-      Object.entries(current).filter(([source, target]) => {
-        const choice = choices.data.find((c) => c.source_type === source);
-        return choice !== undefined && [choice.default, ...choice.alternatives].includes(target);
-      }),
-    );
-    if (Object.keys(valid).length !== Object.keys(current).length) {
+    const dropped = new Set(invalidChoices(current, choices.data).map(([source]) => source));
+    if (dropped.size) {
+      const valid = Object.fromEntries(Object.entries(current).filter(([source]) => !dropped.has(source)));
       onChange(Object.keys(valid).length ? formatOverrides(valid) : null);
     }
   }, [choices.data, value, onChange]);
+
+  const notice = removed.length > 0 && (
+    <Alert
+      variant="light"
+      color="yellow"
+      withCloseButton
+      closeButtonLabel={t('runs.types.removedClose')}
+      onClose={() => setRemoved([])}
+      mb="sm"
+    >
+      {t('runs.types.removed', { count: removed.length, list: removed.join(', ') })}
+    </Alert>
+  );
 
   if (!sourceEngine || !targetEngine) {
     return (
@@ -53,9 +93,12 @@ export function TypeChoices({ sourceEngine, targetEngine, targetVersion, value, 
   if (choices.isError) return <ErrorAlert error={choices.error} />;
   if (!choices.data?.length) {
     return (
-      <Alert variant="light" color="gray">
-        {t('runs.types.none')}
-      </Alert>
+      <>
+        {notice}
+        <Alert variant="light" color="gray">
+          {t('runs.types.none')}
+        </Alert>
+      </>
     );
   }
 
@@ -67,31 +110,34 @@ export function TypeChoices({ sourceEngine, targetEngine, targetVersion, value, 
   };
 
   return (
-    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-      {choices.data.map((choice) => (
-        <NativeSelect
-          key={choice.source_type}
-          label={choice.source_type}
-          description={t(`runs.types.reason.${choice.code}`, { defaultValue: choice.reason })}
-          value={overrides[choice.source_type] ?? ''}
-          onChange={(event) => change(choice.source_type, event.currentTarget.value || null)}
-          data={[
-            { value: '', label: t('runs.types.default', { type: choice.default }) },
-            ...choice.alternatives
-              .map((type, index) => ({
-                type,
-                since: choice.min_version?.[index] ?? null,
-                adapter: choice.value_adapters?.[index] ?? null,
-              }))
-              .filter(({ type }) => type !== choice.default)
-              .map(({ type, since, adapter }) => ({
-                value: type,
-                // Sin versión del destino, la mínima de la alternativa; y la conversión de valores (util_bbdd 9.1.0).
-                label: alternativeLabel(t, type, since, adapter),
-              })),
-          ]}
-        />
-      ))}
-    </SimpleGrid>
+    <>
+      {notice}
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+        {choices.data.map((choice) => (
+          <NativeSelect
+            key={choice.source_type}
+            label={choice.source_type}
+            description={t(`runs.types.reason.${choice.code}`, { defaultValue: choice.reason })}
+            value={overrides[choice.source_type] ?? ''}
+            onChange={(event) => change(choice.source_type, event.currentTarget.value || null)}
+            data={[
+              { value: '', label: t('runs.types.default', { type: choice.default }) },
+              ...choice.alternatives
+                .map((type, index) => ({
+                  type,
+                  since: choice.min_version?.[index] ?? null,
+                  adapter: choice.value_adapters?.[index] ?? null,
+                }))
+                .filter(({ type }) => type !== choice.default)
+                .map(({ type, since, adapter }) => ({
+                  value: type,
+                  // Sin versión del destino, la mínima de la alternativa; y la conversión de valores (util_bbdd 9.1.0).
+                  label: alternativeLabel(t, type, since, adapter),
+                })),
+            ]}
+          />
+        ))}
+      </SimpleGrid>
+    </>
   );
 }

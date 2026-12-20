@@ -48,17 +48,23 @@ def get_readiness_checks(db_type: str) -> tuple[ReadinessCheck, ...]:
 
 
 def get_type_choices(
-    source_engine: str, target_engine: str, target_version: str | None = None
+    source_engine: str,
+    target_engine: str,
+    target_version: str | None = None,
+    oracle_max_string_size: int | None = None,
 ) -> tuple[TypeChoiceSpec, ...]:
     """Tipos con alternativas de tipo destino al migrar de ``source_engine`` a ``target_engine`` (util_bbdd 6.0.0).
 
-    Con ``target_version`` (util_bbdd 9.1.0), solo las alternativas de esa versión del destino o anteriores.
+    Con ``target_version`` (util_bbdd 9.1.0), solo las alternativas de esa versión del destino o anteriores. Con
+    ``oracle_max_string_size`` (util_bbdd 9.2.0), solo las que caben en ese ``MAX_STRING_SIZE`` de Oracle.
 
     Raises:
         EngineNotFoundError: Par no soportado por la migración.
     """
     try:
-        return migration_type_choices(source_engine.strip().lower(), target_engine.strip().lower(), target_version)
+        return migration_type_choices(
+            source_engine.strip().lower(), target_engine.strip().lower(), target_version, oracle_max_string_size
+        )
     except UnknownEngineError:
         raise EngineNotFoundError(Msg("engines.not_supported", db_type=f"{source_engine} → {target_engine}")) from None
 

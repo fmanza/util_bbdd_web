@@ -14,6 +14,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   cuando no es el propio valor (p. ej. `NUMERIC → DECIMAL(65,30) en el destino` con MariaDB). Endpoint nuevo
   `GET /api/v1/engines/migration/fallback-choices?target=` (W-2, `number_fallback_choices`/`numeric_fallback_choices`
   de util_bbdd 9.1.0).
+- Migración, tipos de datos hacia Oracle: el selector por tipo y «Tipos elegibles» solo ofrecen lo que cabe en el
+  *MAX_STRING_SIZE* elegido (`VARCHAR2(32767 CHAR)` solo con `EXTENDED`). Al cambiar motores, versión o
+  *MAX_STRING_SIZE*, las elecciones que dejan de valer se quitan con un aviso visible (antes en silencio). Contrato:
+  query `oracle_max_string_size` en `GET /api/v1/engines/migration/type-choices` (W-4, util_bbdd 9.2.0).
 
 ### Fixed
 

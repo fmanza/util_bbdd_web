@@ -1199,7 +1199,10 @@
         "bool_to_char": "boolean → 'Y'/'N'",
         "timedelta_to_micros": "interval → microseconds",
         "timedelta_to_text": "interval → ISO 8601 text"
-      }
+      },
+      "removed_one": "One choice that this target no longer accepts was removed: {{list}}.",
+      "removed_other": "{{count}} choices that this target no longer accepts were removed: {{list}}.",
+      "removedClose": "Close the notice"
     }
   },
   "explorer": {

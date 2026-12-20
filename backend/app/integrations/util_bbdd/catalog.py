@@ -148,11 +148,16 @@ class TypeChoiceSpec:
 
 @cache
 def migration_type_choices(
-    source_engine: str, target_engine: str, target_version: str | None = None
+    source_engine: str,
+    target_engine: str,
+    target_version: str | None = None,
+    oracle_max_string_size: int | None = None,
 ) -> tuple[TypeChoiceSpec, ...]:
     """Elecciones de tipo destino del par (util_bbdd 6.0.0, GAPS G59); vacío si el par no tiene ninguna.
 
-    Con ``target_version`` (util_bbdd 9.1.0), solo las alternativas que esa versión del motor destino tiene.
+    Con ``target_version`` (util_bbdd 9.1.0), solo las alternativas que esa versión del motor destino tiene. Con
+    ``oracle_max_string_size`` (util_bbdd 9.2.0, W-4 de la ola 16) y destino Oracle: con ``4000`` se quitan las
+    alternativas que exigen ``MAX_STRING_SIZE=EXTENDED`` y las claves de texto desbordado no aplican con ``32767``.
 
     Raises:
         UnknownEngineError: Par no soportado por ``MigrationPlanner`` (motor desconocido o el mismo en los dos lados).
@@ -160,7 +165,12 @@ def migration_type_choices(
     from util_bbdd.migrate import MigrationPlanner
 
     try:
-        choices = MigrationPlanner.type_choices(source_engine, target_engine, target_version=target_version)
+        choices = MigrationPlanner.type_choices(
+            source_engine,
+            target_engine,
+            target_version=target_version,
+            oracle_max_string_size=cast(Any, oracle_max_string_size),
+        )
     except ValueError:
         raise UnknownEngineError(f"{source_engine} → {target_engine}") from None
     return tuple(

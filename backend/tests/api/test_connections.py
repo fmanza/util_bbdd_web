@@ -83,6 +83,24 @@ def test_migration_type_choices_by_target_version(user_client: TestClient) -> No
     assert bad.status_code == 422
 
 
+def test_migration_type_choices_by_oracle_max_string_size(user_client: TestClient) -> None:
+    """util_bbdd 9.2.0 (W-4 de la ola 16): con 4000 no se ofrece VARCHAR2(32767 CHAR); con 32767 no hay claves de
+    texto desbordado (NVARCHAR(>2000)), que con EXTENDED no acaban en NCLOB."""
+    url = "/api/v1/engines/migration/type-choices"
+
+    def alternatives(source: str, size: str | None) -> dict[str, list[str]]:
+        params = {"source": source, "target": "oracle"} | ({"oracle_max_string_size": size} if size else {})
+        return {c["source_type"]: c["alternatives"] for c in user_client.get(url, params=params).json()}
+
+    assert "VARCHAR2(32767 CHAR)" in alternatives("mariadb", None)["TEXT"]
+    assert alternatives("mariadb", "4000")["TEXT"] == ["VARCHAR2(4000 CHAR)"]
+    assert "VARCHAR2(32767 CHAR)" in alternatives("mariadb", "32767")["TEXT"]
+    assert "NVARCHAR(>2000)" in alternatives("sqlserver", "4000")
+    assert "NVARCHAR(>2000)" not in alternatives("sqlserver", "32767")
+    bad = user_client.get(url, params={"source": "mariadb", "target": "oracle", "oracle_max_string_size": "8000"})
+    assert bad.status_code == 422
+
+
 def test_migration_fallback_choices(user_client: TestClient) -> None:
     """util_bbdd 9.1.0 (W-2 de la ola 16): tipo real de number_fallback y numeric_fallback por destino."""
     url = "/api/v1/engines/migration/fallback-choices"

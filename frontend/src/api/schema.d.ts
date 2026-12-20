@@ -7663,6 +7663,8 @@ export interface operations {
                 target: string;
                 /** @description Versión del motor destino (p. ej. 10.11, 23, 16.0): solo las alternativas que tiene */
                 target_version?: string | null;
+                /** @description MAX_STRING_SIZE de Oracle destino: con 4000 no se ofrecen las alternativas que exigen EXTENDED */
+                oracle_max_string_size?: ("4000" | "32767") | null;
             };
             header?: never;
             path?: never;

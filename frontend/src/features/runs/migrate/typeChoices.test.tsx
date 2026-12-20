@@ -39,8 +39,16 @@ const MIGRATE_PLAN: Operation = {
   params: [
     param('source_connection', 'connection', { required: true }),
     param('source_schema', 'string'),
-    param('target_engine', 'string', { required: true, options: ['mariadb', 'postgresql', 'sqlserver'] }),
+    param('target_engine', 'string', {
+      required: true,
+      options: ['mariadb', 'oracle', 'postgresql', 'sqlserver'],
+    }),
     param('target_version', 'string', { group: 'general' }),
+    param('oracle_max_string_size', 'string', {
+      group: 'oracle',
+      options: ['4000', '32767'],
+      default: '4000',
+    }),
     param('type_overrides', 'string', { group: 'types' }),
   ],
 };
@@ -72,16 +80,39 @@ const WITH_VERSION = {
   value_adapters: ['uuid_from_bytes'],
 };
 
+// Origen MariaDB, para el par MariaDB → Oracle (con origen Oracle el destino Oracle no tiene catálogo).
+const MARIADB_CONNECTION = {
+  ...ORACLE_CONNECTION,
+  id: 4,
+  alias: 'tienda',
+  connection_id: 10,
+  connection_name: 'Tienda MariaDB',
+  db_type: 'mariadb',
+};
+
+const TEXT_CHOICE = {
+  source_type: 'TEXT',
+  default: 'CLOB',
+  code: 'TYPE_CHOICE_INLINE_TEXT',
+  reason: 'texto',
+};
+
 function stubForm() {
   stubEventSource();
   return stubApi({
     ...session(ADMIN),
     'GET /api/v1/projects/5': { body: PROJECT },
     'GET /api/v1/projects/5/runs': { body: { items: [], total: 0 } },
-    'GET /api/v1/projects/5/connections': { body: [ORACLE_CONNECTION] },
+    'GET /api/v1/projects/5/connections': { body: [ORACLE_CONNECTION, MARIADB_CONNECTION] },
     'GET /api/v1/operations': { body: [NOOP, MIGRATE_PLAN] },
     'GET /api/v1/engines/migration/type-choices': (request: Request) => {
       const query = new URL(request.url).searchParams;
+      if (query.get('target') === 'oracle') {
+        // util_bbdd 9.2.0: con MAX_STRING_SIZE=4000 no se ofrece VARCHAR2(32767 CHAR)
+        const extended = query.get('oracle_max_string_size') === '32767';
+        const alternatives = ['VARCHAR2(4000 CHAR)', ...(extended ? ['VARCHAR2(32767 CHAR)'] : [])];
+        return { body: [{ ...TEXT_CHOICE, alternatives }] };
+      }
       if (query.get('target') === 'sqlserver') {
         // util_bbdd 9.1.0: con la versión del destino solo vuelven las alternativas que tiene
         return {
@@ -154,6 +185,51 @@ describe('tipos de datos del plan de migración', () => {
     await waitFor(() =>
       expect(within(types).queryByRole('option', { name: /UUID/ })).not.toBeInTheDocument(),
     );
+  });
+
+  it('pide los tipos según MAX_STRING_SIZE de Oracle y avisa de la elección que quita', async () => {
+    const fetchMock = stubForm();
+    const user = userEvent.setup();
+    renderRoute('/projects/5');
+    await user.click(await screen.findByRole('button', { name: 'Lanzar ejecución' }));
+    const dialog = await screen.findByRole('dialog');
+    await chooseOperation(user, dialog, MIGRATE_PLAN.title);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Conexión origen' }), 'tienda');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Motor destino' }), 'oracle');
+    const types = within(dialog).getByRole('group', { name: 'Tipos de datos' });
+
+    // Con el valor por defecto (4000, STANDARD) la alternativa de EXTENDED no se ofrece.
+    let text = await within(types).findByRole('combobox', { name: /^TEXT/ });
+    expect(within(text).queryByRole('option', { name: 'VARCHAR2(32767 CHAR)' })).not.toBeInTheDocument();
+    expect(
+      callsTo(fetchMock, 'GET', '/api/v1/engines/migration/type-choices').every(
+        (r) => new URL(r.url).searchParams.get('oracle_max_string_size') === '4000',
+      ),
+    ).toBe(true);
+
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'MAX_STRING_SIZE' }), '32767');
+    text = await within(types).findByRole('combobox', { name: /^TEXT/ });
+    await waitFor(() =>
+      expect(within(text).getByRole('option', { name: 'VARCHAR2(32767 CHAR)' })).toBeInTheDocument(),
+    );
+    await user.selectOptions(text, 'VARCHAR2(32767 CHAR)');
+
+    // Al volver a 4000 la elección deja de valer: se quita y se avisa.
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'MAX_STRING_SIZE' }), '4000');
+    expect(
+      await within(types).findByText(
+        'Se ha quitado una elección que este destino ya no admite: TEXT → VARCHAR2(32767 CHAR).',
+      ),
+    ).toBeInTheDocument();
+    expect(within(types).getByRole('combobox', { name: /^TEXT/ })).toHaveValue('');
+
+    await user.click(within(types).getByRole('button', { name: 'Cerrar el aviso' }));
+    expect(within(types).queryByText(/Se ha quitado una elección/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Lanzar' }));
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
+    const body = await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json();
+    expect(body.params).toMatchObject({ target_engine: 'oracle', oracle_max_string_size: '4000' });
+    expect(body.params.type_overrides ?? null).toBeNull();
   });
 
   it('sin alternativas para el par lo dice y no envía tipos', async () => {

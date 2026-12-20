@@ -31,7 +31,9 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
   // Catálogo del par, para mostrar la versión mínima y la conversión de cada alternativa; sin él, solo los tipos.
   const targetVersion =
     typeof run.params['target_version'] === 'string' ? run.params['target_version'] : null;
-  const catalog = useTypeChoices(plan.source_engine, plan.target_engine, targetVersion);
+  const maxStringSize =
+    typeof run.params['oracle_max_string_size'] === 'string' ? run.params['oracle_max_string_size'] : null;
+  const catalog = useTypeChoices(plan.source_engine, plan.target_engine, targetVersion, maxStringSize);
   const columns = useMemo(
     () => (plan.warnings ?? []).filter((w) => w.code === 'TYPE_CHOICE_AVAILABLE' && w.column),
     [plan.warnings],

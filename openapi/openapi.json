@@ -10682,6 +10682,28 @@
               "description": "Versión del motor destino (p. ej. 10.11, 23, 16.0): solo las alternativas que tiene",
               "title": "Target Version"
             }
+          },
+          {
+            "description": "MAX_STRING_SIZE de Oracle destino: con 4000 no se ofrecen las alternativas que exigen EXTENDED",
+            "in": "query",
+            "name": "oracle_max_string_size",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "4000",
+                    "32767"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "MAX_STRING_SIZE de Oracle destino: con 4000 no se ofrecen las alternativas que exigen EXTENDED",
+              "title": "Oracle Max String Size"
+            }
           }
         ],
         "responses": {

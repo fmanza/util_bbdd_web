@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query
 
@@ -45,9 +45,18 @@ def migration_type_choices(
             description="Versión del motor destino (p. ej. 10.11, 23, 16.0): solo las alternativas que tiene",
         ),
     ] = None,
+    oracle_max_string_size: Annotated[
+        Literal["4000", "32767"] | None,
+        Query(
+            description=(
+                "MAX_STRING_SIZE de Oracle destino: con 4000 no se ofrecen las alternativas que exigen EXTENDED"
+            ),
+        ),
+    ] = None,
 ) -> list[TypeChoiceOut]:
     """Tipos origen cuyo tipo destino se puede elegir con ``type_overrides`` en ``migrate_plan`` (util_bbdd 6.0.0)."""
-    return [TypeChoiceOut.model_validate(c) for c in engines.get_type_choices(source, target, target_version)]
+    size = int(oracle_max_string_size) if oracle_max_string_size else None
+    return [TypeChoiceOut.model_validate(c) for c in engines.get_type_choices(source, target, target_version, size)]
 
 
 @router.get(
