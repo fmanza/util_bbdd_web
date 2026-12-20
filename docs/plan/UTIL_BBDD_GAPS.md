@@ -3,7 +3,7 @@
 Peticiones para util_bbdd detectadas desde la web. **No se parchea util_bbdd desde aquí**: cada hueco tiene un rodeo
 en la capa anticorrupción (`backend/app/integrations/util_bbdd/`) hasta que la librería lo resuelva.
 
-Versión analizada inicialmente: **util_bbdd 4.0.0** (2026-10-19); versión fijada hoy: **9.1.1** (2026-12-19, web 3.3.1: longitudes de texto hacia Oracle que Oracle no admitía; desde 9.1.0, web 3.3.0: rendimiento del volcado y de la carga por bloques, comprobación de tipos y políticas de valores del volcado, y tipos elegibles de la migración por versión y por columna, G84-G89). Plan para resolverlos en util_bbdd y retirar los rodeos:
+Versión analizada inicialmente: **util_bbdd 4.0.0** (2026-10-19); versión fijada hoy: **9.2.0** (2026-12-20, web 3.4.0: tipos del plan de migración hacia Oracle según `MAX_STRING_SIZE`, aviso `ORACLE_LENGTH_EXCEEDED` con la alternativa EXTENDED, `ENUM` con `CHECK` y `validate_fks_after` sin cascada tras perder la conexión, G90-G93; desde 9.1.1, web 3.3.1: longitudes de texto hacia Oracle que Oracle no admitía; desde 9.1.0, web 3.3.0: rendimiento del volcado y de la carga por bloques, comprobación de tipos y políticas de valores del volcado, y tipos elegibles de la migración por versión y por columna, G84-G89). Plan para resolverlos en util_bbdd y retirar los rodeos:
 [UTIL_BBDD_GAPS_PLAN.md](UTIL_BBDD_GAPS_PLAN.md).
 
 | # | Hueco | Impacto en la web | Rodeo actual | Petición a util_bbdd | Estado |
