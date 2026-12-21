@@ -50,7 +50,8 @@ class Settings(BaseSettings):
         query_timeout_seconds: Tiempo máximo de una query nombrada o de SQL libre.
         query_max_rows: Filas máximas que devuelve una query (el usuario puede pedir menos).
         upload_max_mb: Tamaño máximo de un fichero subido para la carga bulk (MB).
-        upload_max_uncompressed_mb: Tamaño descomprimido máximo de un ``.xlsx`` (MB; frena las *zip bombs*).
+        upload_max_uncompressed_mb: Tamaño descomprimido máximo de un ``.xlsx``, ``.csv.gz`` o Parquet (MB; frena las
+            bombas de descompresión).
         upload_retention_days: Días que se conservan los ficheros subidos; ``0`` sin purga.
         bulk_max_rows: Filas máximas de un fichero de carga bulk.
         template_max_mb: Tamaño máximo de una plantilla de documento Word o Excel (MB, ADR-011).

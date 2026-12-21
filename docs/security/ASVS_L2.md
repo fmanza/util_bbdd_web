@@ -103,7 +103,7 @@
 
 | Control | Estado | Evidencia |
 |---|---|---|
-| 12.1.x tamaño y bombas zip | Cumple | `UBW_UPLOAD_MAX_MB`, tamaño descomprimido de `.xlsx` (Fase 9; administrables, ADR-012); subida sin sesión, sin CSRF, sin `Content-Length` o demasiado grande rechazada solo con las cabeceras, sin escribir en disco (`api/upload_guard.py`, 401/403/411/413) |
+| 12.1.x tamaño y bombas zip | Cumple | `UBW_UPLOAD_MAX_MB`, tamaño descomprimido de `.xlsx`, `.csv.gz` (medido por bloques en la subida) y Parquet (pie y tamaño leído sin expandir diccionarios) (Fase 9 y W-11; administrables, ADR-012); subida sin sesión, sin CSRF, sin `Content-Length` o demasiado grande rechazada solo con las cabeceras, sin escribir en disco (`api/upload_guard.py`, 401/403/411/413) |
 | 12.2.1 tipo real | Cumple | Contenido verificado; macros rechazadas |
 | 12.3.x nombres y rutas | Cumple | Nombre propio (`<ulid>.<ext>`), fuera de la raíz web |
 | 12.5.x | Cumple | Descargas con `nosniff`, CSP `sandbox` y `Content-Disposition` |

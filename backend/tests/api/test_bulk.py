@@ -7,6 +7,7 @@ por destino, sin relanzar ni cancelar en curso).
 
 from __future__ import annotations
 
+import gzip
 import io
 import sqlite3
 import zipfile
@@ -140,6 +141,9 @@ def test_upload_list_info_and_delete(user_client: TestClient, project: dict[str,
         ("binario.csv", b"a,b\n\x00\x01\x02", 422),
         ("falso.xlsx", "esto no es un zip", 422),
         ("macros.xlsx", "MACROS", 422),
+        ("datos.gz", b"\x1f\x8b", 415),
+        ("falso.csv.gz", "id\n1\n", 422),
+        ("falso.parquet", "id\n1\n", 422),
     ],
 )
 def test_upload_rejects_wrong_types_and_content(
@@ -167,9 +171,11 @@ def test_upload_limits_size_and_uncompressed_size(
 
     too_big = upload(user_client, project["id"], "grande.csv", "a\n" + "1\n" * 600_000)
     zip_bomb = upload(user_client, project["id"], "bomba.xlsx", bomb.getvalue())
+    gzip_bomb = upload(user_client, project["id"], "bomba.csv.gz", gzip.compress(b"a\n" + b"1\n" * (2 * 1024 * 1024)))
 
     assert too_big.status_code == 413
     assert zip_bomb.status_code == 422 and "descomprimido" in zip_bomb.text
+    assert gzip_bomb.status_code == 422 and "descomprimido pasa de 1 MB" in gzip_bomb.text
 
 
 def test_upload_and_row_limits_come_from_the_admin_settings(
@@ -251,6 +257,45 @@ def test_insert_preview_generates_sql_without_touching_the_target_and_apply_inse
     assert [r[0] for r in _rows(settings)] == [1, 2, 3, 5]
     entry = db.scalars(select(AuditEntry).where(AuditEntry.target_id == done.id)).one()
     assert (entry.details or {})["bulk"]["operation"] == "insert"
+
+
+@pytest.mark.parametrize("kind", ["csv.gz", "parquet"])
+def test_compressed_and_parquet_uploads_preview_and_apply_like_a_csv(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,  # noqa: F811
+    db: Session,
+    settings: Settings,
+    allowed: User,
+    kind: str,
+) -> None:
+    """W-11: ``.csv.gz`` y Parquet se guardan tal cual y se leen por bloques en la vista previa y la carga."""
+    if kind == "csv.gz":
+        data = gzip.compress(INSERT_CSV.encode("utf-8"))
+    else:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+
+        buffer = io.BytesIO()
+        table = pa.table({"ID": [3, 4, 5], "Nombre": ["eva", None, "o'brien"], "Email": ["e@x", "x", None]})
+        pq.write_table(table, buffer)
+        data = buffer.getvalue()
+    created = upload(user_client, project["id"], f"clientes.{kind}", data)
+    assert created.status_code == 201, created.text
+    body = created.json()
+    stored = db.get(Upload, body["id"])
+    assert body["kind"] == kind and stored is not None and stored.path.endswith(f"{body['id']}.{kind}")
+    info = user_client.get(f"/api/v1/projects/{project['id']}/uploads/{body['id']}/info").json()
+    assert info["columns"][:3] == ["ID", "Nombre", "Email"]
+    assert (info["delimiter"] is None) == (kind == "parquet")
+
+    run = preview(user_client, project, worker, db, body["id"], on_error="isolate")
+    assert run.status == "succeeded", (run.error_code, run.error_message)
+    assert user_client.get(f"/api/v1/runs/{run.id}/bulk-preview").json()["rows"] == 3
+    done = wait_for(worker, db, apply(user_client, project, run.id).json()["id"], timeout=120)
+
+    assert done.status == "succeeded", (done.error_code, done.error_message)
+    assert [r[0] for r in _rows(settings)] == [1, 2, 3, 5]  # la fila sin nombre se aparta (NOT NULL)
 
 
 def test_update_and_delete_need_the_exact_row_count(

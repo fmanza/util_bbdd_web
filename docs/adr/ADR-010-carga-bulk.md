@@ -228,3 +228,27 @@ filas que no se cargaba y una tabla destino de 23 M de filas en MariaDB.
 
 Descartado: estimar las filas desde el catálogo. util_bbdd no lo ofrece y no sirve para `verified`, que necesita un
 recuento exacto.
+
+## Enmienda (2026-12-21): `.csv.gz` y Parquet
+
+Sesión `2026-12-21-w11-carga-gz-parquet` (W-11). Con los límites por defecto (50 MB por fichero y 1 000 000 de filas),
+un CSV de 1M de filas no cabía: 77 MB con 8 columnas. Comprimido con gzip ocupa 25 MB; en Parquet, 38 MB.
+
+- **Tipos nuevos**: `csv.gz` (doble extensión; un `.gz` cualquiera se rechaza con 415) y `parquet`. `Upload.kind`
+  guarda el tipo (cabe en `String(8)`, sin migración), y el fichero se guarda tal como llega (`<id>.csv.gz`,
+  `<id>.parquet`): la cuota cuenta lo subido.
+- **Tope descomprimido** (`upload_max_uncompressed_mb`, el mismo de `.xlsx`; administrable, ADR-012):
+  - un `.csv.gz` se descomprime entero por bloques en la subida, sin escribir nada, y se corta al pasar el tope;
+  - un Parquet se comprueba en dos pasos. El pie da filas y tamaño sin comprimir (`total_byte_size`), pero ese
+    tamaño es el de los datos codificados: un texto con diccionario se repite en cada fila al leerlo (60 KB en disco,
+    2 MB leídos). Si el pie cabe, se recorre el fichero con los textos como diccionario y se suma lo que ocuparían
+    leídos, sin crearlos.
+- **Filas**: en Parquet, `bulk_max_rows` se comprueba en la subida (el pie las da). En `.csv.gz`, al leer, como en un CSV.
+- **Columnas anidadas** de Parquet (`struct`, `list`, `map`): se rechazan, no tienen equivalente en una columna de
+  tabla.
+- **Lectura**: las dos por bloques de 50 000 filas, en cada pasada (columnas, recuento, carga). Descomprimir un
+  `.csv.gz` añade unos 0,5 s por pasada de 1M de filas (1,6 s frente a 1,1 s); Parquet se lee en 0,2-0,3 s. Los tipos de Parquet llegan a
+  util_bbdd tal cual (enteros, decimales, fechas), sin inferirlos desde texto.
+- **Límites por defecto**: no cambian. La interfaz explica que 1M de filas caben en 50 MB comprimidos.
+- Dependencia nueva: `pyarrow` (lector de Parquet; wheels para Python 3.15 desde la 26.0.1). Ocupa 170 MB en la
+  imagen, que pasa de 817 MB a 1,05 GB.

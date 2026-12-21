@@ -455,7 +455,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "description": "Fichero .csv o .xlsx",
+            "description": "Fichero .csv, .csv.gz, .xlsx o .parquet",
             "format": "binary",
             "title": "File",
             "type": "string"
@@ -6632,7 +6632,7 @@
           "upload_max_uncompressed_mb": {
             "anyOf": [
               {
-                "description": "MB descomprimidos de un .xlsx",
+                "description": "MB descomprimidos de un .xlsx, .csv.gz o Parquet",
                 "maximum": 8192.0,
                 "minimum": 1.0,
                 "type": "integer"
@@ -12494,7 +12494,7 @@
             "description": "Demasiado grande"
           },
           "415": {
-            "description": "No es .csv ni .xlsx"
+            "description": "No es .csv, .csv.gz, .xlsx ni .parquet"
           },
           "422": {
             "description": "El contenido no es válido"

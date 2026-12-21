@@ -49,9 +49,10 @@
 | `restore`: «hay un worker en marcha» | La aplicación sigue arrancada | `docker compose stop` y `docker compose run --rm --no-deps …` |
 | `restore`: «… está dañado» | La copia no coincide con su `manifest.json` | Usar otra copia; no restaurar una incompleta |
 | Para dar soporte, ¿qué petición falló? | — | La «Referencia» del error es el `request_id`: búscalo en `docker compose logs web` |
-| Carga: 413 al subir un fichero | Supera el tamaño máximo (*Administración → Almacenamiento*) o el límite del proxy | Divide el fichero o sube ambos límites (`client_max_body_size`); ver [Ficheros grandes en la carga](deployment.md#ficheros-grandes-en-la-carga) |
+| Carga: 413 al subir un fichero | Supera el tamaño máximo (*Administración → Almacenamiento*) o el límite del proxy. Con 50 MB, un CSV de 1 000 000 de filas no suele caber | Súbelo como `.csv.gz` o Parquet (de 2 a 3 veces menos), divide el fichero o sube ambos límites (`client_max_body_size`); ver [Ficheros grandes en la carga](deployment.md#ficheros-grandes-en-la-carga) |
 | Carga o plantilla: 411 al subir | El cliente no envía `Content-Length` (la app rechaza la subida solo con las cabeceras, desde la 1.10.1) | Desde la SPA no ocurre; en un cliente propio de la API, envía el tamaño o no uses *chunked* |
-| Carga: 415/422 al subir | Extensión distinta de `.csv`/`.xlsx`, contenido que no corresponde o Excel con macros | Guarda el fichero como CSV o `.xlsx` sin macros |
+| Carga: 415/422 al subir | Extensión distinta de `.csv`, `.csv.gz`, `.xlsx` o `.parquet` (un `.gz` cualquiera no vale: `.csv.gz`), contenido que no corresponde, Excel con macros o Parquet con columnas anidadas | Guarda el fichero como CSV (o `.csv.gz`), `.xlsx` sin macros o Parquet con columnas simples |
+| Carga: 422 «descomprimido pasa de N MB» | El `.csv.gz` o el Parquet ocupan leídos más que el tamaño descomprimido máximo (*Administración → Almacenamiento*) | Divide el fichero o sube ese límite |
 | Carga: `invalid_file` | Codificación, separador u hoja incorrectos, o más filas que las máximas (*Administración → Almacenamiento*) | Fija separador y codificación en el formulario o divide el fichero |
 | Carga: `preview_changed` | Cambiaron la tabla, el mapeo o las filas afectadas desde la vista previa | Repite la vista previa |
 | Carga: `bulk_partial` | Falló una partición de una carga paralela; las demás quedaron confirmadas | Revisa las particiones y corrige el destino |

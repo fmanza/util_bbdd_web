@@ -49,7 +49,9 @@ export function BulkTab({ project }: { project: Project }) {
   const info = useUploadInfo(project.id, uploadId || null, read);
   // Excel: el selector de hoja depende del tipo del fichero, no de que la última lectura fuera bien, y las hojas son
   // las del último `info` correcto de este fichero: así una hoja que falla no impide elegir otra.
-  const isExcel = (uploads.data ?? []).find((u) => u.id === uploadId)?.kind === 'xlsx';
+  const kind = (uploads.data ?? []).find((u) => u.id === uploadId)?.kind;
+  const isExcel = kind === 'xlsx';
+  const isParquet = kind === 'parquet';
   const [knownSheets, setKnownSheets] = useState<{ upload: string; sheets: string[] }>({
     upload: '',
     sheets: [],
@@ -234,6 +236,10 @@ export function BulkTab({ project }: { project: Project }) {
                 onChange={(event) => setRead({ ...read, sheet: event.currentTarget.value || null })}
                 data={sheets.map((s) => ({ value: s, label: s }))}
               />
+            ) : isParquet ? (
+              <Text size="sm" c="dimmed">
+                {t('bulk.form.parquetHint')}
+              </Text>
             ) : (
               <Stack gap={4}>
                 <Group grow>

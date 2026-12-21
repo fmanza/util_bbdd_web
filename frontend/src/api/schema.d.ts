@@ -2118,7 +2118,7 @@ export interface components {
             /**
              * File
              * Format: binary
-             * @description Fichero .csv o .xlsx
+             * @description Fichero .csv, .csv.gz, .xlsx o .parquet
              */
             file: string;
         };
@@ -9185,7 +9185,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No es .csv ni .xlsx */
+            /** @description No es .csv, .csv.gz, .xlsx ni .parquet */
             415: {
                 headers: {
                     [name: string]: unknown;

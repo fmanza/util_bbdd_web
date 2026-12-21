@@ -6,23 +6,29 @@ de un fichero CSV o Excel, con `BulkCrud` de util_bbdd. La tabla destino debe ex
 
 ## 1. Subir el fichero
 
-En el proyecto, pestaña **Carga** (rol editor) → *Ficheros*: elige un `.csv` o `.xlsx` y **Subir**.
+En el proyecto, pestaña **Carga** (rol editor) → *Ficheros*: elige un `.csv`, `.csv.gz` (CSV comprimido con gzip), `.xlsx` o `.parquet` y **Subir**.
 
 - Tamaño máximo por fichero: el que se ve junto al selector (50 MB por defecto; un administrador lo cambia en
   *Administración → Almacenamiento → Carga de ficheros*, hasta 2048 MB, sin reiniciar). En el mismo apartado se
-  fijan el tamaño máximo descomprimido de un Excel (300 MB por defecto) y las filas máximas de un fichero (1 000 000
+  fijan el tamaño máximo descomprimido de un Excel, un `.csv.gz` o un Parquet (300 MB por defecto) y las filas máximas de un fichero (1 000 000
   por defecto). Cuentan para la cuota del propietario del proyecto. Un fichero mayor que el máximo se avisa antes de
   enviarlo.
 - La subida muestra su **progreso** y se puede **cancelar**. Al terminar de enviarse se comprueba el contenido, que en
   un fichero grande lleva unos segundos.
-- **Ficheros grandes: CSV.** Un CSV se lee y se carga por bloques, sin tenerlo entero en memoria; un Excel se lee
+- **Ficheros grandes: `.csv.gz` o Parquet.** Un CSV (también comprimido) o un Parquet se leen y se cargan por
+  bloques, sin tenerlos enteros en memoria. Con 50 MB por fichero, un CSV de 1 000 000 de filas no suele caber (77 MB
+  con 8 columnas); comprimido con gzip ocupa 25 MB y en Parquet 38 MB. Un `.csv.gz` se descomprime en cada lectura
+  (unos 0,5 s más por cada millón de filas y lectura); un Parquet es el más rápido de leer y conserva sus tipos (enteros,
+  decimales, fechas), sin separador ni codificación que elegir. Un Excel se lee
   entero, una vez en la vista previa y otra en la carga. Desde la 3.1.0 lo lee calamine y el libro se abre una sola
   vez por lectura: con 100 000 filas, 1 s (antes, 6 s) ([rendimiento](#rendimiento-por-motor)).
 - **Un libro, una hoja.** Abrir un Excel obliga a leer los textos de **todas** sus hojas (Excel los guarda juntos),
   aunque se cargue una sola: una hoja de 400 filas en un libro con otra de 1 000 000 tarda lo que el libro entero. Sube
   un libro con solo la hoja que vas a cargar, o un CSV.
-- Se comprueba el **contenido real**: un `.xlsx` con macros, un fichero binario con extensión `.csv` o un zip que no
-  es Excel se rechazan.
+- Se comprueba el **contenido real**: un `.xlsx` con macros, un fichero binario con extensión `.csv`, un zip que no
+  es Excel, un `.csv.gz` que no es gzip o está dañado, un Parquet con columnas anidadas (`struct`, `list`, `map`) o
+  con más filas de las permitidas se rechazan. Un `.csv.gz` o un Parquet que leídos pasan del tamaño descomprimido
+  máximo, también.
 - Los ficheros se borran a los **7 días** (`UBW_UPLOAD_RETENTION_DAYS`) salvo que una carga los use. Contienen datos
   de negocio: los ven los miembros del proyecto.
 

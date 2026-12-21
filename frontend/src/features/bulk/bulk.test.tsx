@@ -497,6 +497,42 @@ describe('pestaña Carga', () => {
     expect(body.params).toMatchObject({ operation: 'delete', verify_counts: false });
   });
 
+  it('con un Parquet no hay separador, codificación ni hoja que elegir', async () => {
+    const PARQUET: Upload = {
+      ...UPLOAD,
+      id: '01JPARQPARQPARQPARQPARQPAR',
+      filename: 'datos.parquet',
+      kind: 'parquet',
+    };
+    stubApi({
+      ...Object.fromEntries(stubRoutes()),
+      'GET /api/v1/projects/5/uploads': { body: [PARQUET] },
+      [`GET /api/v1/projects/5/uploads/${PARQUET.id}/info`]: {
+        body: { ...INFO, delimiter: null, encoding: null, sheets: null },
+      },
+    });
+    const user = userEvent.setup();
+
+    await openTab(user);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Fichero' }), PARQUET.id);
+
+    expect(
+      await screen.findByText(/Parquet: las columnas y sus tipos vienen en el fichero/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Separador' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /^Hoja/ })).not.toBeInTheDocument();
+  });
+
+  it('el selector admite .csv, .csv.gz, .xlsx y .parquet', async () => {
+    stubTab();
+    const user = userEvent.setup();
+
+    await openTab(user);
+
+    const input = document.querySelector('input[type="file"]');
+    expect(input).toHaveAttribute('accept', '.csv,.csv.gz,.xlsx,.parquet');
+  });
+
   it('con un Excel, una hoja vacía (o que falla) deja elegir otra', async () => {
     const XLSX: Upload = {
       ...UPLOAD,

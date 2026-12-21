@@ -94,7 +94,7 @@ export function UploadCard({ project, onUploaded }: { project: Project; onUpload
           <FileInput
             label={t('bulk.uploads.choose')}
             description={maxMb ? t('bulk.uploads.max', { max: maxMb }) : undefined}
-            accept=".csv,.xlsx"
+            accept=".csv,.csv.gz,.xlsx,.parquet"
             value={file}
             onChange={setFile}
             clearable

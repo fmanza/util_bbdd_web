@@ -5,6 +5,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Added
+
+- Carga bulk: ficheros `.csv.gz` (CSV comprimido con gzip) y Parquet (W-11). Se guardan comprimidos y se leen por
+  bloques. Con los 50 MB por defecto, un CSV de 1 000 000 de filas no cabía (77 MB con 8 columnas); en `.csv.gz` ocupa
+  25 MB y en Parquet 38 MB. El tamaño descomprimido máximo (*Administración → Almacenamiento*, antes solo de Excel)
+  vale para los dos. En Parquet se mide lo que ocupan las columnas leídas, no solo lo que dice el pie del fichero, y
+  las filas se comprueban en la subida. Se rechazan las columnas anidadas de Parquet. Los tipos de Parquet llegan a la
+  carga tal cual. Dependencia nueva: `pyarrow` (170 MB en la imagen, que pasa de 817 MB a 1,05 GB).
+
 ## [3.4.0] - 2026-12-20
 
 ### Added

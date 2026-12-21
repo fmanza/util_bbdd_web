@@ -28,6 +28,8 @@ dependencies = [
     # Lector de .xlsx de la carga bulk (pandas engine="calamine", Rust). openpyxl lee entera la tabla de cadenas común
     # del libro en cada apertura: medido el 2026-12-15, 14 s frente a 1 s con 3 M de cadenas y DataFrame idéntico.
     "python-calamine>=0.10.0",
+    # Lector de Parquet de la carga bulk (W-11): wheels para Python 3.15 desde la 26.0.1.
+    "pyarrow>=26.0.1",
 ]
 
 [project.optional-dependencies]
@@ -94,7 +96,7 @@ follow_imports = "silent"
 
 # Lectura de ficheros de la carga bulk (Fase 9): sin stubs; sus objetos se tratan como ``Any``.
 [[tool.mypy.overrides]]
-module = ["pandas", "pandas.*", "openpyxl", "openpyxl.*"]
+module = ["pandas", "pandas.*", "openpyxl", "openpyxl.*", "pyarrow", "pyarrow.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

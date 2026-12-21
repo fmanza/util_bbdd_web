@@ -59,13 +59,13 @@ def _out(upload: Any) -> UploadOut:
     responses={**_401, **_404, 403: {"description": "Rol inferior a editor o CSRF no válido"},
                409: {"description": "Cuota superada"},
                411: {"description": "Falta Content-Length"}, 413: {"description": "Demasiado grande"},
-               415: {"description": "No es .csv ni .xlsx"},
+               415: {"description": "No es .csv, .csv.gz, .xlsx ni .parquet"},
                422: {"description": "El contenido no es válido"}},
 )  # fmt: skip
 def create_upload(
     project_id: int,
     request: Request,
-    file: Annotated[UploadFile, File(description="Fichero .csv o .xlsx")],
+    file: Annotated[UploadFile, File(description="Fichero .csv, .csv.gz, .xlsx o .parquet")],
     user: CurrentUser,
     db: DbSession,
     settings: SettingsDep,

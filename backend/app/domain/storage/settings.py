@@ -31,7 +31,7 @@ RunsPerProject = Annotated[int, Field(ge=0, le=100_000, description="Ejecuciones
 UploadDays = Annotated[int, Field(ge=0, le=365, description="Días; 0 = no se purgan")]
 TargetPct = Annotated[int, Field(ge=10, le=95, description="Porcentaje de la cuota")]
 UploadMb = Annotated[int, Field(ge=1, le=2048, description="MB por fichero subido para la carga")]
-UncompressedMb = Annotated[int, Field(ge=1, le=8192, description="MB descomprimidos de un .xlsx")]
+UncompressedMb = Annotated[int, Field(ge=1, le=8192, description="MB descomprimidos de un .xlsx, .csv.gz o Parquet")]
 BulkRows = Annotated[int, Field(ge=1, le=50_000_000, description="Filas de un fichero de carga")]
 QuotaSource = Literal["global", "user", "unlimited"]
 

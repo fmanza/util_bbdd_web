@@ -99,14 +99,14 @@ def _source(ctx: JobContext, params: BulkPreviewParams) -> tuple[Path, Kind, dic
 def _frames(ctx: JobContext, params: BulkPreviewParams, path: Path, kind: Kind) -> Frames:
     """Bloques del fichero (la integración lo recorre de 2 a 3 veces: columnas, recuento y carga).
 
-    Un CSV se vuelve a abrir en cada pasada (por bloques, nunca entero). Un Excel se lee entero de todos modos: se lee
+    Un CSV, un ``.csv.gz`` o un Parquet se vuelven a abrir en cada pasada (por bloques, nunca enteros). Un Excel se lee entero de todos modos: se lee
     una vez y las pasadas siguientes reutilizan el ``DataFrame`` (medido el 2026-12-11: cada lectura de 100 000 filas
     son 5 s, el 92-94 % de la ejecución). Nadie lo modifica: la integración trabaja sobre las columnas mapeadas, una
     copia.
     """
     options = ReadOptions(sheet=params.sheet, delimiter=params.delimiter, encoding=params.encoding)
     max_rows = ctx.settings.bulk_max_rows
-    if kind == "csv":
+    if kind != "xlsx":
         return lambda: iter_frames(path, kind, options, max_rows=max_rows)
     read: list[Any] = []
 
