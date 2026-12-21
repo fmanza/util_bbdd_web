@@ -108,8 +108,9 @@ def test_type_choices_carry_the_minimum_version_and_honor_target_version() -> No
     assert dict(zip(tinyint1.alternatives, tinyint1.min_version, strict=True))["BOOLEAN"] == "23"
 
     on_19 = {c.source_type: c for c in migration_type_choices("mariadb", "oracle", "19")}
-    assert on_19["TINYINT(1)"].alternatives == ("NUMBER(1,0)",)
-    assert on_19["TINYINT(1)"].min_version == (None,)
+    # util_bbdd 9.3.0 añade CHAR(1) ('1'/'0'), sin versión mínima: con Oracle 19 queda; BOOLEAN (23) no.
+    assert on_19["TINYINT(1)"].alternatives == ("NUMBER(1,0)", "CHAR(1)")
+    assert on_19["TINYINT(1)"].min_version == (None, None)
 
 
 @pytest.mark.parametrize(
@@ -319,3 +320,44 @@ def test_oracle_length_exceeded_reaches_the_plan_with_its_code_and_proposals(
     assert (exceeded["HUELLA"]["target_type"], exceeded["HUELLA"]["proposals"]) == ("BLOB", ["RAW(3000)"])
     assert (exceeded["IMAGEN"]["target_type"], exceeded["IMAGEN"]["proposals"]) == ("BLOB", [])
     assert all(w["severity"] == "WARNING" and w["source_type"] for w in exceeded.values())
+
+
+def _oracle_wide_table() -> Any:
+    """Tabla de Oracle cuya fila no cabe en MariaDB: 20 x VARCHAR2(4000) en utf8mb4 superan los 65535 bytes."""
+    columns = [
+        ColumnMeta("ANCHA", f"C{i:02d}", i + 1, "VARCHAR2(4000)", "VARCHAR2", length=4000, nullable=True)
+        for i in range(1, 21)
+    ]
+    return fake_manager(
+        "oracle",
+        TableMeta("ANCHA", None),
+        ColumnMeta("ANCHA", "ID", 1, "NUMBER(10)", "NUMBER", precision=10, scale=0, nullable=False),
+        *columns,
+        PrimaryKeyMeta("ANCHA", "PK_ANCHA", ("ID",)),
+    )
+
+
+@pytest.mark.parametrize("policy", ["fit", "warn"])
+def test_mariadb_row_size_reaches_the_planner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, policy: str) -> None:
+    """util_bbdd 9.3.0 (W-3 de la release 9.3.0): con ``"fit"`` (por defecto) las columnas pasan a TEXT hasta que la fila
+    cabe, con ``TYPE_ROW_SIZE_TEXT``; con ``"warn"`` la tabla queda tal cual y ``TABLE_ROW_TOO_LARGE`` lista en
+    ``proposals`` las columnas que ``"fit"`` pasaría."""
+    _managers(monkeypatch, oracle=_oracle_wide_table())
+    params = MigratePlanParams.model_validate(
+        {"source_connection": "o", "target_engine": "mariadb", "mariadb_row_size": policy}
+    )
+
+    create_plan("oracle", {}, schema="S", target_engine="mariadb", options=_options(params), outputs_dir=tmp_path)
+
+    viewer = json.loads((tmp_path / "plan" / "plan.json").read_text(encoding="utf-8"))
+    codes = [w.get("code") for w in viewer["warnings"]]
+    types = {c["name"]: c["target_type"] for c in viewer["tables"][0]["columns"]}
+    if policy == "fit":
+        assert codes.count("TYPE_ROW_SIZE_TEXT") >= 1 and "TABLE_ROW_TOO_LARGE" not in codes
+        assert any(t.upper() == "TEXT" for t in types.values()), types
+    else:
+        assert "TYPE_ROW_SIZE_TEXT" not in codes
+        too_large = next(w for w in viewer["warnings"] if w.get("code") == "TABLE_ROW_TOO_LARGE")
+        assert too_large["table"] == "ANCHA" and too_large["column"] is None
+        assert too_large["proposals"] and set(too_large["proposals"]) <= set(types)
+        assert all(t.upper().startswith("VARCHAR") for n, t in types.items() if n != "ID"), types

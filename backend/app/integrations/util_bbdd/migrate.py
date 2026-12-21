@@ -82,6 +82,8 @@ class PlannerOptions:
     oracle_max_string_size: Literal["4000", "32767"] = "4000"
     storage_engine: str = "InnoDB"
     int_display_width: int = 11
+    #: util_bbdd 9.3.0: tabla de MariaDB/MySQL cuya fila no cabe (``"fit"`` pasa columnas a TEXT/BLOB; ``"warn"`` avisa)
+    mariadb_row_size: Literal["fit", "warn"] = "fit"
     sql_server_collation: str | None = None
     pg_schema: str | None = None
     oracle_identity_mode: Literal["sequence_trigger", "identity"] = "sequence_trigger"
@@ -112,6 +114,7 @@ class PlannerOptions:
             "numeric_fallback": self.numeric_fallback,
             "oracle_length_semantics": self.oracle_length_semantics,
             "oracle_max_string_size": int(self.oracle_max_string_size),
+            "mariadb_row_size": self.mariadb_row_size,
         }
         return {key: value for key, value in values.items() if value is not None}
 

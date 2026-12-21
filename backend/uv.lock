@@ -1396,8 +1396,8 @@ wheels = [
 
 [[package]]
 name = "util-bbdd"
-version = "9.2.0"
-source = { url = "https://github.com/fmanza/util_bbdd/releases/download/v9.2.0/util_bbdd-9.2.0-py3-none-any.whl" }
+version = "9.3.0"
+source = { url = "https://github.com/fmanza/util_bbdd/releases/download/v9.3.0/util_bbdd-9.3.0-py3-none-any.whl" }
 dependencies = [
     { name = "jinja2" },
     { name = "openpyxl" },
@@ -1406,7 +1406,7 @@ dependencies = [
     { name = "sqlalchemy" },
 ]
 wheels = [
-    { url = "https://github.com/fmanza/util_bbdd/releases/download/v9.2.0/util_bbdd-9.2.0-py3-none-any.whl", hash = "sha256:6822d8644a7293375346fe40c06c159952f6dcd8dbe9469dd11590f874449a09" },
+    { url = "https://github.com/fmanza/util_bbdd/releases/download/v9.3.0/util_bbdd-9.3.0-py3-none-any.whl", hash = "sha256:dc9c6ae1dc14869dc5f3c82fa4052bd00703811412e0dbc73f6ee0a5221bbdb9" },
 ]
 
 [package.optional-dependencies]
@@ -1457,6 +1457,8 @@ requires-dist = [
     { name = "mariadb", marker = "extra == 'mariadb'", specifier = ">=1.1.15" },
     { name = "matplotlib", marker = "extra == 'analysis-matplotlib'", specifier = ">=3.11.2" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'", specifier = ">=1.0.8" },
+    { name = "mssql-python", marker = "extra == 'sqlserver-mssql-python'", specifier = ">=1.15" },
+    { name = "mssql-python", marker = "extra == 'test-drivers'", specifier = ">=1.15" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.5,<2.6" },
     { name = "networkx", marker = "extra == 'analysis-matplotlib'", specifier = ">=3.7" },
     { name = "openpyxl", specifier = ">=3.1.5" },
@@ -1487,7 +1489,7 @@ requires-dist = [
     { name = "util-bbdd", extras = ["analysis", "analysis-matplotlib", "dev", "docs", "hsqldb", "mariadb", "migrate", "mysql", "oracle", "postgresql", "test-drivers"], marker = "extra == 'dev-full'" },
     { name = "zensical", marker = "extra == 'docs'", specifier = ">=0.1.1,<0.2" },
 ]
-provides-extras = ["oracle", "mariadb", "mysql", "postgresql", "sqlserver", "sqlserver-odbc", "hsqldb", "sqlite-async", "migrate", "analysis", "analysis-matplotlib", "doc-svg", "test-drivers", "dev-full", "dev", "docs"]
+provides-extras = ["oracle", "mariadb", "mysql", "postgresql", "sqlserver", "sqlserver-odbc", "sqlserver-mssql-python", "hsqldb", "sqlite-async", "migrate", "analysis", "analysis-matplotlib", "doc-svg", "test-drivers", "dev-full", "dev", "docs"]
 
 [[package]]
 name = "util-bbdd-web"
@@ -1552,7 +1554,7 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.32" },
     { name = "sqlalchemy", specifier = ">=2.1" },
     { name = "sqlglot", specifier = ">=30" },
-    { name = "util-bbdd", extras = ["oracle", "mariadb", "mysql", "postgresql", "sqlserver", "sqlite-async", "migrate", "analysis"], url = "https://github.com/fmanza/util_bbdd/releases/download/v9.2.0/util_bbdd-9.2.0-py3-none-any.whl" },
+    { name = "util-bbdd", extras = ["oracle", "mariadb", "mysql", "postgresql", "sqlserver", "sqlite-async", "migrate", "analysis"], url = "https://github.com/fmanza/util_bbdd/releases/download/v9.3.0/util_bbdd-9.3.0-py3-none-any.whl" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.56" },
 ]
 provides-extras = ["hsqldb", "odbc"]

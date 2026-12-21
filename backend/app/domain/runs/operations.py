@@ -481,6 +481,12 @@ class MigratePlanParams(BaseModel):
         "mysql", "InnoDB", "Motor de almacenamiento (destino MariaDB/MySQL).", pattern=r"^[A-Za-z]{1,32}$"
     )
     int_display_width: int = _group("mysql", 11, "Ancho de INT (Oracle → MariaDB; 0 = sin ancho).", ge=0, le=255)
+    mariadb_row_size: Literal["fit", "warn"] = _group(
+        "mysql",
+        "fit",
+        "Tabla cuya fila no cabe en MariaDB/MySQL (65535 bytes o la página de InnoDB, error 1118; util_bbdd 9.3.0): "
+        "fit pasa columnas de texto o binario a TEXT/BLOB hasta que quepa; warn deja los tipos y avisa.",
+    )
     sql_server_collation: str | None = _group(
         "sqlserver", None, "COLLATE por columna (destino SQL Server); vacío = la de la BD.", pattern=_CHARSET_PATTERN
     )

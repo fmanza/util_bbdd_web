@@ -74,6 +74,11 @@ export const groupKey = (g: WarningGroup): string =>
  *
  * `ORACLE_LENGTH_EXCEEDED` (util_bbdd 9.2.0): longitud de texto o binario que no cabe en el tipo en línea de Oracle;
  * `target_type` es el tipo emitido y `proposals[0]`, si lo hay, el que tendría con `MAX_STRING_SIZE=EXTENDED`.
+ *
+ * Fila de MariaDB/MySQL que no cabe (util_bbdd 9.3.0, opción `mariadb_row_size`): `TYPE_ROW_SIZE_TEXT` es una columna
+ * pasada a `TEXT`/`BLOB` con `"fit"`; `TABLE_ROW_TOO_LARGE`, la tabla que sigue sin caber, y con `"warn"` sus
+ * `proposals` son **nombres de columna** (las que `"fit"` pasaría), no tipos. Los bytes de la fila y el límite quedan
+ * en el mensaje de util_bbdd (`plan.json`).
  */
 export function warningText(t: TFunction, w: PlanWarning): string {
   if (w.code === 'ORACLE_LENGTH_EXCEEDED' && w.source_type) {
@@ -81,9 +86,25 @@ export function warningText(t: TFunction, w: PlanWarning): string {
     const extended = w.proposals[0];
     return extended ? `${text} ${t('migrate.codes.extendedProposal', { type: extended })}` : text;
   }
+  if (w.code === 'TYPE_ROW_SIZE_TEXT' && w.source_type && w.table) {
+    return t('migrate.codes.TYPE_ROW_SIZE_TEXT', {
+      source: w.source_type,
+      target: w.target_type,
+      table: w.table,
+    });
+  }
+  if (w.code === 'TABLE_ROW_TOO_LARGE' && w.table) {
+    const text = t('migrate.codes.TABLE_ROW_TOO_LARGE', { table: w.table });
+    const hint =
+      w.proposals.length > 0
+        ? t('migrate.codes.rowSizeProposal', { columns: w.proposals.join(', ') })
+        : t('migrate.codes.rowSizeManual');
+    return `${text} ${hint}`;
+  }
   return w.message;
 }
 
 /** Si `warningText` ya incluye las alternativas del aviso (no hace falta la línea «Alternativas: …»). */
 export const textHasProposals = (w: PlanWarning): boolean =>
-  w.code === 'ORACLE_LENGTH_EXCEEDED' && Boolean(w.source_type);
+  (w.code === 'ORACLE_LENGTH_EXCEEDED' && Boolean(w.source_type)) ||
+  (w.code === 'TABLE_ROW_TOO_LARGE' && Boolean(w.table));

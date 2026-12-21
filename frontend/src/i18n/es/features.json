@@ -728,6 +728,7 @@
         "collation": "Collation",
         "storage_engine": "Motor de almacenamiento",
         "int_display_width": "Ancho de INT",
+        "mariadb_row_size": "Filas que no caben",
         "sql_server_collation": "Collation",
         "pg_schema": "Schema destino",
         "oracle_identity_mode": "Autoincrementales",
@@ -990,6 +991,10 @@
       "oracle_max_string_size": {
         "4000": "STANDARD (4000)",
         "32767": "EXTENDED (32767)"
+      },
+      "mariadb_row_size": {
+        "fit": "Pasar columnas a TEXT/BLOB hasta que quepan",
+        "warn": "Dejar los tipos y avisar"
       },
       "server_side_copy": {
         "off": "No",
@@ -1514,7 +1519,11 @@
     "codeFilter": "Código: {{code}}",
     "codes": {
       "ORACLE_LENGTH_EXCEEDED": "{{source}} supera la longitud máxima de su tipo en Oracle: se emite {{target}}.",
-      "extendedProposal": "Con MAX_STRING_SIZE=EXTENDED (32767) sería {{type}}."
+      "extendedProposal": "Con MAX_STRING_SIZE=EXTENDED (32767) sería {{type}}.",
+      "TYPE_ROW_SIZE_TEXT": "{{source}} pasa a {{target}}: la fila de {{table}} no cabe en MariaDB/MySQL (error 1118). Se pierde la longitud máxima; los datos caben igual.",
+      "TABLE_ROW_TOO_LARGE": "La fila de {{table}} no cabe en MariaDB/MySQL: CREATE TABLE fallará con el error 1118.",
+      "rowSizeProposal": "Con «Pasar columnas a TEXT/BLOB» pasarían: {{columns}}.",
+      "rowSizeManual": "Pasa columnas a TEXT/BLOB en «Tipo por columna» o quita columnas de índices y claves."
     }
   },
   "dump": {

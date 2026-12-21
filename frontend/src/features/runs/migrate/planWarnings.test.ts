@@ -114,6 +114,43 @@ describe('avisos con código', () => {
     expect(textHasProposals(TEXT_EXCEEDED)).toBe(true);
   });
 
+  it('TYPE_ROW_SIZE_TEXT se traduce con la tabla y los tipos (util_bbdd 9.3.0)', () => {
+    const w = warning('ancha', "VARCHAR(4000) pasa a TEXT: la fila de 'ancha' no cabe en MariaDB…", {
+      column: 'notas',
+      code: 'TYPE_ROW_SIZE_TEXT',
+      source_type: 'VARCHAR2(4000 CHAR)',
+      target_type: 'TEXT',
+    });
+    expect(warningText(i18n.getFixedT('es'), w)).toBe(
+      'VARCHAR2(4000 CHAR) pasa a TEXT: la fila de ancha no cabe en MariaDB/MySQL (error 1118). ' +
+        'Se pierde la longitud máxima; los datos caben igual.',
+    );
+    expect(textHasProposals(w)).toBe(false);
+  });
+
+  it('TABLE_ROW_TOO_LARGE lista como columnas sus proposals, o remite a «Tipo por columna» sin ellas', () => {
+    const tooLarge = (proposals: string[]): PlanWarning =>
+      warning('ancha', "La fila de 'ancha' ocupa 70000 bytes…", {
+        column: null,
+        category: 'TABLE',
+        severity: proposals.length ? 'WARNING' : 'ERROR',
+        code: 'TABLE_ROW_TOO_LARGE',
+        target_type: '(fila demasiado grande)',
+        proposals,
+      });
+    const t = i18n.getFixedT('es');
+    const withColumns = tooLarge(['notas', 'detalle']);
+    expect(warningText(t, withColumns)).toBe(
+      'La fila de ancha no cabe en MariaDB/MySQL: CREATE TABLE fallará con el error 1118. ' +
+        'Con «Pasar columnas a TEXT/BLOB» pasarían: notas, detalle.',
+    );
+    expect(textHasProposals(withColumns)).toBe(true);
+    expect(warningText(i18n.getFixedT('en'), tooLarge([]))).toBe(
+      'The row of ancha does not fit in MariaDB/MySQL: CREATE TABLE will fail with error 1118. ' +
+        'Move columns to TEXT/BLOB in «Type per column» or remove columns from indexes and keys.',
+    );
+  });
+
   it('sin tipo origen o con otro código, el mensaje de util_bbdd', () => {
     const t = i18n.getFixedT('es');
     expect(warningText(t, { ...TEXT_EXCEEDED, source_type: null })).toBe(TEXT_EXCEEDED.message);

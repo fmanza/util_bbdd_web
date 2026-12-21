@@ -728,6 +728,7 @@
         "collation": "Collation",
         "storage_engine": "Storage engine",
         "int_display_width": "INT display width",
+        "mariadb_row_size": "Rows that do not fit",
         "sql_server_collation": "Collation",
         "pg_schema": "Target schema",
         "oracle_identity_mode": "Auto-increment columns",
@@ -990,6 +991,10 @@
       "oracle_max_string_size": {
         "4000": "STANDARD (4000)",
         "32767": "EXTENDED (32767)"
+      },
+      "mariadb_row_size": {
+        "fit": "Move columns to TEXT/BLOB until they fit",
+        "warn": "Keep the types and warn"
       },
       "server_side_copy": {
         "off": "No",
@@ -1514,7 +1519,11 @@
     "codeFilter": "Code: {{code}}",
     "codes": {
       "ORACLE_LENGTH_EXCEEDED": "{{source}} exceeds the maximum length of its Oracle type: {{target}} is emitted.",
-      "extendedProposal": "With MAX_STRING_SIZE=EXTENDED (32767) it would be {{type}}."
+      "extendedProposal": "With MAX_STRING_SIZE=EXTENDED (32767) it would be {{type}}.",
+      "TYPE_ROW_SIZE_TEXT": "{{source}} becomes {{target}}: the row of {{table}} does not fit in MariaDB/MySQL (error 1118). The maximum length is lost; the data still fits.",
+      "TABLE_ROW_TOO_LARGE": "The row of {{table}} does not fit in MariaDB/MySQL: CREATE TABLE will fail with error 1118.",
+      "rowSizeProposal": "With «Move columns to TEXT/BLOB» these would change: {{columns}}.",
+      "rowSizeManual": "Move columns to TEXT/BLOB in «Type per column» or remove columns from indexes and keys."
     }
   },
   "dump": {

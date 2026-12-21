@@ -13,8 +13,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   vale para los dos. En Parquet se mide lo que ocupan las columnas leídas, no solo lo que dice el pie del fichero, y
   las filas se comprueban en la subida. Se rechazan las columnas anidadas de Parquet. Los tipos de Parquet llegan a la
   carga tal cual. Dependencia nueva: `pyarrow` (170 MB en la imagen, que pasa de 817 MB a 1,05 GB).
+- Migración, destino MariaDB/MySQL: opción *Filas que no caben* (`mariadb_row_size`, util_bbdd 9.3.0) para las tablas
+  cuya fila no cabe (65535 bytes o la página de InnoDB, error 1118). Por defecto, `fit`, pasa columnas de texto o
+  binario a `TEXT`/`BLOB` hasta que quepa; `warn` deja los tipos y avisa.
+- Migración, avisos del plan: `TYPE_ROW_SIZE_TEXT` (columna pasada a `TEXT`/`BLOB`) y `TABLE_ROW_TOO_LARGE` (tabla
+  que no cabe; con `warn`, las columnas que `fit` pasaría) se muestran traducidos, como `ORACLE_LENGTH_EXCEEDED`.
 
 ### Changed
+
+- util_bbdd 9.3.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Revisa los tipos de migración entre todos
+  los pares de motores, así que **cambia el DDL de algunos planes**: p. ej. `TINYBLOB` → `RAW(255)` hacia Oracle,
+  `REAL`, `BIT(n)` y las tablas anchas hacia MariaDB/MySQL. Vuelve a planificar antes de aplicar un plan hecho con
+  3.4.0 o anterior: el modo seco lo rechaza con `plan_changed`. Hay alternativas de tipo nuevas, p. ej. `CHAR(1)`
+  (`'1'`/`'0'`) para `TINYINT(1)` de MariaDB/MySQL hacia Oracle. Carga bulk: en SQL Server, UPDATE y DELETE
+  encuentran las filas con PK `DATETIME`/`SMALLDATETIME`; en Oracle 11, las tablas con LOB de más de 4000 ya no fallan
+  con ORA-24816; en Oracle, el INSERT va como tuplas al driver (más rápido). El driver `mssql_python` de util_bbdd no
+  se instala en la web.
 
 - El worker arranca cada job con `forkserver` y los módulos de los jobs ya importados, en vez de un intérprete nuevo
   (`spawn`) (W-12). Con el worker real, un job corto pasa de 3,4 s a 0,16 s (mediana), y la memoria propia de cada
