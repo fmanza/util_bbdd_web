@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-21
+
 ### Added
 
 - Carga bulk: ficheros `.csv.gz` (CSV comprimido con gzip) y Parquet (W-11). Se guardan comprimidos y se leen por
