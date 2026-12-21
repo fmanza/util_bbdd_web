@@ -28,3 +28,27 @@ operaciones en un proceso nuevo, 6,6 s.
   arranque no hace nada, y la primera medición mezclada lo ocultó. Cada modo se mide en su propio proceso.
 
 Falta la parte de fugas, que se mide en IMPLEMENT con el worker real (`PLAN_AUDIT_PLAN.md`).
+
+## Puerta de salida con el worker real (IMPLEMENT)
+
+Medido el 2026-12-21 con la imagen `backend-dev` de la rama y `scripts/test_medir_worker.py`: un `noop` de un paso por
+job, lanzado por la API y recogido por `Worker.tick()`; duración de `started_at` a `finished_at`. Log:
+`build/logs/w12_medicion.txt`.
+
+| Método | Jobs | Primero | Mediana | p90 |
+|---|---|---|---|---|
+| `spawn` | 20 | 3,87 s | 3,36 s | 3,71 s |
+| `forkserver` + precarga | 200 | 3,32 s | 0,16 s | 0,22 s |
+
+**Arranque: −95 % (la puerta pide −50 %).** El primer job con `forkserver` espera la precarga, que empieza en
+`Worker.start` y sigue en segundo plano (`ensure_running` no la espera).
+
+**Fugas** (cada 20 jobs):
+
+| | Job 1 | Job 100 | Job 200 |
+|---|---|---|---|
+| Worker (RSS) | 185,3 MB | 174,4 MB | 165,8 MB |
+| Servidor forkserver (RSS) | 129,1 MB | 118,8 MB | 106,8 MB |
+| Zombis | 0 | 0 | 0 |
+
+Ni el worker ni el servidor crecen. Bajan porque el sistema recupera páginas compartidas que no se usan.
