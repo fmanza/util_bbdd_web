@@ -18,7 +18,7 @@ Cierre de versión, fase o sesión. Agente: `.github/agents/version-closer.agent
 7. **Checklist final**:
    - [ ] Comandos de «Comandos de desarrollo» en verde
    - [ ] `docker compose build` y `/api/health` 200
-   - [ ] Versiones sincronizadas (`sync.instructions.md`)
+   - [ ] Versiones sincronizadas (`sync.instructions.md`), incluida la «Versión actual» de `.ai/product.md`
    - [ ] `## Directrices para Futuras IAs` poblada
 8. **Pruebas ejecutadas o sugeridas** — solo las ejecutadas cuentan como ejecutadas.
 

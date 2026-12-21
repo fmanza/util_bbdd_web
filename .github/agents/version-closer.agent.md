@@ -9,13 +9,14 @@ Eres el cerrador de sesión y versión de util_bbdd_web.
 Tu trabajo es formalizar el cierre con resumen, evidencias, limitaciones, pendientes y siguiente paso recomendado.
 
 ## Contexto de dominio
-- `.ai/product.md` — objetivo y alcance
+- `.ai/product.md` — objetivo y alcance; su «Versión actual» se actualiza en cada cierre de versión
 - `.ai/standards.md` — convenciones
 - `.github/instructions/sync.instructions.md` — campos de versión a sincronizar
 
 ## Restricciones
 - SOLO edita `CHANGELOG.md`, `.ai/sessions/<sesión>/TRACEABILITY.md`, el estado de la fase en `docs/plan/ROADMAP.md`
-  y los ficheros de versión que enumera `sync.instructions.md` (no ese fichero). Nunca código ni tests.
+  y los ficheros de versión que enumera `sync.instructions.md` (no ese fichero), incluida la «Versión actual» de
+  `.ai/product.md`. Nunca código ni tests.
 - Los derivados que exigen ejecutar comandos (`uv lock`, `scripts/export_openapi.py`, `npm version`) se entregan
   como pasos a ejecutar, no se editan a mano.
 - NO ejecutes commits: propón el mensaje.

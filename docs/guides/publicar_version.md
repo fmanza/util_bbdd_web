@@ -133,6 +133,7 @@ Con Claude Code, `/version-closure` lo prepara. A mano, la versión vive en esto
 | `backend/uv.lock` | Versión del paquete `util-bbdd-web` |
 | `openapi/openapi.json` | `info.version` |
 | `.env.example` | `UBW_TAG=X.Y.Z` |
+| `.ai/product.md` | «Versión actual»: `X.Y.Z (AAAA-MM-DD), que fija util_bbdd A.B.C` |
 
 ```bash
 sed -i "0,/^version = \"${OLD}\"/s//version = \"${NEW}\"/" backend/pyproject.toml
@@ -143,6 +144,7 @@ sed -i "s/^UBW_TAG=.*/UBW_TAG=${NEW}/" .env.example
 (cd backend && uv run --frozen python scripts/export_openapi.py)  # info.version
 (cd frontend && npm run gen:api && git diff --stat src/api/schema.d.ts)   # normalmente sin cambios
 # CHANGELOG.md: renombra «## [Unreleased]» a «## [X.Y.Z] - AAAA-MM-DD» con tu editor
+# .ai/product.md: actualiza la línea «Versión actual» (versión, fecha y util_bbdd fijada) con tu editor
 
 # Comprobación: todas deben mostrar ${NEW}. Los sed no avisan si ${OLD} no coincide (en la 3.2.0, pyproject.toml y
 # uv.lock se quedaron en la 3.1.2)
@@ -153,10 +155,11 @@ grep -m1 '"version"' frontend/package.json frontend/package-lock.json
 python -c "import json; print(json.load(open('openapi/openapi.json'))['info']['version'])"
 grep '^UBW_TAG' .env.example
 grep -m1 '^## \[[0-9]' CHANGELOG.md
+grep 'Versión actual' .ai/product.md
 
-git diff --stat          # CHANGELOG, pyproject, __init__, package*.json, uv.lock, openapi.json y .env.example
+git diff --stat          # CHANGELOG, pyproject, __init__, package*.json, uv.lock, openapi.json, .env.example y product.md
 git add CHANGELOG.md backend/pyproject.toml backend/app/__init__.py backend/uv.lock \
-  frontend/package.json frontend/package-lock.json openapi/openapi.json .env.example
+  frontend/package.json frontend/package-lock.json openapi/openapi.json .env.example .ai/product.md
 git commit -m "release: v${NEW} - <resumen>"
 ```
 

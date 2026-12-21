@@ -1,7 +1,9 @@
 # Producto — util_bbdd_web
 
-- **Qué es**: aplicación web multiusuario que expone la funcionalidad de la librería util_bbdd 4.3.0.
-- **Versión actual**: 1.22.0 (util_bbdd 5.9.1; borrado de usuarios sin dependencias y transferencia de sus proyectos y conexiones, alta con todas las opciones, filtros por rol y estado, sugerencias de miembros; migraciones 0005-0007 y 0010 sin recrear `users` desde la 1.21.1; tema claro, oscuro o del sistema guardado en la cuenta; ventana «Lanzar ejecución» ancha con tarjetas y menú lateral agrupado con iconos desde la 1.20.0; filtro de tablas por patrones en migración y volcado desde la 1.19.0). Planes: `docs/plan/ROADMAP.md` y `docs/plan/UTIL_BBDD_GAPS_PLAN.md`.
+- **Qué es**: aplicación web multiusuario que expone la funcionalidad de la librería util_bbdd.
+- **Versión actual**: 3.5.0 (2026-12-21), que fija util_bbdd 9.3.0. Fuente de verdad: `version` y la dependencia
+  `util_bbdd` de `backend/pyproject.toml`; novedades de cada versión en `CHANGELOG.md`. Planes: `docs/plan/ROADMAP.md`
+  y `docs/plan/UTIL_BBDD_GAPS_PLAN.md`.
 - **Usuarios**: equipos técnicos (DBA, desarrollo, migraciones) en una red interna; rol `admin` y rol `user`.
 
 ## Capacidades objetivo
