@@ -33,6 +33,8 @@ LoginFn = Callable[[TestClient, str, str], None]
 def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Settings]:
     """Ajustes con ``data_dir`` y ``workspace_dir`` temporales; limpia las cachés de proceso."""
     monkeypatch.setenv("UBW_ENVIRONMENT", "test")
+    # El servidor forkserver es único por proceso y congela el entorno del primer worker; cada prueba cambia el suyo.
+    monkeypatch.setenv("UBW_WORKER_START_METHOD", "spawn")
     monkeypatch.setenv("UBW_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("UBW_WORKSPACE_DIR", str(tmp_path / "workspace"))
     monkeypatch.setenv("UBW_STATIC_DIR", str(tmp_path / "static"))

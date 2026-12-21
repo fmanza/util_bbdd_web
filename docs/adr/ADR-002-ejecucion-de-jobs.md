@@ -81,3 +81,33 @@ termina (ADR-009).
 util_bbdd para entre lotes y deshace la transacción en curso (ADR-010). Las tres escrituras en una BD destino
 (`migrate_apply`, `dump_apply`, `bulk_apply`) se cancelan en curso solo entre pasos y el worker nunca las termina por
 una cancelación; ninguna operación queda ya sin cancelar en curso.
+
+## Enmienda (2026-12-21): `forkserver` con precarga
+
+Sesión `2026-12-21-w12-forkserver` (W-12). Con *spawn*, cada job empezaba importando util_bbdd, pandas, SQLAlchemy y
+las operaciones: unos 2,5 s antes de hacer nada (12 s con la caché de disco fría). Medido con la imagen 3.4.0:
+
+| Arranque | Por job | Memoria propia del hijo (PSS) |
+|---|---|---|
+| *spawn* | 2,5-2,7 s | 160 MB |
+| *forkserver* sin precarga | 3,0 s | 156 MB |
+| *forkserver* con precarga | 0,05-0,08 s | 70 MB |
+
+Con el worker real (imagen nueva, `noop` de un paso, de `started_at` a `finished_at`): mediana de 3,36 s con *spawn* (20
+jobs) y 0,16 s con *forkserver* (200 jobs; p90 0,22 s). En los 200 jobs, la memoria del worker y del servidor
+*forkserver* no creció y no quedó ningún proceso zombi.
+
+- **El worker arranca los jobs con *forkserver*** y precarga `app.jobs.runner` y `app.jobs.operations`
+  (`JOB_PRELOAD`). El servidor *forkserver* se arranca con el worker (`Worker.start`) e importa los módulos una vez, en
+  segundo plano (unos 3 s; un job que llegue antes los espera). Después hace `fork` de sí mismo para cada job. El contrato no cambia: el hijo solo recibe el `run_id`, lee la BD, descifra
+  los secretos y configura su log.
+- **Regla**: importar los módulos precargados no abre conexiones, hilos ni ficheros. El motor de SQLAlchemy es
+  perezoso (`get_engine`). Si un import lo rompiera, todos los jobs heredarían ese estado;
+  `tests/unit/test_worker_start_method.py` lo comprueba.
+- **Entorno**: el hijo ve el entorno y `sys.path` del worker al arrancar. En un contenedor no cambian; para cambiarlos,
+  se reinicia el worker, como para cambiar de código. Las pruebas usan *spawn* (`tests/conftest.py`), porque cada una
+  cambia su entorno.
+- **Vuelta atrás**: `UBW_WORKER_START_METHOD=spawn`, sin imagen nueva. Donde no hay *forkserver* (Windows), *spawn*
+  con un aviso en el log.
+- Fuera de alcance: las llamadas de la API con timeout (`integrations/util_bbdd/isolated.py`) siguen con *spawn*. Su
+  *forkserver* viviría en el proceso de uvicorn y necesita su propio análisis.

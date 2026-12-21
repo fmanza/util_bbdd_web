@@ -20,10 +20,11 @@ import signal
 import socket
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from multiprocessing.process import BaseProcess
-from typing import Final
+from typing import Final, Protocol, cast
 
 from sqlalchemy import select
 
@@ -61,6 +62,34 @@ COOPERATIVE_CANCEL_GRACE: Final = 60.0
 #: sentencia DDL o un lote a medias y, en un volcado, dejaría constraints desactivadas); solo el ``job_timeout`` lo
 #: hace (ADR-008, ADR-009, ADR-010).
 CANCEL_BETWEEN_STEPS_ONLY: Final = frozenset({"migrate_apply", "dump_apply", "bulk_apply"})
+#: Módulos que el servidor ``forkserver`` importa una sola vez (W-12, ADR-002); con ellos llegan util_bbdd, pandas y
+#: SQLAlchemy. Medido el 2026-12-21: cada job arranca en 0,05-0,08 s en vez de 2,5 s, y su memoria propia (PSS) baja de
+#: 160 a 70 MB. Importarlos no debe abrir conexiones ni hilos: el servidor hace ``fork`` de sí mismo para cada job
+#: (lo comprueba ``tests/unit/test_worker_start_method.py``).
+JOB_PRELOAD: Final = ("app.jobs.runner", "app.jobs.operations")
+
+
+class JobProcesses(Protocol):
+    """Lo que usa el worker de un contexto de ``multiprocessing`` (``BaseContext`` no declara ``Process``)."""
+
+    def Process(self, *, target: Callable[..., object], args: tuple[object, ...], name: str) -> BaseProcess: ...  # noqa: N802
+
+    def get_start_method(self, allow_none: bool = False) -> str: ...
+
+
+def job_context(method: str) -> JobProcesses:
+    """Contexto de ``multiprocessing`` para los jobs: ``forkserver`` con ``JOB_PRELOAD`` o ``spawn``.
+
+    Sin ``forkserver`` en la plataforma (Windows), ``spawn``. El servidor ``forkserver`` es único por proceso y hereda
+    el entorno y ``sys.path`` del worker al arrancar: lo arranca ``Worker.start``.
+    """
+    if method == "forkserver" and "forkserver" not in multiprocessing.get_all_start_methods():
+        logger.warning("forkserver no está disponible en esta plataforma: los jobs arrancan con spawn")
+        method = "spawn"
+    ctx = multiprocessing.get_context(method)
+    if method == "forkserver":
+        ctx.set_forkserver_preload(list(JOB_PRELOAD))
+    return cast(JobProcesses, ctx)
 
 
 @dataclass
@@ -82,7 +111,7 @@ class Worker:
         self.settings = settings
         self.id = f"{socket.gethostname()}-{os.getpid()}-{new_ulid()[-6:]}"
         self.children: dict[str, _Child] = {}
-        self._ctx = multiprocessing.get_context("spawn")
+        self._ctx = job_context(settings.worker_start_method)
         self._last_retention = 0.0
         self._maintained_at: datetime | None = None
 
@@ -96,7 +125,17 @@ class Worker:
         self.recover_transfers()
         self.recover_orphans()
         self.maintenance(force=True)
-        logger.info("Worker iniciado", extra={"worker_id": self.id, "concurrency": self.settings.worker_concurrency})
+        start_method = self._ctx.get_start_method()
+        if start_method == "forkserver":  # precarga (unos 3 s) ya, en segundo plano; un job que llegue antes la espera
+            from multiprocessing import forkserver
+
+            forkserver.ensure_running()
+        logger.info(
+            "Worker iniciado",
+            extra={
+                "worker_id": self.id, "concurrency": self.settings.worker_concurrency, "start_method": start_method,
+            },
+        )  # fmt: skip
 
     def recover_transfers(self) -> int:
         """Resuelve las transferencias de usuario interrumpidas entre mover carpetas y confirmar (ADR-013)."""

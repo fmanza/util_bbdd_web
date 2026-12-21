@@ -194,7 +194,7 @@ def finalize_run(
 
 
 def run_job(run_id: str) -> None:
-    """Punto de entrada del subproceso (``multiprocessing`` *spawn*)."""
+    """Punto de entrada del subproceso (``multiprocessing`` *forkserver* o *spawn*, ``worker_start_method``)."""
     from app.jobs.operations import IMPLEMENTATIONS
 
     settings = get_settings()

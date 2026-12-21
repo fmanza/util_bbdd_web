@@ -33,6 +33,9 @@ class Settings(BaseSettings):
         connection_test_timeout: Segundos máximos de una prueba de conexión o readiness (se mata el subproceso).
         worker_concurrency: Jobs simultáneos del worker (un subproceso cada uno, ADR-002).
         worker_poll_seconds: Intervalo de sondeo de la cola y del latido del worker.
+        worker_start_method: Cómo arranca el worker cada job: ``forkserver`` (con los módulos de los jobs precargados,
+            W-12: 0,05 s por job en vez de 2,5 s) o ``spawn`` (intérprete nuevo por job; vuelta atrás sin imagen nueva).
+            Donde no hay ``forkserver`` (Windows) se usa ``spawn``.
         job_timeout_seconds: Duración máxima de un job sin límite propio; al superarla se mata su subproceso.
         job_timeout_overrides: Duración máxima por operación (JSON ``{"relationship_graph": 43200}``); manda sobre el
             valor del catálogo y sobre ``job_timeout_seconds`` (ADR-017).
@@ -85,6 +88,7 @@ class Settings(BaseSettings):
     connection_test_timeout: float = Field(default=15.0, gt=0, le=120)
     worker_concurrency: int = Field(default=2, ge=1, le=32)
     worker_poll_seconds: float = Field(default=1.0, gt=0, le=60)
+    worker_start_method: Literal["forkserver", "spawn"] = "forkserver"
     job_timeout_seconds: int = Field(default=3600, ge=1, le=7 * 24 * 3600)
     job_timeout_overrides: dict[str, Annotated[int, Field(ge=1, le=7 * 24 * 3600)]] = Field(default_factory=dict)
     job_idle_timeout_seconds: int = Field(default=1800, ge=0, le=24 * 3600)

@@ -98,6 +98,7 @@ el tema efectivo ([ADR-007](adr/ADR-007-sitio-html-aislado.md)).
 | `UBW_CONNECTION_TEST_TIMEOUT` | `15` | Segundos máximos de una prueba o readiness (se mata el subproceso) |
 | `UBW_WORKER_CONCURRENCY` | `2` | Jobs simultáneos del worker |
 | `UBW_WORKER_POLL_SECONDS` | `1` | Sondeo de la cola y latido |
+| `UBW_WORKER_START_METHOD` | `forkserver` | Cómo arranca cada job: `forkserver` (módulos precargados, 0,05 s) o `spawn` (intérprete nuevo, 2,5 s; vuelta atrás). Sin `forkserver` (Windows), `spawn` ([ADR-002](adr/ADR-002-ejecucion-de-jobs.md)) |
 | `UBW_JOB_TIMEOUT_SECONDS` | `3600` | Duración máxima de un job sin límite propio (ADR-017) |
 | `UBW_JOB_TIMEOUT_OVERRIDES` | `{}` | Duración máxima por operación en JSON (`{"relationship_graph": 43200}`); manda sobre la del catálogo (6 h para documentación, grafos, comparación, volcado y carga bulk) |
 | `UBW_JOB_IDLE_TIMEOUT_SECONDS` | `1800` | Segundos sin progreso tras los que se detiene el grafo de relaciones (`0` desactiva) |

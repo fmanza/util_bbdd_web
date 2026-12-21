@@ -14,6 +14,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   las filas se comprueban en la subida. Se rechazan las columnas anidadas de Parquet. Los tipos de Parquet llegan a la
   carga tal cual. Dependencia nueva: `pyarrow` (170 MB en la imagen, que pasa de 817 MB a 1,05 GB).
 
+### Changed
+
+- El worker arranca cada job con `forkserver` y los módulos de los jobs ya importados, en vez de un intérprete nuevo
+  (`spawn`) (W-12). Con el worker real, un job corto pasa de 3,4 s a 0,16 s (mediana), y la memoria propia de cada
+  job baja de 160 a 70 MB; en 200 jobs seguidos la memoria del worker no crece. `UBW_WORKER_START_METHOD=spawn` vuelve al arranque anterior sin imagen nueva
+  (ADR-002).
+
 ## [3.4.0] - 2026-12-20
 
 ### Added
