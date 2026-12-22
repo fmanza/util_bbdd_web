@@ -36,7 +36,7 @@
 |---|---|---|
 | PLAN y registro | `PLAN.md` | completado |
 | AUDIT_CODE | `AUDIT_CODE.md` | condiciones cumplidas |
-| VERSION | `CHANGELOG.md` › 3.6.0 | preparado |
+| VERSION | `CHANGELOG.md` › 3.6.0 | publicada |
 
 ## Validaciones (3.6.0)
 - Backend en Windows, con bench: 1353 passed, 14 skipped (`build/logs/cierre_360_pytest.txt`); ruff, mypy, lock y
@@ -61,6 +61,9 @@
   `last_seen_at` y anularía el cierre por inactividad.
 - **[pruebas/bench]**: `pytest` completo en local incluye `tests/integration` si el bench está levantado; el recuento de
   *skipped* lo delata (14 con bench, 114 sin él). Dos suites a la vez contra el mismo bench fallan.
+- **[pruebas/paralelo]**: la suite del backend se puede repartir en procesos de pytest (`tests/unit`, `tests/integration`
+  entera en uno y `tests/api` en cuatro por tamaño): 4,5 min en vez de 21. La documentación, a la vez, con su propio
+  `UV_PROJECT_ENVIRONMENT`.
 - **[pruebas/frontend]**: no pasar Vitest a la vez que la suite del backend: `bulk` y `tableFilter` caen por timeout.
 - **[pruebas/e2e]**: `getByRole` busca por subcadena: una pestaña nueva cuyo nombre contenga el de otra rompe los
   specs. Usar `exact: true`, y pasar la E2E en local antes de subir un cambio de pestañas o menús (Vitest no lo ve).
@@ -70,7 +73,6 @@
 ## Veredicto final
 Veredicto: GO
 Pendientes al cierre:
-- Push, CI, avance de `main`, tag y release: a petición del usuario.
-- util_bbdd 9.4.0 está publicada; la web sigue en 9.3.0.
+- Ninguno de la 3.6.0: publicada (`v3.6.0`, `72c1b2b`). util_bbdd 9.4.0 queda en `develop` para la versión siguiente.
 - M3 (ejecuciones programadas) y M4 (tokens de API), sin empezar.
 - `memory_warning` avisa también en el INSERT paralelo (deuda de `2026-12-22-worker-mem-limit`).

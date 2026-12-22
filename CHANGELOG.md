@@ -5,6 +5,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- util_bbdd 9.4.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Retira el motor de tipos anterior de la
+  migración, que la web no usaba; según su CHANGELOG, el DDL, los avisos y la huella de los planes no cambian. Si
+  `UTIL_BBDD_TYPE_ENGINE` está definida en el contenedor, ya no tiene efecto y queda un aviso en el log.
+
 ## [3.6.0] - 2026-12-22
 
 ### Added

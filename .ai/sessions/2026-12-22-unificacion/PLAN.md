@@ -78,3 +78,5 @@ M3 (ejecuciones programadas) y M4 (tokens de API) quedan fuera de esta versión:
 | 2026-12-22 | 5 | CI de `d2a0667` en verde (run 51023321994). Las pruebas del bench sí corrieron en `unificacion_pytest_f1.txt` (bench levantado, sin otro proceso): solo se saltan 10 casos exclusivos de otro motor. Versión 3.6.0 sincronizada; detalle en `TRACEABILITY.md` |
 | 2026-12-22 | 5 | Suites sobre 3.6.0 en verde (1353 / 389) e imagen comprobada. Commit de release, push, publicación, despliegue local y limpieza pedidos por el usuario |
 | 2026-12-22 | 5 | `919c6c5` subido; CI en rojo solo en `e2e` (run 51040655300): `name: 'Ejecuciones'` coincide también con «Ejecuciones guardadas» (M2). Selectores con `exact: true` en 6 specs; E2E local 24 passed. Publicación en espera del nuevo CI |
+| 2026-12-22 | 5 | CI de `72c1b2b` en verde (run 51044121068, seis jobs). 3.6.0 publicada: `main` y tag `v3.6.0` en `72c1b2b`, release de GitHub |
+| 2026-12-22 | 6 | util_bbdd 9.4.0 en `develop` (`[Unreleased]`), hash igual al de la release: backend 1353 passed / 14 skipped en seis partes simultáneas (4 min 35 s; `build/logs/ubb940_*.txt`), frontend 389, zensical y estáticas sin incidencias |
