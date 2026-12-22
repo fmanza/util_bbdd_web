@@ -131,8 +131,9 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
     if load_stored_plan(db, plan_run, settings) is None:
         raise params_error("plan_run", Msg("runs.migrate.plan_too_old"))
     alias = params["target_connection"]
+    link = get_project_connection(db, membership.project, alias)
     check_target(
-        get_project_connection(db, membership.project, alias),
+        link,
         plan.get("target_engine"),
         field="target_connection",
         engine_msg=Msg("runs.migrate.plan_other_engine", engine=str(plan.get("target_engine"))),
@@ -140,7 +141,7 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
     if params["mode"] == "apply":
         _check_dry_run(db, membership, params)
         check_confirm(params, alias)
-    check_no_write(db, membership.project.id, alias, Msg("runs.migrate.write_in_progress"))
+    check_no_write(db, link, settings, Msg("runs.migrate.write_in_progress"))
 
 
 def _check_dry_run(db: Session, membership: Membership, params: dict[str, Any]) -> None:

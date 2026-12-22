@@ -53,8 +53,13 @@ def _connection(description: str) -> Any:
     return Field(pattern=ALIAS_PATTERN, description=description, json_schema_extra={"ubw_kind": "connection"})
 
 
-def _group(group: str, default: Any, description: str, *, requires: str | None = None, **extra: Any) -> Any:
+def _group(
+    group: str, default: Any, description: str, *, requires: str | None = None, hidden: bool = False, **extra: Any
+) -> Any:
+    """Campo de un formulario; ``hidden``: la API lo admite pero el formulario no lo ofrece."""
     schema_extra: dict[str, Any] = {"ubw_group": group, **({"ubw_requires": requires} if requires else {})}
+    if hidden:
+        schema_extra["ubw_hidden"] = True
     return Field(default=default, description=description, json_schema_extra=schema_extra, **extra)
 
 
@@ -633,7 +638,8 @@ class DumpPreviewParams(BaseModel):
         "off",
         "Mismo motor en origen y destino: copiar cada tabla dentro del servidor (INSERT … SELECT) si la conexión destino "
         "ve las tablas del origen; si no, por la vía normal. Solo con «Fallar la tabla»; esas tablas no tienen registro "
-        "en la auditoría de la carga.",
+        "en la auditoría de la carga. Desactivada en la 3.9.0: solo admite off.",
+        hidden=True,
     )
     max_chunk_mb: int | None = _group(
         "performance",
@@ -698,6 +704,14 @@ class DumpPreviewParams(BaseModel):
                 "runs.dump_tables_or_patterns",
                 "Indica la lista exacta de tablas o los patrones de incluir/excluir, no los dos.",
             )
+        return self
+
+    @model_validator(mode="after")
+    def _no_server_side_copy(self) -> DumpPreviewParams:
+        """Bloqueada (3.9.0): con origen y destino en bases distintas, util_bbdd copiaba el destino sobre sí mismo y, con
+        vaciado previo, lo dejaba sin filas."""
+        if self.server_side_copy != "off":
+            raise PydanticCustomError("runs.dump.server_side_copy_disabled", "runs.dump.server_side_copy_disabled")
         return self
 
     @model_validator(mode="after")
@@ -854,6 +868,8 @@ class OperationSpec:
         required = set(schema.get("required", []))
         result = []
         for name, prop in schema.get("properties", {}).items():
+            if prop.get("ubw_hidden"):
+                continue
             raw_type = prop.get("type") or next(
                 (p.get("type") for p in prop.get("anyOf", []) if p.get("type") != "null"), "string"
             )

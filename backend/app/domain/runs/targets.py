@@ -1,5 +1,5 @@
-"""Escrituras en una BD destino (ADR-008/009/010): una sola a la vez por destino (migración, volcado, carga o
-restauración de constraints) y las comprobaciones comunes al encolarlas.
+"""Escrituras en una BD destino (ADR-008/009/010): una sola a la vez por base de datos, también
+entre proyectos (migración, volcado, carga o restauración de constraints), y las comprobaciones comunes al encolarlas.
 
 ``migrations.check_apply``, ``dumps.check_apply``, ``dumps.check_restore`` y ``bulks.check_apply`` son secuencias de
 estas funciones más las reglas propias de cada operación; el orden de las llamadas decide qué error ve el usuario.
@@ -17,9 +17,12 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.errors import AppError, field_error
 from app.db.models import TERMINAL_STATUSES, ProjectConnection, Run, User, utcnow
+from app.domain.connections.params import resolve_paths
+from app.domain.engines import get_engine
 from app.domain.projects.service import Membership
 from app.domain.runs.errors import RunParamsError, RunStateError
 from app.i18n import Msg
+from app.integrations.util_bbdd.catalog import target_fingerprint
 
 WRITE_OPERATIONS: Final = ("migrate_apply", "dump_apply", "bulk_apply", "dump_restore")
 #: Permiso que exige cada escritura y su nombre en los mensajes.
@@ -41,16 +44,35 @@ def _target_alias(db: Session, run: Run) -> str | None:
     return str(preview.params.get("target_connection")) if preview is not None else None
 
 
-def active_write(db: Session, project_id: int, alias: str) -> str | None:
-    """Operación de escritura en cola o en curso sobre ``alias`` en el proyecto (``None`` si no hay)."""
+def _fingerprint(link: ProjectConnection, settings: Settings) -> str:
+    """Huella de la base real de la conexión (``target_fingerprint``); no necesita la contraseña."""
+    connection = link.connection
+    engine = get_engine(connection.db_type)
+    return target_fingerprint(engine.db_type, resolve_paths(engine, connection.params, settings))
+
+
+def active_write(db: Session, link: ProjectConnection, settings: Settings) -> str | None:
+    """Operación de escritura en cola o en curso sobre la base de ``link``, en cualquier proyecto (``None`` si no hay).
+
+    Compara la base real, no el alias: dos proyectos, o dos conexiones de uno, pueden llegar a la misma. El mismo alias
+    del proyecto cuenta siempre, por si la conexión se cambió con la escritura en curso.
+    """
     runs = db.scalars(
-        select(Run).where(
-            Run.project_id == project_id,
-            Run.operation.in_(WRITE_OPERATIONS),
-            Run.status.not_in((*TERMINAL_STATUSES, "purged")),
-        )
+        select(Run).where(Run.operation.in_(WRITE_OPERATIONS), Run.status.not_in((*TERMINAL_STATUSES, "purged")))
     ).all()
-    return next((run.operation for run in runs if _target_alias(db, run) == alias), None)
+    wanted = _fingerprint(link, settings)
+    for run in runs:
+        alias = _target_alias(db, run)
+        if run.project_id == link.project_id and alias == link.alias:
+            return run.operation
+        other = db.scalar(
+            select(ProjectConnection).where(
+                ProjectConnection.project_id == run.project_id, ProjectConnection.alias == alias
+            )
+        )
+        if other is not None and _fingerprint(other, settings) == wanted:
+            return run.operation
+    return None
 
 
 # --- comprobaciones al encolar una escritura ---------------------------------------------------------------------
@@ -107,7 +129,7 @@ def check_confirm(params: dict[str, Any], alias: str) -> None:
         raise params_error("confirm", Msg("runs.confirm_alias"))
 
 
-def check_no_write(db: Session, project_id: int, alias: str, message: Msg) -> None:
-    """Ninguna otra escritura en cola o en curso sobre el destino (409)."""
-    if active_write(db, project_id, alias):
+def check_no_write(db: Session, link: ProjectConnection, settings: Settings, message: Msg) -> None:
+    """Ninguna otra escritura en cola o en curso sobre la misma base (409). ``message`` no dice de qué proyecto es."""
+    if active_write(db, link, settings):
         raise RunStateError(message)

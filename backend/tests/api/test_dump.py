@@ -430,7 +430,20 @@ def test_dump_and_migration_exclude_each_other_on_the_same_target(
 
     response = apply(user_client, project, preview_id)
 
-    assert response.status_code == 409 and "migración" in response.text
+    assert response.status_code == 409 and response.json()["code"] == "runs.dump.write_in_progress"
+
+
+def test_server_side_copy_is_disabled(user_client: TestClient, project: dict[str, object]) -> None:
+    """Con origen y destino en bases distintas copiaba el destino sobre sí mismo (3.9.0); el formulario no la ofrece."""
+    response = launch(
+        user_client, project["id"], "dump_preview", source_connection="origen", target_connection="destino",
+        server_side_copy="auto",
+    )  # fmt: skip
+
+    assert response.status_code == 422 and "podía vaciar el destino" in response.text
+    operations = user_client.get("/api/v1/operations").json()
+    dump = next(o for o in operations if o["name"] == "dump_preview")
+    assert "server_side_copy" not in {p["name"] for p in dump["params"]}
 
 
 def test_worker_rechecks_permission_owner_and_read_only(

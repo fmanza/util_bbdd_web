@@ -95,3 +95,14 @@ no es atómico» y escribir el alias.
 Desde el volcado (Fase 8), la condición «ninguna otra `migrate_apply` activa sobre el mismo destino» se amplía a
 cualquier escritura: migración, volcado, carga o restauración de constraints (`domain/runs/targets.py`,
 `WRITE_OPERATIONS`). Con otra escritura en cola o en curso sobre el mismo alias en el proyecto, lanzar responde 409.
+
+## Enmienda (2026-12-22): el destino es la base real, no el alias (3.9.0)
+
+El alias solo distingue conexiones dentro de un proyecto: dos proyectos, o dos conexiones del mismo, podían escribir a la
+vez en la misma base (W-1 de la auditoría de carga bulk). Ahora se compara la huella de motor, servidor, puerto y base
+(`util_bbdd.connection.target_identity`, 9.5.0) de todas las escrituras en cola o en curso, de cualquier proyecto. El mismo
+alias del proyecto sigue contando, por si la conexión cambia mientras se escribe.
+
+- El 409 dice que puede ser de otro proyecto, nunca de cuál.
+- Se comparan parámetros, sin conectar: una IP y su nombre, o dos nombres DNS del mismo servidor, cuentan como destinos
+  distintos. En MySQL y MariaDB cuenta la base de la conexión, no el schema elegido al lanzar.

@@ -115,8 +115,9 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
     changed = connections_changed(db, membership.project, preview_run.params, preview)
     if changed:
         raise params_error("preview_run", changed)
+    link = get_project_connection(db, membership.project, alias)
     check_target(
-        get_project_connection(db, membership.project, alias),
+        link,
         preview.get("target_engine"),
         field="preview_run",
         engine_msg=Msg("runs.target_engine_changed", engine=str(preview.get("target_engine"))),
@@ -124,7 +125,7 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
     check_confirm(params, alias)
     if preview.get("truncate_target") and params.get("confirm_truncate") != TRUNCATE_WORD:
         raise params_error("confirm_truncate", Msg("runs.dump.confirm_truncate", word=TRUNCATE_WORD))
-    check_no_write(db, membership.project.id, alias, Msg("runs.dump.write_in_progress"))
+    check_no_write(db, link, settings, Msg("runs.dump.write_in_progress"))
     pending = pending_restore(db, membership.project.id, alias, settings)
     if pending:
         raise RunStateError(Msg("runs.dump.pending_restore", run=pending, alias=alias))
@@ -289,7 +290,7 @@ def check_restore(db: Session, user: User, membership: Membership, params: dict[
     )
     link, _ = restore_target(db, membership.project, db.get(Run, params["dump_run"]), settings)
     check_confirm(params, link.alias)
-    check_no_write(db, membership.project.id, link.alias, Msg("runs.write_in_progress"))
+    check_no_write(db, link, settings, Msg("runs.write_in_progress"))
 
 
 def enqueue_automatic_restore(db: Session, run_id: str, settings: Settings, *, ctx: RequestContext) -> str | None:

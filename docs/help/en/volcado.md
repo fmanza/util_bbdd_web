@@ -40,10 +40,7 @@ unique ones and the PK (only with the target emptied and "Fail the table": uniqu
 rebuilt). "PK ranges in parallel" set to automatic splits large tables loaded into SQL Server; "Commit every N
 batches" bounds each table's transaction, which then stops being atomic. An estimated "Row count" takes the preview
 rows from the engine statistics without scanning the tables: the table shows them with "≈" and they may be out of date;
-tables without statistics are still counted. "Server-side copy" set to automatic copies each table with an
-`INSERT … SELECT` inside the server when source and target are the same engine and the target connection can see the
-source table (only with "Fail the table"; otherwise it loads as usual); it only appears with the same engine on both
-sides. "Maximum MiB per batch" lowers the rows of each batch in tables with large LOBs to bound memory.
+tables without statistics are still counted. "Maximum MiB per batch" lowers the rows of each batch in tables with large LOBs to bound memory.
 
 <a id="data"></a>
 

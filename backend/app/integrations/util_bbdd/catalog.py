@@ -402,3 +402,14 @@ def build_params(db_type: str, params: dict[str, Any]) -> dict[str, Any]:
         return dict(build_conn_params(db_type, **params))
     except ValueError as exc:
         raise InvalidParamsError(Msg("integrations.invalid_conn_params", reason=str(exc))) from None
+
+
+def target_fingerprint(db_type: str, conn_params: dict[str, Any]) -> str:
+    """Huella de la base a la que va una conexión (motor, servidor, puerto y base; util_bbdd 9.5.0), sin conectar.
+
+    Dos conexiones a la misma base con distinto usuario dan la misma. Compara parámetros: dos nombres del mismo servidor
+    dan huellas distintas.
+    """
+    from util_bbdd.connection import target_identity
+
+    return target_identity(db_type, conn_params).fingerprint()

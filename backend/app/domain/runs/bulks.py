@@ -10,7 +10,7 @@ encolar** (y de nuevo en el worker):
 4. ``confirm`` = alias del destino; en update/delete, ``confirm_rows`` = filas afectadas de la vista previa; si el
    plan no es atómico (``ParallelPlan.atomic``, G36), ``accept_non_atomic``. Sin ella, la carga pide a util_bbdd
    ``require_atomic`` (un hilo). Si la vista previa desactiva índices (``disable_indexes``, W-15.2), ``accept_index_ddl``.
-5. Ninguna otra escritura activa sobre ese destino (``targets.active_write``).
+5. Ninguna otra escritura activa sobre esa base de datos, en ningún proyecto (``targets.active_write``).
 """
 
 from __future__ import annotations
@@ -125,8 +125,9 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
     if changed:
         raise params_error("preview_run", changed)
     alias = str(preview_run.params["target_connection"])
+    link = get_project_connection(db, membership.project, alias)
     check_target(
-        get_project_connection(db, membership.project, alias),
+        link,
         preview.get("target_engine"),
         field="preview_run",
         engine_msg=Msg("runs.target_engine_changed", engine=str(preview.get("target_engine"))),
@@ -138,7 +139,7 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
         raise params_error("accept_non_atomic", Msg("runs.bulk.accept_non_atomic"))
     if preview_run.params.get("disable_indexes") and not params.get("accept_index_ddl"):
         raise params_error("accept_index_ddl", Msg("runs.bulk.accept_index_ddl"))
-    check_no_write(db, membership.project.id, alias, Msg("runs.write_in_progress"))
+    check_no_write(db, link, settings, Msg("runs.write_in_progress"))
 
 
 def plan_atomic(preview: dict[str, Any]) -> bool:

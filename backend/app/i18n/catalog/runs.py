@@ -110,7 +110,7 @@ ES: Final[dict[str, str]] = {
     "runs.target_read_only": "La conexión destino es de solo lectura.",
     "runs.target_engine_changed": "La conexión destino ya no es {engine}.",
     "runs.confirm_alias": "Escribe el alias de la conexión destino para confirmar.",
-    "runs.write_in_progress": "Ya hay una escritura en curso sobre esa conexión destino.",
+    "runs.write_in_progress": "Ya hay una escritura en curso sobre esa base de datos (puede ser de otro proyecto): espera a que termine.",
     "runs.connection_gone": "El proyecto ya no tiene la conexión «{alias}».",
     "runs.connection_replaced": "La conexión «{alias}» ya no es la de la vista previa: repítela.",
     "runs.bulk.upload_missing": "El fichero no existe en este proyecto.",
@@ -125,7 +125,10 @@ ES: Final[dict[str, str]] = {
     "runs.bulk.upload_changed": "El fichero de la vista previa ya no está o ha cambiado.",
     "runs.dump.owner_only": "Solo el propietario del proyecto puede volcar datos.",
     "runs.dump.confirm_truncate": "Escribe «{word}» para confirmar que se vacía el destino.",
-    "runs.dump.write_in_progress": "Ya hay un volcado o una migración en curso sobre esa conexión destino.",
+    "runs.dump.write_in_progress": "Ya hay una escritura en curso sobre esa base de datos (puede ser de otro proyecto): espera a que termine.",
+    "runs.dump.server_side_copy_disabled": (
+        "La copia en el servidor está desactivada: con bases distintas podía vaciar el destino. Usa el volcado normal."
+    ),
     "runs.dump.pending_restore": (
         "El volcado {run} dejó constraints sin restaurar en «{alias}»: restáuralas antes de volver a volcar."
     ),
@@ -143,7 +146,7 @@ ES: Final[dict[str, str]] = {
     "runs.migrate.plan_errors": "El plan tiene avisos de severidad ERROR: corrígelos y vuelve a planificar.",
     "runs.migrate.fk_blocking": "El plan tiene claves foráneas entre tipos distintos que el destino rechazará (G28).",
     "runs.migrate.plan_other_engine": "El plan es para {engine}.",
-    "runs.migrate.write_in_progress": "Ya hay una migración o un volcado en curso sobre esa conexión destino.",
+    "runs.migrate.write_in_progress": "Ya hay una escritura en curso sobre esa base de datos (puede ser de otro proyecto): espera a que termine.",
     "runs.migrate.dry_run_required": "Aplicar exige un modo seco correcto del mismo plan y destino.",
     "runs.migrate.dry_run_expired": "El modo seco tiene más de 60 minutos: repítelo.",
     # Plantillas de documento
@@ -306,7 +309,7 @@ EN: Final[dict[str, str]] = {
     "runs.target_read_only": "The target connection is read-only.",
     "runs.target_engine_changed": "The target connection is no longer {engine}.",
     "runs.confirm_alias": "Type the alias of the target connection to confirm.",
-    "runs.write_in_progress": "A write is already in progress on that target connection.",
+    "runs.write_in_progress": "A write is already in progress on that database (it may belong to another project): wait for it to finish.",
     "runs.connection_gone": "The project no longer has the connection “{alias}”.",
     "runs.connection_replaced": "The connection “{alias}” is no longer the one in the preview: run it again.",
     "runs.bulk.upload_missing": "The file does not exist in this project.",
@@ -321,7 +324,10 @@ EN: Final[dict[str, str]] = {
     "runs.bulk.upload_changed": "The preview file is gone or has changed.",
     "runs.dump.owner_only": "Only the project owner can dump data.",
     "runs.dump.confirm_truncate": "Type “{word}” to confirm that the target will be emptied.",
-    "runs.dump.write_in_progress": "A dump or a migration is already in progress on that target connection.",
+    "runs.dump.write_in_progress": "A write is already in progress on that database (it may belong to another project): wait for it to finish.",
+    "runs.dump.server_side_copy_disabled": (
+        "Server-side copy is disabled: with different databases it could empty the target. Use the normal dump."
+    ),
     "runs.dump.pending_restore": (
         "The dump {run} left constraints unrestored in “{alias}”: restore them before dumping again."
     ),
@@ -339,7 +345,7 @@ EN: Final[dict[str, str]] = {
     "runs.migrate.plan_errors": "The plan has ERROR-level warnings: fix them and plan again.",
     "runs.migrate.fk_blocking": "The plan has foreign keys between different types that the target will reject (G28).",
     "runs.migrate.plan_other_engine": "The plan is for {engine}.",
-    "runs.migrate.write_in_progress": "A migration or a dump is already in progress on that target connection.",
+    "runs.migrate.write_in_progress": "A write is already in progress on that database (it may belong to another project): wait for it to finish.",
     "runs.migrate.dry_run_required": "Applying requires a successful dry run of the same plan and target.",
     "runs.migrate.dry_run_expired": "The dry run is more than 60 minutes old: run it again.",
     "templates.kind.word": "Word",

@@ -40,9 +40,7 @@ Filas por lote, tablas en paralelo e índices durante la carga: desactivar los s
 «Rangos de PK en paralelo» en automático parte las tablas grandes hacia SQL Server; «Confirmar cada N lotes» acota la
 transacción de cada tabla, que deja de ser atómica. «Recuento de filas» estimado toma las filas de la vista previa de
 las estadísticas del motor, sin recorrer las tablas: la tabla las muestra con «≈» y pueden estar desfasadas; las tablas
-sin estadísticas se cuentan igualmente. «Copia en el servidor» en automático copia cada tabla con un `INSERT … SELECT`
-dentro del servidor cuando origen y destino son el mismo motor y la conexión destino ve la tabla del origen (solo
-con «Fallar la tabla»; si no puede, carga como siempre); solo aparece con el mismo motor en los dos lados. «MiB máximos
+sin estadísticas se cuentan igualmente. «MiB máximos
 por lote» reduce las filas de cada lote en tablas con LOB grandes para acotar la memoria.
 
 <a id="data"></a>

@@ -541,3 +541,41 @@ def test_disable_indexes_insert_only_with_ddl_acceptance(
     assert loaded.status == "succeeded", (loaded.error_code, loaded.error_message)
     result = user_client.get(f"/api/v1/runs/{loaded.id}/bulk-result").json()
     assert result["index_results"] == [] and result["rows"] == 3
+
+
+def test_one_write_per_database_across_projects(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,  # noqa: F811
+    db: Session,
+    settings: Settings,
+    allowed: User,
+) -> None:
+    """3.9.0: otra escritura sobre la misma base, desde otro proyecto y otra conexión, da 409 sin decir cuál es."""
+    other = new_project(user_client, name="Nóminas secretas")
+    for alias, database in (("salida", "destino.db"), ("aparte", "otra.db")):
+        connection_id = user_client.post(
+            "/api/v1/connections",
+            json={"name": f"otra-{alias}", "db_type": "sqlite", "params": {"database": database}, "read_only": False},
+        ).json()["id"]
+        user_client.post(
+            f"/api/v1/projects/{other['id']}/connections", json={"connection_id": connection_id, "alias": alias}
+        )
+    upload_id = upload(user_client, project["id"], "c.csv", INSERT_CSV).json()["id"]
+    run = preview(user_client, project, worker, db, upload_id, on_error="isolate")
+    writing = Run(
+        id=new_ulid(), project_id=int(str(other["id"])), user_id=allowed.id, operation="migrate_apply",
+        params={"plan_run": new_ulid(), "target_connection": "salida", "mode": "apply"}, status="queued",
+        phase="queued", created_at=utcnow(), workspace_path=None,
+    )  # fmt: skip
+    db.add(writing)
+    db.commit()
+
+    blocked = apply(user_client, project, run.id)
+    writing.params = {**writing.params, "target_connection": "aparte"}
+    db.commit()
+    allowed_now = apply(user_client, project, run.id)
+
+    assert blocked.status_code == 409 and blocked.json()["code"] == "runs.write_in_progress"
+    assert "secretas" not in blocked.text and "salida" not in blocked.text
+    assert allowed_now.status_code == 202, allowed_now.text
