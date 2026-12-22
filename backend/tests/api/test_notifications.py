@@ -7,11 +7,13 @@ from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import Notification, Run, User, UserSession, utcnow
+from app.domain import notifications
 from app.domain.notifications import LONG_RUN, purge_old, wants
+from app.jobs.runner import finalize_run
 from app.jobs.worker import Worker
 from tests.api.test_projects import login_as, new_project
 from tests.api.test_runs import launch, wait_for, worker  # noqa: F401 (fixture)
@@ -147,3 +149,98 @@ def test_old_notifications_are_purged(user: User, db: Session) -> None:
 
 def test_anonymous_is_401(client: TestClient) -> None:
     assert client.get(f"{NOTIFICATIONS}/count").status_code == 401
+
+
+# --- F-1 y F-2 de 2026-12-22-unificacion/AUDIT_CODE.md -----------------------------------------------------------
+
+
+def _count(db: Session) -> int:
+    db.expire_all()
+    return len(db.scalars(select(Notification)).all())
+
+
+def test_failed_notification_does_not_block_closing_the_run(
+    user_client: TestClient,
+    worker: Worker,  # noqa: F811
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """F-1: si el aviso falla (aquí, al insertarlo), la ejecución se cierra igual y el error solo se registra."""
+    _set_preference(user_client, "all")
+    project = new_project(user_client)
+    run_id = str(launch(user_client, project["id"], steps=1, step_seconds=0)["id"])
+    wait_for(worker, db, run_id)
+    before = _count(db)
+
+    def broken(session: Session, run: Run) -> Notification:  # user_id NULL: falla el INSERT en el SAVEPOINT
+        return Notification(user_id=None, kind="run_finished", run_id=run.id, params={})
+
+    monkeypatch.setattr(notifications, "_build", broken)
+    with caplog.at_level("WARNING", logger="app.domain.notifications"):
+        assert finalize_run(run_id, "failed", error_code="job_error", only_if_running=False)
+
+    db.expire_all()
+    run = db.get(Run, run_id)
+    assert run is not None and run.status == "failed" and run.error_code == "job_error"
+    assert _count(db) == before
+    assert any(r.getMessage() == "Aviso de fin de ejecución no creado" for r in caplog.records)
+
+
+def test_none_preference_never_notifies(
+    user_client: TestClient,
+    worker: Worker,  # noqa: F811
+    db: Session,
+) -> None:
+    _set_preference(user_client, "none")
+    project = new_project(user_client)
+    failed = str(launch(user_client, project["id"], steps=1, step_seconds=0, fail=True)["id"])
+    assert wait_for(worker, db, failed).status == "failed"
+
+    assert user_client.get(f"{NOTIFICATIONS}/count").json() == {"unread": 0}
+
+
+def test_inactive_launcher_is_not_notified(
+    user_client: TestClient,
+    worker: Worker,  # noqa: F811
+    user: User,
+    db: Session,
+) -> None:
+    _set_preference(user_client, "all")
+    project = new_project(user_client)
+    run_id = str(launch(user_client, project["id"], steps=1, step_seconds=0)["id"])
+    wait_for(worker, db, run_id)
+    before = _count(db)
+
+    db.execute(update(User).where(User.id == user.id).values(is_active=False))
+    db.commit()
+    assert finalize_run(run_id, "succeeded", only_if_running=False)
+
+    assert _count(db) == before
+
+
+def test_cancelling_a_queued_run_does_not_notify(user_client: TestClient, db: Session) -> None:
+    _set_preference(user_client, "all")
+    project = new_project(user_client)
+    run = launch(user_client, project["id"], steps=1)
+
+    assert user_client.post(f"/api/v1/runs/{run['id']}/cancel").json()["status"] == "cancelled"
+    assert user_client.get(f"{NOTIFICATIONS}/count").json() == {"unread": 0}
+
+
+def test_deleting_the_run_keeps_the_notification_without_link(
+    user_client: TestClient,
+    worker: Worker,  # noqa: F811
+    db: Session,
+) -> None:
+    _set_preference(user_client, "all")
+    project = new_project(user_client)
+    run_id = str(launch(user_client, project["id"], steps=1, step_seconds=0)["id"])
+    wait_for(worker, db, run_id)
+
+    db.execute(delete(Run).where(Run.id == run_id))
+    db.commit()
+
+    items = user_client.get(NOTIFICATIONS).json()["items"]
+    assert len(items) == 1 and items[0]["run_id"] is None
+    assert items[0]["params"]["project_id"] == project["id"]

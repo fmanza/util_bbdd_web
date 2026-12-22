@@ -4,11 +4,13 @@ Al cerrar una ejecución (:func:`app.jobs.runner.finalize_run`) se avisa a quien
 el estado final, según su preferencia ``notify_runs``: ``none``, ``long`` (las de más de un minuto y todos los fallos,
 por defecto) o ``all``. Solo se avisa al que la lanzó (S-6): la notificación lleva operación, proyecto, estado,
 duración y código de error, nada de parámetros ni mensajes; abrir el enlace vuelve a comprobar que sigue siendo
-miembro. Una cancelación de una ejecución en cola no avisa (la hizo alguien a mano, al momento).
+miembro. Una cancelación de una ejecución en cola no avisa (la hizo alguien a mano, al momento). El aviso va en un
+SAVEPOINT: si falla, la ejecución se cierra igual, sin aviso, y el fallo queda en el log.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -18,6 +20,8 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import Notification, Run, User, utcnow
+
+logger = logging.getLogger(__name__)
 
 RUN_FINISHED: Final = "run_finished"
 #: Con ``long``, se avisa de las ejecuciones que duran al menos esto (D-10) y de todos los fallos.
@@ -46,7 +50,27 @@ def wants(preference: str, run: Run) -> bool:
 
 
 def notify_run_finished(db: Session, run: Run) -> Notification | None:
-    """Añade (sin commit) el aviso de ``run`` para quien la lanzó, si su preferencia lo pide."""
+    """Añade (sin commit) el aviso de ``run`` para quien la lanzó, si su preferencia lo pide.
+
+    Va en un SAVEPOINT y nunca propaga: el aviso es secundario y un fallo suyo no puede impedir cerrar la ejecución
+    ni, desde ``Worker.reap``, parar el worker (F-1 de ``2026-12-22-unificacion/AUDIT_CODE.md``). El fallo se registra
+    y la ejecución se cierra sin aviso. Los cambios pendientes de ``run`` se vuelcan antes, fuera del SAVEPOINT: si
+    fallan ellos, el error sí se propaga, como antes de M5.
+    """
+    db.flush()
+    try:
+        with db.begin_nested():
+            notification = _build(db, run)
+            if notification is not None:
+                db.add(notification)
+    except Exception:  # el aviso nunca debe impedir cerrar la ejecución
+        logger.warning("Aviso de fin de ejecución no creado", extra={"run_id": run.id}, exc_info=True)
+        return None
+    return notification
+
+
+def _build(db: Session, run: Run) -> Notification | None:
+    """El aviso de ``run`` para quien la lanzó (activo), o ``None`` si su preferencia no lo pide."""
     user = db.get(User, run.user_id) if run.user_id is not None else None
     if user is None or not user.is_active or not wants(user.notify_runs, run):
         return None
@@ -64,7 +88,6 @@ def notify_run_finished(db: Session, run: Run) -> Notification | None:
             "duration_seconds": round(duration) if duration is not None else None,
         },
     )
-    db.add(notification)
     return notification
 
 
