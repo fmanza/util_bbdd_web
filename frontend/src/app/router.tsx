@@ -32,6 +32,12 @@ const pages: RouteObject[] = [
             }),
           },
           {
+            path: 'account/tokens',
+            lazy: async () => ({
+              Component: (await import('../features/tokens/MyTokensPage')).MyTokensPage,
+            }),
+          },
+          {
             path: 'engines',
             lazy: async () => ({ Component: (await import('../features/engines/EnginesPage')).EnginesPage }),
           },

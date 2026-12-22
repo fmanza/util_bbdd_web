@@ -510,3 +510,24 @@ simultáneas, 1394 passed y 14 skipped (con el bench), más las 57 de los valida
 passed (`--maxWorkers=8`: con un proceso por núcleo, en una máquina de 32, caducan esperas); zensical `--strict`; E2E
 25 specs en una instancia aparte, con `schedules.spec.ts` nuevo: el worker lanzó la programación a su hora
 (12:08:00.04). Migración `0022`: bajada a `0021` y subida, sin errores. AUDIT_CODE: `AUDIT_CODE_M3.md`.
+
+## IMPLEMENT — M4 tokens de API personales (2026-12-22)
+
+| Fichero | Cambio |
+|---|---|
+| `backend/alembic/versions/0023_api_tokens.py`, `db/models.py` | Tabla `api_tokens` |
+| `backend/app/domain/identity/tokens.py` (nuevo) | Emitir, validar, listar y revocar |
+| `backend/app/api/deps.py`, `upload_guard.py`, `core/{security,middleware}.py` | `api_token`, `@allow_token`, CSRF, límites y auditoría con el prefijo del token |
+| `backend/app/api/v1/{tokens,schemas_tokens}.py` (nuevos), `runs.py`, `projects.py`, `presets.py`, `operations.py` | Rutas de gestión y 23 endpoints marcados (21 de lectura, 2 de lanzamiento) |
+| `backend/app/domain/identity/{permissions,users,roles}.py` | Permiso `tokens.use` y revocación al perder el acceso |
+| `frontend/src/features/tokens/` (nuevo), `SessionsPage.tsx`, menú, i18n | «Tokens de API» en la cuenta y en *Administración → Sesiones* |
+| Pruebas | `test_tokens.py`, `tokens.test.tsx`, `e2e/tokens.spec.ts` |
+
+Desviaciones y concreciones del PLAN:
+
+- Rutas propias bajo `/auth/me/tokens`, como las notificaciones, y no `/me/tokens`.
+- Revocar **borra** la fila, como las sesiones, sin `revoked_at`: no hay un estado que olvidar comprobar. La auditoría
+  conserva quién y cuándo.
+- `@allow_token` en el endpoint en vez de `require_scope` en cada ruta: lo no marcado queda cerrado.
+- Lanzar no incluye cancelar ni relanzar (D-7). Crear pide la contraseña (S-1 de `SECURITY_REVIEW_M4.md`).
+- Quitar `tokens.use` a un rol también revoca los tokens de sus usuarios.

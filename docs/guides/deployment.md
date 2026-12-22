@@ -363,6 +363,9 @@ docker compose run --rm --no-deps -v "$PWD/copias:/restore:ro" web \
 docker compose up -d        # aplica las migraciones pendientes si la copia es de una versión anterior
 ```
 
+Restaurar una copia recupera también los tokens de API que se revocaron después de hacerla: revísalos en
+*Administración → Sesiones*.
+
 `restore` valida el manifiesto y los `tar` antes de tocar nada, guarda la `config.db` actual como
 `config.db.pre-restore-<UTC>`, se niega si hay un worker latiendo y rechaza copias de una versión más nueva.
 
@@ -414,6 +417,7 @@ anterior).
 | 3.0.1 – 3.5.0 | `0019` | Oracle con `oracle_client_path`: `oracle_client_mode = thick`, el modo que usaba con util_bbdd 7.x (la bajada no cambia nada) |
 | 3.6.0 | `0021` | Ejecuciones guardadas (`0020`, tabla `run_presets`), notificaciones y `users.notify_runs` (`0021`); la bajada a la `0019` las borra |
 | 3.7.0 | `0022` | Ejecuciones programadas (tabla `run_schedules`) y `runs.schedule_name`; la bajada a la `0021` las borra |
+| Siguiente (`develop`) | `0023` | Tokens de API (tabla `api_tokens`); la bajada a la `0022` los borra |
 
 Los `downgrade` de `0022`, `0021`, `0016`, `0015`, `0014`, `0013`, `0012` y, desde la 1.21.1, de `0010`, `0007`, `0006` y `0005` usan
 `ALTER TABLE … DROP COLUMN`, que necesita SQLite 3.35 o posterior; la imagen de la 1.21.0 trae la 3.40.1. Si cambias

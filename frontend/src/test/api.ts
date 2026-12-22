@@ -20,6 +20,7 @@ export const ALL_PERMISSIONS = [
   'allowlist.manage',
   'storage.manage',
   'runs.admin',
+  'tokens.use',
   'connections.share',
   'sql.run',
   'ddl.apply',

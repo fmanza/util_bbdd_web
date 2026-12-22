@@ -39,6 +39,7 @@ from app.domain.identity.errors import (
 from app.domain.identity.passwords import check_policy, hash_password
 from app.domain.identity.roles import check_grant
 from app.domain.identity.sessions import revoke_user_sessions
+from app.domain.identity.tokens import revoke_user_tokens
 from app.domain.sorting import SortOrder, like_pattern, order_by
 from app.i18n import Msg
 from app.workspace.layout import remove_tree, safe_path
@@ -285,7 +286,7 @@ def update_user(
     quita el bloqueo por intentos.
 
     Cambiar el rol exige tener todos los permisos del rol actual y del nuevo (nadie da ni quita lo que no tiene) y
-    cierra sus sesiones.
+    cierra sus sesiones. Desactivar o cambiar el rol revoca además sus tokens de API.
 
     Raises:
         SelfModificationError: Intenta desactivarse o cambiar su propio rol.
@@ -301,6 +302,8 @@ def update_user(
         _reset_password(db, user, changes.password, actor=actor, settings=settings, ctx=ctx)
     if changes.is_active is not None and changes.is_active != user.is_active:
         _set_active(db, user, changes.is_active, actor=actor, ctx=ctx)
+    if new_role is not None or changes.is_active is False:
+        revoke_user_tokens(db, user.id, actor_id=actor.id, ctx=ctx)  # D-8: cambiar la contraseña no los revoca
     if changed:
         audit.record(
             db,

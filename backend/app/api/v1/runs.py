@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response, Streami
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy.orm import object_session
 
-from app.api.deps import Context, CurrentUser, DbSession, SettingsDep
+from app.api.deps import ApiTokenDep, Context, CurrentUser, DbSession, SettingsDep, allow_token
 from app.api.v1.schemas import MAX_PAGE_SIZE
 from app.api.v1.schemas_bulk import BulkPreviewOut, BulkResultOut
 from app.api.v1.schemas_diff import DiffEvolutionOut, DiffItemOut, SchemaDiffOut
@@ -40,7 +40,8 @@ from app.db.session import new_session
 from app.domain.projects.service import get_membership
 from app.domain.runs import bulks, dumps, markdown_pages, migrations, presets, service
 from app.domain.runs import diff as diff_domain
-from app.domain.runs.errors import ArtifactNotFoundError, RunNotFoundError
+from app.domain.runs.errors import ArtifactNotFoundError, RunNotFoundError, TokenOperationError
+from app.domain.runs.operations import get_operation
 from app.domain.runs.service import RunFilters, RunSort
 from app.domain.sorting import SortOrder
 from app.i18n import Msg
@@ -226,6 +227,7 @@ def _filters(status_filter: RunStatus | None, operation: str | None, user_id: in
 @project_router.get(
     "/{project_id}/runs", response_model=RunPage, summary="Historial de ejecuciones", responses={**_401, **_404}
 )
+@allow_token("runs:read")
 def list_project_runs(
     project_id: int,
     user: CurrentUser,
@@ -266,10 +268,23 @@ def list_project_runs(
         429: {"description": "Demasiadas ejecuciones en cola"},
     },
 )  # fmt: skip
+@allow_token("runs:launch")
 def create_run(
-    project_id: int, body: RunCreate, user: CurrentUser, db: DbSession, settings: SettingsDep, ctx: Context
+    project_id: int,
+    body: RunCreate,
+    user: CurrentUser,
+    db: DbSession,
+    settings: SettingsDep,
+    ctx: Context,
+    token: ApiTokenDep,
 ) -> RunOut:
-    """Encola la ejecución (editores); el worker la ejecuta en un subproceso. Sigue el progreso en ``/events``."""
+    """Encola la ejecución (editores); el worker la ejecuta en un subproceso. Sigue el progreso en ``/events``.
+
+    Con un token de API solo las operaciones del formulario (``form``): las escrituras en una BD destino exigen una
+    persona que vea la vista previa y confirme.
+    """
+    if token is not None and not get_operation(body.operation).form:
+        raise TokenOperationError(Msg("runs.token_operation", operation=body.operation))
     membership = get_membership(db, user, project_id)
     run = service.enqueue(
         db, user, membership, operation=body.operation, params=body.params, settings=settings, ctx=ctx
@@ -289,6 +304,7 @@ def create_run(
         429: {"description": "Demasiadas ejecuciones en cola"},
     },
 )  # fmt: skip
+@allow_token("runs:launch")
 def launch_preset(
     project_id: int, preset_id: int, user: CurrentUser, db: DbSession, settings: SettingsDep, ctx: Context
 ) -> RunOut:
@@ -300,6 +316,7 @@ def launch_preset(
 
 
 @router.get("", response_model=RunPage, summary="Mis ejecuciones recientes", responses=_401)
+@allow_token("runs:read")
 def list_my_runs(
     user: CurrentUser,
     db: DbSession,
@@ -322,9 +339,14 @@ def list_my_runs(
 
 
 @router.get("/{run_id}", response_model=RunDetailOut, summary="Ver ejecución", responses={**_401, **_404})
-def get_run(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> RunDetailOut:
-    """Detalle con artefactos, tu rol, avisos (por formato), plantillas aplicadas, ``site_url`` y ``has_diff``."""
-    return _detail(service.get_access(db, user, run_id), user, settings)
+@allow_token("runs:read")
+def get_run(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep, token: ApiTokenDep) -> RunDetailOut:
+    """Detalle con artefactos, tu rol, avisos (por formato), plantillas aplicadas, ``site_url`` y ``has_diff``.
+
+    Con un token de API, ``site_url`` va vacía: esa URL firmada seguiría sirviendo un rato después de revocarlo.
+    """
+    detail = _detail(service.get_access(db, user, run_id), user, settings)
+    return detail if token is None else detail.model_copy(update={"site_url": None})
 
 
 def visible_run(run_id: str, user: CurrentUser, db: DbSession) -> service.RunAccess:
@@ -350,6 +372,7 @@ def _snapshot(run_id: str) -> dict[str, Any] | None:
     summary="Progreso en vivo (SSE)",
     responses={**_401, **_404},
 )
+@allow_token("runs:read")
 async def run_events(run_id: str, _: VisibleRun) -> AsyncIterable[ServerSentEvent]:
     """Eventos ``run`` (instantánea al cambiar) y ``end`` al terminar; *keepalive* periódico."""
     last: dict[str, Any] | None = None
@@ -424,6 +447,7 @@ _SAFE_HEADERS: Final = {"X-Content-Type-Options": "nosniff", "Content-Security-P
     "/{run_id}/artifacts/{artifact_id}", summary="Descargar artefacto", response_class=FileResponse,
     responses={**_401, **_404},
 )  # fmt: skip
+@allow_token("runs:read")
 def download_artifact(
     run_id: str, artifact_id: int, user: CurrentUser, db: DbSession, settings: SettingsDep
 ) -> FileResponse:
@@ -450,6 +474,7 @@ def download_artifact(
         415: {"description": "Sin vista previa (en una carpeta Markdown, solo las páginas ``.md``)"},
     },
 )
+@allow_token("runs:read")
 def preview_artifact(
     run_id: str, artifact_id: int, user: CurrentUser, db: DbSession, settings: SettingsDep
 ) -> Response:
@@ -473,6 +498,7 @@ def preview_artifact(
     "/{run_id}/markdown-pages", response_model=MarkdownPagesOut, summary="Páginas de la documentación Markdown",
     responses={**_401, 404: {"description": "No existe, no eres miembro, no tiene documentación Markdown o se purgó"}},
 )  # fmt: skip
+@allow_token("runs:read")
 def get_markdown_pages(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> MarkdownPagesOut:
     """Índice de páginas de ``manifest.json`` (util_bbdd 5.4.0, G51) cruzado con los artefactos registrados."""
     access = service.get_access(db, user, run_id)
@@ -494,6 +520,7 @@ def _items(items: list[diff_domain.DiffItem]) -> list[DiffItemOut]:
         413: {"description": "Demasiado grande para el visor"},
     },
 )  # fmt: skip
+@allow_token("runs:read")
 def get_diff(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> SchemaDiffOut:
     """Diferencias del destino respecto al origen de una ejecución ``compare`` correcta o, en una documentación
     Markdown comparada con otra anterior, los cambios respecto a ella (``docs/changes.json``)."""
@@ -505,6 +532,7 @@ def get_diff(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDe
     "/{run_id}/diff/evolution", response_model=DiffEvolutionOut, summary="Evolución respecto a otra comparación",
     responses={**_401, **_404, 413: {"description": "Demasiado grande para el visor"}},
 )  # fmt: skip
+@allow_token("runs:read")
 def get_diff_evolution(
     run_id: str,
     baseline: Annotated[str, Query(min_length=1, max_length=32, description="Id de la comparación anterior")],
@@ -533,6 +561,7 @@ def get_diff_evolution(
     "/{run_id}/plan", response_model=MigrationPlanOut, summary="Plan de una migración DDL",
     responses={**_401, **_404, 413: {"description": "Demasiado grande para el visor"}},
 )  # fmt: skip
+@allow_token("runs:read")
 def get_plan(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> MigrationPlanOut:
     """Plan guardado por una ejecución ``migrate_plan`` correcta (tablas, avisos y sentencias)."""
     access = service.get_access(db, user, run_id)
@@ -543,6 +572,7 @@ def get_plan(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDe
     "/{run_id}/migration-report", response_model=MigrationReportOut, summary="Informe del modo seco o de la aplicación",
     responses={**_401, **_404},
 )  # fmt: skip
+@allow_token("runs:read")
 def get_migration_report(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> MigrationReportOut:
     """Conflictos, validación de vistas y sentencias aplicadas de una ``migrate_apply`` (también si falló)."""
     access = service.get_access(db, user, run_id)
@@ -559,6 +589,7 @@ def get_migration_report(run_id: str, user: CurrentUser, db: DbSession, settings
     "/{run_id}/dump-preview", response_model=DumpPreviewOut, summary="Vista previa (modo seco) de un volcado",
     responses={**_401, **_404, 413: {"description": "Demasiado grande para el visor"}},
 )  # fmt: skip
+@allow_token("runs:read")
 def get_dump_preview(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> DumpPreviewOut:
     """Orden de carga por FK, ciclos, filas y avisos por tabla de una ``dump_preview`` correcta."""
     access = service.get_access(db, user, run_id)
@@ -569,6 +600,7 @@ def get_dump_preview(run_id: str, user: CurrentUser, db: DbSession, settings: Se
     "/{run_id}/dump-result", response_model=DumpResultOut, summary="Resultado de un volcado",
     responses={**_401, **_404, 413: {"description": "Demasiado grande para el visor"}},
 )  # fmt: skip
+@allow_token("runs:read")
 def get_dump_result(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> DumpResultOut:
     """Filas por tabla, rechazos, constraints reactivadas y contadores PK de un ``dump_apply`` (también si falló)."""
     access = service.get_access(db, user, run_id)
@@ -579,6 +611,7 @@ def get_dump_result(run_id: str, user: CurrentUser, db: DbSession, settings: Set
     "/{run_id}/dump-constraints", response_model=DumpPendingConstraintsOut,
     summary="Constraints sin restaurar de un volcado", responses={**_401, **_404},
 )  # fmt: skip
+@allow_token("runs:read")
 def get_dump_constraints(
     run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep
 ) -> DumpPendingConstraintsOut:
@@ -594,6 +627,7 @@ def get_dump_constraints(
     "/{run_id}/bulk-preview", response_model=BulkPreviewOut, summary="Vista previa (modo seco) de una carga",
     responses={**_401, **_404},
 )  # fmt: skip
+@allow_token("runs:read")
 def get_bulk_preview(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> BulkPreviewOut:
     """Validación, filas afectadas, plan paralelo y SQL generado de una ``bulk_preview`` correcta."""
     access = service.get_access(db, user, run_id)
@@ -603,6 +637,7 @@ def get_bulk_preview(run_id: str, user: CurrentUser, db: DbSession, settings: Se
 @router.get(
     "/{run_id}/bulk-result", response_model=BulkResultOut, summary="Resultado de una carga", responses={**_401, **_404}
 )
+@allow_token("runs:read")
 def get_bulk_result(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> BulkResultOut:
     """Filas antes y después, rechazos y particiones de un ``bulk_apply`` (también si falló)."""
     access = service.get_access(db, user, run_id)
@@ -657,6 +692,7 @@ def site_file(run_id: str, token: str, path: str, db: DbSession, settings: Setti
         422: {"description": "Formato no válido"},
     },
 )  # fmt: skip
+@allow_token("runs:read")
 def download_archive(
     run_id: str,
     user: CurrentUser,

@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, Any, Final
 
 from fastapi import Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
-from app.core.ratelimit import RateLimitRules
-from app.core.security import session_csrf_token, tokens_match
-from app.db.models import User, UserSession
+from app.core.middleware import SESSION_COOKIES, TOKEN_FAILURES, client_ip
+from app.core.ratelimit import RateLimitRules, SlidingWindowLimiter
+from app.core.security import bearer_api_token, session_csrf_token, tokens_match
+from app.db.models import ApiToken, User, UserSession
 from app.db.session import get_session
 from app.domain.admin_settings import effective
 from app.domain.identity.audit import RequestContext
 from app.domain.identity.permissions import Permission
 from app.domain.identity.sessions import resolve_session
+from app.domain.identity.tokens import TokenScope, resolve_token
+from app.i18n import Msg
 
 SESSION_COOKIE = "ubw_session"
 CSRF_COOKIE = "ubw_csrf"
@@ -58,11 +61,76 @@ def effective_settings_dep(request: Request, db: DbSession, settings: RawSetting
 SettingsDep = Annotated[Settings, Depends(effective_settings_dep)]
 
 
-def request_context(request: Request) -> RequestContext:
-    """IP y ``User-Agent`` de la petición."""
+_TOKEN_SCOPE: Final = "__ubw_token_scope__"  # noqa: S105 (atributo del endpoint)
+
+
+class InvalidApiTokenError(AppError):
+    """Token de API inexistente, caducado, revocado, de un usuario desactivado o sin ``tokens.use``."""
+
+    status = 401
+
+
+class ApiTokenNotAllowedError(AppError):
+    """La ruta no admite tokens de API, o el token no tiene el ámbito que exige."""
+
+    status = 403
+
+
+class AmbiguousAuthError(AppError):
+    """La petición lleva a la vez cookie de sesión y token de API."""
+
+    status = 400
+
+
+def allow_token[F: Callable[..., Any]](scope: TokenScope) -> Callable[[F], F]:
+    """Marca un endpoint como accesible con un token de API que tenga ``scope`` (M4).
+
+    Sin la marca, la ruta rechaza los tokens: una ruta nueva nace cerrada. ``tests/api/test_tokens.py`` fija la lista.
+    """
+
+    def mark(endpoint: F) -> F:
+        setattr(endpoint, _TOKEN_SCOPE, scope)
+        return endpoint
+
+    return mark
+
+
+def api_token(request: Request, db: DbSession) -> ApiToken | None:
+    """Token de API de la petición, ya validado para la ruta; ``None`` si no lleva ninguno.
+
+    Raises:
+        AmbiguousAuthError: 400 si además hay cookie de sesión.
+        InvalidApiTokenError: 401 si no es válido (cuenta para el límite de su IP).
+        ApiTokenNotAllowedError: 403 si la ruta no admite tokens o le falta el ámbito.
+    """
+    secret = bearer_api_token(request.headers.get("authorization"))
+    if secret is None:
+        return None
+    if any(name in request.cookies for name in SESSION_COOKIES):
+        raise AmbiguousAuthError(Msg("api.ambiguous_auth"))
+    token = resolve_token(db, secret)
+    if token is None:
+        if get_settings().rate_limit_enabled:  # sin rate limiting nadie limpia el contador
+            limiter: SlidingWindowLimiter = request.app.state.limiter
+            limiter.record(TOKEN_FAILURES + client_ip(request.scope))
+        raise InvalidApiTokenError(Msg("api.invalid_token"))
+    scope: TokenScope | None = getattr(request.scope.get("endpoint"), _TOKEN_SCOPE, None)
+    if scope is None:
+        raise ApiTokenNotAllowedError(Msg("api.token_not_allowed"))
+    if scope not in token.scopes:
+        raise ApiTokenNotAllowedError(Msg("api.token_scope", scope=scope))
+    return token
+
+
+ApiTokenDep = Annotated[ApiToken | None, Depends(api_token)]
+
+
+def request_context(request: Request, token: ApiTokenDep) -> RequestContext:
+    """IP y ``User-Agent`` de la petición y, si llegó con token de API, su prefijo (para la auditoría)."""
     return RequestContext(
         ip=request.client.host if request.client else None,
         user_agent=request.headers.get("user-agent"),
+        api_token=token.prefix if token is not None else None,
     )
 
 
@@ -122,9 +190,13 @@ def passive_session(request: Request, db: DbSession, settings: SettingsDep) -> U
 PassiveSession = Annotated[UserSession, Depends(passive_session)]
 
 
-def current_user(session: CurrentSession) -> User:
-    """Usuario de la sesión actual."""
-    return session.user
+def current_user(request: Request, db: DbSession, settings: SettingsDep, token: ApiTokenDep) -> User:
+    """Usuario de la sesión actual o, en las rutas marcadas con :func:`allow_token`, del token de API.
+
+    Raises:
+        NotAuthenticatedError: 401 sin ninguna de las dos.
+    """
+    return token.user if token is not None else current_session(request, db, settings).user
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
@@ -158,16 +230,17 @@ StorageManager = Annotated[User, Depends(require_permission("storage.manage"))]
 RunsAdmin = Annotated[User, Depends(require_permission("runs.admin"))]
 
 
-def csrf_protect(request: Request, settings: RawSettingsDep) -> None:
+def csrf_protect(request: Request, settings: RawSettingsDep, token: ApiTokenDep) -> None:
     """Doble envío firmado en métodos no seguros.
 
     La cabecera ``X-CSRF-Token`` debe coincidir con la cookie ``ubw_csrf``; con sesión, además, con
-    ``HMAC(clave, token_de_sesión)``.
+    ``HMAC(clave, token_de_sesión)``. Con un token de API válido no hace falta: un navegador no envía esa cabecera por
+    su cuenta desde otro origen.
 
     Raises:
         InvalidCsrfTokenError: 403 si falta o no coincide.
     """
-    if request.method in SAFE_METHODS:
+    if token is not None or request.method in SAFE_METHODS:
         return
     header = request.headers.get(CSRF_HEADER, "")
     cookie = request.cookies.get(csrf_cookie(settings), "")

@@ -402,6 +402,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tokens de API de todos los usuarios
+         * @description Más recientes primero, sin el secreto (permiso ``sessions.manage``).
+         */
+        get: operations["list_all_tokens_api_v1_admin_tokens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revocar un token
+         * @description Revoca el token de cualquier usuario (permiso ``sessions.manage``).
+         */
+        delete: operations["revoke_any_token_api_v1_admin_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -606,6 +646,52 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis tokens de API
+         * @description Los propios, sin el secreto; también los caducados, hasta que se quiten.
+         */
+        get: operations["list_tokens_api_v1_auth_me_tokens_get"];
+        put?: never;
+        /**
+         * Crear token de API
+         * @description Crea un token (permiso ``tokens.use``). ``token`` solo se devuelve aquí: después no se puede recuperar.
+         *
+         *     Pide la contraseña; los fallos cuentan con los del inicio de sesión para el límite de la IP.
+         */
+        post: operations["create_token_api_v1_auth_me_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revocar un token propio
+         * @description Deja de valer de inmediato.
+         */
+        delete: operations["revoke_token_api_v1_auth_me_tokens__token_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1367,6 +1453,9 @@ export interface paths {
         /**
          * Lanzar ejecución
          * @description Encola la ejecución (editores); el worker la ejecuta en un subproceso. Sigue el progreso en ``/events``.
+         *
+         *     Con un token de API solo las operaciones del formulario (``form``): las escrituras en una BD destino exigen una
+         *     persona que vea la vista previa y confirme.
          */
         post: operations["create_run_api_v1_projects__project_id__runs_post"];
         delete?: never;
@@ -1606,6 +1695,8 @@ export interface paths {
         /**
          * Ver ejecución
          * @description Detalle con artefactos, tu rol, avisos (por formato), plantillas aplicadas, ``site_url`` y ``has_diff``.
+         *
+         *     Con un token de API, ``site_url`` va vacía: esa URL firmada seguiría sirviendo un rato después de revocarlo.
          */
         get: operations["get_run_api_v1_runs__run_id__get"];
         put?: never;
@@ -2184,6 +2275,46 @@ export interface components {
         AdminRunPage: {
             /** Items */
             items: components["schemas"]["AdminRunOut"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * AdminTokenOut
+         * @description Token visto por un administrador, con su dueño.
+         */
+        AdminTokenOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: number;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /** Prefix */
+            prefix: string;
+            /** Scopes */
+            scopes: ("runs:read" | "runs:launch")[];
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string;
+        };
+        /**
+         * AdminTokenPage
+         * @description Página de tokens de todos los usuarios.
+         */
+        AdminTokenPage: {
+            /** Items */
+            items: components["schemas"]["AdminTokenOut"][];
             /** Total */
             total: number;
         };
@@ -3660,7 +3791,7 @@ export interface components {
              * Permissions
              * @description Permisos de su rol (ADR-014)
              */
-            permissions: ("users.manage" | "roles.manage" | "sessions.manage" | "audit.read" | "templates.manage" | "queries.manage" | "allowlist.manage" | "storage.manage" | "runs.admin" | "connections.share" | "sql.run" | "ddl.apply" | "data.write")[];
+            permissions: ("users.manage" | "roles.manage" | "sessions.manage" | "audit.read" | "templates.manage" | "queries.manage" | "allowlist.manage" | "storage.manage" | "runs.admin" | "tokens.use" | "connections.share" | "sql.run" | "ddl.apply" | "data.write")[];
             role: components["schemas"]["RoleRef"];
             /** Username */
             username: string;
@@ -4223,7 +4354,7 @@ export interface components {
              * Name
              * @enum {string}
              */
-            name: "users.manage" | "roles.manage" | "sessions.manage" | "audit.read" | "templates.manage" | "queries.manage" | "allowlist.manage" | "storage.manage" | "runs.admin" | "connections.share" | "sql.run" | "ddl.apply" | "data.write";
+            name: "users.manage" | "roles.manage" | "sessions.manage" | "audit.read" | "templates.manage" | "queries.manage" | "allowlist.manage" | "storage.manage" | "runs.admin" | "tokens.use" | "connections.share" | "sql.run" | "ddl.apply" | "data.write";
         };
         /** PlanColumnOut */
         PlanColumnOut: {
@@ -4798,7 +4929,7 @@ export interface components {
             /** Name */
             name: string;
             /** Permissions */
-            permissions: ("users.manage" | "roles.manage" | "sessions.manage" | "audit.read" | "templates.manage" | "queries.manage" | "allowlist.manage" | "storage.manage" | "runs.admin" | "connections.share" | "sql.run" | "ddl.apply" | "data.write")[];
+            permissions: ("users.manage" | "roles.manage" | "sessions.manage" | "audit.read" | "templates.manage" | "queries.manage" | "allowlist.manage" | "storage.manage" | "runs.admin" | "tokens.use" | "connections.share" | "sql.run" | "ddl.apply" | "data.write")[];
             /**
              * Updated At
              * Format: date-time
@@ -5529,6 +5660,93 @@ export interface components {
             table_style?: string | null;
         };
         /**
+         * TokenCreate
+         * @description Token nuevo: nombre, ámbitos y caducidad (obligatoria).
+         */
+        TokenCreate: {
+            /**
+             * Current Password
+             * Format: password
+             * @description La del usuario: una sesión abierta no basta para crear un token
+             */
+            current_password: string;
+            /** Expires In Days */
+            expires_in_days: number;
+            /** Name */
+            name: string;
+            /**
+             * Scopes
+             * @description A qué da acceso
+             */
+            scopes: ("runs:read" | "runs:launch")[];
+        };
+        /**
+         * TokenCreated
+         * @description Token recién creado, con el secreto: es la única vez que se devuelve.
+         */
+        TokenCreated: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: number;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /** Prefix */
+            prefix: string;
+            /** Scopes */
+            scopes: ("runs:read" | "runs:launch")[];
+            /** Token */
+            token: string;
+        };
+        /**
+         * TokenList
+         * @description Tokens propios y el máximo de vigentes.
+         */
+        TokenList: {
+            /** Items */
+            items: components["schemas"]["TokenOut"][];
+            /** Max Days */
+            max_days: number;
+            /** Max Tokens */
+            max_tokens: number;
+        };
+        /**
+         * TokenOut
+         * @description Token sin su secreto: ``prefix`` son los 8 primeros caracteres tras ``ubw_pat_``.
+         */
+        TokenOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: number;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /** Prefix */
+            prefix: string;
+            /** Scopes */
+            scopes: ("runs:read" | "runs:launch")[];
+        };
+        /**
          * TransferItem
          * @description Proyecto o conexión afectados por una transferencia; ``new_name`` si choca con uno del destino.
          */
@@ -5735,7 +5953,7 @@ export interface components {
              * Permissions
              * @description Permisos de su rol
              */
-            permissions: ("users.manage" | "roles.manage" | "sessions.manage" | "audit.read" | "templates.manage" | "queries.manage" | "allowlist.manage" | "storage.manage" | "runs.admin" | "connections.share" | "sql.run" | "ddl.apply" | "data.write")[];
+            permissions: ("users.manage" | "roles.manage" | "sessions.manage" | "audit.read" | "templates.manage" | "queries.manage" | "allowlist.manage" | "storage.manage" | "runs.admin" | "tokens.use" | "connections.share" | "sql.run" | "ddl.apply" | "data.write")[];
             /**
              * Project Count
              * @description Proyectos de los que es miembro
@@ -7129,6 +7347,104 @@ export interface operations {
             };
         };
     };
+    list_all_tokens_api_v1_admin_tokens_get: {
+        parameters: {
+            query?: {
+                /** @description Usuario, nombre o prefijo */
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTokenPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o token CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_any_token_api_v1_admin_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o token CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_audit_api_v1_audit_get: {
         parameters: {
             query?: {
@@ -7498,6 +7814,151 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_tokens_api_v1_auth_me_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenList"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_token_api_v1_auth_me_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenCreated"];
+                };
+            };
+            /** @description Contraseña incorrecta */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o token CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ya tienes el máximo de tokens vigentes */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Demasiadas contraseñas incorrectas desde esta IP (``Retry-After``) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revoke_token_api_v1_auth_me_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o token CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

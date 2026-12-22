@@ -53,7 +53,8 @@
       "access": "Acceso y seguridad",
       "shared": "Contenido compartido",
       "operation": "Operación"
-    }
+    },
+    "tokens": "Tokens de API"
   },
   "auth": {
     "loginIntro": "Inicia sesión con tu usuario.",

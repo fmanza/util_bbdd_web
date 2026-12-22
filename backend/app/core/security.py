@@ -10,6 +10,8 @@ from app.core.config import Settings
 
 SESSION_TOKEN_BYTES = 32  # 256 bits
 CSRF_TOKEN_BYTES = 32
+API_TOKEN_BYTES = 32  # 256 bits
+API_TOKEN_PREFIX = "ubw_pat_"  # noqa: S105 (prefijo público, no un secreto)
 
 # Clave efímera por proceso para development/test cuando no hay ``UBW_APP_SECRET_KEY``; en producción
 # ``create_app`` exige la clave (ver ``require_secret_key``).
@@ -39,6 +41,18 @@ def _signing_key(settings: Settings) -> bytes:
 def new_session_token() -> str:
     """Token de sesión aleatorio de 256 bits (solo viaja en la cookie; en BD se guarda su hash)."""
     return secrets.token_urlsafe(SESSION_TOKEN_BYTES)
+
+
+def new_api_token() -> str:
+    """Token de API personal: prefijo reconocible por los escáneres de secretos y 256 bits aleatorios."""
+    return API_TOKEN_PREFIX + secrets.token_urlsafe(API_TOKEN_BYTES)
+
+
+def bearer_api_token(authorization: str | None) -> str | None:
+    """Token de API de la cabecera ``Authorization``; ``None`` si no lleva uno (p. ej. la autenticación de un proxy)."""
+    scheme, _, value = (authorization or "").partition(" ")
+    value = value.strip()
+    return value if scheme.lower() == "bearer" and value.startswith(API_TOKEN_PREFIX) else None
 
 
 def new_csrf_token() -> str:

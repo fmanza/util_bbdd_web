@@ -55,3 +55,23 @@ anularía el cierre por inactividad. `resolve_session(..., touch=False)` y la de
 (`app/api/deps.py`) validan la sesión igual pero no la renuevan; solo las usa `GET /api/v1/auth/me/notifications/count`.
 Cualquier otro sondeo automático nuevo debe usarlas también.
 
+## Enmienda 2026-12-22: tokens de API personales
+
+Tokens opacos para CI (M4). `ubw_pat_` + 256 bits aleatorios; en `api_tokens` solo su SHA-256 y 8 caracteres para
+reconocerlo. Se ve una vez, al crearlo.
+
+- **Cerrado por defecto**: una ruta solo admite un token si su endpoint lleva `@allow_token("<ámbito>")`
+  (`app/api/deps.py`); las demás responden 403. `tests/api/test_tokens.py` fija la lista y llama a todas las rutas con el
+  token de un administrador. Marcar una ruta nueva es una decisión de seguridad.
+- **Ámbitos**: `runs:read` y `runs:launch`. Lanzar solo admite operaciones con formulario: las escrituras en una BD
+  destino exigen una persona que vea la vista previa y confirme.
+- **Validez**, en cada petición: no caducado, usuario activo y rol con `tokens.use`. Además se aplican sus permisos y su
+  membresía de siempre. Desactivar al usuario, cambiarle el rol o quitar `tokens.use` a su rol **borra** sus tokens;
+  cambiar la contraseña, no (D-8).
+- **Crear** uno pide la contraseña y exige una sesión: ni una sesión robada ni otro token bastan. Los fallos cuentan con
+  los del inicio de sesión para el límite de la IP.
+- **CSRF**: no se exige con un token válido, porque el navegador no envía `Authorization` por su cuenta. Sesión y token en
+  la misma petición: 400.
+- **Límites**: cada token cuenta como una sesión; los no válidos cuentan además por IP, para que inventar tokens no
+  esquive el límite.
+- **Auditoría**: `token.create`, `token.revoke`, `token.revoke_all`, y `api_token` (el prefijo) en lo que se haga con uno.

@@ -53,7 +53,8 @@
       "access": "Access and security",
       "shared": "Shared content",
       "operation": "Operations"
-    }
+    },
+    "tokens": "API tokens"
   },
   "auth": {
     "loginIntro": "Sign in with your username.",

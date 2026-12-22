@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.api.deps import csrf_protect, current_session
+from app.api.deps import api_token, csrf_protect, current_session
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError, problem
 from app.core.middleware import UPLOAD_PATH
@@ -43,7 +43,7 @@ class UploadGuard:
         settings = get_settings()  # como las dependencias del endpoint
         try:
             max_mb = await run_in_threadpool(_check_session, request, settings, bulk=match.group(2) == "uploads")
-            csrf_protect(request, settings)
+            csrf_protect(request, settings, None)
         except AppError as exc:  # 401 sin sesión o 403 sin token CSRF, como en el endpoint
             detail = exc.detail.render() if exc.detail else None
             await problem(exc.status, exc.title.render(), detail, code=exc.error_code)(scope, receive, send)
@@ -70,8 +70,12 @@ class UploadGuard:
 
 
 def _check_session(request: Request, settings: Settings, *, bulk: bool) -> int:
-    """Valida la sesión (``NotAuthenticatedError`` 401) y devuelve el tamaño máximo de la subida en MB."""
+    """Valida la sesión (``NotAuthenticatedError`` 401) y devuelve el tamaño máximo de la subida en MB.
+
+    Las subidas no admiten tokens de API: aquí la petición aún no tiene endpoint, así que ``api_token`` rechaza todos.
+    """
     with new_session() as db:
         settings = effective(db, settings)  # como ``SettingsDep``: ajustes administrables (ADR-012, ADR-018)
+        api_token(request, db)
         current_session(request, db, settings)
         return settings.upload_max_mb if bulk else settings.template_max_mb

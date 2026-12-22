@@ -83,3 +83,9 @@ class PresetOperationError(AppError):
     """La operación no se puede guardar ni lanzar desde una ejecución guardada (sin formulario: escrituras en destino)."""
 
     status = 422
+
+
+class TokenOperationError(AppError):
+    """La operación no se puede lanzar con un token de API (escribe en una BD destino o parte de otra ejecución)."""
+
+    status = 403

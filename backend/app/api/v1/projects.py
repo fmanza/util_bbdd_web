@@ -6,7 +6,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import Context, CurrentUser, DbSession, SettingsDep
+from app.api.deps import Context, CurrentUser, DbSession, SettingsDep, allow_token
 from app.api.v1.schemas import MAX_PAGE_SIZE
 from app.api.v1.schemas_projects import (
     MemberCandidate,
@@ -71,6 +71,7 @@ def _link(link: ProjectConnection) -> ProjectConnectionOut:
 
 
 @router.get("", response_model=ProjectPage, summary="Listar mis proyectos", responses=_401)
+@allow_token("runs:read")
 def list_projects(
     user: CurrentUser,
     db: DbSession,
@@ -95,6 +96,7 @@ def create_project(body: ProjectCreate, user: CurrentUser, db: DbSession, ctx: C
 
 
 @router.get("/{project_id}", response_model=ProjectOut, summary="Ver proyecto", responses={**_401, **_404})
+@allow_token("runs:read")
 def get_project(project_id: int, user: CurrentUser, db: DbSession) -> ProjectOut:
     """Proyecto del que eres miembro, con tu rol (``my_role``)."""
     return _project(service.get_membership(db, user, project_id))

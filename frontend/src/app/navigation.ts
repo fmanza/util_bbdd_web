@@ -7,6 +7,7 @@ import {
   IconFolders,
   IconHistory,
   IconHome,
+  IconKey,
   IconListDetails,
   IconListSearch,
   IconPlugConnected,
@@ -27,7 +28,7 @@ export interface NavItem {
   icon: Icon;
   /** Solo activa con la ruta exacta (Inicio). */
   end?: boolean;
-  /** Permiso del rol que exige (las de administración; ADR-014). */
+  /** Permiso del rol que exige (ADR-014). */
   permission?: Permission;
 }
 
@@ -56,7 +57,10 @@ export const MAIN_NAV: readonly NavSection[] = [
   },
   {
     title: 'nav.sections.account',
-    items: [{ to: '/account/storage', label: 'nav.myStorage', icon: IconArchive }],
+    items: [
+      { to: '/account/storage', label: 'nav.myStorage', icon: IconArchive },
+      { to: '/account/tokens', label: 'nav.tokens', icon: IconKey, permission: 'tokens.use' },
+    ],
   },
 ];
 
@@ -99,12 +103,17 @@ export const ADMIN_NAV: readonly NavSection[] = [
   },
 ];
 
-/** Secciones de administración con solo las entradas que permite `allowed` (sin las que se quedan vacías). */
-export function allowedAdminNav(allowed: (permission: Permission) => boolean): NavSection[] {
-  return ADMIN_NAV.map((s) => ({
-    ...s,
-    items: s.items.filter((i) => !i.permission || allowed(i.permission)),
-  })).filter((s) => s.items.length > 0);
+/** Secciones de `nav` con solo las entradas que permite `allowed` (sin las que se quedan vacías). */
+export function allowedNav(
+  nav: readonly NavSection[],
+  allowed: (permission: Permission) => boolean,
+): NavSection[] {
+  return nav
+    .map((s) => ({
+      ...s,
+      items: s.items.filter((i) => !i.permission || allowed(i.permission)),
+    }))
+    .filter((s) => s.items.length > 0);
 }
 
 /** La entrada corresponde a la página `pathname` (ella o una de sus subpáginas). */

@@ -104,6 +104,99 @@
         "title": "AdminRunPage",
         "type": "object"
       },
+      "AdminTokenOut": {
+        "description": "Token visto por un administrador, con su dueño.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "enum": [
+                "runs:read",
+                "runs:launch"
+              ],
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "scopes",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "user_id",
+          "username"
+        ],
+        "title": "AdminTokenOut",
+        "type": "object"
+      },
+      "AdminTokenPage": {
+        "description": "Página de tokens de todos los usuarios.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTokenOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AdminTokenPage",
+        "type": "object"
+      },
       "AllowlistEntryIn": {
         "description": "Destino permitido: red CIDR, IP, nombre de host o comodín ``*.dominio``.",
         "properties": {
@@ -3444,6 +3537,7 @@
                 "allowlist.manage",
                 "storage.manage",
                 "runs.admin",
+                "tokens.use",
                 "connections.share",
                 "sql.run",
                 "ddl.apply",
@@ -4677,6 +4771,7 @@
               "allowlist.manage",
               "storage.manage",
               "runs.admin",
+              "tokens.use",
               "connections.share",
               "sql.run",
               "ddl.apply",
@@ -6048,6 +6143,7 @@
                 "allowlist.manage",
                 "storage.manage",
                 "runs.admin",
+                "tokens.use",
                 "connections.share",
                 "sql.run",
                 "ddl.apply",
@@ -8113,6 +8209,209 @@
         "title": "TemplateUpdate",
         "type": "object"
       },
+      "TokenCreate": {
+        "additionalProperties": false,
+        "description": "Token nuevo: nombre, ámbitos y caducidad (obligatoria).",
+        "properties": {
+          "current_password": {
+            "description": "La del usuario: una sesión abierta no basta para crear un token",
+            "format": "password",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Current Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "expires_in_days": {
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Expires In Days",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "scopes": {
+            "description": "A qué da acceso",
+            "items": {
+              "enum": [
+                "runs:read",
+                "runs:launch"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "scopes",
+          "expires_in_days",
+          "current_password"
+        ],
+        "title": "TokenCreate",
+        "type": "object"
+      },
+      "TokenCreated": {
+        "description": "Token recién creado, con el secreto: es la única vez que se devuelve.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "enum": [
+                "runs:read",
+                "runs:launch"
+              ],
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "scopes",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "token"
+        ],
+        "title": "TokenCreated",
+        "type": "object"
+      },
+      "TokenList": {
+        "description": "Tokens propios y el máximo de vigentes.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TokenOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "max_days": {
+            "title": "Max Days",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "title": "Max Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "max_tokens",
+          "max_days"
+        ],
+        "title": "TokenList",
+        "type": "object"
+      },
+      "TokenOut": {
+        "description": "Token sin su secreto: ``prefix`` son los 8 primeros caracteres tras ``ubw_pat_``.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "enum": [
+                "runs:read",
+                "runs:launch"
+              ],
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "scopes",
+          "created_at",
+          "expires_at",
+          "last_used_at"
+        ],
+        "title": "TokenOut",
+        "type": "object"
+      },
       "TransferItem": {
         "description": "Proyecto o conexión afectados por una transferencia; ``new_name`` si choca con uno del destino.",
         "properties": {
@@ -8630,6 +8929,7 @@
                 "allowlist.manage",
                 "storage.manage",
                 "runs.admin",
+                "tokens.use",
                 "connections.share",
                 "sql.run",
                 "ddl.apply",
@@ -10315,6 +10615,133 @@
         ]
       }
     },
+    "/api/v1/admin/tokens": {
+      "get": {
+        "description": "Más recientes primero, sin el secreto (permiso ``sessions.manage``).",
+        "operationId": "list_all_tokens_api_v1_admin_tokens_get",
+        "parameters": [
+          {
+            "description": "Usuario, nombre o prefijo",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Usuario, nombre o prefijo",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTokenPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o token CSRF no válido"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tokens de API de todos los usuarios",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/admin/tokens/{token_id}": {
+      "delete": {
+        "description": "Revoca el token de cualquier usuario (permiso ``sessions.manage``).",
+        "operationId": "revoke_any_token_api_v1_admin_tokens__token_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o token CSRF no válido"
+          },
+          "404": {
+            "description": "No existe"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revocar un token",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "description": "Eventos (más recientes primero si no se pide otro orden).",
@@ -10801,6 +11228,131 @@
         "summary": "Mi espacio",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me/tokens": {
+      "get": {
+        "description": "Los propios, sin el secreto; también los caducados, hasta que se quiten.",
+        "operationId": "list_tokens_api_v1_auth_me_tokens_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          }
+        },
+        "summary": "Mis tokens de API",
+        "tags": [
+          "tokens"
+        ]
+      },
+      "post": {
+        "description": "Crea un token (permiso ``tokens.use``). ``token`` solo se devuelve aquí: después no se puede recuperar.\n\nPide la contraseña; los fallos cuentan con los del inicio de sesión para el límite de la IP.",
+        "operationId": "create_token_api_v1_auth_me_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Contraseña incorrecta"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o token CSRF no válido"
+          },
+          "409": {
+            "description": "Ya tienes el máximo de tokens vigentes"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Demasiadas contraseñas incorrectas desde esta IP (``Retry-After``)"
+          }
+        },
+        "summary": "Crear token de API",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/auth/me/tokens/{token_id}": {
+      "delete": {
+        "description": "Deja de valer de inmediato.",
+        "operationId": "revoke_token_api_v1_auth_me_tokens__token_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o token CSRF no válido"
+          },
+          "404": {
+            "description": "No existe"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revocar un token propio",
+        "tags": [
+          "tokens"
         ]
       }
     },
@@ -13951,7 +14503,7 @@
         ]
       },
       "post": {
-        "description": "Encola la ejecución (editores); el worker la ejecuta en un subproceso. Sigue el progreso en ``/events``.",
+        "description": "Encola la ejecución (editores); el worker la ejecuta en un subproceso. Sigue el progreso en ``/events``.\n\nCon un token de API solo las operaciones del formulario (``form``): las escrituras en una BD destino exigen una\npersona que vea la vista previa y confirme.",
         "operationId": "create_run_api_v1_projects__project_id__runs_post",
         "parameters": [
           {
@@ -14981,7 +15533,7 @@
         ]
       },
       "get": {
-        "description": "Detalle con artefactos, tu rol, avisos (por formato), plantillas aplicadas, ``site_url`` y ``has_diff``.",
+        "description": "Detalle con artefactos, tu rol, avisos (por formato), plantillas aplicadas, ``site_url`` y ``has_diff``.\n\nCon un token de API, ``site_url`` va vacía: esa URL firmada seguiría sirviendo un rato después de revocarlo.",
         "operationId": "get_run_api_v1_runs__run_id__get",
         "parameters": [
           {

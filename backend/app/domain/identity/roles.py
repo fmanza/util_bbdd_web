@@ -25,6 +25,7 @@ from app.domain.identity.errors import (
 )
 from app.domain.identity.permissions import BuiltinRole, normalize, unknown
 from app.domain.identity.sessions import revoke_user_sessions
+from app.domain.identity.tokens import revoke_user_tokens
 from app.i18n import Msg
 
 
@@ -121,13 +122,22 @@ def create_role(db: Session, *, name: str, permissions: list[str], actor: User, 
     return role
 
 
+def _close_access(db: Session, holders: list[User], *, tokens: bool, actor: User, ctx: RequestContext) -> None:
+    """Cierra las sesiones de ``holders`` y, con ``tokens``, revoca sus tokens de API."""
+    for holder in holders:
+        revoke_user_sessions(db, holder.id)
+        if tokens:
+            revoke_user_tokens(db, holder.id, actor_id=actor.id, ctx=ctx)
+
+
 def update_role(
     db: Session, role: Role, *, name: str | None, permissions: list[str] | None, actor: User, ctx: RequestContext
 ) -> Role:
     """Renombra un rol o cambia sus permisos. Los base no cambian: ni de permisos ni de nombre (la interfaz muestra el
     suyo traducido).
 
-    Quitar permisos cierra las sesiones de quienes tienen el rol (dejan de valer de inmediato).
+    Quitar permisos cierra las sesiones de quienes tienen el rol (dejan de valer de inmediato). Sin
+    ``tokens.use`` se revocan además sus tokens de API: devolver el permiso no los recupera.
 
     Raises:
         RoleBuiltinError, InvalidPermissionError, PermissionEscalationError, RoleNameTakenError.
@@ -151,8 +161,7 @@ def update_role(
             role.permissions = granted
             holders = list(db.scalars(select(User).where(User.role_id == role.id)))
             if set(current) - set(granted):
-                for holder in holders:
-                    revoke_user_sessions(db, holder.id)
+                _close_access(db, holders, tokens="tokens.use" not in granted, actor=actor, ctx=ctx)
     if changes:
         audit.record(
             db,

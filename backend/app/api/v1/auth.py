@@ -3,6 +3,8 @@ contraseña (ADR-003)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from fastapi import APIRouter, Request, Response, status
@@ -19,11 +21,13 @@ from app.api.deps import (
 )
 from app.api.v1.schemas import CsrfToken, LoginRequest, Me, PasswordChange, PreferencesUpdate
 from app.api.v1.schemas_storage import MyStorageOut
+from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.middleware import client_ip
 from app.core.ratelimit import Limit, RateLimitedError, SlidingWindowLimiter
 from app.core.security import new_csrf_token, session_csrf_token
 from app.domain.identity import auth, users
+from app.domain.identity.errors import WrongCurrentPasswordError
 from app.domain.storage.service import my_storage
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -32,6 +36,27 @@ _401: dict[int | str, dict[str, Any]] = {401: {"description": "No autenticado"}}
 _403: dict[int | str, dict[str, Any]] = {403: {"description": "Token CSRF ausente o no válido"}}
 _429: dict[int | str, dict[str, Any]] = {429: {"description": "Demasiados intentos desde esta IP (``Retry-After``)"}}
 _FAILURE_WINDOW = 15 * 60
+
+
+@contextmanager
+def limit_password_failures(request: Request, settings: Settings) -> Iterator[None]:
+    """Comprobar una contraseña dentro de una sesión comparte con el login el límite de fallos por IP.
+
+    Raises:
+        RateLimitedError: 429 si la IP ya lo agotó.
+    """
+    limiter: SlidingWindowLimiter = request.app.state.limiter
+    key = f"login-fail:{client_ip(request.scope)}"
+    if settings.rate_limit_enabled:
+        wait = limiter.blocked(key, Limit(settings.rate_limit_login_failures, _FAILURE_WINDOW))
+        if wait is not None:
+            raise RateLimitedError(wait)
+    try:
+        yield
+    except WrongCurrentPasswordError:
+        if settings.rate_limit_enabled:
+            limiter.record(key)
+        raise
 
 
 @router.get("/csrf", response_model=CsrfToken, summary="Obtener token CSRF")

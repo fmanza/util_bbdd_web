@@ -18,10 +18,13 @@ from app.core.config import Settings
 from app.core.errors import problem
 from app.core.ratelimit import RateLimitRules, SlidingWindowLimiter
 from app.core.request_context import REQUEST_ID_HEADER, accept_or_generate, bind_request_id, reset_request_id
+from app.core.security import bearer_api_token
 from app.i18n import Msg, bind_lang, negotiate, reset_lang
 
 access_logger = logging.getLogger("app.access")
 
+#: Clave del limitador con los tokens de API no válidos de una IP (los anota ``app.api.deps.api_token``).
+TOKEN_FAILURES: Final = "token-fail:"  # noqa: S105 (clave del limitador)
 SESSION_COOKIES: Final = ("__Host-ubw_session", "ubw_session")
 #: Hash (sha256, base64) del script constante del puente del visor Markdown (``BRIDGE_SCRIPT`` de
 #: ``frontend/src/features/runs/documentation/markdownFrame.ts``; un test del frontend vigila que coincidan). Un
@@ -168,7 +171,15 @@ class HttpMiddleware:
             return None
         rules = self.rules.current
         cookie = next((v for name in SESSION_COOKIES if (v := _cookie(headers, name))), None)
-        if cookie:
+        api_token = bearer_api_token(headers.get("authorization"))
+        if api_token and not cookie:
+            # Cada token inventado tendría su propia cuenta: los rechazados cuentan además por IP.
+            wait = self.limiter.blocked(TOKEN_FAILURES + client_ip(scope), rules.anonymous)
+            if wait is not None:
+                return "anonymous", wait
+            key = "t:" + hashlib.sha256(api_token.encode("utf-8")).hexdigest()[:24]
+            rule, name = rules.api, "api"
+        elif cookie:
             key = "s:" + hashlib.sha256(cookie.encode("utf-8")).hexdigest()[:24]
             rule, name = rules.api, "api"
         else:

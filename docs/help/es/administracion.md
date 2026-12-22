@@ -23,6 +23,11 @@ no se cambian ni se borran. Solo puedes dar permisos que tienes.
 
 Sesiones abiertas con su usuario, IP y última actividad; se pueden cerrar.
 
+Después, los **tokens de API** de todos los usuarios, con sus permisos, su último uso y cuándo caducan; se pueden revocar.
+Para que alguien pueda crearlos, dale un rol con el permiso *Usar tokens de API*. Desactivarlo, cambiarle el rol o quitar
+el permiso al rol también los revoca, y no se recuperan al devolverlo. Restablecerle
+la contraseña **no** los revoca: si su cuenta está comprometida, revócalos aquí.
+
 Debajo, la **política de sesión y contraseñas**: cierre por inactividad, duración máxima de una sesión, intentos antes
 de bloquear la cuenta, duración del bloqueo y longitud mínima de contraseña (nunca menos de 12). La inactividad vale
 para todas las sesiones; la duración máxima, para las que se inicien después; la longitud, para las contraseñas nuevas

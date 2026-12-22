@@ -17,6 +17,7 @@ export const ROUTE_HELP: readonly (readonly [pattern: string, topic: HelpTopic])
   ['/help', { page: 'inicio', anchor: 'ayuda' }],
   ['/account/password', { page: 'mi-cuenta', anchor: 'contrasena' }],
   ['/account/storage', { page: 'mi-cuenta', anchor: 'espacio' }],
+  ['/account/tokens', { page: 'mi-cuenta', anchor: 'tokens' }],
   ['/projects', { page: 'proyectos' }],
   ['/projects/:projectId', { page: 'proyectos', anchor: 'miembros' }],
   ['/runs', { page: 'ejecuciones' }],

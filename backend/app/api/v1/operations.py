@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from app.api.deps import CurrentUser, DbSession, SettingsDep
+from app.api.deps import CurrentUser, DbSession, SettingsDep, allow_token
 from app.api.v1.schemas_projects import OperationOut, OperationParamOut
 from app.domain.runs.limit_settings import effective_limits
 from app.domain.runs.limits import idle_timeout, job_timeout
@@ -18,6 +18,7 @@ _401: dict[int | str, dict[str, Any]] = {401: {"description": "No autenticado"}}
 
 
 @router.get("", response_model=list[OperationOut], summary="Listar operaciones", responses=_401)
+@allow_token("runs:read")
 def list_operations(_: CurrentUser, db: DbSession, settings: SettingsDep) -> list[OperationOut]:
     """Operaciones que se pueden lanzar como ejecución; ``form=false`` se lanzan desde otra pantalla."""
     limits = effective_limits(db, settings)  # con los cambios de los admins (ADR-017)

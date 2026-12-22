@@ -31,6 +31,9 @@ class AuditAction:
     ROLE_UPDATE: Final = "role.update"
     ROLE_DELETE: Final = "role.delete"
     SESSION_REVOKE: Final = "session.revoke"
+    TOKEN_CREATE: Final = "token.create"  # noqa: S105 (nombre de acción)
+    TOKEN_REVOKE: Final = "token.revoke"  # noqa: S105 (nombre de acción)
+    TOKEN_REVOKE_ALL: Final = "token.revoke_all"  # noqa: S105 (nombre de acción)
     SESSION_POLICY_UPDATE: Final = "session.policy_update"
     RATE_LIMITS_UPDATE: Final = "session.rate_limits_update"
     CONNECTION_CREATE: Final = "connection.create"
@@ -84,10 +87,12 @@ class RequestContext:
     Attributes:
         ip: IP del cliente (la que entrega uvicorn con ``--proxy-headers``).
         user_agent: Cabecera ``User-Agent``, truncada a 255 caracteres.
+        api_token: Prefijo del token de API con el que llegó la petición, si llegó con uno (M4).
     """
 
     ip: str | None = None
     user_agent: str | None = None
+    api_token: str | None = None
 
     def __post_init__(self) -> None:
         if self.user_agent is not None:
@@ -110,8 +115,11 @@ def record(
 ) -> AuditEntry:
     """Añade un evento a la sesión de BD (lo confirma quien llama). ``details`` no debe contener secretos.
 
-    Guarda también el nombre del actor, que sobrevive a su borrado (ADR-013).
+    Guarda también el nombre del actor, que sobrevive a su borrado (ADR-013), y el prefijo del token de API si la acción
+    llegó con uno.
     """
+    if ctx.api_token is not None:
+        details = {**(details or {}), "api_token": ctx.api_token}
     actor = db.get(User, actor_id) if actor_id is not None else None
     entry = AuditEntry(
         action=action,

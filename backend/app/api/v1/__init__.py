@@ -1,7 +1,8 @@
 """API v1: auth, users, sessions y audit (Fase 1); engines, connections y admin/allowlist (Fase 2); projects,
 operations y runs (Fase 3); explorer y admin/queries (Fase 4); uploads (Fase 9); document-templates (ADR-011); admin/storage (ADR-012)…
 
-Todo método no seguro bajo ``/api/v1`` exige token CSRF (``csrf_protect``).
+Todo método no seguro bajo ``/api/v1`` exige token CSRF (``csrf_protect``), salvo con un token de API (M4), que solo
+llega a los endpoints marcados con ``allow_token``.
 """
 
 from fastapi import APIRouter, Depends
@@ -29,6 +30,7 @@ from app.api.v1 import (
     schedules,
     sessions,
     templates,
+    tokens,
     uploads,
     users,
 )
@@ -47,6 +49,8 @@ router.include_router(runs.project_router)
 router.include_router(presets.project_router)
 router.include_router(schedules.project_router)
 router.include_router(notifications.router)
+router.include_router(tokens.router)
+router.include_router(tokens.admin_router)
 router.include_router(runs.router)
 router.include_router(operations.router)
 router.include_router(explorer.router)

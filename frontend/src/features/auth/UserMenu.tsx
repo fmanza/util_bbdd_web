@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
 import { LANGUAGES } from '../../i18n';
-import { type ColorScheme, useLogout, useMe, useUpdateLanguage, useUpdatePreferences } from './useAuth';
+import { can, type ColorScheme, useLogout, useMe, useUpdateLanguage, useUpdatePreferences } from './useAuth';
 
 const THEME_OPTIONS: readonly { value: ColorScheme; icon: typeof IconSun }[] = [
   { value: 'light', icon: IconSun },
@@ -71,6 +71,11 @@ export function UserMenu() {
           <Menu.Item component={Link} to="/account/storage">
             {t('auth.myStorage')}
           </Menu.Item>
+          {can(me, 'tokens.use') && (
+            <Menu.Item component={Link} to="/account/tokens">
+              {t('nav.tokens')}
+            </Menu.Item>
+          )}
           <Menu.Item component={Link} to="/account/password">
             {t('auth.changePassword')}
           </Menu.Item>

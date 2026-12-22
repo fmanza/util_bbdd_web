@@ -28,6 +28,31 @@ En **Avisarme de mis ejecuciones** eliges cuáles: *las de más de 1 minuto y lo
 *ninguna*. Solo recibes las tuyas, y si ya no eres miembro del proyecto la ejecución no se abre. Se borran a los 90
 días. Mirar la campana no cuenta como actividad: la sesión se cierra por inactividad igual que sin ella.
 
+<a id="tokens"></a>
+
+## Tokens de API
+
+Para que un programa, como tu CI, consulte y lance ejecuciones en tu nombre. Aparece si tu rol tiene el permiso *Usar
+tokens de API*.
+
+1. En **Nuevo token**, ponle un nombre, elige sus permisos y en cuántos días caduca (365 como máximo), y escribe tu
+   contraseña.
+2. Cópialo al crearlo y guárdalo como un secreto: no se vuelve a mostrar.
+3. Envíalo en la cabecera `Authorization`, sin cookies:
+
+```bash
+curl -H "Authorization: Bearer $UBW_TOKEN" https://servidor/api/v1/runs
+curl -X POST -H "Authorization: Bearer $UBW_TOKEN" https://servidor/api/v1/projects/5/presets/3/runs
+```
+
+- *Ver ejecuciones*: tus proyectos, sus ejecuciones, los resultados y las descargas.
+- *Lanzar ejecuciones*: ejecuciones guardadas y operaciones que no escriben en una base de datos destino, en los
+  proyectos donde seas editor.
+
+Un token no llega a conexiones, SQL, administración ni otros tokens. Puedes tener 10 vigentes. **Revocar** lo anula al
+momento; también se revocan si te desactivan la cuenta o te cambian el rol. Cambiar la contraseña **no** los revoca: si
+crees que alguien ha entrado en tu cuenta, revócalos también.
+
 <a id="espacio"></a>
 
 ## Mi espacio

@@ -33,7 +33,8 @@ import { useColorSchemeSync } from '../features/auth/useColorSchemeSync';
 import { useLanguageSync } from '../features/auth/useLanguageSync';
 import {
   ADMIN_SECTION_KEY,
-  allowedAdminNav,
+  ADMIN_NAV,
+  allowedNav,
   initialFoldedSections,
   isActive,
   MAIN_NAV,
@@ -110,7 +111,8 @@ export function Layout() {
   });
   // En móvil (menú abierto con la hamburguesa) siempre se ve entero.
   const rail = collapsed && !mobileOpened;
-  const adminNav = allowedAdminNav((permission) => can(me, permission));
+  const adminNav = allowedNav(ADMIN_NAV, (permission) => can(me, permission));
+  const mainNav = allowedNav(MAIN_NAV, (permission) => can(me, permission));
   const inAdmin = adminNav.some((s) => s.items.some((i) => isActive(i, pathname)));
 
   const link = (item: NavItem) => {
@@ -229,7 +231,7 @@ export function Layout() {
         <AppShell.Navbar id={NAVBAR_ID} p={rail ? 'xs' : 'sm'} aria-label={t('nav.label')}>
           <AppShell.Section grow component={ScrollArea}>
             <Stack gap={2}>
-              {MAIN_NAV.map(section)}
+              {mainNav.map(section)}
               {adminNav.length > 0 &&
                 (rail ? (
                   <div role="group" aria-label={t('nav.admin')}>

@@ -14,6 +14,7 @@ describe('permissionGroups', () => {
       'nav.adminSections.access',
       'nav.adminSections.shared',
       'nav.adminSections.operation',
+      'nav.sections.account',
       'admin.roles.groups.databases',
     ]);
     const names = groups.flatMap((g) => g.permissions.map((p) => p.info.name));

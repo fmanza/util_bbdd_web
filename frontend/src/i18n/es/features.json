@@ -189,6 +189,12 @@
           "label": "Escribir datos",
           "hint": "Volcar filas y cargar ficheros en conexiones destino que no sean de solo lectura, en proyectos de los que sea propietario. Exige vista previa reciente y confirmación."
         }
+      },
+      "tokens": {
+        "use": {
+          "label": "Usar tokens de API",
+          "hint": "Crear tokens para que un programa consulte y lance ejecuciones en su nombre."
+        }
       }
     },
     "sessions": {
@@ -221,7 +227,8 @@
         "project": "Proyectos",
         "run": "Ejecuciones",
         "sql": "SQL",
-        "query": "Queries"
+        "query": "Queries",
+        "token": "Tokens de API"
       },
       "empty": "No hay eventos.",
       "ts": "Fecha",
@@ -320,6 +327,11 @@
         "storage": {
           "update": "Ajustes de almacenamiento cambiados",
           "maintenance": "Mantenimiento de almacenamiento pedido"
+        },
+        "token": {
+          "create": "Token de API creado",
+          "revoke": "Token de API revocado",
+          "revoke_all": "Tokens de API de un usuario revocados"
         }
       },
       "search": "Buscar por acción, actor, objetivo o IP"
@@ -2260,5 +2272,50 @@
     "reset": "Restablecer",
     "resetLabel": "Restablecer {{field}}",
     "willReset": "Volverá al valor por defecto al guardar."
+  },
+  "tokens": {
+    "title": "Tokens de API",
+    "intro": "Para que un programa (por ejemplo, tu CI) consulte y lance ejecuciones en tu nombre sin iniciar sesión.",
+    "noPermission": "Tu rol no permite crear tokens de API. Si los necesitas, pídeselo a un administrador.",
+    "empty": "No tienes tokens de API.",
+    "new": "Nuevo token",
+    "name": "Nombre",
+    "nameHelp": "Dónde lo vas a usar, para reconocerlo después.",
+    "scopes": "Permisos",
+    "scope": {
+      "runs_read": {
+        "label": "Ver ejecuciones",
+        "hint": "Tus proyectos y sus ejecuciones, con sus resultados y descargas."
+      },
+      "runs_launch": {
+        "label": "Lanzar ejecuciones",
+        "hint": "Operaciones que no escriben en una base de datos destino y ejecuciones guardadas, donde seas editor."
+      }
+    },
+    "days": "Caduca en (días)",
+    "daysHelp": "De 1 a {{max}}.",
+    "limits": "No da acceso a conexiones, SQL, administración ni escrituras en una base de datos destino.",
+    "create": "Crear token",
+    "createdTitle": "Token creado",
+    "createdBody": "Cópialo ahora y guárdalo como un secreto: no se volverá a mostrar.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "done": "Ya lo he guardado",
+    "lastUsed": "Último uso",
+    "neverUsed": "Sin usar",
+    "expires": "Caduca",
+    "expired": "Caducado",
+    "revoke": "Revocar",
+    "revokeLabel": "Revocar el token {{name}}",
+    "revokeLabelOther": "Revocar el token {{name}} de {{username}}",
+    "revokeTitle": "Revocar token",
+    "revokeBody": "«{{name}}» dejará de funcionar de inmediato. No se puede deshacer.",
+    "revokeBodyOther": "«{{name}}», de {{username}}, dejará de funcionar de inmediato. No se puede deshacer.",
+    "adminIntro": "De todos los usuarios. Desactivar a un usuario, cambiarle el rol o quitarle el permiso también revoca los suyos.",
+    "adminEmpty": "No hay tokens de API.",
+    "search": "Buscar por usuario, nombre o prefijo",
+    "searchMine": "Buscar tokens",
+    "password": "Tu contraseña",
+    "passwordHelp": "Para comprobar que eres tú: un token dura más que tu sesión."
   }
 }

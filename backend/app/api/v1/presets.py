@@ -10,7 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, status
 
-from app.api.deps import Context, CurrentUser, DbSession
+from app.api.deps import Context, CurrentUser, DbSession, allow_token
 from app.api.v1.schemas_presets import PresetCreate, PresetOut, PresetUpdate
 from app.domain.projects.service import get_membership
 from app.domain.runs import presets
@@ -46,6 +46,7 @@ def preset_out(view: PresetView) -> PresetOut:
     "/{project_id}/presets", response_model=list[PresetOut], summary="Ejecuciones guardadas",
     responses={**_401, **_404},
 )  # fmt: skip
+@allow_token("runs:read")
 def list_presets(project_id: int, user: CurrentUser, db: DbSession) -> list[PresetOut]:
     """Por nombre, con su validez: una que ya no valida (alias retirado, parámetros de otra versión) no se lanza."""
     membership = get_membership(db, user, project_id)

@@ -6,6 +6,8 @@ from typing import Final
 
 ES: Final[dict[str, str]] = {
     # Títulos de las clases de error
+    "title.token_operation": "Operación no disponible con un token de API",
+    "runs.token_operation": "«{operation}» se lanza desde su pantalla, después de revisar la vista previa.",
     "title.run_not_found": "Ejecución no encontrada",
     "title.preset_not_found": "Ejecución guardada no encontrada",
     "title.preset_conflict": "Ya hay una ejecución guardada con ese nombre",
@@ -204,6 +206,8 @@ ES: Final[dict[str, str]] = {
 }
 
 EN: Final[dict[str, str]] = {
+    "title.token_operation": "Operation not available with an API token",
+    "runs.token_operation": "“{operation}” is launched from its screen, after reviewing the preview.",
     "title.run_not_found": "Run not found",
     "title.preset_not_found": "Saved run not found",
     "title.preset_conflict": "There is already a saved run with that name",

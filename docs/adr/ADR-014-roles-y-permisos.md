@@ -23,7 +23,7 @@ que se toma solo la parte de roles.
 
     | Grupo | Permisos |
     |---|---|
-    | Administración | `users.manage`, `roles.manage`, `sessions.manage`, `audit.read`, `templates.manage`, `queries.manage`, `allowlist.manage`, `storage.manage`, `runs.admin` |
+    | Administración | `users.manage`, `roles.manage`, `sessions.manage`, `audit.read`, `templates.manage`, `queries.manage`, `allowlist.manage`, `storage.manage`, `runs.admin`, `tokens.use` (desde la enmienda de ADR-003 sobre tokens de API) |
     | Conexiones y bases de datos | `connections.share`, `sql.run` (antes `can_run_sql`), `ddl.apply` (antes `can_apply_ddl`), `data.write` (antes `can_write_data`) |
 
     El acceso a cada proyecto sigue siendo por miembros (`owner`/`editor`/`viewer`), y la cuota de almacenamiento es

@@ -35,6 +35,21 @@ class SessionNotFoundError(AppError):
     status = 404
 
 
+class ApiTokenNotFoundError(AppError):
+    """Token de API inexistente, revocado o de otro usuario."""
+
+    status = 404
+
+
+class ApiTokenLimitError(AppError):
+    """El usuario ya tiene el máximo de tokens vigentes."""
+
+    status = 409
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(Msg("identity.api_token_limit", limit=limit))
+
+
 class UsernameTakenError(AppError):
     """Nombre de usuario ya registrado."""
 

@@ -23,6 +23,11 @@ they cannot be changed or deleted. You can only grant permissions you have.
 
 Open sessions with their user, IP and last activity; they can be closed.
 
+Then, the **API tokens** of all users, with their permissions, last use and expiry; you can revoke them. To let someone
+create them, give them a role with the *Use API tokens* permission. Deactivating them, changing their role or removing the
+permission from the role also revokes them, and giving it back does not restore them. Resetting
+their password does **not** revoke them: if their account is compromised, revoke them here.
+
 Below, the **session and password policy**: sign-out after inactivity, maximum session duration, attempts before the
 account is locked, lockout duration and minimum password length (never below 12). Inactivity applies to every session;
 the maximum duration, to sessions started afterwards; the length, to new or changed passwords.

@@ -189,6 +189,12 @@
           "label": "Write data",
           "hint": "Dump rows and load files into target connections that are not read-only, in projects they own. Requires a recent preview and confirmation."
         }
+      },
+      "tokens": {
+        "use": {
+          "label": "Use API tokens",
+          "hint": "Create tokens so a program can view and launch runs on their behalf."
+        }
       }
     },
     "sessions": {
@@ -221,7 +227,8 @@
         "project": "Projects",
         "run": "Runs",
         "sql": "SQL",
-        "query": "Queries"
+        "query": "Queries",
+        "token": "API tokens"
       },
       "empty": "No events.",
       "ts": "Date",
@@ -320,6 +327,11 @@
         "storage": {
           "update": "Storage settings changed",
           "maintenance": "Storage maintenance requested"
+        },
+        "token": {
+          "create": "API token created",
+          "revoke": "API token revoked",
+          "revoke_all": "A user's API tokens revoked"
         }
       },
       "search": "Search by action, actor, target or IP"
@@ -2260,5 +2272,50 @@
     "reset": "Reset",
     "resetLabel": "Reset {{field}}",
     "willReset": "Will go back to the default when saved."
+  },
+  "tokens": {
+    "title": "API tokens",
+    "intro": "Let a program (such as your CI) view and launch runs on your behalf without signing in.",
+    "noPermission": "Your role does not allow creating API tokens. If you need them, ask an administrator.",
+    "empty": "You have no API tokens.",
+    "new": "New token",
+    "name": "Name",
+    "nameHelp": "Where you will use it, so you can recognise it later.",
+    "scopes": "Permissions",
+    "scope": {
+      "runs_read": {
+        "label": "View runs",
+        "hint": "Your projects and their runs, with results and downloads."
+      },
+      "runs_launch": {
+        "label": "Launch runs",
+        "hint": "Operations that do not write to a target database, and saved runs, where you are an editor."
+      }
+    },
+    "days": "Expires in (days)",
+    "daysHelp": "From 1 to {{max}}.",
+    "limits": "It gives no access to connections, SQL, administration or writes to a target database.",
+    "create": "Create token",
+    "createdTitle": "Token created",
+    "createdBody": "Copy it now and store it as a secret: it will not be shown again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "done": "I have saved it",
+    "lastUsed": "Last used",
+    "neverUsed": "Never used",
+    "expires": "Expires",
+    "expired": "Expired",
+    "revoke": "Revoke",
+    "revokeLabel": "Revoke the token {{name}}",
+    "revokeLabelOther": "Revoke {{username}}'s token {{name}}",
+    "revokeTitle": "Revoke token",
+    "revokeBody": "“{{name}}” will stop working immediately. This cannot be undone.",
+    "revokeBodyOther": "“{{name}}”, owned by {{username}}, will stop working immediately. This cannot be undone.",
+    "adminIntro": "From all users. Deactivating a user, changing their role or removing the permission also revokes theirs.",
+    "adminEmpty": "There are no API tokens.",
+    "search": "Search by user, name or prefix",
+    "searchMine": "Search tokens",
+    "password": "Your password",
+    "passwordHelp": "To check it is you: a token outlives your session."
   }
 }

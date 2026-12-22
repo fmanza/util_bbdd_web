@@ -15,6 +15,7 @@ const ACTION_FILTERS = [
   { value: 'auth.', key: 'auth' },
   { value: 'user.', key: 'user' },
   { value: 'session.', key: 'session' },
+  { value: 'token.', key: 'token' },
   { value: 'connection.', key: 'connection' },
   { value: 'allowlist.', key: 'allowlist' },
   { value: 'project.', key: 'project' },
