@@ -3,16 +3,15 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
-## [Unreleased]
+## [3.8.0] - 2026-12-22
 
 ### Added
 
 - **Tokens de API personales** (M4, ADR-003): un programa puede consultar y lanzar ejecuciones en nombre de un usuario con
   `Authorization: Bearer ubw_pat_…`. Permiso de rol nuevo `tokens.use` (solo «Administrador» lo tiene de entrada), dos
   ámbitos (`runs:read` y `runs:launch`), caducidad obligatoria de hasta 365 días y 10 vigentes por usuario. Crear uno pide
-  la contraseña. No alcanzan
-  conexiones, SQL, administración ni escrituras en una BD destino. *Mi cuenta › Tokens de API* y *Administración ›
-  Sesiones*; API `/api/v1/auth/me/tokens` y `/api/v1/admin/tokens`. Migración `0023`.
+  la contraseña. No alcanzan conexiones, SQL, administración ni escrituras en una BD destino. *Mi cuenta › Tokens de
+  API* y *Administración › Sesiones*; API `/api/v1/auth/me/tokens` y `/api/v1/admin/tokens`. Migración `0023`.
 
 ## [3.7.0] - 2026-12-22
 

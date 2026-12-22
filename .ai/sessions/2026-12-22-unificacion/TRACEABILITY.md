@@ -74,11 +74,17 @@
   un motivo nuevo se escribe en tercera persona en `schedules.*` (`domain/runs/schedules.py`), no con los textos «tu…».
 - **[i18n/validadores]**: en `app/api` un validador lanza `PydanticCustomError(clave, clave)`; un `ValueError` llega
   como «Valor no válido». Lo vigila `tests/unit/test_i18n.py`; las acciones de auditoría, `auditActions.test.ts`.
+- **[seguridad/tokens]**: una ruta solo admite tokens de API con `@allow_token("<ámbito>")` (`app/api/deps.py`); marcar una
+  nueva es una decisión de seguridad y exige añadirla a `ALLOWED` en `tests/api/test_tokens.py`.
+- **[seguridad/dependencias]**: `UploadGuard` llama a `csrf_protect` y `api_token` fuera de FastAPI: al cambiar su firma,
+  revisa `app/api/upload_guard.py`.
 - **[pruebas/frontend]**: en una máquina con muchos núcleos, Vitest necesita `--maxWorkers=8` o menos.
 
 ## Veredicto final
 Veredicto: GO
 Pendientes al cierre:
 - Ninguno de la 3.6.0: publicada (`v3.6.0`, `72c1b2b`).
-- 3.7.0: M3 (`731241d`) y util_bbdd 9.4.0 (`11f1f23`). M4 (tokens de API), sin empezar.
+- 3.7.0: M3 (`731241d`) y util_bbdd 9.4.0 (`11f1f23`).
+- 3.8.0: M4 (`46ea0c0`). Sin corregir: P-1 y P-2 de `SECURITY_REVIEW_M4.md` y el 500 (`IntegrityError`) al crear a la
+  vez dos proyectos con el mismo nombre y dueño.
 - `memory_warning` avisa también en el INSERT paralelo (deuda de `2026-12-22-worker-mem-limit`).
