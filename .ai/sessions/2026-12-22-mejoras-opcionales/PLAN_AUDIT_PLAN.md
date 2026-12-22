@@ -1,0 +1,329 @@
+# Mejoras opcionales del ROADMAP — PLAN + AUDIT_PLAN
+
+Sesión `2026-12-22-mejoras-opcionales` · flujo `new_feature` · solo PLAN y AUDIT_PLAN (sin IMPLEMENT).
+
+Seis mejoras independientes en su mayoría. Cada una es una entrega propia (versión MINOR de la web, su ADR y su
+sesión de IMPLEMENT). Este documento las planifica juntas para fijar el orden y lo que comparten.
+
+---
+
+## PLAN
+
+### Hechos verificados (código en `develop`, 2026-12-22)
+
+| Hecho | Dónde | Consecuencia |
+|---|---|---|
+| El sitio HTML se sirve por `GET /runs/{id}/site/{token}/{ruta}` con token HMAC `user.caducidad.firma`, solo artefactos registrados de tipo `html`, CSP `sandbox` sin `allow-same-origin` y `connect-src 'none'` | ADR-007; `api/v1/runs.py:152,600-609` | El sitio Markdown puede reutilizar la URL firmada; el filtro «solo `html`» y la CSP hay que ampliarlos |
+| La documentación Markdown trae `zensical.toml` y se publica con `zensical build --strict` sin Internet (comprobado con Zensical 0.1.1) | ADR-007, enmiendas 2026-11-13 | El build es viable; hoy solo lo hace quien descarga el ZIP |
+| `zensical` está solo en el grupo `docs`; la imagen instala `uv sync --frozen --no-dev` | `backend/pyproject.toml:49-52`; `docker/Dockerfile:38-43` | Construir el sitio en el job exige Zensical en el runtime (dependencia nueva de la imagen) |
+| `Run.params` guarda los parámetros validados; `relaunch()` encola una copia y rechaza las operaciones `form=False` | `db/models.py:298`; `domain/runs/service.py:357-369` | Plantillas y programadas pueden reutilizar `enqueue()`; las escrituras (`migrate_apply`, `dump_apply`, `dump_restore`, `bulk_preview`, `bulk_apply`) quedan fuera por diseño |
+| `enqueue()` valida rol `editor`, alias de conexión, reglas por operación, `max_queued_per_user` y cuota, y audita `run.create` | `domain/runs/service.py:245-312` | Punto único: plantillas, programadas y tokens lanzan por aquí sin duplicar reglas |
+| El worker ya tiene un mantenimiento periódico (retención) en su bucle | `jobs/worker.py:149-163` | El disparador de programadas encaja como otra tarea periódica del worker, sin proceso nuevo |
+| Sesión de servidor con cookie + CSRF de doble envío firmado; ADR-003 ya prevé «tokens personales para CI: opacos y con hash» | ADR-003; `api/deps.py:81-150` | Los tokens entran como segunda vía en `current_session`; con `Authorization` no hay cookie ni CSRF |
+| Permisos de catálogo fijo; el rol «Administrador» recibe todos, también los nuevos | ADR-014 | Un permiso nuevo (`tokens.use`) no rompe roles existentes; el rol «Usuario» no lo tendría |
+| No hay correo, webhooks ni notificaciones en el backend | `grep smtp|email|webhook|notification` sin resultados | Las notificaciones parten de cero |
+| Rate limiting en memoria, por sesión (`s:`) o IP; reglas creadas al construir el middleware; un solo proceso uvicorn | `core/ratelimit.py`; `core/middleware.py:108-110,160-173`; `api/v1/auth.py:65-68` | Con un proceso, el PUT del admin puede recargar las reglas en caliente sin consultas periódicas |
+| Mecanismo de grupos administrables (`SettingGroup`, `admin_settings.effective`) **sin commit**, sesión `2026-12-22-ajustes-web`, ADR-018 en preparación; excluyó `RATE_LIMIT_*` (D-5) | `domain/setting_groups.py`, `domain/admin_settings.py` | `RATE_LIMIT_*` debe esperar a que esa sesión se commitee |
+| Última migración Alembic: `0019`; la sesión de ajustes puede añadir otra | `backend/alembic/versions/` | Cada mejora usa el siguiente número libre al implementarse |
+| «Plantillas» ya nombra las plantillas de documento (ADR-011, `templates`, `DocumentTemplate`) | `domain/templates/`, `api/v1/templates.py` | Nombre distinto para las de ejecución (D-2) |
+
+---
+
+### M1 — Sitio Markdown construido con Zensical y servido por URL firmada
+
+**Objetivo.** Al terminar una documentación con formato Markdown, construir su sitio con `zensical build` en el job
+y servirlo como el sitio HTML (URL firmada, origen opaco), con una tarjeta «Sitio Markdown» que lo abre.
+
+**Rutas.**
+
+| Ruta | Cambio |
+|---|---|
+| `docker/Dockerfile`, `backend/pyproject.toml`, `uv.lock` | `zensical` pasa del grupo `docs` a dependencia de runtime (o extra `site`, D-1) |
+| `backend/app/jobs/operations/documentation.py` | Paso final opcional: `zensical build` en subproceso con timeout, sobre una copia de `outputs/markdown/documentacion/`, salida en `outputs/markdown_site/`; aviso `markdown_site_failed` si falla (la documentación no falla) |
+| `backend/app/workspace/layout.py` | Tipo de artefacto `markdown_site` (o reutilizar `html` con prefijo propio, D-1) |
+| `backend/app/api/v1/runs.py` | `site_file` admite el nuevo tipo; `site_url_markdown` en el detalle; resolución de `dir/` → `dir/index.html` (Zensical usa URLs de directorio) |
+| `backend/app/core/middleware.py` / CSP del sitio | CSP propia del sitio Zensical (ver riesgos: búsqueda) |
+| `frontend/src/features/runs/…` (tarjeta Markdown) | Botón «Abrir sitio» y pestaña nueva, como *Sitio HTML* |
+| `docs/adr/ADR-007-sitio-html-aislado.md` | Enmienda; `docs/guides/documentacion.md`, `docs/help/{es,en}` |
+
+**Contrato HTTP.** Sin endpoints nuevos: `RunDetailOut.markdown_site_url: str | null` y la ruta existente
+`/runs/{id}/site/{token}/{ruta}` sirve también el sitio Markdown. OpenAPI + `gen:api`.
+
+**Pantallas.** Tarjeta Markdown del detalle: «Abrir sitio» (deshabilitado con tooltip si no se construyó; aviso si
+falló). Sin cambios en el visor Markdown de la SPA.
+
+**Permisos.** Los del sitio HTML: miembro del proyecto (`viewer`).
+
+**util_bbdd.** Ninguno nuevo: el job ya pasa `mermaid_js_ref`/Mermaid local; Zensical lee el `zensical.toml` que genera
+util_bbdd.
+
+**Modelo de datos.** Sin migración (artefactos y `manifest` existentes).
+
+**Riesgos.** Tamaño del sitio por run (assets del tema + índice de búsqueda) en la cuota; tiempo de build en
+documentaciones de miles de páginas; Zensical en beta (0.1.x) en la imagen; la búsqueda del tema hace `fetch` del
+índice, que la CSP actual (`connect-src 'none'`) y el origen opaco bloquean (PENDIENTE DE VERIFICAR).
+
+---
+
+### M2 — Plantillas de ejecución por proyecto
+
+**Objetivo.** Guardar operación + parámetros con un nombre dentro de un proyecto y lanzar desde ellos (formulario
+prellenado o «Lanzar» directo). Base de M3.
+
+**Rutas.**
+
+| Ruta | Cambio |
+|---|---|
+| `backend/app/db/models.py`, migración nueva | Tabla `run_presets` (`id`, `project_id` FK CASCADE, `name` único por proyecto, `operation`, `params` JSON, `created_by` SET NULL, `created_at`, `updated_at`) |
+| `backend/app/domain/presets/` (nuevo) | Servicio: crear (desde un run o desde el formulario), listar, editar, borrar, lanzar (`validate_params` + `enqueue`); estado `valid`/`invalid` calculado al leer |
+| `backend/app/api/v1/presets.py` (nuevo), `schemas_presets.py` (nuevo), `api/v1/__init__.py` | Router |
+| `backend/app/domain/identity/audit.py` | `preset.create/update/delete`; `run.create` con `preset_id` en `details` |
+| `frontend/src/features/presets/` (nuevo) | Lista en el proyecto, «Guardar como plantilla» en el formulario y en el detalle de una ejecución, «Lanzar» |
+
+**Contrato HTTP** (`/api/v1/projects/{project_id}/presets`).
+
+| Método y ruta | Entrada → salida | Errores |
+|---|---|---|
+| `GET …/presets` | → `PresetOut[]` (`id`, `name`, `operation`, `params`, `valid`, `invalid_reason`, autor, fechas) | 401, 404 |
+| `POST …/presets` | `{name, operation, params}` o `{name, from_run}` → 201 `PresetOut` | 403 (rol < editor), 409 (nombre), 422 (operación `form=False` o parámetros) |
+| `PATCH …/presets/{id}` | `{name?, params?}` → `PresetOut` | 403, 404, 409, 422 |
+| `DELETE …/presets/{id}` | → 204 | 403, 404 |
+| `POST …/presets/{id}/runs` | `{}` → 201 `Run` | los de `enqueue` (403, 409 cuota, 422, 429) |
+
+**Pantallas.** Pestaña «Plantillas» del proyecto (carga, vacío con explicación, error, sin permiso: lista visible para
+`viewer`, acciones deshabilitadas). «Guardar como plantilla» en formulario y detalle. Plantilla inválida (p. ej. alias
+de conexión retirado del proyecto) marcada y sin «Lanzar», con «Editar».
+
+**Permisos.** Ver: `viewer`. Crear, editar, borrar y lanzar: `editor` (mismo criterio que `enqueue`).
+
+**util_bbdd.** Ninguno.
+
+**Riesgos.** Parámetros que dejan de validar tras una versión nueva (se validan al guardar y al lanzar; nunca se
+migran en silencio). Referencias a recursos borrables (plantillas de documento, alias): validadas al lanzar por las
+reglas existentes de `enqueue`.
+
+---
+
+### M3 — Ejecuciones programadas
+
+**Objetivo.** Lanzar una plantilla de ejecución (M2) con una periodicidad, como el usuario que la programó.
+
+**Rutas.**
+
+| Ruta | Cambio |
+|---|---|
+| `backend/app/db/models.py`, migración nueva | Tabla `run_schedules` (`id`, `preset_id` FK CASCADE, `owner_id` FK CASCADE, `kind` `daily`/`weekly`/`monthly`/`cron` según D-4, `spec` JSON, `timezone`, `enabled`, `next_run_at` indexado, `last_run_at`, `last_run_id`, `last_error_code`, `consecutive_failures`) |
+| `backend/app/domain/schedules/` (nuevo) | Cálculo de `next_run_at` (zoneinfo, DST), alta/baja, `due(now)`; `fire()` reserva con `UPDATE … WHERE id=? AND next_run_at=?` (compare-and-set) y llama a `enqueue` con el usuario dueño |
+| `backend/app/jobs/worker.py` | Tarea periódica `schedules_tick` junto a la retención (cada `UBW_WORKER_POLL_SECONDS`, ligera: una consulta indexada) |
+| `backend/app/api/v1/schedules.py` (nuevo), esquemas | Router |
+| `backend/app/domain/identity/audit.py` | `schedule.create/update/delete/fire`; `run.create` con `schedule_id` |
+| `frontend/src/features/schedules/` (nuevo) | Programación en la plantilla (M2): periodicidad, hora, zona, activar; próxima y última ejecución |
+
+**Contrato HTTP** (`/api/v1/projects/{project_id}/schedules`).
+
+| Método y ruta | Entrada → salida | Errores |
+|---|---|---|
+| `GET …/schedules` | → `ScheduleOut[]` (con `next_run_at`, `last_run_id`, `last_error_code`) | 401, 404 |
+| `POST …/schedules` | `{preset_id, kind, spec, timezone, enabled}` → 201 | 403, 404 (plantilla), 422 (periodicidad, zona, intervalo menor que el mínimo D-5) |
+| `PATCH …/schedules/{id}` | parcial → `ScheduleOut` | 403, 404, 422 |
+| `DELETE …/schedules/{id}` | → 204 | 403, 404 |
+
+**Pantallas.** Bloque «Programación» en cada plantilla; columna «Próxima» en la lista; en el detalle de una ejecución,
+«Lanzada por la programación X». Estados de carga, vacío, error y sin permiso.
+
+**Permisos.** Ver: `viewer`. Crear, cambiar y borrar: `editor`. Al disparar se comprueba de nuevo: usuario activo,
+miembro `editor` del proyecto, plantilla válida, cuota y `max_queued_per_user`; si falla, no se encola, se guarda
+`last_error_code` y, tras N fallos seguidos (D-6), la programación se desactiva y se notifica (M5).
+
+**util_bbdd.** Ninguno.
+
+**Riesgos.** Varios workers: dos disparos del mismo instante (resuelto con compare-and-set). Worker parado: al volver
+no recupera los disparos perdidos en bloque, solo el siguiente (D-6). Carga acumulada si un job tarda más que su
+periodo: no se encola si la programación tiene uno en cola o en curso.
+
+---
+
+### M4 — Tokens de API personales
+
+**Objetivo.** Tokens opacos por usuario para que CI lance y consulte ejecuciones sin sesión de navegador
+(previsto en ADR-003).
+
+**Rutas.**
+
+| Ruta | Cambio |
+|---|---|
+| `backend/app/db/models.py`, migración nueva | Tabla `api_tokens` (`id`, `user_id` FK CASCADE, `name`, `prefix` (8 car. visibles), `token_hash` SHA-256 único, `scopes` JSON, `expires_at` obligatorio, `created_at`, `last_used_at`, `revoked_at`) |
+| `backend/app/domain/identity/tokens.py` (nuevo) | Emitir (`ubw_pat_` + 256 bits, se muestra una sola vez), verificar (hash, caducidad, revocado, usuario activo, permiso), revocar; `last_used_at` como mucho una vez por minuto (como `last_seen_at`) |
+| `backend/app/api/deps.py` | `current_session`/`current_user`: con `Authorization: Bearer ubw_pat_…` y sin cookie, autentica por token; con token **no** se exige CSRF; dependencia `require_scope(...)` en las rutas permitidas; el resto responde 403 a un token |
+| `backend/app/core/middleware.py` | Clave de rate limiting `t:<hash>` para peticiones con token |
+| `backend/app/domain/identity/permissions.py` | Permiso nuevo `tokens.use` (ADR-014: el rol Administrador lo recibe solo) |
+| `backend/app/domain/identity/users.py`, `sessions.py` | Desactivar usuario o cambiar su rol revoca sus tokens (D-8 para el cambio de contraseña) |
+| `backend/app/api/v1/tokens.py` (nuevo), esquemas | Router propio y del admin |
+| `frontend/src/features/account/tokens/` (nuevo), administración | «Tokens de API» en la cuenta; lista y revocación en *Administración → Sesiones* |
+
+**Contrato HTTP.**
+
+| Método y ruta | Entrada → salida | Errores |
+|---|---|---|
+| `GET /api/v1/me/tokens` | → `TokenOut[]` (sin secreto: `prefix`, `scopes`, fechas) | 401 |
+| `POST /api/v1/me/tokens` | `{name, scopes, expires_in_days}` → 201 `TokenCreated` (`token` en claro una vez) | 403 (sin `tokens.use`), 422 (caducidad > máximo D-7, ámbito desconocido), 409 (máximo de tokens por usuario) |
+| `DELETE /api/v1/me/tokens/{id}` | → 204 | 404 |
+| `GET /api/v1/admin/tokens`, `DELETE /api/v1/admin/tokens/{id}` | lista de todos / revocar | 403 (sin `sessions.manage`) |
+
+Ámbitos iniciales (D-7): `runs:read` (proyectos, ejecuciones, artefactos, ZIP) y `runs:launch` (POST de runs y de
+plantillas). Nunca: administración, conexiones (lectura de parámetros), explorador SQL, escrituras en BD destino, ni
+gestión de tokens.
+
+**Pantallas.** Cuenta → «Tokens de API»: lista, crear (diálogo con el token y «Copiar», aviso de que no se volverá a
+ver), revocar con confirmación. Sin permiso: sección oculta con texto explicativo.
+
+**util_bbdd.** Ninguno.
+
+**Riesgos.** Token filtrado en logs de CI (caducidad obligatoria, prefijo identificable para escáneres de secretos,
+revocación); el token nunca en logs propios (el middleware registra la ruta, no cabeceras; verificar `request_id` y
+`access_logger`); confusión cookie + bearer en la misma petición (se rechaza con 400).
+
+---
+
+### M5 — Notificaciones al terminar una ejecución
+
+**Objetivo.** Avisar al usuario que lanzó (o programó) una ejecución cuando termina, falla o se cancela, sin tener la
+página del detalle abierta.
+
+**Rutas (opción recomendada en D-9: notificaciones dentro de la aplicación).**
+
+| Ruta | Cambio |
+|---|---|
+| `backend/app/db/models.py`, migración nueva | Tabla `notifications` (`id`, `user_id` FK CASCADE, `kind`, `run_id` SET NULL, `params` JSON, `created_at`, `read_at`); preferencia por usuario (`notify_runs`: `none`/`long`/`all`, D-10) |
+| `backend/app/jobs/runner.py` / `worker.py` | Al cerrar un run (estado final) crea la notificación en la misma transacción que el estado; también para fallos de una programación (M3) |
+| `backend/app/domain/notifications/` (nuevo), `api/v1/notifications.py` (nuevo) | Listar, contar no leídas, marcar leídas; purga con la retención (90 días) |
+| `frontend/src/app/…` | Campana en la cabecera con recuento (polling de TanStack Query, 30 s, solo con la pestaña visible), panel con enlaces al detalle; opcional: `Notification` del navegador si el usuario lo activa |
+
+**Contrato HTTP.** `GET /api/v1/me/notifications?unread=&limit=&offset=`, `GET /api/v1/me/notifications/count`,
+`POST /api/v1/me/notifications/read` (`{ids}` o `{all: true}`). Textos compuestos en el frontend desde `kind` + `params`
+(i18n, ADR-015).
+
+**Pantallas.** Campana con contador accesible (`aria-live` discreto), panel con estados de carga/vacío/error;
+preferencias en la cuenta.
+
+**Permisos.** Solo las propias. Un enlace a un run de un proyecto del que ya no es miembro da 404 al abrirlo (no se
+filtra contenido en la notificación: solo operación, proyecto y estado).
+
+**util_bbdd.** Ninguno.
+
+**Riesgos.** Escrituras extra en SQLite por cada run (una fila; despreciable). Polling: 1 petición cada 30 s por
+pestaña visible, dentro del rate limit por sesión. Correo y webhooks fuera de esta entrega (SMTP = secretos nuevos;
+webhook = SSRF, tendría que pasar por la allowlist).
+
+---
+
+### M6 — `RATE_LIMIT_*` administrable (D-5 de `2026-12-22-ajustes-web`)
+
+**Objetivo.** Que un admin ajuste los límites de peticiones desde la web, sin reiniciar y sin consultas periódicas en
+la ruta caliente.
+
+**Rutas.**
+
+| Ruta | Cambio |
+|---|---|
+| `backend/app/domain/ratelimit_settings.py` (nuevo) | `SettingGroup` `RATE_LIMIT` con `rate_limit_api_per_minute`, `…_anonymous_per_minute`, `…_login_per_minute`, `…_login_failures`, `…_uploads_per_hour` y rangos de la web (mínimos que impiden bloquear la SPA, D-11) |
+| `backend/app/core/middleware.py` | `HttpMiddleware.reload(settings)` sustituye `api_rule`/`anonymous_rule`/`upload_rule` (asignación atómica de una tupla inmutable) |
+| `backend/app/api/v1/auth.py` | Reglas de login leídas del mismo objeto recargable (hoy se construyen con `settings` en cada petición) |
+| `backend/app/main.py` | Al arrancar, aplica las filas de `app_settings`; guarda el middleware en `app.state` para recargarlo |
+| `backend/app/api/v1/admin_rate_limits.py` (nuevo) | `GET`/`PUT /api/v1/admin/rate-limits` (valor efectivo, variable, si está sobrescrito); el PUT guarda, audita y recarga |
+| `frontend/src/features/admin/…` | Sección «Límites de peticiones» en *Administración → Seguridad* |
+
+**Permisos.** `sessions.manage` (D-12).
+
+**Fuera.** `RATE_LIMIT_ENABLED` sigue solo por variable: desactivar una defensa no se hace desde la propia web.
+
+**Riesgos.** Varios procesos de API: el PUT recarga solo el proceso que lo recibe (hoy hay uno; documentado en la guía
+de despliegue; si algún día hay varios, recarga al arrancar + aviso). Valores demasiado bajos que dejan a la SPA en 429:
+rangos mínimos.
+
+---
+
+## AUDIT_PLAN
+
+### Riesgos funcionales
+
+| # | Riesgo | Mitigación |
+|---|---|---|
+| A-1 | Programar una operación que escribe en una BD destino saltaría el modo seco y la confirmación explícita (regla no negociable 6) | M2 y M3 solo admiten operaciones `form=True`; test que recorre el catálogo y exige que ninguna de `WRITE_OPERATIONS` ni `bulk_preview` sea programable |
+| A-2 | Una plantilla queda inválida tras subir de versión o quitar un alias del proyecto | Validación al leer (`valid`, `invalid_reason`) y al lanzar; nunca se reescriben parámetros sin el usuario |
+| A-3 | Programaciones que se acumulan (job más largo que el periodo, worker caído) | No encolar si la programación tiene un run activo; sin recuperación en bloque de disparos perdidos (D-6) |
+| A-4 | La búsqueda del sitio Zensical no funciona con `connect-src 'none'` y origen opaco | PENDIENTE DE VERIFICAR al empezar M1; alternativas en D-1 |
+| A-5 | Programaciones de un usuario que deja de ser miembro o se desactiva | Se comprueba al disparar; tras N fallos se desactiva y se notifica; borrar el usuario borra sus programaciones (CASCADE), auditable |
+
+### Riesgos técnicos
+
+| # | Riesgo | Mitigación |
+|---|---|---|
+| T-1 | Zensical 0.1.x (beta) en la imagen runtime: tamaño, CVE (Trivy), cambios de formato | Versión exacta con tope, build en subproceso con timeout, fallo no fatal; medir el tamaño de la imagen en IMPLEMENT |
+| T-2 | Tamaño del sitio por run (cuota y retención) | Medir con una documentación grande; si supera un umbral, construir bajo demanda y cachear (D-1 b) |
+| T-3 | Varios workers disparando la misma programación | `UPDATE … WHERE next_run_at = :visto` y comprobación de filas afectadas; test con dos workers |
+| T-4 | Zonas horarias y cambios de hora | `zoneinfo` (stdlib), `next_run_at` en UTC; tests de las dos transiciones de DST en Europe/Madrid |
+| T-5 | Recarga en caliente del rate limiter con peticiones en vuelo | Reglas como tupla inmutable asignada de una vez; el limitador ya es seguro entre hilos |
+| T-6 | Cambios de contrato en seis entregas | Cada entrega exporta OpenAPI y regenera el cliente en el mismo cambio (regla 7) |
+
+### Riesgos de seguridad
+
+| # | Riesgo | Mitigación |
+|---|---|---|
+| S-1 | Token de API robado = acceso a ejecuciones y artefactos de todos los proyectos del usuario | Hash SHA-256, caducidad obligatoria (máx. D-7), ámbitos mínimos, prefijo `ubw_pat_` reconocible, revocación propia y del admin, `last_used_at`, auditoría `token.create/revoke/use` (use solo el primero del día) |
+| S-2 | CSRF: aceptar bearer sin CSRF abre la puerta si también llega la cookie | Petición con cookie de sesión **y** `Authorization` → 400; el bearer nunca lo envía el navegador solo |
+| S-3 | Un token llega a rutas de administración, conexiones o SQL | Lista blanca por ruta (`require_scope`): toda ruta sin ámbito declarado rechaza tokens; test de arquitectura que recorre las rutas |
+| S-4 | Sitio Zensical: JS del tema ejecutándose con contenido de la BD documentada | Mismo origen opaco y `sandbox` que ADR-007; si la búsqueda necesita `connect-src`, solo `'self'` y solo bajo la ruta firmada del propio sitio |
+| S-5 | Rate limits demasiado altos desde la web (fuerza bruta de login) | Rango máximo en la web para `login_*`; `RATE_LIMIT_ENABLED` no administrable; auditoría del cambio |
+| S-6 | Las notificaciones revelan nombres de proyectos ajenos | Solo se crean para el usuario que lanzó o programó; al abrir se comprueba la pertenencia |
+| S-7 | Programaciones como vía para eludir la cuota o la concurrencia | Pasan por `enqueue`: mismas reglas que una ejecución manual; intervalo mínimo (D-5) |
+
+### Simplificaciones aplicadas
+
+- Programadas **sobre plantillas**: no hay un segundo almacén de parámetros ni un formulario propio.
+- Disparador dentro del worker existente: sin proceso, contenedor ni cola nuevos.
+- Periodicidades predefinidas en lugar de cron libre (D-4): sin dependencia nueva y fáciles de explicar en la UI.
+- Notificaciones solo dentro de la app; correo y webhooks quedan como mejora posterior.
+- Rate limiting sin recarga periódica: el PUT recarga el único proceso de la API.
+
+### Dependencias y orden propuesto
+
+```text
+M6 (tras commitear 2026-12-22-ajustes-web)   ─┐
+M4 Tokens                                     ├─ independientes entre sí
+M1 Sitio Zensical (tras verificar A-4)        ─┘
+M2 Plantillas ──► M3 Programadas ──► M5 Notificaciones (M5 también vale sin M3)
+```
+
+Orden recomendado por valor y riesgo: **M6** (pequeña, cierra D-5) → **M2** → **M5** → **M3** → **M4** → **M1**
+(la de más riesgo técnico, con una sonda previa de Zensical en la imagen). Cada una: su sesión de IMPLEMENT, su ADR
+o enmienda, versión MINOR y CHANGELOG.
+
+### Decisiones para el usuario
+
+| # | Decisión | Opciones | Recomendación |
+|---|---|---|---|
+| D-1 | Cómo y cuándo construir el sitio Zensical | a) en el job, siempre que haya Markdown; b) bajo demanda (botón «Construir sitio», job `markdown_site` aparte, resultado cacheado en el run); c) no hacerlo | **b)**: no gasta cuota ni tiempo en runs que nadie abre y aísla los fallos de Zensical; empezar con una sonda de A-4 y T-1 |
+| D-2 | Nombre de las «plantillas de ejecución» | a) «Plantillas» (choca con las de documento, ADR-011); b) «Ejecuciones guardadas»; c) «Preajustes» | **b)** en la interfaz; `run_presets` en el código |
+| D-3 | Operaciones admitidas en plantillas y programadas | a) solo `form=True` (documentación, grafo, comparación, plan de migración, vista previa de volcado); b) incluir escrituras con confirmación previa | **a)**: la regla 6 exige modo seco y confirmación en cada escritura |
+| D-4 | Periodicidad | a) diaria/semanal/mensual con hora y zona; b) expresión cron (dependencia `croniter` o parser propio) | **a)**; cron libre como ampliación si se pide |
+| D-5 | Intervalo mínimo entre disparos | a) 1 h; b) 15 min; c) sin mínimo | **a)**: las operaciones son pesadas (ADR-002) |
+| D-6 | Disparos perdidos y fallos | a) solo el siguiente disparo al volver; desactivar tras 3 fallos seguidos; b) recuperar todos | **a)** |
+| D-7 | Ámbitos y caducidad de los tokens | a) `runs:read` y `runs:launch`, caducidad máx. 365 días, 10 por usuario; b) también lectura de conexiones y explorador | **a)** |
+| D-8 | Cambiar la contraseña revoca los tokens | a) sí; b) no (solo desactivar o cambiar de rol) | **b)**: un token de CI no depende de la contraseña; revocación explícita disponible. Desactivar y cambiar de rol sí revocan |
+| D-9 | Canal de notificaciones | a) dentro de la app (+ `Notification` del navegador opcional); b) además correo SMTP; c) webhooks | **a)** |
+| D-10 | Qué notificar por defecto | a) ejecuciones de más de 1 min y todos los fallos; b) todas; c) ninguna hasta activarlo | **a)**, configurable por usuario |
+| D-11 | Rangos de `RATE_LIMIT_*` en la web | a) API 120–6000/min, anónimo 60–3000/min, login 5–60/min, fallos 3–50/15 min, subidas 10–1000/h; b) los de la variable (≥ 1) | **a)** |
+| D-12 | Permiso para `RATE_LIMIT_*` | a) `sessions.manage`; b) permiso nuevo | **a)**: es política de acceso, como la de sesión y contraseñas (D-4 de ajustes-web) |
+
+**Aprobadas por el usuario el 2026-12-22: D-1 a D-12 con la opción recomendada.**
+
+### Veredicto
+
+**`GO_CONDICIONAL`** — condiciones:
+
+1. ~~Decisiones D-1 a D-12 aprobadas.~~ Cumplida (2026-12-22).
+2. M6 empieza solo después de commitear la sesión `2026-12-22-ajustes-web` (usa su `SettingGroup` y su ADR-018).
+3. M1 empieza con una sonda: Zensical en la imagen runtime (tamaño y Trivy) y comportamiento de la búsqueda con la
+   CSP de ADR-007 (A-4). Si la búsqueda exige relajar el origen opaco, M1 pasa a `NO_GO` y se replantea.
+4. M3 no empieza sin M2 implementada.
