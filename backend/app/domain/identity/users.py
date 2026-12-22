@@ -486,7 +486,12 @@ def _remove_empty_user_folder(settings: Settings, user_id: int) -> None:
 
 
 def update_preferences(
-    db: Session, user: User, *, color_scheme: ColorScheme | None = None, language: str | None = None
+    db: Session,
+    user: User,
+    *,
+    color_scheme: ColorScheme | None = None,
+    language: str | None = None,
+    notify_runs: str | None = None,
 ) -> User:
     """Guarda las preferencias de ``user`` (su propia cuenta): las que lleguen (``None`` = sin cambio).
 
@@ -499,6 +504,9 @@ def update_preferences(
         changed = True
     if language is not None and user.language != language:
         user.language = language
+        changed = True
+    if notify_runs is not None and user.notify_runs != notify_runs:
+        user.notify_runs = notify_runs
         changed = True
     if changed:
         db.commit()

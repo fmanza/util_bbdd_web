@@ -20,6 +20,7 @@ from app.api.v1 import (
     connections,
     engines,
     explorer,
+    notifications,
     operations,
     presets,
     projects,
@@ -43,6 +44,7 @@ router.include_router(admin_allowlist.router)
 router.include_router(projects.router)
 router.include_router(runs.project_router)
 router.include_router(presets.project_router)
+router.include_router(notifications.router)
 router.include_router(runs.router)
 router.include_router(operations.router)
 router.include_router(explorer.router)

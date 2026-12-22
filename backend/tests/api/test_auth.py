@@ -39,6 +39,7 @@ def test_login_sets_session_and_csrf_cookies_with_flags(client: TestClient, user
         "permissions": [],
         "color_scheme": "auto",
         "language": "es",
+        "notify_runs": "long",
     }
     cookies = response.headers.get_list("set-cookie")
     session_cookie = next(c for c in cookies if c.startswith("__Host-ubw_session=")).lower()

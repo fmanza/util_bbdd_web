@@ -20,6 +20,7 @@ from app.core.logging import JsonFormatter
 from app.db.models import Artifact, ProjectConnection, Run, utcnow
 from app.db.session import new_session
 from app.domain.admin_settings import effective
+from app.domain.notifications import notify_run_finished
 from app.domain.runs.operations import get_operation
 from app.i18n import DEFAULT_LANG, Msg
 from app.integrations.util_bbdd import library_version
@@ -189,6 +190,7 @@ def finalize_run(
                 Artifact(run_id=run.id, path=f.path, kind=f.kind, mime=f.mime, size_bytes=f.size_bytes, sha256=f.sha256)
             )
         run.size_bytes = sum(f.size_bytes for f in files)
+        notify_run_finished(db, run)
         db.commit()
     return True
 

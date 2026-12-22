@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink as RouterNavLink, Outlet, useLocation } from 'react-router';
 
 import { UserMenu } from '../features/auth/UserMenu';
+import { NotificationBell } from '../features/notifications/NotificationBell';
 import { HelpButton } from '../help/HelpButton';
 import { HelpProvider } from '../help/HelpProvider';
 import { can, useMe } from '../features/auth/useAuth';
@@ -220,6 +221,7 @@ export function Layout() {
             </Group>
             <Group gap="xs" wrap="nowrap">
               <HelpButton />
+              <NotificationBell />
               <UserMenu />
             </Group>
           </Group>

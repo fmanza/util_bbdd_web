@@ -298,7 +298,7 @@ este orden: `RATE_LIMIT_*` administrable (tras la sesión `2026-12-22-ajustes-we
 - ~~Plantillas de ejecución por proyecto.~~ Hecho (M2): «Ejecuciones guardadas» del proyecto, sin escrituras en destino.
 - Ejecuciones programadas (cron por proyecto), después de la 1.0.
 - Tokens de API personales para lanzar ejecuciones desde CI.
-- Notificaciones al terminar una ejecución larga.
+- ~~Notificaciones al terminar una ejecución larga.~~ Hecho (M5): campana dentro de la aplicación, preferencia por usuario.
 - ~~`RATE_LIMIT_*` administrable desde la web.~~ Hecho (M6, ADR-018 enmendado).
 - Migración de `config.db` a PostgreSQL si crece la concurrencia (solo URL de SQLAlchemy + Alembic).
 

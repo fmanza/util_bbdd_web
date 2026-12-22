@@ -210,5 +210,25 @@
         "result": "Ver ejecuciones"
       }
     }
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "label": "Notificaciones",
+    "labelUnread_one": "Notificaciones: {{count}} sin leer",
+    "labelUnread_other": "Notificaciones: {{count}} sin leer",
+    "markAll": "Marcar todas como leídas",
+    "empty": "No hay notificaciones. Aquí aparecen tus ejecuciones al terminar.",
+    "unreadMark": "sin leer",
+    "preference": "Avisarme de mis ejecuciones",
+    "notify": {
+      "long": "Las de más de 1 minuto y los fallos",
+      "all": "Todas",
+      "none": "Ninguna"
+    },
+    "status": {
+      "succeeded": "Correcta",
+      "failed": "Fallida",
+      "cancelled": "Cancelada"
+    }
   }
 }

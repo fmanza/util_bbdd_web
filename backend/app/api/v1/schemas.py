@@ -13,6 +13,7 @@ from app.domain.identity.permissions import Permission
 
 ColorScheme = Literal["light", "dark", "auto"]
 Language = Literal["es", "en"]
+NotifyRuns = Literal["none", "long", "all"]
 BuiltinRole = Literal["admin", "user"]
 Username = Annotated[str, Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")]
 DisplayName = Annotated[str, Field(min_length=1, max_length=128)]
@@ -66,6 +67,9 @@ class Me(_Out):
     permissions: list[Permission] = Field(description="Permisos de su rol (ADR-014)")
     color_scheme: ColorScheme = Field(description="Tema de la interfaz: claro, oscuro o el del sistema (``auto``)")
     language: Language = Field(description="Idioma de la interfaz")
+    notify_runs: NotifyRuns = Field(
+        description="Avisos de mis ejecuciones al terminar: ninguna, las de más de 1 minuto y los fallos, o todas"
+    )
 
 
 class PreferencesUpdate(BaseModel):
@@ -77,10 +81,11 @@ class PreferencesUpdate(BaseModel):
         default=None, description="Tema de la interfaz: claro, oscuro o el del sistema (``auto``)"
     )
     language: Language | None = Field(default=None, description="Idioma de la interfaz")
+    notify_runs: NotifyRuns | None = Field(default=None, description="Avisos de mis ejecuciones al terminar")
 
     @model_validator(mode="after")
     def _at_least_one(self) -> PreferencesUpdate:
-        if self.color_scheme is None and self.language is None:
+        if self.color_scheme is None and self.language is None and self.notify_runs is None:
             raise PydanticCustomError("api.preferences_empty", "api.preferences_empty")
         return self
 
@@ -569,3 +574,44 @@ class AllowlistEntryOut(_Out):
     pattern: str
     description: str
     created_at: datetime
+
+
+# --- notificaciones (M5) ----------------------------------------------------------------------------------------
+
+
+class NotificationOut(_Out):
+    """Aviso dentro de la aplicación; el texto lo compone el frontend con ``kind`` y ``params`` (ADR-015)."""
+
+    id: int
+    kind: str = Field(description="``run_finished``: una ejecución propia terminó")
+    run_id: str | None = Field(description="Ejecución (null si ya no existe)")
+    params: dict[str, Any] = Field(
+        description="``operation``, ``project_id``, ``project_name``, ``status``, ``error_code``, ``duration_seconds``"
+    )
+    created_at: datetime
+    read_at: datetime | None
+
+
+class NotificationPage(BaseModel):
+    items: list[NotificationOut]
+    total: int
+    unread: int
+
+
+class NotificationCount(BaseModel):
+    unread: int
+
+
+class NotificationsRead(BaseModel):
+    """``ids`` (las propias; las ajenas se ignoran) o ``all: true``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[int] | None = Field(default=None, min_length=1, max_length=100)
+    all: bool = False
+
+    @model_validator(mode="after")
+    def _one(self) -> NotificationsRead:
+        if (self.ids is None) == (not self.all):
+            raise ValueError("Indica ids o all: true, no los dos")
+        return self

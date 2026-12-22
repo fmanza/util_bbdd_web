@@ -108,11 +108,13 @@ def me(session: CurrentSession) -> Me:
 def update_my_preferences(body: PreferencesUpdate, session: CurrentSession, db: DbSession) -> Me:
     """Guarda las preferencias del usuario de la sesión y devuelve el usuario actualizado.
 
-    El tema (``color_scheme``: ``light``, ``dark`` o ``auto``) y el idioma de la interfaz (``language``: ``es`` o
-    ``en``); al menos uno, y lo que no llega no cambia. Solo actúa sobre la propia cuenta (no admite identificador de
+    El tema (``color_scheme``: ``light``, ``dark`` o ``auto``), el idioma de la interfaz (``language``: ``es`` o
+    ``en``) y los avisos de mis ejecuciones (``notify_runs``: ``none``, ``long`` o ``all``); al menos uno, y lo que no llega no cambia. Solo actúa sobre la propia cuenta (no admite identificador de
     usuario), es idempotente y no se registra en la auditoría. Requiere la cabecera ``X-CSRF-Token``.
     """
-    user = users.update_preferences(db, session.user, color_scheme=body.color_scheme, language=body.language)
+    user = users.update_preferences(
+        db, session.user, color_scheme=body.color_scheme, language=body.language, notify_runs=body.notify_runs
+    )
     return Me.model_validate(user)
 
 

@@ -3421,6 +3421,16 @@
             "title": "Language",
             "type": "string"
           },
+          "notify_runs": {
+            "description": "Avisos de mis ejecuciones al terminar: ninguna, las de más de 1 minuto y los fallos, o todas",
+            "enum": [
+              "none",
+              "long",
+              "all"
+            ],
+            "title": "Notify Runs",
+            "type": "string"
+          },
           "permissions": {
             "description": "Permisos de su rol (ADR-014)",
             "items": {
@@ -3459,7 +3469,8 @@
           "role",
           "permissions",
           "color_scheme",
-          "language"
+          "language",
+          "notify_runs"
         ],
         "title": "Me",
         "type": "object"
@@ -4047,6 +4058,133 @@
           }
         },
         "title": "NamedQueryUpdate",
+        "type": "object"
+      },
+      "NotificationCount": {
+        "properties": {
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
+        ],
+        "title": "NotificationCount",
+        "type": "object"
+      },
+      "NotificationOut": {
+        "description": "Aviso dentro de la aplicación; el texto lo compone el frontend con ``kind`` y ``params`` (ADR-015).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "``run_finished``: una ejecución propia terminó",
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "description": "``operation``, ``project_id``, ``project_name``, ``status``, ``error_code``, ``duration_seconds``",
+            "title": "Params",
+            "type": "object"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ejecución (null si ya no existe)",
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "run_id",
+          "params",
+          "created_at",
+          "read_at"
+        ],
+        "title": "NotificationOut",
+        "type": "object"
+      },
+      "NotificationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "unread"
+        ],
+        "title": "NotificationPage",
+        "type": "object"
+      },
+      "NotificationsRead": {
+        "additionalProperties": false,
+        "description": "``ids`` (las propias; las ajenas se ignoran) o ``all: true``.",
+        "properties": {
+          "all": {
+            "default": false,
+            "title": "All",
+            "type": "boolean"
+          },
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 100,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          }
+        },
+        "title": "NotificationsRead",
         "type": "object"
       },
       "OperationLimitOut": {
@@ -4900,6 +5038,23 @@
             ],
             "description": "Idioma de la interfaz",
             "title": "Language"
+          },
+          "notify_runs": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "long",
+                  "all"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Avisos de mis ejecuciones al terminar",
+            "title": "Notify Runs"
           }
         },
         "title": "PreferencesUpdate",
@@ -10206,9 +10361,152 @@
         ]
       }
     },
+    "/api/v1/auth/me/notifications": {
+      "get": {
+        "description": "De la más reciente a la más antigua; ``unread=true``, solo las no leídas.",
+        "operationId": "list_notifications_api_v1_auth_me_notifications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "unread",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Unread",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mis notificaciones",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/auth/me/notifications/count": {
+      "get": {
+        "description": "Cuántas quedan sin leer. No renueva la sesión (no cuenta como actividad).",
+        "operationId": "count_notifications_api_v1_auth_me_notifications_count_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationCount"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          }
+        },
+        "summary": "Notificaciones sin leer",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/auth/me/notifications/read": {
+      "post": {
+        "description": "``ids`` (las ajenas se ignoran) o ``all: true``; devuelve cuántas quedan sin leer.",
+        "operationId": "mark_read_api_v1_auth_me_notifications_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationCount"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Token CSRF ausente o no válido"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Marcar como leídas",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/v1/auth/me/preferences": {
       "patch": {
-        "description": "Guarda las preferencias del usuario de la sesión y devuelve el usuario actualizado.\n\nEl tema (``color_scheme``: ``light``, ``dark`` o ``auto``) y el idioma de la interfaz (``language``: ``es`` o\n``en``); al menos uno, y lo que no llega no cambia. Solo actúa sobre la propia cuenta (no admite identificador de\nusuario), es idempotente y no se registra en la auditoría. Requiere la cabecera ``X-CSRF-Token``.",
+        "description": "Guarda las preferencias del usuario de la sesión y devuelve el usuario actualizado.\n\nEl tema (``color_scheme``: ``light``, ``dark`` o ``auto``), el idioma de la interfaz (``language``: ``es`` o\n``en``) y los avisos de mis ejecuciones (``notify_runs``: ``none``, ``long`` o ``all``); al menos uno, y lo que no llega no cambia. Solo actúa sobre la propia cuenta (no admite identificador de\nusuario), es idempotente y no se registra en la auditoría. Requiere la cabecera ``X-CSRF-Token``.",
         "operationId": "update_my_preferences_api_v1_auth_me_preferences_patch",
         "requestBody": {
           "content": {

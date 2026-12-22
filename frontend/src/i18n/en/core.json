@@ -210,5 +210,25 @@
         "result": "See runs"
       }
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "label": "Notifications",
+    "labelUnread_one": "Notifications: {{count}} unread",
+    "labelUnread_other": "Notifications: {{count}} unread",
+    "markAll": "Mark all as read",
+    "empty": "No notifications. Your runs show up here when they finish.",
+    "unreadMark": "unread",
+    "preference": "Notify me about my runs",
+    "notify": {
+      "long": "Longer than 1 minute, and failures",
+      "all": "All",
+      "none": "None"
+    },
+    "status": {
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    }
   }
 }

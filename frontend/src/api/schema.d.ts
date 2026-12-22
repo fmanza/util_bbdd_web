@@ -507,6 +507,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis notificaciones
+         * @description De la más reciente a la más antigua; ``unread=true``, solo las no leídas.
+         */
+        get: operations["list_notifications_api_v1_auth_me_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me/notifications/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notificaciones sin leer
+         * @description Cuántas quedan sin leer. No renueva la sesión (no cuenta como actividad).
+         */
+        get: operations["count_notifications_api_v1_auth_me_notifications_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar como leídas
+         * @description ``ids`` (las ajenas se ignoran) o ``all: true``; devuelve cuántas quedan sin leer.
+         */
+        post: operations["mark_read_api_v1_auth_me_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me/preferences": {
         parameters: {
             query?: never;
@@ -524,8 +584,8 @@ export interface paths {
          * Guardar mis preferencias
          * @description Guarda las preferencias del usuario de la sesión y devuelve el usuario actualizado.
          *
-         *     El tema (``color_scheme``: ``light``, ``dark`` o ``auto``) y el idioma de la interfaz (``language``: ``es`` o
-         *     ``en``); al menos uno, y lo que no llega no cambia. Solo actúa sobre la propia cuenta (no admite identificador de
+         *     El tema (``color_scheme``: ``light``, ``dark`` o ``auto``), el idioma de la interfaz (``language``: ``es`` o
+         *     ``en``) y los avisos de mis ejecuciones (``notify_runs``: ``none``, ``long`` o ``all``); al menos uno, y lo que no llega no cambia. Solo actúa sobre la propia cuenta (no admite identificador de
          *     usuario), es idempotente y no se registra en la auditoría. Requiere la cabecera ``X-CSRF-Token``.
          */
         patch: operations["update_my_preferences_api_v1_auth_me_preferences_patch"];
@@ -3543,6 +3603,12 @@ export interface components {
              */
             language: "es" | "en";
             /**
+             * Notify Runs
+             * @description Avisos de mis ejecuciones al terminar: ninguna, las de más de 1 minuto y los fallos, o todas
+             * @enum {string}
+             */
+            notify_runs: "none" | "long" | "all";
+            /**
              * Permissions
              * @description Permisos de su rol (ADR-014)
              */
@@ -3823,6 +3889,65 @@ export interface components {
             name?: string | null;
             /** Sql Template */
             sql_template?: string | null;
+        };
+        /** NotificationCount */
+        NotificationCount: {
+            /** Unread */
+            unread: number;
+        };
+        /**
+         * NotificationOut
+         * @description Aviso dentro de la aplicación; el texto lo compone el frontend con ``kind`` y ``params`` (ADR-015).
+         */
+        NotificationOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @description ``run_finished``: una ejecución propia terminó
+             */
+            kind: string;
+            /**
+             * Params
+             * @description ``operation``, ``project_id``, ``project_name``, ``status``, ``error_code``, ``duration_seconds``
+             */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Read At */
+            read_at: string | null;
+            /**
+             * Run Id
+             * @description Ejecución (null si ya no existe)
+             */
+            run_id: string | null;
+        };
+        /** NotificationPage */
+        NotificationPage: {
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+            /** Total */
+            total: number;
+            /** Unread */
+            unread: number;
+        };
+        /**
+         * NotificationsRead
+         * @description ``ids`` (las propias; las ajenas se ignoran) o ``all: true``.
+         */
+        NotificationsRead: {
+            /**
+             * All
+             * @default false
+             */
+            all: boolean;
+            /** Ids */
+            ids?: number[] | null;
         };
         /** OperationLimitOut */
         OperationLimitOut: {
@@ -4204,6 +4329,11 @@ export interface components {
              * @description Idioma de la interfaz
              */
             language?: ("es" | "en") | null;
+            /**
+             * Notify Runs
+             * @description Avisos de mis ejecuciones al terminar
+             */
+            notify_runs?: ("none" | "long" | "all") | null;
         };
         /**
          * PresetCreate
@@ -7039,6 +7169,120 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_notifications_api_v1_auth_me_notifications_get: {
+        parameters: {
+            query?: {
+                unread?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_notifications_api_v1_auth_me_notifications_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationCount"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_read_api_v1_auth_me_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationsRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationCount"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token CSRF ausente o no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

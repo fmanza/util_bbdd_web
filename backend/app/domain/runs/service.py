@@ -20,6 +20,7 @@ from app.core.ulid import new_ulid
 from app.db.models import TERMINAL_STATUSES, Artifact, Project, ProjectMember, ProjectRole, Run, User, utcnow
 from app.domain.identity import audit
 from app.domain.identity.audit import AuditAction, RequestContext
+from app.domain.notifications import purge_old as purge_old_notifications
 from app.domain.projects.errors import ProjectForbiddenError
 from app.domain.projects.service import Membership, get_membership, get_project_connection
 from app.domain.runs.errors import (
@@ -467,6 +468,7 @@ def apply_retention(db: Session, settings: Settings, *, now: datetime | None = N
     candidates = retention_candidates(db, settings, now=now)
     for run in candidates:
         purge_run(db, run, settings)
+    purge_old_notifications(db, now=now)
     db.commit()
     if candidates:
         logger.info("Retención aplicada", extra={"purged": len(candidates)})

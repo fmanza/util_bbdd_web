@@ -41,6 +41,7 @@ export const ADMIN = {
   permissions: [...ALL_PERMISSIONS] as TestPermission[],
   color_scheme: 'auto',
   language: 'es',
+  notify_runs: 'long',
 } as const;
 export const USER = {
   id: 2,
@@ -50,6 +51,7 @@ export const USER = {
   permissions: [] as TestPermission[],
   color_scheme: 'auto',
   language: 'es',
+  notify_runs: 'long',
 } as const;
 
 /** `me` sin algunos permisos (p. ej. un admin de pruebas sin «Escribir datos»). */
@@ -108,6 +110,8 @@ export function session(me: object | null): Record<string, Handler> {
     'GET /api/v1/auth/me': me
       ? { body: me }
       : { status: 401, body: { title: 'No autenticado', status: 401 } },
+    // Campana de la cabecera (M5): sin avisos salvo que la prueba lo sustituya.
+    'GET /api/v1/auth/me/notifications/count': { body: { unread: 0 } },
   };
 }
 

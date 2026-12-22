@@ -32,6 +32,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   que exigen su vista previa y su confirmación cada vez. Una ejecución guardada que deja de valer (alias retirado,
   parámetros de otra versión) se marca *No válida* con el motivo y no se lanza. Se audita como
   `project.preset_create`/`_update`/`_delete`, y `run.create` lleva `preset_id`.
+- Notificaciones dentro de la aplicación: la campana de la cabecera avisa cuando termina una ejecución propia, con el
+  recuento de no leídas (cada 30 s, solo con la pestaña visible) y un panel con las últimas. Preferencia por usuario:
+  las de más de 1 minuto y los fallos (por defecto), todas o ninguna. Se purgan a los 90 días con la retención. El
+  recuento no renueva la sesión, así que no impide el cierre por inactividad.
+- API: `GET /api/v1/auth/me/notifications`, `GET …/notifications/count`, `POST …/notifications/read`;
+  `notify_runs` en `/api/v1/auth/me` y en `PATCH /api/v1/auth/me/preferences`. Migración `0021`.
 - API: `GET`/`POST /api/v1/projects/{id}/presets`, `PATCH`/`DELETE …/presets/{preset_id}` y
   `POST …/presets/{preset_id}/runs`. Migración `0020` (tabla `run_presets`).
 - API: `GET`/`PATCH /api/v1/admin/rate-limits`; `GET`/`PATCH /api/v1/admin/session-policy`; `/api/v1/admin/run-limits` añade `capacity`, `explorer` y

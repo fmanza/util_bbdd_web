@@ -57,11 +57,14 @@ def is_expired(session: UserSession, settings: Settings, now: datetime) -> bool:
     return now >= session.expires_at or now >= session.last_seen_at + _idle(settings)
 
 
-def resolve_session(db: Session, token: str, settings: Settings, *, now: datetime | None = None) -> UserSession | None:
+def resolve_session(
+    db: Session, token: str, settings: Settings, *, now: datetime | None = None, touch: bool = True
+) -> UserSession | None:
     """Sesión válida para ``token`` o ``None``.
 
     Borra la sesión si ha caducado o su usuario está desactivado, y actualiza ``last_seen_at`` como mucho una vez por
-    ``TOUCH_INTERVAL``.
+    ``TOUCH_INTERVAL``. Con ``touch=False`` (consultas automáticas, como el recuento de notificaciones) no cuenta
+    como actividad: una pestaña abierta que sondea no impide el cierre por inactividad.
     """
     now = now or utcnow()
     session = db.scalar(
@@ -73,7 +76,7 @@ def resolve_session(db: Session, token: str, settings: Settings, *, now: datetim
         db.delete(session)
         db.commit()
         return None
-    if now - session.last_seen_at >= TOUCH_INTERVAL:
+    if touch and now - session.last_seen_at >= TOUCH_INTERVAL:
         session.last_seen_at = now
         db.commit()
     return session

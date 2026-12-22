@@ -103,6 +103,25 @@ def current_session(request: Request, db: DbSession, settings: SettingsDep) -> U
 CurrentSession = Annotated[UserSession, Depends(current_session)]
 
 
+def passive_session(request: Request, db: DbSession, settings: SettingsDep) -> UserSession:
+    """Como :func:`current_session`, pero sin contar como actividad (no renueva ``last_seen_at``).
+
+    Para las consultas que la interfaz hace sola cada poco (recuento de notificaciones, M5): si renovaran la sesión,
+    una pestaña abierta la mantendría viva para siempre y anularía el cierre por inactividad.
+
+    Raises:
+        NotAuthenticatedError: 401 si no hay cookie o la sesión no es válida.
+    """
+    token = request.cookies.get(session_cookie(settings))
+    session = resolve_session(db, token, settings, touch=False) if token else None
+    if session is None:
+        raise NotAuthenticatedError()
+    return session
+
+
+PassiveSession = Annotated[UserSession, Depends(passive_session)]
+
+
 def current_user(session: CurrentSession) -> User:
     """Usuario de la sesión actual."""
     return session.user

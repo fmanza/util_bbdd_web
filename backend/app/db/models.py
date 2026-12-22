@@ -36,6 +36,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 ColorScheme = Literal["light", "dark", "auto"]
+#: Qué ejecuciones propias avisan al terminar (M5, D-10): ninguna, las largas (> 1 min) y los fallos, o todas.
+NotifyRuns = Literal["none", "long", "all"]
 Visibility = Literal["private", "shared"]
 ProjectRole = Literal["owner", "editor", "viewer"]
 PROJECT_ROLES: tuple[ProjectRole, ...] = ("owner", "editor", "viewer")
@@ -73,6 +75,7 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("role IN ('admin', 'user')", name="role"),
         CheckConstraint("color_scheme IN ('light', 'dark', 'auto')", name="color_scheme"),
+        CheckConstraint("notify_runs IN ('none', 'long', 'all')", name="notify_runs"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -89,6 +92,7 @@ class User(Base):
     color_scheme: Mapped[str] = mapped_column(String(8), default="auto", server_default="auto")
     #: Idioma de la interfaz (``es`` o ``en``); viaja con la cuenta.
     language: Mapped[str] = mapped_column(String(5), default="es", server_default="es")
+    notify_runs: Mapped[str] = mapped_column(String(8), default="long", server_default="long")
     failed_attempts: Mapped[int] = mapped_column(default=0)
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), default=None)
     password_changed_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
@@ -383,6 +387,25 @@ class NamedQuery(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), default=None)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
+
+
+class Notification(Base):
+    """Aviso dentro de la aplicación para un usuario (M5): por ahora, una ejecución suya que terminó.
+
+    El texto lo compone el frontend con ``kind`` y ``params`` (ADR-015). ``params`` solo lleva operación, proyecto,
+    estado, duración y código de error: nada de parámetros ni mensajes. Se purga a los 90 días con la retención.
+    """
+
+    __tablename__ = "notifications"
+    __table_args__ = (Index("ix_notifications_user_id_created_at", "user_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(32))
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("runs.id", ondelete="SET NULL"), default=None)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    read_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), default=None)
 
 
 class RunPreset(Base):

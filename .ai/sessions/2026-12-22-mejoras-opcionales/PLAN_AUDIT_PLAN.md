@@ -452,3 +452,30 @@ Comprobaciones (2026-12-22, Windows):
   usaba a la vez (`ubw_it_cliente` «already exists» / «doesn't exist»). En M6 el bench estaba apagado y se saltaron.
   No tocan código de M2; pendiente repetirlas con el bench en exclusiva.
 
+## IMPLEMENT — M5 notificaciones (2026-12-22)
+
+| Fichero | Cambio |
+|---|---|
+| `backend/app/db/models.py`, `alembic/versions/0021_notifications.py` (nuevo) | Tabla `notifications` (`CASCADE` con el usuario, `SET NULL` con la ejecución) y `users.notify_runs` (`none`/`long`/`all`, por defecto `long`, con `CHECK`) |
+| `backend/app/domain/notifications.py` (nuevo) | `wants` (D-10), `notify_run_finished`, listar, recuento, marcar leídas, purga a 90 días |
+| `backend/app/jobs/runner.py` | `finalize_run` crea el aviso en la misma transacción que el estado final |
+| `backend/app/domain/runs/service.py` | `apply_retention` purga también las notificaciones antiguas |
+| `backend/app/domain/identity/sessions.py`, `app/api/deps.py` | `resolve_session(touch=False)` y `PassiveSession`: el recuento no renueva la sesión |
+| `backend/app/api/v1/notifications.py` (nuevo), `schemas.py`, `auth.py`, `domain/identity/users.py`, `api/v1/__init__.py` | Endpoints bajo `/auth/me/notifications`; `notify_runs` en `Me` y en las preferencias |
+| `openapi/openapi.json`, `frontend/src/api/schema.d.ts` | Contrato y cliente regenerados |
+| `frontend/src/features/notifications/` (nuevo), `app/Layout.tsx`, `i18n/{es,en}/core.json`, `test/api.ts` | Campana con recuento (30 s, pestaña visible), panel con lista, «Marcar todas» y preferencia |
+| Pruebas | `tests/api/test_notifications.py` (14), `test_auth.py` y `test_backup.py` (campo y revisión), `notifications.test.tsx` (3) |
+| Documentación | Ayuda es/en (`mi-cuenta#notificaciones`), enmienda de ADR-003, `CHANGELOG.md`, `ROADMAP.md` |
+
+Desviaciones del PLAN (justificadas):
+
+- Rutas bajo `/api/v1/auth/me/notifications` (no `/api/v1/me/...`): ahí viven ya `/auth/me`, sus preferencias y «Mi
+  espacio».
+- La preferencia está en el panel de la campana, no en una página de cuenta: es donde se ven los avisos.
+- Hallazgo de seguridad no previsto en AUDIT_PLAN: el sondeo renovaba la sesión y anulaba el cierre por inactividad.
+  Se resuelve con la sesión pasiva (enmienda de ADR-003) y una prueba que lo vigila.
+- Sin `Notification` del navegador (era opcional en D-9): exige pedir permiso y no aporta con la campana.
+- Una ejecución en cola cancelada a mano no avisa (se cierra en `cancel_run`, no en `finalize_run`); las demás
+  cancelaciones avisan según la preferencia (`long`: si duró más de 1 minuto).
+- Los textos de la campana van en `core.json`: la cabecera está en el paquete inicial (`coreKeys.test.ts`).
+

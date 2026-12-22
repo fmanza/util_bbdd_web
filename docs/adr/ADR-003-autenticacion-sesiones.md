@@ -46,3 +46,12 @@ Lo «pendiente para la Fase 10» está hecho. Con `Secure` (todo entorno salvo `
 `__Host-ubw_session` y `__Host-ubw_csrf` (ASVS 3.4.4); en `development`, sin prefijo. El login limita por IP los
 intentos por minuto y los fallidos en 15 minutos (`UBW_RATE_LIMIT_LOGIN_PER_MINUTE`, `UBW_RATE_LIMIT_LOGIN_FAILURES`;
 429 con `Retry-After`), además del bloqueo por cuenta.
+
+## Enmienda 2026-12-22: consultas pasivas
+
+La campana de notificaciones (sesión `2026-12-22-mejoras-opcionales`, M5) pide el recuento de no leídas cada 30 s.
+Como toda petición autenticada renueva `last_seen_at`, una pestaña abierta mantendría viva la sesión para siempre y
+anularía el cierre por inactividad. `resolve_session(..., touch=False)` y la dependencia `PassiveSession`
+(`app/api/deps.py`) validan la sesión igual pero no la renuevan; solo las usa `GET /api/v1/auth/me/notifications/count`.
+Cualquier otro sondeo automático nuevo debe usarlas también.
+
