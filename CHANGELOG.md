@@ -5,6 +5,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- La API arranca cada tarea aislada de util_bbdd (prueba de conexión, readiness, explorador de metadatos y SQL) con
+  `forkserver` y util_bbdd ya importada, en vez de un intérprete nuevo (`spawn`). El arranque de cada tarea pasa de
+  0,35 s a 0,023 s (mediana); en 200 tareas seguidas la memoria no crece. Dentro de los jobs se sigue con `spawn`.
+  `UBW_ISOLATED_START_METHOD=spawn` vuelve al arranque anterior sin imagen nueva (ADR-002).
+
 ## [3.5.0] - 2026-12-21
 
 ### Added

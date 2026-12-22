@@ -109,5 +109,13 @@ jobs) y 0,16 s con *forkserver* (200 jobs; p90 0,22 s). En los 200 jobs, la memo
   cambia su entorno.
 - **Vuelta atrás**: `UBW_WORKER_START_METHOD=spawn`, sin imagen nueva. Donde no hay *forkserver* (Windows), *spawn*
   con un aviso en el log.
-- Fuera de alcance: las llamadas de la API con timeout (`integrations/util_bbdd/isolated.py`) siguen con *spawn*. Su
-  *forkserver* viviría en el proceso de uvicorn y necesita su propio análisis.
+- **Tareas aisladas de la API** (`integrations/util_bbdd/isolated.py`: prueba de conexión, readiness, explorador de
+  metadatos y SQL) también arrancan con *forkserver* desde el 2026-12-22. El servidor es el del proceso de uvicorn:
+  lo arranca `isolated.configure` en el *lifespan* de la app y precarga `util_bbdd` y los módulos `probe`, `metadata` y
+  `sql` (`ISOLATED_PRELOAD`), sin drivers. Una tarea contra SQLite pasa de 0,35 s a 0,023 s (mediana de 200; sin
+  crecer la memoria ni dejar zombis). Los argumentos, con la contraseña, los escribe el padre en una tubería directa al
+  hijo: el servidor no los ve (`popen_forkserver`, CPython 3.15.3). Dentro de un job no se llama a `configure` y se
+  sigue con *spawn*: el hijo de un job no tiene servidor propio. Si el servidor muere (OOM, `kill`), la primera
+  conexión falla y `run_isolated` reintenta una vez, lo que lo vuelve a arrancar. Vuelta atrás:
+  `UBW_ISOLATED_START_METHOD=spawn`. `tests/unit/test_isolated_start_method.py` comprueba la precarga y el
+  comportamiento con *forkserver*.

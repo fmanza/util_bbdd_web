@@ -1,12 +1,17 @@
 """Ejecución de una tarea de util_bbdd en un subproceso con timeout (ADR-002).
 
-Un driver colgado no bloquea la API: el hijo (*spawn*) se mata al vencer el timeout. Los argumentos (con los
+Un driver colgado no bloquea la API: el hijo se mata al vencer el timeout. Los argumentos (con los
 ``conn_params`` y la contraseña) viajan por la tubería de ``multiprocessing``, nunca por argv ni por el entorno. El hijo
 desactiva el logging y la salida estándar, porque util_bbdd y los drivers pueden escribir la URL de conexión.
 
 Al padre solo vuelve el resultado de la tarea (tipos simples) o un error saneado: un código, el tipo de la excepción
 y, únicamente si la excepción es ``PublicError``, un mensaje que la tarea ha decidido mostrar (un :class:`Msg`, que
 viaja como diccionario y el padre compone en el idioma de la petición, ADR-015).
+
+El hijo arranca con *spawn* salvo en el proceso de la API, que llama a :func:`configure` al arrancar: allí, con
+``forkserver``, sale de un servidor que ya tiene util_bbdd importada (``ISOLATED_PRELOAD``: 0,023 s por tarea en vez de
+0,35 s). Los argumentos los escribe el padre en una tubería directa al hijo: el servidor no los ve (ADR-002). Dentro de
+un job (hijo del ``forkserver`` del worker) no se llama a :func:`configure` y se sigue con *spawn*.
 """
 
 from __future__ import annotations
@@ -17,12 +22,17 @@ import io
 import logging
 import multiprocessing
 import sys
+import threading
 import time
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
+from multiprocessing.process import BaseProcess
 from typing import Any, Final, Literal
 
+from app.core.processes import Processes, process_context, start_forkserver
 from app.i18n import LocalizedError, Msg
+
+logger = logging.getLogger(__name__)
 
 ErrorCode = Literal[
     "driver_missing", "invalid_config", "connection_failed", "timeout", "query_error", "not_read_only", "unknown"
@@ -90,6 +100,52 @@ def classify(exc: BaseException) -> ErrorCode:
     return "unknown"
 
 
+#: Lo que importa una vez el servidor ``forkserver`` de la API. ``probe``, ``metadata`` y ``sql`` solo importan
+#: util_bbdd dentro de cada tarea, así que va aparte: sin ella la mejora medida es del 40 % y con ella del 93 %
+#: (2026-12-22). Sin drivers: un driver nativo cargado en el servidor sería estado compartido por todos los hijos.
+#: Importarlos no debe abrir hilos ni conexiones (lo comprueba ``tests/unit/test_isolated_start_method.py``).
+ISOLATED_PRELOAD: Final = (
+    "util_bbdd",
+    "app.integrations.util_bbdd.probe",
+    "app.integrations.util_bbdd.metadata",
+    "app.integrations.util_bbdd.sql",
+)
+
+_lock = threading.Lock()
+_context: Processes | None = None
+
+
+def configure(method: str) -> str:
+    """Elige cómo arrancan las tareas aisladas de **este** proceso (solo lo llama la API al arrancar).
+
+    Con ``forkserver``, fija la precarga y arranca ya el servidor, para que la primera tarea no la pague. Sin
+    ``forkserver`` en la plataforma (Windows), ``spawn`` con un aviso.
+
+    Returns:
+        El método que queda en uso.
+    """
+    global _context
+    ctx = process_context(method, ISOLATED_PRELOAD)
+    start_method = ctx.get_start_method()
+    if start_method != method:
+        logger.warning("forkserver no está disponible en esta plataforma: las tareas aisladas arrancan con spawn")
+    if start_method == "forkserver":
+        start_forkserver()
+    with _lock:
+        _context = ctx
+    return start_method
+
+
+def start_method() -> str:
+    """Método con el que arrancan ahora las tareas aisladas de este proceso (*spawn* si no se llamó a ``configure``)."""
+    return _current().get_start_method()
+
+
+def _current() -> Processes:
+    with _lock:
+        return _context if _context is not None else process_context("spawn")
+
+
 def _child(send: Connection, target: str, kwargs: dict[str, Any]) -> None:
     logging.disable(logging.CRITICAL)
     sys.stdout = sys.stderr = io.StringIO()
@@ -110,16 +166,30 @@ def _elapsed(start: float) -> int:
     return int((time.monotonic() - start) * 1000)
 
 
+def _start(ctx: Processes, send: Connection, target: str, kwargs: dict[str, Any]) -> BaseProcess:
+    """Arranca el hijo. Si el servidor ``forkserver`` murió (OOM, ``kill``), la primera conexión falla
+    (``ConnectionResetError``, medido el 2026-12-22) y la segunda lo vuelve a arrancar: se reintenta una vez."""
+    process = ctx.Process(target=_child, args=(send, target, kwargs), daemon=True)
+    try:
+        process.start()
+    except OSError, EOFError:
+        if ctx.get_start_method() != "forkserver":
+            raise
+        logger.warning("El servidor forkserver de las tareas aisladas no responde: se vuelve a arrancar")
+        process = ctx.Process(target=_child, args=(send, target, kwargs), daemon=True)
+        process.start()
+    return process
+
+
 def run_isolated(target: str, kwargs: dict[str, Any], *, timeout: float) -> TaskResult:
-    """Ejecuta ``módulo:función(**kwargs)`` en un subproceso *spawn* y espera como mucho ``timeout`` segundos.
+    """Ejecuta ``módulo:función(**kwargs)`` en un subproceso y espera como mucho ``timeout`` segundos.
 
     La función debe ser importable a nivel de módulo y devolver tipos que se puedan enviar por la tubería.
     """
-    ctx = multiprocessing.get_context("spawn")
-    receive, send = ctx.Pipe(duplex=False)
-    process = ctx.Process(target=_child, args=(send, target, kwargs), daemon=True)
+    ctx = _current()
+    receive, send = multiprocessing.Pipe(duplex=False)
     start = time.monotonic()
-    process.start()
+    process = _start(ctx, send, target, kwargs)
     send.close()
     deadline = start + timeout
     try:

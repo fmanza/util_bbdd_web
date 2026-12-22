@@ -30,6 +30,9 @@ x-app: &app
     UBW_JOB_TIMEOUT_OVERRIDES: ${UBW_JOB_TIMEOUT_OVERRIDES:-{}}
     UBW_JOB_IDLE_TIMEOUT_SECONDS: ${UBW_JOB_IDLE_TIMEOUT_SECONDS:-1800}
     UBW_GRAPH_WORKERS: ${UBW_GRAPH_WORKERS:-2}
+    # Arranque de subprocesos (ADR-002): `spawn` vuelve al anterior sin imagen nueva (worker: jobs; web: tareas aisladas).
+    UBW_WORKER_START_METHOD: ${UBW_WORKER_START_METHOD:-forkserver}
+    UBW_ISOLATED_START_METHOD: ${UBW_ISOLATED_START_METHOD:-forkserver}
   volumes:
     - data:/data
     - workspace:/workspace

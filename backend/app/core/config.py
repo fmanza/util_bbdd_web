@@ -36,6 +36,9 @@ class Settings(BaseSettings):
         worker_start_method: Cómo arranca el worker cada job: ``forkserver`` (con los módulos de los jobs precargados,
             W-12: 0,05 s por job en vez de 2,5 s) o ``spawn`` (intérprete nuevo por job; vuelta atrás sin imagen nueva).
             Donde no hay ``forkserver`` (Windows) se usa ``spawn``.
+        isolated_start_method: Cómo arranca la API cada tarea aislada de util_bbdd (prueba de conexión, explorador):
+            ``forkserver`` (con util_bbdd precargada: 0,023 s en vez de 0,35 s) o ``spawn`` (vuelta atrás sin imagen
+            nueva). Solo en el proceso de la API; dentro de los jobs, siempre ``spawn``. Sin ``forkserver``, ``spawn``.
         job_timeout_seconds: Duración máxima de un job sin límite propio; al superarla se mata su subproceso.
         job_timeout_overrides: Duración máxima por operación (JSON ``{"relationship_graph": 43200}``); manda sobre el
             valor del catálogo y sobre ``job_timeout_seconds`` (ADR-017).
@@ -89,6 +92,7 @@ class Settings(BaseSettings):
     worker_concurrency: int = Field(default=2, ge=1, le=32)
     worker_poll_seconds: float = Field(default=1.0, gt=0, le=60)
     worker_start_method: Literal["forkserver", "spawn"] = "forkserver"
+    isolated_start_method: Literal["forkserver", "spawn"] = "forkserver"
     job_timeout_seconds: int = Field(default=3600, ge=1, le=7 * 24 * 3600)
     job_timeout_overrides: dict[str, Annotated[int, Field(ge=1, le=7 * 24 * 3600)]] = Field(default_factory=dict)
     job_idle_timeout_seconds: int = Field(default=1800, ge=0, le=24 * 3600)

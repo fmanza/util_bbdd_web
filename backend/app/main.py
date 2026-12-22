@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
@@ -18,6 +21,9 @@ from app.core.logging import configure_logging
 from app.core.middleware import HttpMetrics, HttpMiddleware
 from app.core.ratelimit import SlidingWindowLimiter
 from app.core.security import require_secret_key
+from app.integrations.util_bbdd import isolated
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -37,8 +43,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging(settings.log_level)
     require_secret_key(settings)
 
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        # Al arrancar uvicorn, no al importar: el servidor forkserver de las tareas aisladas hereda este entorno.
+        method = isolated.configure(settings.isolated_start_method)
+        logger.info("Tareas aisladas de util_bbdd preparadas", extra={"start_method": method})
+        yield
+
     app = FastAPI(
         title="util_bbdd_web",
+        lifespan=lifespan,
         version=__version__,
         # En producción no se publica el esquema (ASVS 14.3): el contrato está en openapi/openapi.json.
         openapi_url="/api/openapi.json" if settings.environment != "production" else None,

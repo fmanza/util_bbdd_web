@@ -14,22 +14,21 @@ los jobs en curso se terminan y quedan como ``interrupted``.
 from __future__ import annotations
 
 import logging
-import multiprocessing
 import os
 import signal
 import socket
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from multiprocessing.process import BaseProcess
-from typing import Final, Protocol, cast
+from typing import Final
 
 from sqlalchemy import select
 
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.core.processes import Processes, process_context, start_forkserver
 from app.core.ulid import new_ulid
 from app.db.models import Run, utcnow
 from app.db.session import new_session
@@ -69,27 +68,16 @@ CANCEL_BETWEEN_STEPS_ONLY: Final = frozenset({"migrate_apply", "dump_apply", "bu
 JOB_PRELOAD: Final = ("app.jobs.runner", "app.jobs.operations")
 
 
-class JobProcesses(Protocol):
-    """Lo que usa el worker de un contexto de ``multiprocessing`` (``BaseContext`` no declara ``Process``)."""
-
-    def Process(self, *, target: Callable[..., object], args: tuple[object, ...], name: str) -> BaseProcess: ...  # noqa: N802
-
-    def get_start_method(self, allow_none: bool = False) -> str: ...
-
-
-def job_context(method: str) -> JobProcesses:
+def job_context(method: str) -> Processes:
     """Contexto de ``multiprocessing`` para los jobs: ``forkserver`` con ``JOB_PRELOAD`` o ``spawn``.
 
     Sin ``forkserver`` en la plataforma (Windows), ``spawn``. El servidor ``forkserver`` es único por proceso y hereda
     el entorno y ``sys.path`` del worker al arrancar: lo arranca ``Worker.start``.
     """
-    if method == "forkserver" and "forkserver" not in multiprocessing.get_all_start_methods():
+    ctx = process_context(method, JOB_PRELOAD)
+    if ctx.get_start_method() != method:
         logger.warning("forkserver no está disponible en esta plataforma: los jobs arrancan con spawn")
-        method = "spawn"
-    ctx = multiprocessing.get_context(method)
-    if method == "forkserver":
-        ctx.set_forkserver_preload(list(JOB_PRELOAD))
-    return cast(JobProcesses, ctx)
+    return ctx
 
 
 @dataclass
@@ -127,9 +115,7 @@ class Worker:
         self.maintenance(force=True)
         start_method = self._ctx.get_start_method()
         if start_method == "forkserver":  # precarga (unos 3 s) ya, en segundo plano; un job que llegue antes la espera
-            from multiprocessing import forkserver
-
-            forkserver.ensure_running()
+            start_forkserver()
         logger.info(
             "Worker iniciado",
             extra={
