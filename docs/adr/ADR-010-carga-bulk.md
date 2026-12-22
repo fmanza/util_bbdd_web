@@ -271,8 +271,8 @@ pyarrow 26.0.1).
   `RLIMIT_DATA` de 768 MB a 1 GB, OpenBLAS aborta al importar numpy; con 2 GB, un Parquet legítimo de 1M de filas
   acaba en *segfault*.
 - **Defensa en profundidad**: tope de memoria del contenedor `web` en Compose (`UBW_WEB_MEM_LIMIT`, 2 GB; la
-  validación de un Parquet legítimo de 1M de filas llega a 435 MB). `worker`, sin tope por defecto hasta medir los
-  jobs grandes.
+  validación de un Parquet legítimo de 1M de filas llega a 435 MB). `worker`, 4 GB tras medir los jobs grandes
+  (sesión `2026-12-22-worker-mem-limit`, ADR-002).
 
 ## Enmienda (2026-12-22): lo que la suma de las cabeceras no cubría
 

@@ -39,6 +39,12 @@ ofrece callbacks de progreso ni cancelación (GAPS G1) y `DatabaseDocumentation`
   `terminate`/`kill` → `cancelled`) y timeouts (por operación y por inactividad, [ADR-017](ADR-017-limites-de-tiempo-de-los-jobs.md) → `job_timeout`, `job_idle_timeout`) y el tope de memoria por job ([ADR-018](ADR-018-ajustes-administrables-y-memoria-por-job.md) → `job_memory_limit`), cierra como
   `worker_crash` al hijo que muere sin estado final y, al arrancar, como `interrupted` los runs huérfanos de otro
   worker sin latido. Con SIGTERM termina sus jobs (`interrupted`) y se da de baja.
+- **Memoria** (sesión `2026-12-22-worker-mem-limit`): el contenedor `worker` tiene tope (`UBW_WORKER_MEM_LIMIT`,
+  [Despliegue › Ficheros grandes en la carga](../guides/deployment.md#ficheros-grandes-en-la-carga)). Cada hijo sube su
+  `oom_score_adj` a 500 al arrancar, para que al superarlo el núcleo mate el job (y sus `dot`) y no el worker ni el
+  servidor forkserver, que se llevarían los demás jobs. Un hijo muerto por una señal con un `oom_kill` reciente en
+  `memory.events` del cgroup se cierra como `out_of_memory`, con un mensaje que dice qué hacer; sin cgroup v2,
+  `worker_crash`.
 - **Progreso por fases** (`preparing → connecting → running → reporting → done`) escrito como mucho una vez por
   segundo; la API lo emite por SSE con `EventSourceResponse` nativo de FastAPI (sin dependencias), comprobando el acceso
   antes de abrir el stream.

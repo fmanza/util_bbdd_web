@@ -13,6 +13,11 @@ ES: Final[dict[str, str]] = {
     "jobs.unexpected": "Error inesperado ({exc_type}).",
     "jobs.interrupted": "El worker se detuvo durante la ejecución.",
     "jobs.worker_crash": "El proceso del job terminó de forma inesperada (código {exitcode}).",
+    "jobs.out_of_memory": (
+        "El job superó la memoria del worker y el sistema lo detuvo. Prueba con menos datos (un fichero más pequeño, "
+        "CSV en lugar de Excel, menos tablas o formatos) o pide a un administrador que suba el tope de memoria del "
+        "worker (UBW_WORKER_MEM_LIMIT)."
+    ),
     "jobs.cancelled_by_user": "Cancelada por un usuario.",
     "jobs.timeout": "Superó el tiempo máximo ({limit} s).",
     "jobs.timeout_after": (
@@ -178,6 +183,11 @@ EN: Final[dict[str, str]] = {
     "jobs.unexpected": "Unexpected error ({exc_type}).",
     "jobs.interrupted": "The worker stopped during the run.",
     "jobs.worker_crash": "The job process ended unexpectedly (code {exitcode}).",
+    "jobs.out_of_memory": (
+        "The job exceeded the worker's memory and the system stopped it. Try with less data (a smaller file, CSV "
+        "instead of Excel, fewer tables or formats) or ask an administrator to raise the worker's memory limit "
+        "(UBW_WORKER_MEM_LIMIT)."
+    ),
     "jobs.cancelled_by_user": "Cancelled by a user.",
     "jobs.timeout": "Exceeded the maximum time ({limit} s).",
     "jobs.timeout_after": (

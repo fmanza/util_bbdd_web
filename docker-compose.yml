@@ -63,9 +63,12 @@ services:
   worker:
     <<: *app
     command: ["python", "-m", "app.jobs.worker"]
-    # Sin tope por defecto (0) hasta medir el pico de los jobs grandes (volcado, documentación); p. ej. 4g
-    # (docs/guides/deployment.md).
-    mem_limit: ${UBW_WORKER_MEM_LIMIT:-0}
+    # Tope de memoria del contenedor entero (worker, forkserver y un hijo por job): base ~0,22 GB + 2 jobs (concurrencia
+    # por defecto) de hasta 1,2 GB, el Excel al tope descomprimido por defecto (.ai/sessions/2026-12-22-worker-mem-limit).
+    # Si se pasa, el núcleo mata el job (oom_score_adj 500), que queda como «out_of_memory»; 0 = sin tope.
+    # Sin swap (memswap_limit igual): falla rápido en vez de ir lento. Fórmula en docs/guides/deployment.md.
+    mem_limit: ${UBW_WORKER_MEM_LIMIT:-4g}
+    memswap_limit: ${UBW_WORKER_MEM_LIMIT:-4g}
     # SIGTERM: termina los jobs en curso (quedan como «interrupted») antes de salir.
     stop_grace_period: 30s
     healthcheck:
