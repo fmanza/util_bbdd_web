@@ -43,7 +43,8 @@
   OpenAPI sin incidencias. Frontend: 389 passed y build. `zensical build --strict` sin incidencias.
 - Imagen construida y arrancada en un proyecto Compose aparte: `/api/health` 200 con 3.6.0, BD en `0021`; bajada a la
   `0019` y subida de nuevo, con una base recién creada.
-- La E2E no se pasó en local: la ejecuta el CI.
+- E2E: el CI de `919c6c5` falló en 5 recorridos (selector ambiguo, solo en las pruebas); corregido y pasado en local
+  contra la imagen 3.6.0 con el bench: 24 passed (`build/logs/e2e_360_local.txt`).
 
 ## Compatibilidad y rollback
 - MINOR: API compatible (solo endpoints y campos nuevos). util_bbdd sigue en 9.3.0; Python 3.15 y Node >= 26.
@@ -61,6 +62,8 @@
 - **[pruebas/bench]**: `pytest` completo en local incluye `tests/integration` si el bench está levantado; el recuento de
   *skipped* lo delata (14 con bench, 114 sin él). Dos suites a la vez contra el mismo bench fallan.
 - **[pruebas/frontend]**: no pasar Vitest a la vez que la suite del backend: `bulk` y `tableFilter` caen por timeout.
+- **[pruebas/e2e]**: `getByRole` busca por subcadena: una pestaña nueva cuyo nombre contenga el de otra rompe los
+  specs. Usar `exact: true`, y pasar la E2E en local antes de subir un cambio de pestañas o menús (Vitest no lo ve).
 - **[cierre]**: al cerrar una versión hay que actualizar también la tabla de revisiones de Alembic de
   `docs/guides/deployment.md`; `sync.instructions.md` no la enumera.
 

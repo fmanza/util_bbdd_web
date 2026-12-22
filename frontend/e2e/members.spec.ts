@@ -63,7 +63,7 @@ test('un lector ve el proyecto sin poder lanzar; como editor lanza pero no ve lo
   await expect(member.getByRole('tab', { name: 'Ajustes' })).toHaveCount(0);
   // Pedir la pestaña por URL no salta el rol.
   await member.goto(`${projectUrl}?tab=bulk`);
-  await expect(member.getByRole('tab', { name: 'Ejecuciones', selected: true })).toBeVisible();
+  await expect(member.getByRole('tab', { name: 'Ejecuciones', exact: true, selected: true })).toBeVisible();
 
   // Editor: ya lanza; los ajustes siguen siendo del propietario.
   await page.getByRole('combobox', { name: `Rol de ${username}` }).click();

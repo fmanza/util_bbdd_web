@@ -38,7 +38,7 @@ async function associate(page: Page, connection: string, alias: string) {
 
 async function launchCompare(page: Page, projectUrl: string) {
   await page.goto(projectUrl);
-  await page.getByRole('tab', { name: 'Ejecuciones' }).click();
+  await page.getByRole('tab', { name: 'Ejecuciones', exact: true }).click();
   await page.getByRole('button', { name: 'Lanzar ejecución' }).click();
   const dialog: Locator = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: 'Comparación de esquemas', exact: true }).click();

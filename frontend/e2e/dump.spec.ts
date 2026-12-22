@@ -52,7 +52,7 @@ async function waitStatus(page: Page, status: string, from: string) {
 
 async function preview(page: Page, projectUrl: string, truncate: boolean): Promise<string> {
   await page.goto(projectUrl);
-  await page.getByRole('tab', { name: 'Ejecuciones' }).click();
+  await page.getByRole('tab', { name: 'Ejecuciones', exact: true }).click();
   await page.getByRole('button', { name: 'Lanzar ejecución' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: 'Volcado de datos: vista previa', exact: true }).click();

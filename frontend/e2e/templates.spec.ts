@@ -94,7 +94,7 @@ test('documentar con una plantilla Word del proyecto y una Excel global', async 
   await expect(table.getByRole('button', { name: `Borrar ${excelName}` })).toHaveCount(0);
 
   // Lanzar la documentación con las dos plantillas.
-  await page.getByRole('tab', { name: 'Ejecuciones' }).click();
+  await page.getByRole('tab', { name: 'Ejecuciones', exact: true }).click();
   await page.getByRole('button', { name: 'Lanzar ejecución' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: 'Documentación de la base de datos', exact: true }).click();

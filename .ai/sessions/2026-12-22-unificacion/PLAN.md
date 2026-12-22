@@ -77,3 +77,4 @@ M3 (ejecuciones programadas) y M4 (tokens de API) quedan fuera de esta versión:
 | 2026-12-22 | 4 | Suite completa del backend con F-1/F-2: 1353 passed / 14 skipped / 0 failed (`build/logs/unificacion_pytest_f1.txt`); commit `fix(backend)` aprobado por el usuario |
 | 2026-12-22 | 5 | CI de `d2a0667` en verde (run 51023321994). Las pruebas del bench sí corrieron en `unificacion_pytest_f1.txt` (bench levantado, sin otro proceso): solo se saltan 10 casos exclusivos de otro motor. Versión 3.6.0 sincronizada; detalle en `TRACEABILITY.md` |
 | 2026-12-22 | 5 | Suites sobre 3.6.0 en verde (1353 / 389) e imagen comprobada. Commit de release, push, publicación, despliegue local y limpieza pedidos por el usuario |
+| 2026-12-22 | 5 | `919c6c5` subido; CI en rojo solo en `e2e` (run 51040655300): `name: 'Ejecuciones'` coincide también con «Ejecuciones guardadas» (M2). Selectores con `exact: true` en 6 specs; E2E local 24 passed. Publicación en espera del nuevo CI |

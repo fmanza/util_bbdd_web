@@ -22,7 +22,7 @@ async function launch(
   operation: string,
   fill?: (dialog: ReturnType<Page['getByRole']>) => Promise<void>,
 ) {
-  await page.getByRole('tab', { name: 'Ejecuciones' }).click();
+  await page.getByRole('tab', { name: 'Ejecuciones', exact: true }).click();
   await page.getByRole('button', { name: 'Lanzar ejecución' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: operation, exact: true }).click();

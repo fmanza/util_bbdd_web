@@ -92,7 +92,7 @@ test('planificar, modo seco y aplicar una migración PostgreSQL → MySQL', asyn
   await associate(page, my, 'mysql', 'destino');
 
   // Plan.
-  await page.getByRole('tab', { name: 'Ejecuciones' }).click();
+  await page.getByRole('tab', { name: 'Ejecuciones', exact: true }).click();
   await page.getByRole('button', { name: 'Lanzar ejecución' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: 'Plan de migración DDL', exact: true }).click();
