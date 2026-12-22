@@ -87,5 +87,6 @@ Veredicto: GO
 Pendientes al cierre:
 - Ninguno de la 3.6.0: publicada (`v3.6.0`, `72c1b2b`).
 - 3.7.0: M3 (`731241d`) y util_bbdd 9.4.0 (`11f1f23`).
-- 3.8.0: M4 (`46ea0c0`). Después, en `[Unreleased]`: P-1 y P-2 de `SECURITY_REVIEW_M4.md`, el 500 (`IntegrityError`) de
-  las altas y cambios simultáneos, y `memory_warning` en INSERT.
+- 3.8.0: M4 (`46ea0c0`).
+- 3.8.1: P-1 y P-2 de `SECURITY_REVIEW_M4.md`, el 500 (`IntegrityError`) de las altas y cambios simultáneos, y
+  `memory_warning` en INSERT (`94ea5ba`).
