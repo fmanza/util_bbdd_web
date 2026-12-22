@@ -792,6 +792,11 @@ class BulkPreviewParams(BaseModel):
         description="Contar las filas de la tabla destino (COUNT(*)) en la vista previa y antes y después de la carga "
         "para comprobar lo confirmado. En tablas muy grandes cuesta segundos por recuento: desactivarlo los evita.",
     )
+    timezone_policy: Literal["naive", "utc"] = Field(
+        default="naive",
+        description="Fechas con zona horaria hacia columnas que no la guardan: naive, la hora local que trae el fichero; "
+        "utc, convertida a UTC.",
+    )
 
     model_config = ConfigDict(extra="forbid")
 

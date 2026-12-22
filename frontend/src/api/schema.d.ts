@@ -2664,6 +2664,18 @@ export interface components {
              * @description Filas de la tabla destino (COUNT(*)); null sin verify_counts (3.1.0)
              */
             target_rows: number | null;
+            /**
+             * Timezone Dropped
+             * @description Columnas que no guardan la zona y reciben fechas con ella: se guarda la hora local del fichero (3.9.0)
+             * @default []
+             */
+            timezone_dropped: string[];
+            /**
+             * Unconvertible
+             * @description Columnas numéricas, lógicas o de fecha con textos que no lo son, y en cuántas filas (3.9.0); no impiden cargar
+             * @default []
+             */
+            unconvertible: components["schemas"]["BulkUnconvertibleOut"][];
             /** Upload Filename */
             upload_filename?: string | null;
             /**
@@ -2749,6 +2761,16 @@ export interface components {
              * @default true
              */
             verify_counts: boolean;
+        };
+        /**
+         * BulkUnconvertibleOut
+         * @description Textos del fichero que no son del tipo de su columna: se envían como están y lo normal es que el motor falle.
+         */
+        BulkUnconvertibleOut: {
+            /** Column */
+            column: string;
+            /** Rows */
+            rows: number;
         };
         /**
          * CapabilitiesOut

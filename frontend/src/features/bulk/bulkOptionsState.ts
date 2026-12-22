@@ -3,6 +3,8 @@ export interface BulkOptionsState {
   isolate: boolean;
   parallel: boolean;
   verifyCounts: boolean;
+  /** Fechas con zona hacia columnas que no la guardan: en UTC en vez de la hora local del fichero (3.9.0). */
+  utcDates: boolean;
   disableIndexes: boolean;
   syncPk: boolean;
   excludePk: boolean;
@@ -13,6 +15,7 @@ export const INITIAL_BULK_OPTIONS: BulkOptionsState = {
   isolate: false,
   parallel: false,
   verifyCounts: true,
+  utcDates: false,
   disableIndexes: false,
   syncPk: true,
   excludePk: false,

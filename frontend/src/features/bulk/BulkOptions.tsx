@@ -26,6 +26,7 @@ export function BulkOptions({ options, onChange, insert, postgres }: Props) {
       {toggle('isolate', 'isolate')}
       {toggle('parallel', 'parallel', 'parallelHint')}
       {toggle('verifyCounts', 'verifyCounts', 'verifyCountsHint')}
+      {toggle('utcDates', 'utcDates', 'utcDatesHint')}
       {insert && toggle('disableIndexes', 'disableIndexes', 'disableIndexesHint')}
       {insert && toggle('syncPk', 'syncPk', 'syncPkHint')}
       {insert && toggle('excludePk', 'excludePk', 'excludePkHint')}

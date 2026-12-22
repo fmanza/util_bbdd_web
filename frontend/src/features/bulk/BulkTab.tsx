@@ -140,6 +140,7 @@ export function BulkTab({ project }: { project: Project }) {
           on_error: options.isolate ? 'isolate' : 'raise',
           parallel: options.parallel,
           verify_counts: options.verifyCounts,
+          timezone_policy: options.utcDates ? 'utc' : 'naive',
           // Solo en un insert; `override_identity` solo en PostgreSQL (GENERATED ALWAYS AS IDENTITY).
           ...(operation === 'insert'
             ? {

@@ -1,4 +1,7 @@
-"""Lectura segura de los ficheros de la carga bulk (CSV, CSV comprimido con gzip, Excel y Parquet), sin util_bbdd.
+"""Lectura segura de los ficheros de la carga bulk (CSV, CSV comprimido con gzip, Excel y Parquet).
+
+El CSV y el Excel se leen sin deducir tipos (``integrations/util_bbdd/tabular.py``): ``01234`` y ``NA`` llegan como están
+en el fichero y los convierte la carga según la columna de la tabla.
 
 El fichero viene del usuario: se comprueba que el contenido corresponde a la extensión (texto sin NUL para CSV, gzip
 para ``.csv.gz``, ZIP con ``xl/workbook.xml`` para ``.xlsx``, ``PAR1`` para Parquet), se limita el tamaño descomprimido
@@ -25,7 +28,7 @@ import re
 import zipfile
 import zlib
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 from typing import Any, Final, Literal
@@ -33,6 +36,7 @@ from typing import Any, Final, Literal
 from app.domain.uploads.errors import NoColumnsError, UploadContentError, UploadTypeError
 from app.domain.uploads.parquet_pages import PageHeaderError, declared_uncompressed, pads_chunks
 from app.i18n import Msg
+from app.integrations.util_bbdd import tabular
 
 logger = logging.getLogger(__name__)
 
@@ -390,14 +394,6 @@ def _reading() -> Iterator[None]:
         raise UploadContentError(Msg("uploads.unreadable", exc_type=type(exc).__name__)) from None
 
 
-def _read_csv(path: Path, kind: Kind, csv_format: tuple[str, str], **kwargs: Any) -> Any:
-    import pandas as pd
-
-    encoding, delimiter = csv_format
-    compression = "gzip" if kind == "csv.gz" else None
-    return pd.read_csv(path, sep=delimiter, encoding=_codec(encoding), compression=compression, **kwargs)
-
-
 def _columns(frame: Any) -> Any:
     """``frame`` con los nombres de columna limpios; sin columnas (p. ej. una hoja vacía), ``NoColumnsError``."""
     if len(frame.columns) == 0:
@@ -481,29 +477,30 @@ def sheet_names(path: Path) -> list[str]:
 
 def _read_xlsx(path: Path, options: ReadOptions, limit: int) -> tuple[Any, list[str]]:
     """Hoja pedida (o la primera), hasta ``limit`` filas, y las hojas del libro, de la misma apertura."""
-    import pandas as pd
-
     with _workbook(path) as book:
         sheets = [str(name) for name in book.sheet_names]
         sheet = options.sheet or sheets[0]
         if sheet not in sheets:
             raise UploadContentError(Msg("uploads.missing_sheet", sheet=sheet))
-        # ``read_excel`` con un ``ExcelFile`` reutiliza su apertura (``ExcelFile.parse`` está obsoleto en pandas 3.1).
-        return pd.read_excel(book, sheet_name=sheet, nrows=limit), sheets
+        return tabular.read_sheet(book, sheet, nrows=limit), sheets  # reutiliza la apertura del libro
 
 
 def _load(path: Path, kind: Kind, options: ReadOptions, limit: int) -> tuple[Any, list[str] | None]:
     """``DataFrame`` sin comprobar sus columnas y, en un Excel, las hojas del libro (``None`` en un CSV)."""
     with _reading():
         if kind in CSV_KINDS:
-            return _read_csv(path, kind, _csv_format(path, kind, options), nrows=limit), None
+            encoding, delimiter = _csv_format(path, kind, options)
+            frame = tabular.read_csv(
+                path, delimiter=delimiter, encoding=_codec(encoding), compressed=kind == "csv.gz", nrows=limit
+            )
+            return frame, None
         if kind == "parquet":
             return _read_parquet(path, limit), None
         return _read_xlsx(path, options, limit)
 
 
 def read_frame(path: Path, kind: Kind, options: ReadOptions, *, max_rows: int, nrows: int | None = None) -> Any:
-    """``DataFrame`` del fichero (todas las columnas como las infiere pandas; celdas vacías → ``NaN``/``NULL``).
+    """``DataFrame`` del fichero (un CSV, todo texto; un Excel, el tipo de cada celda; celdas vacías → ``NULL``).
 
     Args:
         nrows: Leer solo las primeras filas (vista de columnas); ``None`` = todo, con el límite ``max_rows``.
@@ -536,23 +533,21 @@ def iter_frames(
     if kind not in CSV_KINDS:
         yield read_frame(path, kind, options, max_rows=max_rows)
         return
-    csv_format = _csv_format(path, kind, options)
-    with _reading():
-        header = _columns(_read_csv(path, kind, csv_format, nrows=0))
-        reader = _read_csv(path, kind, csv_format, chunksize=chunk_rows)
-    rows, chunks = 0, 0
-    with reader:
+    encoding, delimiter = _csv_format(path, kind, options)
+    rows = 0
+    chunks = tabular.iter_csv(
+        path, delimiter=delimiter, encoding=_codec(encoding), compressed=kind == "csv.gz", chunk_rows=chunk_rows
+    )
+    with closing(chunks):
         while True:
             with _reading():
-                frame = next(reader, None)
+                frame = next(chunks, None)
             if frame is None:
-                break
-            rows, chunks = rows + len(frame), chunks + 1
+                return
+            rows += len(frame)
             if rows > max_rows:
                 raise UploadContentError(Msg("uploads.too_many_rows", max_rows=max_rows))
             yield _columns(frame)
-    if not chunks:
-        yield header
 
 
 def _iter_parquet(path: Path, *, max_rows: int, chunk_rows: int) -> Iterator[Any]:

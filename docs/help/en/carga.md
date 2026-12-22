@@ -20,6 +20,12 @@ atomic) and, when inserting, letting the database assign the ids or **disabling 
 counts the table before and after to check what was loaded; on tables with millions of rows each count takes seconds
 or minutes, and turning it off avoids them.
 
+**Store dates with a time zone in UTC** changes what is stored in a column without a time zone: `10:00+02:00` becomes
+08:00 instead of 10:00.
+
+The table column decides the type: in a text column, `01234` and `NA` are stored as they are; in a numeric or date
+column, `NA` is NULL. An empty cell is always NULL. Write dates as `YYYY-MM-DD` and decimals with a point.
+
 When inserting there are also:
 
 - **Sync the primary key counter after loading** (on): moves the sequence, `IDENTITY` or `AUTO_INCREMENT` up to the
@@ -34,6 +40,9 @@ When inserting there are also:
 
 File rows, rows in the table, how many will be inserted, updated or deleted, the parallel plan, warnings and a sample
 of the **SQL** that would run. `preview.json` keeps everything for review.
+
+If some **values do not match their column type**, the preview says in which columns and in how many rows. You can still
+load, but the target will most likely reject them.
 
 The **performance** warnings do not block the load: SQL Server with `pymssql` is much slower than with `pyodbc`, and
 if you did not tick the parallel load they say how many threads it would use. When updating, they warn if it will go

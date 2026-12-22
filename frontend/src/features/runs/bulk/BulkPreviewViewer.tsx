@@ -318,6 +318,23 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
               </List>
             </Alert>
           )}
+          {(data.unconvertible ?? []).length > 0 && (
+            <Alert color="orange" title={t('bulk.preview.unconvertibleTitle')}>
+              <Text size="sm">{t('bulk.preview.unconvertible')}</Text>
+              <List size="sm">
+                {(data.unconvertible ?? []).map(({ column, rows }) => (
+                  <List.Item key={column}>
+                    {t('bulk.preview.unconvertibleColumn', { column, count: rows })}
+                  </List.Item>
+                ))}
+              </List>
+            </Alert>
+          )}
+          {(data.timezone_dropped ?? []).length > 0 && (
+            <Alert color="yellow" title={t('bulk.preview.timezoneTitle')}>
+              {t('bulk.preview.timezone', { columns: (data.timezone_dropped ?? []).join(', ') })}
+            </Alert>
+          )}
           {data.operation === 'insert' && (
             <AutoPkNotice data={data} exclude={run.params['exclude_autoincrement_pk'] === true} />
           )}

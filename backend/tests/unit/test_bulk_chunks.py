@@ -166,7 +166,7 @@ def test_only_update_and_delete_count_the_matches_again_when_loading(
     scans: list[str] = []
     real_scan = bulk._scan
 
-    def scan(*args: object) -> tuple[int, int | None]:
+    def scan(*args: object) -> object:
         scans.append(args[2].operation)  # type: ignore[attr-defined]
         return real_scan(*args)  # type: ignore[arg-type]
 

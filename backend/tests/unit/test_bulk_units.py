@@ -738,20 +738,17 @@ def test_autoincrement_pk_uses_the_util_bbdd_criterion() -> None:
     """``is_identity_pk`` de util_bbdd: ``autoincrement is True`` o con ``identity`` (no ``"auto"``, como SQLite)."""
     from sqlalchemy import Identity
 
-    from app.integrations.util_bbdd.bulk import BulkOptions, _autoincrement_pk, _counts_pk, _excluded
+    from app.integrations.util_bbdd.bulk import BulkOptions, _autoincrement_pk, _excluded
 
     meta = MetaData()
     auto = Table("a", meta, Column("id", Integer, primary_key=True, autoincrement=True), Column("n", String(5)))
     identity = Table("i", meta, Column("id", Integer, Identity(), primary_key=True))
     natural = Table("n", meta, Column("id", Integer, primary_key=True))  # autoincrement="auto", como refleja SQLite
     insert = BulkOptions(table="a", operation="insert", exclude_autoincrement_pk=True)
-    frame = SimpleNamespace(columns=["id", "n"])
 
     assert (_autoincrement_pk(auto), _autoincrement_pk(identity), _autoincrement_pk(natural)) == (["id"], ["id"], [])
     assert _excluded(auto, insert) == {"id"}
     assert _excluded(auto, BulkOptions(table="a", operation="update", exclude_autoincrement_pk=True)) == set()
-    assert not _counts_pk(auto, insert, frame, ["id"])  # excluida: no hay duplicados posibles por PK
-    assert _counts_pk(auto, BulkOptions(table="a", operation="insert"), frame, ["id"])
 
 
 def test_exclude_and_override_identity_are_incompatible(tmp_path: Path) -> None:
@@ -784,6 +781,7 @@ def test_preview_reports_the_autoincrement_pk_and_skips_matches_when_excluded(
 
     target, _ = _sqlite_target(tmp_path)  # clientes con id = 1
     monkeypatch.setattr(bulk, "_autoincrement_pk", lambda table: ["id"])
+    monkeypatch.setattr("util_bbdd.bulk.preview.is_identity_pk", lambda column: True)
     frame = pd.DataFrame({"id": [1], "nombre": ["eva"]})
 
     def preview(exclude: bool) -> dict[str, object]:
@@ -925,7 +923,7 @@ def test_insert_without_the_autoincrement_primary_key(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("operation", ["insert", "update"])
 def test_preview_sql_with_dates_as_text(tmp_path: Path, operation: str) -> None:
-    """G48 (util_bbdd 5.2.0): las fechas de un CSV llegan como texto; el SQL del modo seco las escribe tal cual."""
+    """G48 (util_bbdd 5.2.0): las fechas de un CSV llegan como texto. Desde util_bbdd 9.5.0 van con el tipo de la columna."""
     import sqlite3
 
     from app.integrations.util_bbdd.bulk import BulkOptions, Target, build_bulk_preview
@@ -950,7 +948,7 @@ def test_preview_sql_with_dates_as_text(tmp_path: Path, operation: str) -> None:
 
     assert preview["errors"] == [] and preview["sql_file"] == f"sql/carga_{operation}.sql"
     sql = (tmp_path / "p" / preview["sql_file"]).read_text(encoding="utf-8")
-    assert "'2026-10-18 20:45:24.000'" in sql and "'2026-10-18'" in sql
+    assert "'2026-10-18 20:45:24.000000'" in sql and "'2026-10-18'" in sql
 
 
 @pytest.mark.parametrize(

@@ -38,6 +38,13 @@ class BulkHintOut(_Bulk):
     params: dict[str, int | str] = {}
 
 
+class BulkUnconvertibleOut(_Bulk):
+    """Textos del fichero que no son del tipo de su columna: se envían como están y lo normal es que el motor falle."""
+
+    column: str
+    rows: int
+
+
 class BulkPreviewOut(_Bulk):
     """Validación del fichero contra la tabla, filas afectadas, plan paralelo y SQL generado (sin ejecutar)."""
 
@@ -51,6 +58,15 @@ class BulkPreviewOut(_Bulk):
     primary_key: list[str] = []
     errors: list[str] = Field(description="Errores de validación: con alguno no se puede cargar")
     matches: int | None = Field(description="Filas del destino con la misma PK (las que update/delete tocarán)")
+    unconvertible: list[BulkUnconvertibleOut] = Field(
+        default=[],
+        description="Columnas numéricas, lógicas o de fecha con textos que no lo son, y en cuántas filas (3.9.0); no "
+        "impiden cargar",
+    )
+    timezone_dropped: list[str] = Field(
+        default=[],
+        description="Columnas que no guardan la zona y reciben fechas con ella: se guarda la hora local del fichero (3.9.0)",
+    )
     target_rows: int | None = Field(
         description="Filas de la tabla destino (COUNT(*)); null sin verify_counts (3.1.0)",
     )

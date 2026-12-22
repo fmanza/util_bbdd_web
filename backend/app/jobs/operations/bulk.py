@@ -54,6 +54,7 @@ def _options(params: BulkPreviewParams, *, require_atomic: bool = False) -> Bulk
         exclude_autoincrement_pk=params.exclude_autoincrement_pk,
         disable_indexes=params.disable_indexes,
         verify_counts=params.verify_counts,
+        timezone_policy=params.timezone_policy,
     )
 
 

@@ -947,6 +947,24 @@
             "description": "Filas de la tabla destino (COUNT(*)); null sin verify_counts (3.1.0)",
             "title": "Target Rows"
           },
+          "timezone_dropped": {
+            "default": [],
+            "description": "Columnas que no guardan la zona y reciben fechas con ella: se guarda la hora local del fichero (3.9.0)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Timezone Dropped",
+            "type": "array"
+          },
+          "unconvertible": {
+            "default": [],
+            "description": "Columnas numéricas, lógicas o de fecha con textos que no lo son, y en cuántas filas (3.9.0); no impiden cargar",
+            "items": {
+              "$ref": "#/components/schemas/BulkUnconvertibleOut"
+            },
+            "title": "Unconvertible",
+            "type": "array"
+          },
           "upload_filename": {
             "anyOf": [
               {
@@ -1130,6 +1148,25 @@
           "parallel"
         ],
         "title": "BulkResultOut",
+        "type": "object"
+      },
+      "BulkUnconvertibleOut": {
+        "description": "Textos del fichero que no son del tipo de su columna: se envían como están y lo normal es que el motor falle.",
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "column",
+          "rows"
+        ],
+        "title": "BulkUnconvertibleOut",
         "type": "object"
       },
       "CapabilitiesOut": {

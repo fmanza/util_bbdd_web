@@ -21,6 +21,12 @@ secundarios** durante la carga (más rápido con tablas con índices; también c
 **Comprobar el recuento del destino** (activado) cuenta la tabla antes y después para comprobar lo cargado; en tablas
 de millones de filas cada recuento tarda segundos o minutos, y desactivarlo los evita.
 
+**Guardar en UTC las fechas con zona** cambia lo que se guarda en una columna sin zona horaria: `10:00+02:00` pasa a ser
+08:00 en vez de 10:00.
+
+El tipo lo decide la columna de la tabla: en una de texto, `01234` y `NA` se guardan tal cual; en una numérica o de fecha,
+`NA` es NULL. La celda vacía siempre es NULL. Escribe las fechas como `AAAA-MM-DD` y los decimales con punto.
+
 Al insertar hay además:
 
 - **Ajustar el contador de la clave primaria tras cargar** (activado): lleva la secuencia, `IDENTITY` o
@@ -35,6 +41,9 @@ Al insertar hay además:
 
 Filas del fichero, filas en la tabla, cuántas se insertarán, actualizarán o borrarán, el plan paralelo, avisos y una
 muestra del **SQL** que se ejecutaría. `preview.json` guarda todo para revisarlo.
+
+Si hay **valores que no son del tipo de su columna**, la vista previa dice en qué columnas y en cuántas filas. Puedes
+cargar, pero lo normal es que el destino los rechace.
 
 Los avisos de **rendimiento** no impiden cargar: SQL Server con `pymssql` es mucho más lento que con `pyodbc`, y si no
 marcaste la carga en paralelo dicen cuántos hilos usaría. Al actualizar, avisan si irá **fila a fila** (falta un

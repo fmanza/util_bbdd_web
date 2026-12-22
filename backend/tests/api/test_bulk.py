@@ -543,6 +543,43 @@ def test_disable_indexes_insert_only_with_ddl_acceptance(
     assert result["index_results"] == [] and result["rows"] == 3
 
 
+def test_the_file_values_take_the_type_of_the_column(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,  # noqa: F811
+    db: Session,
+    settings: Settings,
+    allowed: User,
+) -> None:
+    """3.9.0: ceros a la izquierda y «NA» se conservan en texto; la vista previa cuenta lo que no es del tipo."""
+    con = sqlite3.connect(settings.files_dir / "destino.db")
+    con.execute("CREATE TABLE altas (cp TEXT PRIMARY KEY, nota TEXT, saldo NUMERIC(10,2), alta DATETIME)")
+    con.close()
+    csv = "cp,nota,saldo,alta\n01234,NA,NA,2026-10-18T10:00:00+02:00\n00001,null,1.50,2026-10-19\n"
+    good = upload(user_client, project["id"], "altas.csv", csv).json()["id"]
+    bad = upload(user_client, project["id"], "malas.csv", csv.replace("1.50", "uno")).json()["id"]
+
+    def body(run: Run) -> dict[str, Any]:
+        return dict(user_client.get(f"/api/v1/runs/{run.id}/bulk-preview").json())
+
+    assert body(preview(user_client, project, worker, db, bad, table="altas"))["unconvertible"] == [
+        {"column": "saldo", "rows": 1}
+    ]
+    local = body(preview(user_client, project, worker, db, good, table="altas"))
+    run = preview(user_client, project, worker, db, good, table="altas", timezone_policy="utc")
+    assert (local["unconvertible"], local["timezone_dropped"], body(run)["timezone_dropped"]) == ([], ["alta"], [])
+
+    created = apply(user_client, project, run.id)
+    assert created.status_code == 202, created.text
+    assert wait_for(worker, db, created.json()["id"], timeout=120).status == "succeeded"
+    con = sqlite3.connect(settings.files_dir / "destino.db")
+    rows = list(con.execute("SELECT cp, nota, saldo, alta FROM altas ORDER BY cp"))
+    con.close()
+    assert rows == [
+        ("00001", "null", 1.5, "2026-10-19 00:00:00.000000"), ("01234", "NA", None, "2026-10-18 08:00:00.000000"),
+    ]  # fmt: skip
+
+
 def test_one_write_per_database_across_projects(
     user_client: TestClient,
     project: dict[str, object],

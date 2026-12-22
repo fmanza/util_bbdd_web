@@ -45,6 +45,8 @@ const PREVIEW: BulkPreview = {
   performance_hints: [],
   disable_indexes: false,
   verify_counts: true,
+  unconvertible: [],
+  timezone_dropped: [],
 }; // prettier-ignore
 
 const SQL_ARTIFACT = {
@@ -173,6 +175,21 @@ describe('vista previa de la carga', () => {
     expect(
       screen.getByText(/repite la vista previa sin «Comprobar el recuento del destino»/),
     ).toBeInTheDocument();
+  });
+
+  it('avisa de los textos que no son del tipo de su columna y de las fechas que pierden la zona, sin impedir cargar', async () => {
+    const unconvertible = [
+      { column: 'alta', rows: 2 },
+      { column: 'saldo', rows: 1 },
+    ];
+    stubPreview({ preview: { ...PREVIEW, unconvertible, timezone_dropped: ['alta'] } });
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    expect(await screen.findByText('Hay valores que no son del tipo de su columna')).toBeInTheDocument();
+    expect(screen.getByText('alta: 2 filas')).toBeInTheDocument();
+    expect(screen.getByText('saldo: 1 fila')).toBeInTheDocument();
+    expect(screen.getByText(/Las columnas alta no guardan la zona horaria/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Insertar en «destino»…' })).toBeInTheDocument();
   });
 
   it('avisos de la estrategia del UPDATE: fila a fila, privilegio sin comprobar y sin OPENJSON', async () => {

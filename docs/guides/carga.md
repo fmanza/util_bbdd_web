@@ -42,11 +42,12 @@ En *Nueva carga*:
 | Conexión, schema y tabla destino | Dónde se escribe. Al elegir la conexión se ofrecen sus schemas (sin los del sistema) y las tablas del schema elegido o, vacío, del de la conexión; también se pueden escribir. Si el catálogo no se puede leer (p. ej. conexión privada de otro miembro), se escriben a mano |
 | Hoja / separador y codificación | Excel: hoja (la primera por defecto). CSV: el separador se detecta entre coma, punto y coma, tabulador y barra vertical (coma si no se reconoce) y la codificación probando UTF-8, Windows-1252 y Latin-1; se pueden fijar si las columnas salen juntas o hay caracteres raros (habitual: CSV de Excel en español, con `;`) |
 | Columnas | Columna de la tabla para cada columna del fichero, o «no cargar». Si se puede leer la tabla, se ofrecen sus columnas y se propone la del mismo nombre |
-| Apartar filas | Las que el destino no admita van a `rechazos.csv` en vez de hacer fallar la carga |
+| Apartar filas | Las que el destino no admita van a `rechazos.csv` en vez de hacer fallar la carga. En SQL Server, un número o una fecha mal escritos detienen la carga igualmente: el servidor deshace la transacción entera. La vista previa los cuenta antes |
+| Guardar en UTC las fechas con zona (3.9.0) | Desactivado: en una columna que no guarda la zona horaria, `2026-10-18T10:00:00+02:00` se guarda como `10:00`. Activado, como `08:00`. Las columnas con zona guardan el instante |
 | Plan paralelo | util_bbdd reparte las filas en hilos si compensa; con más de un hilo **deja de ser atómica** |
 | Comprobar el recuento del destino (3.1.0) | Activado: cuenta las filas de la tabla (`COUNT(*)`) en la vista previa y antes y después de cargar, para comprobar lo que util_bbdd confirmó y detectar escrituras de otros procesos. Recorre la tabla entera: con millones de filas cada recuento tarda segundos o minutos (23 M de filas en MariaDB: de 9 a 30 s). Desactivado, no se cuenta: ver [resultado](#4-resultado) |
 | Desactivar los índices secundarios (solo insertar, 2.15.0) | Los índices **no únicos** de la tabla se desactivan antes de insertar y se reconstruyen al terminar, en la misma transacción. Más rápido con índices (en util_bbdd: Oracle −85 %, PostgreSQL −25 %, SQL Server −21 %), pero es **DDL en el destino**: ver [índices durante la carga](#indices-durante-la-carga). No se combina con el plan paralelo |
-| Ids (solo insertar) | **Ajustar el contador de la clave primaria** (activado): tras cargar, lleva la secuencia, IDENTITY o AUTO_INCREMENT al máximo de la tabla, para que el siguiente alta no repita un id cargado. **Conservar los valores de columnas identity** (solo PostgreSQL): inserta los valores del fichero en columnas `GENERATED ALWAYS AS IDENTITY`; sin activarlo, la vista previa lo da como error. **Que la BD asigne los ids**: no envía las columnas de la clave primaria autoincrementales (AUTO_INCREMENT, SERIAL, IDENTITY) aunque vengan en el fichero (también vale ponerlas en «(no cargar)»); es incompatible con conservar los valores. El mapeo marca la clave primaria que asigna la BD y avisa si se va a cargar; la vista previa lo confirma (en SQLite, util_bbdd no la considera autoincremental y no la excluye) |
+| Ids (solo insertar) | **Ajustar el contador de la clave primaria** (activado): tras cargar, lleva la secuencia, IDENTITY o AUTO_INCREMENT al máximo de la tabla, para que el siguiente alta no repita un id cargado. Desde la 3.9.0 solo avanza: si ya va por delante, no se toca. **Conservar los valores de columnas identity** (solo PostgreSQL): inserta los valores del fichero en columnas `GENERATED ALWAYS AS IDENTITY`; sin activarlo, la vista previa lo da como error. **Que la BD asigne los ids**: no envía las columnas de la clave primaria autoincrementales (AUTO_INCREMENT, SERIAL, IDENTITY) aunque vengan en el fichero (también vale ponerlas en «(no cargar)»); es incompatible con conservar los valores. El mapeo marca la clave primaria que asigna la BD y avisa si se va a cargar; la vista previa lo confirma (en SQLite, util_bbdd no la considera autoincremental y no la excluye) |
 
 **Vista previa** lanza una ejecución que no escribe nada. Su detalle muestra las filas del fichero y de la tabla, las
 **filas afectadas** (las que ya existen por clave primaria: en insert, posibles duplicados), las primeras filas tal
@@ -69,11 +70,23 @@ el recuento del destino». Sin esa opción, «Filas en la tabla» sale «sin con
 Errores que impiden cargar: columnas que no existen en la tabla, columnas obligatorias sin valor en un insert, tabla
 sin clave primaria o fichero sin ella en update/delete, o un update sin columnas además de la clave.
 
-Las fechas de un CSV se leen como texto y el SQL las lleva tal cual (`'2026-10-18 20:45:24.000'`): es lo que recibe
-la BD al cargar, así que un formato que no admita (p. ej. `18/10/2026`) falla al cargar, no en la vista previa. Usa
-el formato ISO (`AAAA-MM-DD` y `AAAA-MM-DD HH:MM:SS`). En **Oracle**, un texto en una columna `DATE` se interpreta
-con el `NLS_DATE_FORMAT` de la sesión, y el SQL descargado puede no servir tal cual en otra sesión; en un Excel, las
-celdas con formato de fecha llegan como fecha y no dependen de ello.
+### Qué valor se guarda
+
+Desde la 3.9.0 el tipo lo decide la **columna de la tabla**, no el contenido del fichero:
+
+| En el fichero | Columna de texto | Columna numérica, lógica o de fecha |
+|---|---|---|
+| Celda vacía | NULL | NULL |
+| `NA`, `null`, `None`, `N/A`… | Tal cual | NULL |
+| `01234` | `01234` | `1234` |
+| `2026-10-18` | `2026-10-18` | La fecha |
+| `18/10/2026`, `1,5`, `uno` | Tal cual | Se envía como está y lo normal es que el motor lo rechace |
+
+Escribe las fechas en formato ISO (`AAAA-MM-DD` y `AAAA-MM-DD HH:MM:SS`) y los decimales con punto. La vista previa avisa
+de las columnas con valores que no son de su tipo y en **cuántas filas**, en todo el fichero; no impide cargar, porque
+algún motor puede aceptar otro formato. También avisa si se perderá la zona horaria de alguna fecha.
+
+En un Excel, una celda con formato de número ya perdió los ceros de la izquierda en el propio libro: dale formato de texto.
 
 ## 3. Cargar
 
@@ -115,7 +128,8 @@ La carga usa el fichero y los parámetros de la vista previa. Antes de escribir 
 conexión, la estructura de la tabla y, en actualizar y borrar, que las filas afectadas sigan siendo las confirmadas:
 si algo cambió, falla con `preview_changed` sin tocar nada. Al insertar no las vuelve a contar (desde la 2.14.0): ya
 las contó la vista previa y no deciden nada; `result.json` las deja en `null`. No se puede cargar mientras haya otra
-escritura (migración, volcado o carga) sobre el mismo destino.
+escritura (migración, volcado o carga) sobre la misma base de datos, también desde otro proyecto o con otra conexión
+(3.9.0). Se comparan los datos de la conexión: una IP y el nombre del mismo servidor cuentan como distintos.
 
 Mientras carga, el detalle muestra las filas enviadas («Filas: 5000 de 20000 (clientes)»).
 

@@ -68,7 +68,7 @@ def test_gzip_with_several_members_is_read_entirely(tmp_path: Path) -> None:
 
     check_content(path, "csv.gz", max_uncompressed=MB)
 
-    assert list(read_frame(path, "csv.gz", ReadOptions(), max_rows=10)["id"]) == [1, 2, 3]
+    assert list(read_frame(path, "csv.gz", ReadOptions(), max_rows=10)["id"]) == ["1", "2", "3"]
 
 
 def test_gzip_bomb_is_cut_at_the_uncompressed_limit(tmp_path: Path) -> None:

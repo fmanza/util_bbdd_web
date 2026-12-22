@@ -255,6 +255,7 @@ describe('pestaña Carga', () => {
         on_error: 'raise',
         parallel: false,
         verify_counts: true,
+        timezone_policy: 'naive',
       },
     });
   });
@@ -488,13 +489,20 @@ describe('pestaña Carga', () => {
     const verify = screen.getByRole('switch', { name: /^Comprobar el recuento del destino/ });
     expect(verify).toBeChecked();
     await user.click(verify);
+    const utc = screen.getByRole('switch', { name: /^Guardar en UTC las fechas con zona/ });
+    expect(utc).not.toBeChecked();
+    await user.click(utc);
     await user.click(screen.getByRole('button', { name: 'Vista previa' }));
 
     await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
     const body = (await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()) as {
       params: Record<string, unknown>;
     };
-    expect(body.params).toMatchObject({ operation: 'delete', verify_counts: false });
+    expect(body.params).toMatchObject({
+      operation: 'delete',
+      verify_counts: false,
+      timezone_policy: 'utc',
+    });
   });
 
   it('con un Parquet no hay separador, codificación ni hoja que elegir', async () => {

@@ -3,6 +3,32 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+3.9.0, pendiente de publicar util_bbdd 9.5.0 (ADR-006: la web solo fija versiones publicadas).
+
+### Added
+
+- **Aviso de valores que no son del tipo de su columna** en la vista previa de una carga: por columna, cuántas filas
+  llevan un número o una fecha mal escritos (`unconvertible`). No impide cargar.
+- **Fechas con zona horaria**: aviso si la columna no la guarda (`timezone_dropped`) y opción «Guardar en UTC las fechas
+  con zona» (`timezone_policy`). Por defecto, la hora que trae el fichero, como hasta ahora.
+
+### Changed
+
+- **Los valores de un CSV o un Excel toman el tipo de la tabla destino**, no el que dedujera el lector: `01234` ya no
+  pierde el cero en una columna de texto, y `NA`, `null` o `None` se guardan tal cual en las de texto (en las demás son
+  NULL). La celda vacía es NULL siempre.
+- **Una sola escritura a la vez por base de datos**, también entre proyectos y conexiones distintas (motor, servidor,
+  puerto y base). Antes se comparaba el alias dentro del proyecto. El aviso no dice de qué proyecto es la otra.
+- El contador de la clave primaria solo avanza tras una carga.
+
+### Fixed
+
+- **«Copia en el servidor» del volcado, desactivada**: con origen y destino en bases distintas copiaba el destino sobre
+  sí mismo y, con vaciado previo, lo dejaba sin filas. La API la rechaza y el formulario no la ofrece.
+- La vista previa de una carga fallaba si un valor no era un número en una columna numérica.
+
 ## [3.8.1] - 2026-12-22
 
 ### Fixed

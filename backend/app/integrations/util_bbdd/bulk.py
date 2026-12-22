@@ -27,6 +27,8 @@
   al terminar, dentro de la misma sesión; el resultado por índice sale de ``last_maintenance_result``. La vista previa
   avisa de lo que hará cada motor y, en Oracle, la carga deja antes ``sql/reconstruir_indices.sql`` por si el
   subproceso muere con los índices ``UNUSABLE``.
+- El texto del fichero lo convierte ``BulkCrud`` al tipo de cada columna (util_bbdd 9.5.0, ``_execution``): la vista
+  previa cuenta los textos que no son de ese tipo (``unconvertible``) y avisa de las fechas que pierden su zona.
 - «Comprobar el recuento del destino» (``verify_counts``, activado por defecto, D12-5): ``COUNT(*)`` de la tabla en la
   vista previa y antes y después de la carga (``verify``). Es exacto y recorre la tabla: medido el 2026-12-15, 9 s en
   caliente y unos 30 s en frío con 23 M de filas en MariaDB. Sin él no hay recuentos (``None``) ni ``verified``; la
@@ -124,6 +126,8 @@ class BulkOptions:
     exclude_autoincrement_pk: bool = False
     #: Insert por bloques: índices secundarios no únicos desactivados durante la carga (W-15.2, G71).
     disable_indexes: bool = False
+    #: Fechas con zona hacia una columna que no la guarda: la hora local que traen o la hora UTC (util_bbdd 9.5.0).
+    timezone_policy: Literal["naive", "utc"] = "naive"
     #: ``COUNT(*)`` de la tabla en la vista previa y antes y después de la carga (``verify``); sin él, ``None``.
     verify_counts: bool = True
 
@@ -132,6 +136,14 @@ def _parallel(options: BulkOptions) -> Any:
     from util_bbdd.bulk import ParallelOptions
 
     return ParallelOptions(mode="auto", require_atomic=options.require_atomic) if options.parallel else None
+
+
+def _execution(options: BulkOptions) -> Any:
+    """Conversión del texto al tipo de la columna (util_bbdd 9.5.0): ``NA``, ``null``… son NULL solo en las columnas que
+    no son de texto."""
+    from util_bbdd.bulk import DEFAULT_NULL_MARKERS, ExecutionOptions
+
+    return ExecutionOptions(null_markers=DEFAULT_NULL_MARKERS, timezone_policy=options.timezone_policy)
 
 
 def _clean(message: str) -> str:
@@ -232,7 +244,7 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
         if target.schema
         else None
     )
-    crud = BulkCrud(engine, parallel=_parallel(options))
+    crud = BulkCrud(engine, parallel=_parallel(options), execution=_execution(options))
     try:
         table = crud.reflect_table(_qualified(schema, options.table))
     except Exception:
@@ -241,15 +253,7 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     pk = [c.name for c in table.primary_key.columns]
     # util_bbdd 7.1.0 (G67): mapeo, columnas obligatorias, PK e identity los resuelve ``BulkCrud.preview``; las
     # coincidencias se cuentan aparte, recorriendo el fichero entero por bloques (``_scan``).
-    preview = crud.preview(
-        frame,
-        _qualified(schema, options.table),
-        operation=options.operation,
-        mapping=options.mapping or None,
-        override_identity=options.override_identity,
-        exclude_autoincrement_pk=options.exclude_autoincrement_pk,
-        count_matches=False,
-    )
+    preview = crud.preview(frame, _qualified(schema, options.table), count_matches=False, **_preview_arguments(options))
     mapping = {"resolved": dict(preview.mapping), "ignored": list(preview.ignored_columns)}
     errors = [_issue_message(issue.code, list(issue.params.get("columns", []))) for issue in preview.issues]
     prepared = {
@@ -259,6 +263,15 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     }  # fmt: skip
     prepared["frame"] = _mapped(frame, prepared, options)
     return prepared
+
+
+def _preview_arguments(options: BulkOptions) -> dict[str, Any]:
+    return {
+        "operation": options.operation,
+        "mapping": options.mapping or None,
+        "override_identity": options.override_identity,
+        "exclude_autoincrement_pk": options.exclude_autoincrement_pk,
+    }
 
 
 def _mapped(frame: Any, prepared: dict[str, Any], options: BulkOptions) -> Any:
@@ -281,28 +294,29 @@ def _mapped_chunks(frames: Frames, prepared: dict[str, Any], options: BulkOption
         _close(chunks)
 
 
-def _scan(
-    frames: Frames, prepared: dict[str, Any], options: BulkOptions, count_matches: bool
-) -> tuple[int, int | None]:
-    """Recorre el fichero por bloques: filas y, con ``count_matches``, coincidencias por PK en el destino.
+def _scan(frames: Frames, prepared: dict[str, Any], options: BulkOptions) -> Any:
+    """``BulkPreview`` del fichero entero, por bloques (``preview_from_chunks``, util_bbdd 9.5.0).
 
-    Las claves se deduplican dentro de cada bloque, no entre bloques (un fichero de millones de claves no cabe en
-    memoria): una clave repetida en bloques distintos cuenta dos veces. Con un solo bloque el recuento es exacto.
+    Da las filas, las coincidencias por PK en el destino, los textos que no son del tipo de su columna y los avisos. Una
+    clave repetida en bloques distintos cuenta dos veces.
     """
-    from util_bbdd.bulk.preview import count_matches as count_pk_matches
-
-    rows = [0]
-    matches = 0
-    table, pk = prepared["table"], prepared["pk"]
-    with closing(_mapped_chunks(frames, prepared, options, rows)) as chunks:
-        for chunk in chunks:
-            if count_matches:
-                matches += count_pk_matches(prepared["engine"], table, _keys(chunk, pk), pk)
-    return rows[0], matches if count_matches else None
+    chunks = frames()
+    try:
+        return prepared["crud"].preview_from_chunks(
+            chunks, _qualified(prepared["schema"], options.table), **_preview_arguments(options)
+        )
+    finally:
+        _close(chunks)
 
 
-def _keys(frame: Any, pk: list[str]) -> list[tuple[Any, ...]]:
-    return [tuple(None if v != v else v for v in row) for row in frame[pk].itertuples(index=False)]
+def _timezone_dropped(scanned: Any) -> list[str]:
+    """Columnas sin zona que recibirán fechas con ella: se guarda la hora local (``timezone_policy="naive"``)."""
+    return [
+        str(column)
+        for warning in scanned.warnings
+        if warning.code == "BULK_PREVIEW_TIMEZONE_DROPPED"
+        for column in warning.params["columns"]
+    ]
 
 
 def structure_hash(prepared: dict[str, Any], options: BulkOptions) -> str:
@@ -328,8 +342,8 @@ def build_bulk_preview(
     try:
         frame, crud, table, pk = prepared["frame"], prepared["crud"], prepared["table"], prepared["pk"]
         target_rows, count_seconds = _timed_count(prepared["engine"], table) if options.verify_counts else (None, None)
-        counting = _counts_pk(table, options, frame, pk) and not prepared["errors"]
-        rows, matches = _scan(frames, prepared, options, counting)
+        scanned = _scan(frames, prepared, options)
+        rows = scanned.rows
         plan = crud.parallel_plan(options.operation, rows)
         sql_file: str | None = None
         sample = frame.head(SQL_SAMPLE_ROWS)
@@ -348,7 +362,9 @@ def build_bulk_preview(
             "ignored_columns": prepared["mapping"]["ignored"],
             "primary_key": pk,
             "errors": prepared["errors"],
-            "matches": matches,
+            "matches": scanned.matches,
+            "unconvertible": [{"column": name, "rows": total} for name, total in scanned.unconvertible.items()],
+            "timezone_dropped": _timezone_dropped(scanned),
             "target_rows": target_rows,
             "verify_counts": options.verify_counts,
             "parallel": {"workers": plan.workers, "reasons": list(plan.reasons), "atomic": plan.atomic},
@@ -543,11 +559,6 @@ def _excluded(table: Any, options: BulkOptions) -> set[str]:
     return set()
 
 
-def _counts_pk(table: Any, options: BulkOptions, frame: Any, pk: list[str]) -> bool:
-    """Si se cuentan coincidencias por PK: el fichero la trae (un insert puede no traerla) y no se excluye."""
-    return bool(pk) and set(pk) <= set(frame.columns) and not (set(pk) & _excluded(table, options))
-
-
 def _identity_always(table: Any, columns: Iterable[str]) -> list[str]:
     """Columnas cargadas que son ``GENERATED ALWAYS AS IDENTITY`` (PostgreSQL): sin ``override_identity``, falla."""
     loaded = set(columns)
@@ -619,14 +630,10 @@ def run_bulk(
             raise StructureChangedError()
         if prepared["errors"]:
             raise FileInvalidError(Msg("integrations.bulk.file_invalid", reason="; ".join(prepared["errors"])))
-        frame, table, pk, engine = prepared["frame"], prepared["table"], prepared["pk"], prepared["engine"]
-        # Solo update/delete: ahí las coincidencias deciden (``MatchesChangedError``, ``verify``). Como en la vista
-        # previa, sin la PK en el fichero no se cuentan.
-        scanned, matches = (
-            _scan(frames, prepared, options, True)
-            if options.operation != "insert" and _counts_pk(table, options, frame, pk)
-            else (None, None)
-        )
+        table, engine = prepared["table"], prepared["engine"]
+        # Solo update/delete: ahí las coincidencias deciden (``MatchesChangedError``, ``verify``).
+        scanned = _scan(frames, prepared, options) if options.operation != "insert" else None
+        matches = scanned.matches if scanned is not None else None
         if options.operation != "insert" and expected_matches is not None and matches != expected_matches:
             raise MatchesChangedError(f"{matches}")
         before = _count(engine, table) if options.verify_counts else None
@@ -634,7 +641,7 @@ def run_bulk(
             _rebuild_script(engine, table, outputs_dir)
         crud, sink = _bulk_crud(engine, options, outputs_dir)
         try:
-            planned = expected_rows if expected_rows is not None else scanned
+            planned = expected_rows if expected_rows is not None else (scanned.rows if scanned is not None else None)
             rows, error, cancelled = _load(crud, frames, prepared, options, progress, planned)
         finally:
             sink.close()
@@ -716,6 +723,7 @@ def _bulk_crud(engine: Any, options: BulkOptions, outputs_dir: Path) -> tuple[An
             max_rejects=options.max_rejects if options.on_error == "isolate" else None,
         ),
         parallel=_parallel(options),
+        execution=_execution(options),
     )
     return crud, sink
 
