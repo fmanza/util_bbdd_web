@@ -4086,13 +4086,13 @@
             "type": "integer"
           },
           "kind": {
-            "description": "``run_finished``: una ejecución propia terminó",
+            "description": "``run_finished``: una ejecución propia terminó; ``schedule_disabled``: una programación se desactivó",
             "title": "Kind",
             "type": "string"
           },
           "params": {
             "additionalProperties": true,
-            "description": "``operation``, ``project_id``, ``project_name``, ``status``, ``error_code``, ``duration_seconds``",
+            "description": "``operation``, ``project_id``, ``project_name`` y, según ``kind``, ``status``, ``error_code`` y ``duration_seconds``, o ``preset_name``",
             "title": "Params",
             "type": "object"
           },
@@ -6409,6 +6409,18 @@
             "title": "Relaunched From Exists",
             "type": "boolean"
           },
+          "schedule_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ejecución guardada cuya programación la lanzó (null: a mano)",
+            "title": "Schedule Name"
+          },
           "site_url": {
             "anyOf": [
               {
@@ -6521,6 +6533,7 @@
           "size_bytes",
           "artifacts_count",
           "relaunched_from",
+          "schedule_name",
           "my_role",
           "artifacts"
         ],
@@ -6776,6 +6789,18 @@
             ],
             "title": "Relaunched From"
           },
+          "schedule_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ejecución guardada cuya programación la lanzó (null: a mano)",
+            "title": "Schedule Name"
+          },
           "size_bytes": {
             "title": "Size Bytes",
             "type": "integer"
@@ -6848,7 +6873,8 @@
           "duration_seconds",
           "size_bytes",
           "artifacts_count",
-          "relaunched_from"
+          "relaunched_from",
+          "schedule_name"
         ],
         "title": "RunOut",
         "type": "object"
@@ -6872,6 +6898,214 @@
           "total"
         ],
         "title": "RunPage",
+        "type": "object"
+      },
+      "ScheduleCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "preset_id": {
+            "title": "Preset Id",
+            "type": "integer"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/ScheduleSpec"
+          }
+        },
+        "required": [
+          "preset_id",
+          "spec"
+        ],
+        "title": "ScheduleCreate",
+        "type": "object"
+      },
+      "ScheduleOut": {
+        "properties": {
+          "consecutive_failures": {
+            "description": "Lanzamientos fallidos seguidos; al tercero se desactiva",
+            "title": "Consecutive Failures",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Por qué no se lanzó la última vez o a qué espera, en el idioma de la petición (null si se lanzó)",
+            "title": "Last Error"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Último lanzamiento correcto",
+            "title": "Last Run At"
+          },
+          "last_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ejecución del último lanzamiento (null si ya no existe)",
+            "title": "Last Run Id"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Próximo lanzamiento (null si está desactivada)",
+            "title": "Next Run At"
+          },
+          "owner": {
+            "description": "Usuario en cuyo nombre se lanza: quien la guardó por última vez",
+            "title": "Owner",
+            "type": "string"
+          },
+          "preset_id": {
+            "title": "Preset Id",
+            "type": "integer"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/ScheduleSpec"
+          }
+        },
+        "required": [
+          "id",
+          "preset_id",
+          "spec",
+          "enabled",
+          "owner",
+          "next_run_at",
+          "last_run_at",
+          "last_run_id",
+          "last_error",
+          "consecutive_failures"
+        ],
+        "title": "ScheduleOut",
+        "type": "object"
+      },
+      "ScheduleSpec": {
+        "additionalProperties": false,
+        "description": "Periodicidad completa: al cambiarla se envía entera.",
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "description": "Día del mes; solo con ``monthly``. Un mes más corto usa su último día",
+                "maximum": 31.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "kind": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "time": {
+            "description": "Hora local ``HH:MM``",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Time",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "Zona IANA, p. ej. ``Europe/Madrid``",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          },
+          "weekday": {
+            "anyOf": [
+              {
+                "description": "Día de la semana (0 = lunes); solo con ``weekly``",
+                "maximum": 6.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekday"
+          }
+        },
+        "required": [
+          "kind",
+          "time",
+          "timezone"
+        ],
+        "title": "ScheduleSpec",
+        "type": "object"
+      },
+      "ScheduleUpdate": {
+        "additionalProperties": false,
+        "description": "Al menos un campo; quien la guarda pasa a ser en cuyo nombre se lanza.",
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ScheduleUpdate",
         "type": "object"
       },
       "SchemaDiffOut": {
@@ -13773,6 +14007,231 @@
         "summary": "Lanzar ejecución",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/schedules": {
+      "get": {
+        "description": "Con su próximo lanzamiento y el resultado del último.",
+        "operationId": "list_schedules_api_v1_projects__project_id__schedules_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleOut"
+                  },
+                  "title": "Response List Schedules Api V1 Projects  Project Id  Schedules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ejecuciones programadas",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "post": {
+        "description": "Una por ejecución guardada; se lanza en nombre de quien la programa.",
+        "operationId": "create_schedule_api_v1_projects__project_id__schedules_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Rol inferior a editor o CSRF no válido"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "409": {
+            "description": "La ejecución guardada ya está programada"
+          },
+          "422": {
+            "description": "Periodicidad o zona horaria no válidas"
+          }
+        },
+        "summary": "Programar una ejecución guardada",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/schedules/{schedule_id}": {
+      "delete": {
+        "description": "La ejecución guardada y las que lanzó se conservan.",
+        "operationId": "delete_schedule_api_v1_projects__project_id__schedules__schedule_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "schedule_id",
+            "required": true,
+            "schema": {
+              "title": "Schedule Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Rol inferior a editor o CSRF no válido"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quitar una programación",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "patch": {
+        "description": "Periodicidad y/o activación; pone a cero los fallos y pasa a lanzarse en nombre de quien la cambia.",
+        "operationId": "update_schedule_api_v1_projects__project_id__schedules__schedule_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "schedule_id",
+            "required": true,
+            "schema": {
+              "title": "Schedule Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Rol inferior a editor o CSRF no válido"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "422": {
+            "description": "Periodicidad o zona horaria no válidas"
+          }
+        },
+        "summary": "Cambiar una programación",
+        "tags": [
+          "schedules"
         ]
       }
     },

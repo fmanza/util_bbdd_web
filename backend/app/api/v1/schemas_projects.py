@@ -170,6 +170,7 @@ class RunOut(BaseModel):
     size_bytes: int
     artifacts_count: int
     relaunched_from: str | None
+    schedule_name: str | None = Field(description="Ejecución guardada cuya programación la lanzó (null: a mano)")
 
 
 class RunDetailOut(RunOut):

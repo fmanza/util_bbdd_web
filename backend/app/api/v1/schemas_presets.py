@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic_core import PydanticCustomError
 
 PresetName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
@@ -35,9 +36,9 @@ class PresetCreate(BaseModel):
     @model_validator(mode="after")
     def _one_source(self) -> PresetCreate:
         if (self.from_run is None) == (self.operation is None):
-            raise ValueError("Indica operation (con params) o from_run, no los dos")
+            raise PydanticCustomError("api.preset_one_source", "api.preset_one_source")
         if self.from_run is not None and self.params is not None:
-            raise ValueError("Con from_run no se envían params")
+            raise PydanticCustomError("api.preset_params_with_run", "api.preset_params_with_run")
         return self
 
 

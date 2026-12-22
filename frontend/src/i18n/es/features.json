@@ -262,7 +262,8 @@
           "update": "Edición de conexión",
           "delete": "Borrado de conexión",
           "test": "Prueba de conexión",
-          "readiness": "Readiness"
+          "readiness": "Readiness",
+          "params_migrate": "Parámetros de conexión convertidos"
         },
         "allowlist": {
           "create": "Destino permitido",
@@ -279,13 +280,19 @@
           "connection_remove": "Conexión quitada",
           "preset_create": "Ejecución guardada",
           "preset_update": "Ejecución guardada cambiada",
-          "preset_delete": "Ejecución guardada borrada"
+          "preset_delete": "Ejecución guardada borrada",
+          "schedule_create": "Programación creada",
+          "schedule_update": "Programación cambiada",
+          "schedule_delete": "Programación quitada",
+          "schedule_disable": "Programación desactivada por fallos",
+          "runs_delete": "Ejecuciones del proyecto eliminadas"
         },
         "run": {
           "create": "Ejecución lanzada",
           "cancel": "Ejecución cancelada",
           "purge": "Ejecución purgada",
-          "limits_update": "Límites de las ejecuciones cambiados"
+          "limits_update": "Límites de las ejecuciones cambiados",
+          "delete": "Ejecución eliminada"
         },
         "sql": {
           "execute": "SQL libre"
@@ -295,6 +302,24 @@
           "create": "Query creada",
           "update": "Query editada",
           "delete": "Query borrada"
+        },
+        "role": {
+          "create": "Alta de rol",
+          "update": "Edición de rol",
+          "delete": "Borrado de rol"
+        },
+        "upload": {
+          "create": "Fichero subido",
+          "delete": "Fichero borrado"
+        },
+        "template": {
+          "create": "Plantilla añadida",
+          "update": "Plantilla cambiada",
+          "delete": "Plantilla borrada"
+        },
+        "storage": {
+          "update": "Ajustes de almacenamiento cambiados",
+          "maintenance": "Mantenimiento de almacenamiento pedido"
         }
       },
       "search": "Buscar por acción, actor, objetivo o IP"
@@ -1257,7 +1282,8 @@
       "removedClose": "Cerrar el aviso",
       "columnLength": "{{type}} · n = longitud de la columna",
       "enumCheck": "{{type}} · n = valor más largo; solo admite los valores del ENUM"
-    }
+    },
+    "scheduledBy": "Lanzada por la programación"
   },
   "explorer": {
     "open": "Explorar",
@@ -2009,6 +2035,48 @@
     "saveIntro": "Se guardan la operación y sus parámetros para lanzarla de nuevo desde la pestaña «Ejecuciones guardadas» del proyecto.",
     "savedAs": "Guardada como «{{name}}».",
     "viewAll": "Ver las ejecuciones guardadas"
+  },
+  "schedules": {
+    "column": "Programación",
+    "none": "Sin programar",
+    "open": "Programar",
+    "openLabel": "Programar {{name}}",
+    "title": "Programar «{{name}}»",
+    "intro": "Se lanza sola a la hora indicada, con tus permisos y tu cuota. Tras tres lanzamientos fallidos seguidos se desactiva y te avisa.",
+    "kind": "Periodicidad",
+    "kinds": {
+      "daily": "Cada día",
+      "weekly": "Cada semana",
+      "monthly": "Cada mes"
+    },
+    "summary": {
+      "daily": "Cada día a las {{time}}",
+      "weekly": "Cada {{weekday}} a las {{time}}",
+      "monthly": "El día {{day}} de cada mes a las {{time}}"
+    },
+    "weekday": "Día de la semana",
+    "weekdays": {
+      "0": "lunes",
+      "1": "martes",
+      "2": "miércoles",
+      "3": "jueves",
+      "4": "viernes",
+      "5": "sábado",
+      "6": "domingo"
+    },
+    "day": "Día del mes",
+    "dayHelp": "En un mes más corto se lanza el último día.",
+    "time": "Hora",
+    "timezone": "Zona horaria",
+    "noTimezone": "Ninguna zona coincide",
+    "enabled": "Activada",
+    "disabled": "Desactivada",
+    "owner": "Se lanza en nombre de {{name}}. Al guardar pasa a lanzarse en el tuyo.",
+    "remove": "Quitar programación",
+    "next": "Próxima: {{date}}",
+    "last": "Última: {{date}}",
+    "ownerSelf": "Se lanza en tu nombre.",
+    "removeBody": "Se quita la programación de «{{name}}». La ejecución guardada y las que ya lanzó se conservan."
   },
   "storage": {
     "title": "Almacenamiento",

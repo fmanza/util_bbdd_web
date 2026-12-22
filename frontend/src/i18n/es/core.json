@@ -217,7 +217,7 @@
     "labelUnread_one": "Notificaciones: {{count}} sin leer",
     "labelUnread_other": "Notificaciones: {{count}} sin leer",
     "markAll": "Marcar todas como leídas",
-    "empty": "No hay notificaciones. Aquí aparecen tus ejecuciones al terminar.",
+    "empty": "No hay notificaciones. Aquí aparecen tus ejecuciones al terminar y tus programaciones si se desactivan solas.",
     "unreadMark": "sin leer",
     "preference": "Avisarme de mis ejecuciones",
     "notify": {
@@ -229,6 +229,7 @@
       "succeeded": "Correcta",
       "failed": "Fallida",
       "cancelled": "Cancelada"
-    }
+    },
+    "scheduleDisabled": "Programación desactivada: {{name}}"
   }
 }

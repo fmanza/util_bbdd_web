@@ -141,6 +141,7 @@ def _run_out(run: Run, artifacts_count: int) -> RunOut:
         size_bytes=run.size_bytes,
         artifacts_count=artifacts_count,
         relaunched_from=run.relaunched_from,
+        schedule_name=run.schedule_name,
     )
 
 

@@ -19,11 +19,12 @@ from typing import Final
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from app.db.models import Notification, Run, User, utcnow
+from app.db.models import Notification, Run, RunSchedule, User, utcnow
 
 logger = logging.getLogger(__name__)
 
 RUN_FINISHED: Final = "run_finished"
+SCHEDULE_DISABLED: Final = "schedule_disabled"
 #: Con ``long``, se avisa de las ejecuciones que duran al menos esto (D-10) y de todos los fallos.
 LONG_RUN: Final = timedelta(minutes=1)
 #: Las notificaciones se purgan a los 90 días, con la retención del worker.
@@ -89,6 +90,26 @@ def _build(db: Session, run: Run) -> Notification | None:
         },
     )
     return notification
+
+
+def notify_schedule_disabled(db: Session, schedule: RunSchedule) -> None:
+    """Añade (sin commit) el aviso de que ``schedule`` se desactivó sola (M3), salvo con la preferencia ``none``."""
+    owner = schedule.owner
+    if not owner.is_active or owner.notify_runs == "none":
+        return
+    project = schedule.preset.project
+    db.add(
+        Notification(
+            user_id=owner.id,
+            kind=SCHEDULE_DISABLED,
+            params={
+                "operation": schedule.preset.operation,
+                "preset_name": schedule.preset.name,
+                "project_id": project.id,
+                "project_name": project.name,
+            },
+        )
+    )
 
 
 @dataclass(frozen=True)

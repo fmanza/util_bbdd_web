@@ -217,7 +217,7 @@
     "labelUnread_one": "Notifications: {{count}} unread",
     "labelUnread_other": "Notifications: {{count}} unread",
     "markAll": "Mark all as read",
-    "empty": "No notifications. Your runs show up here when they finish.",
+    "empty": "No notifications. Your runs show up here when they finish, and your schedules if they are disabled automatically.",
     "unreadMark": "unread",
     "preference": "Notify me about my runs",
     "notify": {
@@ -229,6 +229,7 @@
       "succeeded": "Succeeded",
       "failed": "Failed",
       "cancelled": "Cancelled"
-    }
+    },
+    "scheduleDisabled": "Schedule disabled: {{name}}"
   }
 }

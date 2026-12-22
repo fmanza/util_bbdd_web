@@ -60,6 +60,20 @@ editores y propietarios; los lectores solo las ven.
 
 <a id="artefactos"></a>
 
+### Programarlas
+
+Con **Programar**, un editor hace que una ejecución guardada se lance sola cada día, cada semana o cada mes, a la hora
+y en la zona horaria que elija. La tabla muestra la próxima y la última.
+
+- Se lanza **en nombre de quien guardó la programación**, con los permisos, la cuota y los límites que tenga en ese
+  momento. Si otro editor la cambia, pasa a lanzarse en el suyo.
+- Si tienes la cola llena, espera a que haya sitio. Si pasa más de una hora (también con el servicio parado), o si la
+  ejecución anterior sigue en marcha, ese lanzamiento se omite y se espera al siguiente. La tabla dice por qué.
+- Tras **tres lanzamientos fallidos seguidos** (por ejemplo, porque se quitó una conexión del proyecto) se desactiva y
+  avisa en la campana, salvo que tengas los avisos en *Ninguna*. Corrige la causa y vuelve a activarla.
+- En un mes sin el día elegido se lanza el último día. Si el cambio de hora se salta la hora elegida, se lanza una hora
+  más tarde; si la repite, solo la primera vez.
+
 ## Artefactos
 
 La lista enseña los ficheros con su tipo y tamaño, y la vista previa del elegido: SQL y JSON con resaltado y

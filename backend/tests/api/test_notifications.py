@@ -244,3 +244,10 @@ def test_deleting_the_run_keeps_the_notification_without_link(
     items = user_client.get(NOTIFICATIONS).json()["items"]
     assert len(items) == 1 and items[0]["run_id"] is None
     assert items[0]["params"]["project_id"] == project["id"]
+
+
+@pytest.mark.parametrize("body", [{}, {"ids": [1], "all": True}])
+def test_read_needs_ids_or_all_and_says_so(user_client: TestClient, body: dict[str, object]) -> None:
+    response = user_client.post(f"{NOTIFICATIONS}/read", json=body, headers={"Accept-Language": "en"})
+    assert response.status_code == 422
+    assert "Specify which notifications or mark them all, not both" in response.text

@@ -318,6 +318,8 @@ class Run(Base):
     size_bytes: Mapped[int] = mapped_column(default=0)
     manifest: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     relaunched_from: Mapped[str | None] = mapped_column(String(26), default=None)
+    #: Nombre de la ejecución guardada cuya programación la lanzó (M3); se conserva aunque se borre.
+    schedule_name: Mapped[str | None] = mapped_column(String(100), default=None)
 
     project: Mapped[Project] = relationship(lazy="joined")
     user: Mapped[User | None] = relationship(lazy="joined")
@@ -428,6 +430,38 @@ class RunPreset(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
 
     creator: Mapped[User | None] = relationship(lazy="joined")
+    project: Mapped[Project] = relationship()
+
+
+class RunSchedule(Base):
+    """Programación de una ejecución guardada (M3): cada día, semana o mes a una hora de ``timezone``.
+
+    La lanza el worker en nombre de ``owner`` (quien la guardó por última vez). ``next_run_at`` (UTC) es ``None`` si
+    está desactivada. ``last_error`` (``Msg.to_dict()``, ADR-015) dice por qué no se lanzó la última vez.
+    """
+
+    __tablename__ = "run_schedules"
+    __table_args__ = (CheckConstraint("kind IN ('daily', 'weekly', 'monthly')", name="kind"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    preset_id: Mapped[int] = mapped_column(ForeignKey("run_presets.id", ondelete="CASCADE"), unique=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(8))
+    time: Mapped[str] = mapped_column(String(5))
+    weekday: Mapped[int | None] = mapped_column(default=None)
+    day: Mapped[int | None] = mapped_column(default=None)
+    timezone: Mapped[str] = mapped_column(String(64))
+    enabled: Mapped[bool] = mapped_column(default=True)
+    next_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), default=None, index=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), default=None)
+    last_run_id: Mapped[str | None] = mapped_column(ForeignKey("runs.id", ondelete="SET NULL"), default=None)
+    last_error: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True), default=None)
+    consecutive_failures: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
+
+    preset: Mapped[RunPreset] = relationship(lazy="joined")
+    owner: Mapped[User] = relationship(lazy="joined")
 
 
 class Upload(Base):

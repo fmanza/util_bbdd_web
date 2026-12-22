@@ -8,7 +8,7 @@ El bucle reclama hasta ``UBW_WORKER_CONCURRENCY`` jobs (o lo que fije un admin, 
 cancelaciones, timeouts y el tope de memoria por job terminando el subproceso, cierra como ``worker_crash`` los hijos
 que mueren sin estado final (``out_of_memory`` si los mató el OOM del cgroup), recupera huérfanos de un worker
 anterior (y, si era un volcado que dejó constraints desactivadas, encola su restauración) y aplica la retención del workspace y la purga por cuota (al arrancar, cada hora y cuando un admin pulsa
-«Aplicar ahora»), con los ajustes efectivos de ADR-012. Termina limpio con ``SIGTERM``/``SIGINT``:
+«Aplicar ahora»), con los ajustes efectivos de ADR-012. También lanza las ejecuciones programadas a su hora (M3). Termina limpio con ``SIGTERM``/``SIGINT``:
 los jobs en curso se terminan y quedan como ``interrupted``.
 """
 
@@ -41,6 +41,7 @@ from app.domain.identity.audit import RequestContext
 from app.domain.runs.dumps import enqueue_automatic_restore
 from app.domain.runs.limit_settings import effective_limits
 from app.domain.runs.limits import format_duration, idle_timeout, job_timeout
+from app.domain.runs.schedules import fire_due
 from app.domain.runs.service import apply_retention
 from app.domain.storage.purge import purge_over_quota
 from app.domain.storage.settings import effective_settings, maintenance_requested_since
@@ -399,11 +400,20 @@ class Worker:
             self.children[run_id] = _Child(process=process, started=time.monotonic(), operation=operation)
             logger.info("Job lanzado", extra={"run_id": run_id, "pid": process.pid})
 
+    def schedules(self) -> None:
+        """Encola las ejecuciones programadas cuya hora ha llegado (M3)."""
+        try:
+            with new_session() as db:
+                fire_due(db, settings=self._limits(time.monotonic()), ctx=WORKER_CONTEXT)
+        except Exception as exc:  # una programación nunca debe parar el worker
+            logger.error("Fallo lanzando las programaciones", extra={"exc_type": type(exc).__name__})
+
     def tick(self) -> None:
         with new_session() as db:
             queue.heartbeat(db, self.id, list(self.children))
         self.reap()
         self.enforce()
+        self.schedules()
         self.claim()
         self.maintenance()
 

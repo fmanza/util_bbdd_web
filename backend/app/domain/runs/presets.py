@@ -208,9 +208,16 @@ def delete_preset(db: Session, user: User, membership: Membership, preset: RunPr
 
 
 def launch(
-    db: Session, user: User, membership: Membership, preset: RunPreset, *, settings: Settings, ctx: RequestContext
+    db: Session,
+    user: User,
+    membership: Membership,
+    preset: RunPreset,
+    *,
+    settings: Settings,
+    ctx: RequestContext,
+    schedule_id: int | None = None,
 ) -> Run:
-    """Encola una ejecución con la operación y los parámetros guardados.
+    """Encola una ejecución con la operación y los parámetros guardados (``schedule_id``: la lanza su programación, M3).
 
     Raises:
         PresetOperationError, RunParamsError: La ejecución guardada ya no es válida (422).
@@ -220,5 +227,5 @@ def launch(
     _spec(preset.operation)
     return service.enqueue(
         db, user, membership, operation=preset.operation, params=dict(preset.params), settings=settings, ctx=ctx,
-        preset_id=preset.id,
+        preset_id=preset.id, schedule_id=schedule_id, schedule_name=preset.name if schedule_id is not None else None,
     )  # fmt: skip

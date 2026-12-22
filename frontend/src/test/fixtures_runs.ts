@@ -36,6 +36,7 @@ export const RUN: Run = {
   size_bytes: 0,
   artifacts_count: 0,
   relaunched_from: null,
+  schedule_name: null,
 };
 
 export const RUN_DETAIL: RunDetail = {

@@ -1375,6 +1375,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ejecuciones programadas
+         * @description Con su próximo lanzamiento y el resultado del último.
+         */
+        get: operations["list_schedules_api_v1_projects__project_id__schedules_get"];
+        put?: never;
+        /**
+         * Programar una ejecución guardada
+         * @description Una por ejecución guardada; se lanza en nombre de quien la programa.
+         */
+        post: operations["create_schedule_api_v1_projects__project_id__schedules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/schedules/{schedule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Quitar una programación
+         * @description La ejecución guardada y las que lanzó se conservan.
+         */
+        delete: operations["delete_schedule_api_v1_projects__project_id__schedules__schedule_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar una programación
+         * @description Periodicidad y/o activación; pone a cero los fallos y pasa a lanzarse en nombre de quien la cambia.
+         */
+        patch: operations["update_schedule_api_v1_projects__project_id__schedules__schedule_id__patch"];
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/sql": {
         parameters: {
             query?: never;
@@ -3909,12 +3957,12 @@ export interface components {
             id: number;
             /**
              * Kind
-             * @description ``run_finished``: una ejecución propia terminó
+             * @description ``run_finished``: una ejecución propia terminó; ``schedule_disabled``: una programación se desactivó
              */
             kind: string;
             /**
              * Params
-             * @description ``operation``, ``project_id``, ``project_name``, ``status``, ``error_code``, ``duration_seconds``
+             * @description ``operation``, ``project_id``, ``project_name`` y, según ``kind``, ``status``, ``error_code`` y ``duration_seconds``, o ``preset_name``
              */
             params: {
                 [key: string]: unknown;
@@ -4894,6 +4942,11 @@ export interface components {
              */
             relaunched_from_exists: boolean;
             /**
+             * Schedule Name
+             * @description Ejecución guardada cuya programación la lanzó (null: a mano)
+             */
+            schedule_name: string | null;
+            /**
              * Site Url
              * @description URL firmada y temporal del sitio HTML generado (para el iframe con origen opaco)
              */
@@ -5006,6 +5059,11 @@ export interface components {
             project_name: string;
             /** Relaunched From */
             relaunched_from: string | null;
+            /**
+             * Schedule Name
+             * @description Ejecución guardada cuya programación la lanzó (null: a mano)
+             */
+            schedule_name: string | null;
             /** Size Bytes */
             size_bytes: number;
             /** Started At */
@@ -5026,6 +5084,91 @@ export interface components {
             items: components["schemas"]["RunOut"][];
             /** Total */
             total: number;
+        };
+        /** ScheduleCreate */
+        ScheduleCreate: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Preset Id */
+            preset_id: number;
+            spec: components["schemas"]["ScheduleSpec"];
+        };
+        /** ScheduleOut */
+        ScheduleOut: {
+            /**
+             * Consecutive Failures
+             * @description Lanzamientos fallidos seguidos; al tercero se desactiva
+             */
+            consecutive_failures: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Id */
+            id: number;
+            /**
+             * Last Error
+             * @description Por qué no se lanzó la última vez o a qué espera, en el idioma de la petición (null si se lanzó)
+             */
+            last_error: string | null;
+            /**
+             * Last Run At
+             * @description Último lanzamiento correcto
+             */
+            last_run_at: string | null;
+            /**
+             * Last Run Id
+             * @description Ejecución del último lanzamiento (null si ya no existe)
+             */
+            last_run_id: string | null;
+            /**
+             * Next Run At
+             * @description Próximo lanzamiento (null si está desactivada)
+             */
+            next_run_at: string | null;
+            /**
+             * Owner
+             * @description Usuario en cuyo nombre se lanza: quien la guardó por última vez
+             */
+            owner: string;
+            /** Preset Id */
+            preset_id: number;
+            spec: components["schemas"]["ScheduleSpec"];
+        };
+        /**
+         * ScheduleSpec
+         * @description Periodicidad completa: al cambiarla se envía entera.
+         */
+        ScheduleSpec: {
+            /** Day */
+            day?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily" | "weekly" | "monthly";
+            /**
+             * Time
+             * @description Hora local ``HH:MM``
+             */
+            time: string;
+            /**
+             * Timezone
+             * @description Zona IANA, p. ej. ``Europe/Madrid``
+             */
+            timezone: string;
+            /** Weekday */
+            weekday?: number | null;
+        };
+        /**
+         * ScheduleUpdate
+         * @description Al menos un campo; quien la guarda pasa a ser en cuyo nombre se lanza.
+         */
+        ScheduleUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
+            spec?: components["schemas"]["ScheduleSpec"] | null;
         };
         /**
          * SchemaDiffOut
@@ -10069,6 +10212,218 @@ export interface operations {
             };
             /** @description Demasiadas ejecuciones en cola */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_schedules_api_v1_projects__project_id__schedules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOut"][];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no eres miembro del proyecto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_schedule_api_v1_projects__project_id__schedules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol inferior a editor o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no eres miembro del proyecto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La ejecución guardada ya está programada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Periodicidad o zona horaria no válidas */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_schedule_api_v1_projects__project_id__schedules__schedule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                schedule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol inferior a editor o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no eres miembro del proyecto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_schedule_api_v1_projects__project_id__schedules__schedule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                schedule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol inferior a editor o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no eres miembro del proyecto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Periodicidad o zona horaria no válidas */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

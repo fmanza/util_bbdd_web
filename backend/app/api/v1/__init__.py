@@ -26,6 +26,7 @@ from app.api.v1 import (
     projects,
     roles,
     runs,
+    schedules,
     sessions,
     templates,
     uploads,
@@ -44,6 +45,7 @@ router.include_router(admin_allowlist.router)
 router.include_router(projects.router)
 router.include_router(runs.project_router)
 router.include_router(presets.project_router)
+router.include_router(schedules.project_router)
 router.include_router(notifications.router)
 router.include_router(runs.router)
 router.include_router(operations.router)

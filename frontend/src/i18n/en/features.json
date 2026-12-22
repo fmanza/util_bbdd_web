@@ -262,7 +262,8 @@
           "update": "Connection edited",
           "delete": "Connection deleted",
           "test": "Connection test",
-          "readiness": "Readiness"
+          "readiness": "Readiness",
+          "params_migrate": "Connection parameters converted"
         },
         "allowlist": {
           "create": "Target allowed",
@@ -279,13 +280,19 @@
           "connection_remove": "Connection removed",
           "preset_create": "Run saved",
           "preset_update": "Saved run changed",
-          "preset_delete": "Saved run deleted"
+          "preset_delete": "Saved run deleted",
+          "schedule_create": "Schedule created",
+          "schedule_update": "Schedule changed",
+          "schedule_delete": "Schedule removed",
+          "schedule_disable": "Schedule disabled after failures",
+          "runs_delete": "Project runs deleted"
         },
         "run": {
           "create": "Run launched",
           "cancel": "Run cancelled",
           "purge": "Run purged",
-          "limits_update": "Run limits changed"
+          "limits_update": "Run limits changed",
+          "delete": "Run deleted"
         },
         "sql": {
           "execute": "Free SQL"
@@ -295,6 +302,24 @@
           "create": "Query created",
           "update": "Query edited",
           "delete": "Query deleted"
+        },
+        "role": {
+          "create": "Role created",
+          "update": "Role edited",
+          "delete": "Role deleted"
+        },
+        "upload": {
+          "create": "File uploaded",
+          "delete": "File deleted"
+        },
+        "template": {
+          "create": "Template added",
+          "update": "Template changed",
+          "delete": "Template deleted"
+        },
+        "storage": {
+          "update": "Storage settings changed",
+          "maintenance": "Storage maintenance requested"
         }
       },
       "search": "Search by action, actor, target or IP"
@@ -1257,7 +1282,8 @@
       "removedClose": "Close the notice",
       "columnLength": "{{type}} · n = column length",
       "enumCheck": "{{type}} · n = longest value; only accepts the ENUM values"
-    }
+    },
+    "scheduledBy": "Launched by schedule"
   },
   "explorer": {
     "open": "Explore",
@@ -2009,6 +2035,48 @@
     "saveIntro": "The operation and its parameters are saved so you can launch it again from the project's “Saved runs” tab.",
     "savedAs": "Saved as “{{name}}”.",
     "viewAll": "View saved runs"
+  },
+  "schedules": {
+    "column": "Schedule",
+    "none": "Not scheduled",
+    "open": "Schedule",
+    "openLabel": "Schedule {{name}}",
+    "title": "Schedule “{{name}}”",
+    "intro": "It launches by itself at the given time, with your permissions and your quota. After three failed launches in a row it is disabled and you are notified.",
+    "kind": "Frequency",
+    "kinds": {
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month"
+    },
+    "summary": {
+      "daily": "Every day at {{time}}",
+      "weekly": "Every {{weekday}} at {{time}}",
+      "monthly": "On day {{day}} of every month at {{time}}"
+    },
+    "weekday": "Day of the week",
+    "weekdays": {
+      "0": "Monday",
+      "1": "Tuesday",
+      "2": "Wednesday",
+      "3": "Thursday",
+      "4": "Friday",
+      "5": "Saturday",
+      "6": "Sunday"
+    },
+    "day": "Day of the month",
+    "dayHelp": "In a shorter month it launches on the last day.",
+    "time": "Time",
+    "timezone": "Time zone",
+    "noTimezone": "No matching time zone",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "owner": "It launches on behalf of {{name}}. If you save, it will launch on yours.",
+    "remove": "Remove schedule",
+    "next": "Next: {{date}}",
+    "last": "Last: {{date}}",
+    "ownerSelf": "It launches on your behalf.",
+    "removeBody": "The schedule of “{{name}}” will be removed. The saved run and the runs it already launched are kept."
   },
   "storage": {
     "title": "Storage",

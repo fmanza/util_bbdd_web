@@ -61,6 +61,24 @@ class PresetConflictError(AppError):
     status = 409
 
 
+class ScheduleNotFoundError(AppError):
+    """La programación no existe o es de otro proyecto."""
+
+    status = 404
+
+
+class ScheduleConflictError(AppError):
+    """La ejecución guardada ya tiene una programación."""
+
+    status = 409
+
+
+class ScheduleSpecError(AppError):
+    """Periodicidad o zona horaria no válidas, o programación que ya no se puede lanzar."""
+
+    status = 422
+
+
 class PresetOperationError(AppError):
     """La operación no se puede guardar ni lanzar desde una ejecución guardada (sin formulario: escrituras en destino)."""
 

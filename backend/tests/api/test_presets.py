@@ -155,3 +155,18 @@ def test_outsiders_get_404(user_client: TestClient, project: dict[str, object], 
     assert outsider.post(f"{url}/runs").status_code == 404
     other = new_project(outsider, "De Luis")
     assert outsider.post(f"/api/v1/projects/{other['id']}/presets/{saved['id']}/runs").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [
+        ({"name": "x"}, "Indica la operación con sus parámetros"),
+        ({"name": "x", "from_run": "0" * 26, "params": {}}, "Al copiar una ejecución no se envían parámetros"),
+    ],
+)
+def test_incoherent_source_says_why(
+    user_client: TestClient, project: dict[str, object], body: dict[str, object], reason: str
+) -> None:
+    response = user_client.post(_presets(project), json=body)
+    assert response.status_code == 422
+    assert reason in response.text

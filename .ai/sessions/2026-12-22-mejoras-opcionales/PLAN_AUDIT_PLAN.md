@@ -479,3 +479,34 @@ Desviaciones del PLAN (justificadas):
   cancelaciones avisan según la preferencia (`long`: si duró más de 1 minuto).
 - Los textos de la campana van en `core.json`: la cabecera está en el paquete inicial (`coreKeys.test.ts`).
 
+## IMPLEMENT — M3 ejecuciones programadas (2026-12-22)
+
+| Fichero | Cambio |
+|---|---|
+| `backend/app/db/models.py`, `alembic/versions/0022_run_schedules.py` (nuevo) | Tabla `run_schedules` (una por ejecución guardada) y `runs.schedule_name` |
+| `backend/app/domain/runs/schedules.py` (nuevo) | `next_run` (zoneinfo), alta, cambio, baja y `fire_due` (reserva por *compare-and-set*, omisiones, fallos y desactivación) |
+| `backend/app/jobs/worker.py` | `schedules()` en cada `tick`, antes de `claim`; nunca para el worker |
+| `backend/app/domain/runs/{presets,service,errors}.py`, `domain/notifications.py`, `domain/identity/audit.py`, `i18n/catalog/runs.py` | `schedule_id` en la auditoría de `run.create`, aviso `schedule_disabled`, `project.schedule_*` |
+| `backend/app/api/v1/{schedules,schemas_schedules}.py` (nuevos), `runs.py`, `schemas*.py` | CRUD bajo `/projects/{id}/schedules`; `schedule_name` en `RunOut` |
+| `frontend/src/features/schedules/` (nuevo), `PresetsTab.tsx`, `RunDetailPage.tsx`, `NotificationBell.tsx`, i18n | Columna «Programación», diálogo «Programar», origen en el detalle y aviso en la campana |
+| Pruebas | `test_schedules_next_run.py`, `test_schedules.py`, `schedules.test.tsx` |
+| Documentación | Ayuda es/en, `CHANGELOG.md`, `ROADMAP.md`, `deployment.md` |
+
+Desviaciones y concreciones del PLAN:
+
+- Una programación por ejecución guardada (`409` si ya tiene): una sola celda y un solo diálogo. Campos `time`,
+  `weekday` y `day` en columnas en vez de `spec` JSON; sin `kind = cron` (D-4). El intervalo mínimo (D-5) se cumple solo.
+- D-6 «solo el siguiente»: un disparo con menos de 1 h de retraso se lanza (un reinicio del worker no pierde la noche);
+  con más, se omite. Omitir (retraso o anterior activa) no cuenta como fallo.
+- Con la cola llena (`max_queued_per_user`, 5 por defecto) se reintenta durante esa hora sin contar como fallo: si no,
+  seis programaciones a la misma hora desactivarían la sexta a la tercera noche.
+- Los tres fallos seguidos son de lanzamiento. Una ejecución que se lanza y falla no cuenta: ya avisa M5.
+- `owner` es quien la guardó por última vez: nadie reactiva una programación con la cuota y los permisos de otro.
+- `last_error` guarda el `Msg` (ADR-015), no un código: la API lo da en el idioma de quien consulta.
+- Si el worker muere entre reservar y encolar, ese disparo se pierde; el orden contrario podría lanzarlo dos veces.
+
+Comprobaciones (2026-12-22, `build/logs/m3_*.txt`): estáticas y contrato sin diferencias; backend en seis partes
+simultáneas, 1394 passed y 14 skipped (con el bench), más las 57 de los validadores corregidos después; frontend 397
+passed (`--maxWorkers=8`: con un proceso por núcleo, en una máquina de 32, caducan esperas); zensical `--strict`; E2E
+25 specs en una instancia aparte, con `schedules.spec.ts` nuevo: el worker lanzó la programación a su hora
+(12:08:00.04). Migración `0022`: bajada a `0021` y subida, sin errores. AUDIT_CODE: `AUDIT_CODE_M3.md`.

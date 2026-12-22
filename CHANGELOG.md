@@ -5,6 +5,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Added
+
+- **Ejecuciones programadas** (M3): una ejecución guardada se puede lanzar sola cada día, semana o mes, a una hora de
+  la zona horaria elegida (*Proyecto › Ejecuciones guardadas › Programar*, rol `editor`). La lanza el worker en nombre
+  de quien guardó la programación, con sus permisos, su cuota y sus límites en ese momento. No se lanza si la anterior
+  sigue en marcha ni con más de una hora de retraso; tras tres lanzamientos fallidos seguidos se desactiva y avisa en
+  la campana. Las escrituras en una BD destino siguen sin poder programarse. API
+  `/api/v1/projects/{id}/schedules`; las ejecuciones llevan `schedule_name`. Migración `0022`.
+
+### Fixed
+
+- La auditoría mostraba la clave en vez del texto en 13 acciones (roles, plantillas, ficheros subidos,
+  almacenamiento, ejecuciones eliminadas y conversión de parámetros de conexión).
+- Marcar notificaciones o guardar una ejecución con una petición incoherente responde con el motivo, en español o
+  inglés, en vez de «Valor no válido».
+
 ### Changed
 
 - util_bbdd 9.4.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Retira el motor de tipos anterior de la

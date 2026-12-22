@@ -225,6 +225,16 @@ export function RunDetailPage() {
             </Text>
           </div>
         ))}
+        {run.schedule_name && (
+          <div>
+            <Text component="dt" size="xs" c="dimmed">
+              {t('runs.scheduledBy')}
+            </Text>
+            <Text component="dd" size="sm" m={0}>
+              {run.schedule_name}
+            </Text>
+          </div>
+        )}
         {run.relaunched_from && (
           <div>
             <Text component="dt" size="xs" c="dimmed">

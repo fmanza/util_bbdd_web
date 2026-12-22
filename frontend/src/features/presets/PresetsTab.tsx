@@ -8,7 +8,11 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatDateTime } from '../../components/format';
 import type { Column } from '../../components/tableState';
 import { canRole, type Project } from '../projects/useProjects';
+import { NO_CLIP_BADGE } from '../runs/results/badges';
 import { useOperations } from '../runs/useRuns';
+import { ScheduleModal } from '../schedules/ScheduleModal';
+import { ScheduleSummary } from '../schedules/ScheduleSummary';
+import { useSchedules } from '../schedules/useSchedules';
 import { type Preset, useDeletePreset, useLaunchPreset, usePresets, useRenamePreset } from './usePresets';
 
 const NAME_MAX = 100;
@@ -53,17 +57,20 @@ function RenameModal({
   );
 }
 
-/** Ejecuciones guardadas del proyecto (M2): lanzar, renombrar y borrar (editores); los lectores solo las ven. */
+/** Ejecuciones guardadas del proyecto (M2): lanzar, programar (M3), renombrar y borrar (editores); los lectores solo las ven. */
 export function PresetsTab({ project }: { project: Project }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const editor = canRole(project.my_role, 'editor');
   const presets = usePresets(project.id);
+  const schedules = useSchedules(project.id);
   const operations = useOperations();
   const launch = useLaunchPreset(project.id);
   const remove = useDeletePreset(project.id);
   const [renaming, setRenaming] = useState<Preset | null>(null);
   const [deleting, setDeleting] = useState<Preset | null>(null);
+  const [scheduling, setScheduling] = useState<Preset | null>(null);
+  const scheduleOf = (preset: Preset) => schedules.data?.find((s) => s.preset_id === preset.id);
   const title = (name: string) => operations.data?.find((op) => op.name === name)?.title ?? name;
 
   const columns: Column<Preset>[] = [
@@ -89,12 +96,12 @@ export function PresetsTab({ project }: { project: Project }) {
       header: t('presets.state'),
       cell: (preset) =>
         preset.valid ? (
-          <Badge variant="light" color="green">
+          <Badge variant="light" color="green" {...NO_CLIP_BADGE}>
             {t('presets.valid')}
           </Badge>
         ) : (
           <Stack gap={2}>
-            <Badge variant="light" color="orange">
+            <Badge variant="light" color="orange" {...NO_CLIP_BADGE}>
               {t('presets.invalid')}
             </Badge>
             <Text size="xs" c="dimmed">
@@ -102,6 +109,13 @@ export function PresetsTab({ project }: { project: Project }) {
             </Text>
           </Stack>
         ),
+    },
+    {
+      key: 'schedule',
+      header: t('schedules.column'),
+      sortable: true,
+      value: (preset) => scheduleOf(preset)?.next_run_at ?? '',
+      cell: (preset) => (schedules.data ? <ScheduleSummary schedule={scheduleOf(preset)} /> : null),
     },
     {
       key: 'created_at',
@@ -136,6 +150,15 @@ export function PresetsTab({ project }: { project: Project }) {
           <Button
             size="xs"
             variant="light"
+            disabled={!schedules.data}
+            aria-label={t('schedules.openLabel', { name: preset.name })}
+            onClick={() => setScheduling(preset)}
+          >
+            {t('schedules.open')}
+          </Button>
+          <Button
+            size="xs"
+            variant="light"
             aria-label={t('presets.renameLabel', { name: preset.name })}
             onClick={() => setRenaming(preset)}
           >
@@ -160,6 +183,7 @@ export function PresetsTab({ project }: { project: Project }) {
       <Text c="dimmed">{t('presets.intro')}</Text>
       {presets.isPending && <Loader aria-label={t('common.loading')} />}
       {presets.isError && <ErrorAlert error={presets.error} />}
+      {schedules.isError && <ErrorAlert error={schedules.error} />}
       {launch.isError && <ErrorAlert error={launch.error} />}
       {remove.isError && <ErrorAlert error={remove.error} />}
       {presets.data && (
@@ -171,7 +195,7 @@ export function PresetsTab({ project }: { project: Project }) {
           columns={columns}
           rowKey={(preset) => preset.id}
           rows={presets.data}
-          minWidth={720}
+          minWidth={900}
         />
       )}
       {renaming && (
@@ -180,6 +204,15 @@ export function PresetsTab({ project }: { project: Project }) {
           projectId={project.id}
           preset={renaming}
           onClose={() => setRenaming(null)}
+        />
+      )}
+      {scheduling && (
+        <ScheduleModal
+          key={scheduling.id}
+          projectId={project.id}
+          preset={scheduling}
+          schedule={scheduleOf(scheduling)}
+          onClose={() => setScheduling(null)}
         />
       )}
       <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title={t('presets.deleteTitle')}>

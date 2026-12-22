@@ -30,6 +30,7 @@ const BROKEN: Preset = {
 const ROUTES = {
   'GET /api/v1/projects/5': { body: PROJECT },
   'GET /api/v1/projects/5/presets': { body: [PRESET, BROKEN] },
+  'GET /api/v1/projects/5/schedules': { body: [] },
   'GET /api/v1/operations': { body: [NOOP] },
 };
 

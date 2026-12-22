@@ -153,3 +153,32 @@ def test_app_error_code_and_title_from_class_name() -> None:
     assert SampleThingError.title == Msg("title.sample_thing")
     assert SampleThingError().error_code == "sample_thing"
     assert SampleThingError(Msg("jobs.interrupted")).error_code == "jobs.interrupted"
+
+
+def test_request_validators_use_catalog_keys() -> None:
+    """Un ``ValueError`` en un validador de la API llega al usuario como «Valor no válido» (ADR-015.4)."""
+    offenders = [
+        f"{path.name}:{node.lineno}"
+        for path in sorted((APP_DIR / "api").rglob("*.py"))
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Raise)
+        and isinstance(node.exc, ast.Call)
+        and isinstance(node.exc.func, ast.Name)
+        and node.exc.func.id == "ValueError"
+    ]
+    assert offenders == []
+
+
+@pytest.mark.parametrize("lang", ["es", "en"])
+def test_custom_validation_keys_exist(lang: str) -> None:
+    keys = {
+        node.args[0].value
+        for path in APP_DIR.rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "PydanticCustomError"
+        and isinstance(node.args[0], ast.Constant)
+    }
+    assert "api.preset_one_source" in keys
+    assert sorted(str(key) for key in keys if key not in CATALOG[lang]) == []

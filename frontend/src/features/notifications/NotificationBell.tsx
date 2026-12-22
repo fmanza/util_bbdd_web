@@ -33,6 +33,29 @@ import {
 const PREFERENCES: readonly NotifyRuns[] = ['long', 'all', 'none'];
 const STATUS_COLOR: Record<string, string> = { succeeded: 'green', failed: 'red', cancelled: 'orange' };
 
+/** Una programación que se desactivó sola tras varios lanzamientos fallidos (M3). */
+function ScheduleItem({ item, onOpen }: { item: Notification; onOpen: (item: Notification) => void }) {
+  const { t } = useTranslation();
+  const params = item.params as { preset_name?: string; project_id?: number; project_name?: string };
+  return (
+    <Stack gap={2} component="li">
+      <Anchor
+        component={Link}
+        to={`/projects/${params.project_id}?tab=presets`}
+        onClick={() => onOpen(item)}
+        size="sm"
+        fw={item.read_at ? 400 : 600}
+      >
+        {t('notifications.scheduleDisabled', { name: params.preset_name })}
+      </Anchor>
+      <Text size="xs" c="dimmed">
+        {params.project_name} · {formatDateTime(item.created_at)}
+        {item.read_at ? '' : ` · ${t('notifications.unreadMark')}`}
+      </Text>
+    </Stack>
+  );
+}
+
 function Item({ item, onOpen }: { item: Notification; onOpen: (item: Notification) => void }) {
   const { t } = useTranslation();
   const operations = useOperations();
@@ -151,9 +174,13 @@ export function NotificationBell() {
                   component="ul"
                   style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: 360, overflowY: 'auto' }}
                 >
-                  {list.data.items.map((item) => (
-                    <Item key={item.id} item={item} onOpen={open} />
-                  ))}
+                  {list.data.items.map((item) =>
+                    item.kind === 'schedule_disabled' ? (
+                      <ScheduleItem key={item.id} item={item} onOpen={open} />
+                    ) : (
+                      <Item key={item.id} item={item} onOpen={open} />
+                    ),
+                  )}
                 </Stack>
               ))}
             <NativeSelect

@@ -254,8 +254,13 @@ def enqueue(
     ctx: RequestContext,
     relaunched_from: str | None = None,
     preset_id: int | None = None,
+    schedule_id: int | None = None,
+    schedule_name: str | None = None,
 ) -> Run:
-    """Valida y encola una ejecución (``preset_id``: la ejecución guardada que la lanza, para la auditoría).
+    """Valida y encola una ejecución.
+
+    ``preset_id`` y ``schedule_id`` (la ejecución guardada y la programación que la lanzan) van a la auditoría;
+    ``schedule_name`` queda en la ejecución.
 
     Raises:
         ProjectForbiddenError: Rol inferior a ``editor``.
@@ -296,6 +301,7 @@ def enqueue(
         created_at=now,
         workspace_path=run_relative_path(project.owner_id, project.id, now, spec.name, run_id),
         relaunched_from=relaunched_from,
+        schedule_name=schedule_name,
     )
     db.add(run)
     audit.record(
@@ -303,6 +309,7 @@ def enqueue(
         details={
             "project_id": project.id, "operation": spec.name, "relaunched_from": relaunched_from,
             **({"preset_id": preset_id} if preset_id is not None else {}),
+            **({"schedule_id": schedule_id} if schedule_id is not None else {}),
             **({"migration": {k: clean.get(k) for k in ("mode", "plan_run", "target_connection", "dry_run_run")}}
                if spec.name == "migrate_apply" else {}),
             **({"dump": _dump_audit(db, clean)} if spec.name == "dump_apply" else {}),

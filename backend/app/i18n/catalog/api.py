@@ -23,6 +23,10 @@ ES: Final[dict[str, str]] = {
     "api.runs.no_artifacts_of_format": "La ejecución no tiene ese formato.",
     # Validación
     "api.preferences_empty": "Indica al menos una preferencia",
+    "api.schedule_empty": "Indica la periodicidad o si está activada",
+    "api.notifications_ids_or_all": "Indica qué notificaciones o marca todas, no las dos cosas",
+    "api.preset_one_source": "Indica la operación con sus parámetros o la ejecución de la que copiarlos, no las dos cosas",
+    "api.preset_params_with_run": "Al copiar una ejecución no se envían parámetros: se usan los suyos",
     "api.unknown_operations": "Operaciones desconocidas: {operations}",
     "api.memory_limit_min": "0 (sin tope) o al menos {min} MB",
 }
@@ -42,6 +46,10 @@ EN: Final[dict[str, str]] = {
     "api.runs.no_artifacts": "The run has no artefacts.",
     "api.runs.no_artifacts_of_format": "The run has no output in that format.",
     "api.preferences_empty": "Specify at least one preference",
+    "api.schedule_empty": "Specify the frequency or whether it is enabled",
+    "api.notifications_ids_or_all": "Specify which notifications or mark them all, not both",
+    "api.preset_one_source": "Specify the operation with its parameters or the run to copy them from, not both",
+    "api.preset_params_with_run": "When copying a run, parameters are not sent: its own are used",
     "api.unknown_operations": "Unknown operations: {operations}",
     "api.memory_limit_min": "0 (no limit) or at least {min} MB",
 }

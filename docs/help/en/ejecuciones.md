@@ -61,6 +61,21 @@ owners; viewers only see them.
 
 <a id="artefactos"></a>
 
+### Scheduling them
+
+With **Schedule**, an editor makes a saved run launch by itself every day, week or month, at the time and in the time
+zone they choose. The table shows the next and the last one.
+
+- It launches **on behalf of whoever saved the schedule**, with the permissions, quota and limits they have at that
+  moment. If another editor changes it, it launches on theirs from then on.
+- If your queue is full, it waits for room. If more than an hour passes (also with the service stopped), or the previous
+  run is still active, that launch is skipped until the next one. The table says why.
+- After **three failed launches in a row** (for example, because a connection was removed from the project) it is
+  disabled and you are notified in the bell, unless your notifications are set to *None*. Fix the cause and enable it
+  again.
+- In a month without the chosen day it launches on the last day. If the clock change skips the chosen time, it launches
+  an hour later; if it repeats it, only the first time.
+
 ## Artefacts
 
 The list shows the files with their type and size, and the preview of the chosen one: SQL and JSON with highlighting

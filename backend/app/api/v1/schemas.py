@@ -583,10 +583,13 @@ class NotificationOut(_Out):
     """Aviso dentro de la aplicación; el texto lo compone el frontend con ``kind`` y ``params`` (ADR-015)."""
 
     id: int
-    kind: str = Field(description="``run_finished``: una ejecución propia terminó")
+    kind: str = Field(
+        description="``run_finished``: una ejecución propia terminó; ``schedule_disabled``: una programación se desactivó"
+    )
     run_id: str | None = Field(description="Ejecución (null si ya no existe)")
     params: dict[str, Any] = Field(
-        description="``operation``, ``project_id``, ``project_name``, ``status``, ``error_code``, ``duration_seconds``"
+        description="``operation``, ``project_id``, ``project_name`` y, según ``kind``, ``status``, ``error_code`` y "
+        "``duration_seconds``, o ``preset_name``"
     )
     created_at: datetime
     read_at: datetime | None
@@ -613,5 +616,5 @@ class NotificationsRead(BaseModel):
     @model_validator(mode="after")
     def _one(self) -> NotificationsRead:
         if (self.ids is None) == (not self.all):
-            raise ValueError("Indica ids o all: true, no los dos")
+            raise PydanticCustomError("api.notifications_ids_or_all", "api.notifications_ids_or_all")
         return self
