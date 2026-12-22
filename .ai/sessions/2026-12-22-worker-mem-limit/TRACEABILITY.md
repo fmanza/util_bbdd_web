@@ -33,6 +33,11 @@ usuario: «Aprobar y medir»; relayada por la sesión madre: «Aprobado D-1 a D-
   esta sesión (`test_worker_queues_a_restore_when_a_dump_process_dies` crea el `Worker` con `__new__`), corregido y
   repetido (16 passed en sus ficheros); `export_openapi.py --check` sin cambios; `zensical build --strict` sin
   incidencias (`build/logs/worker_mem_pytest.txt`, `worker_mem_docs.txt`).
+- Integración en `develop`: rebase sobre `520f5b8`, que trae el tope **por job** de `2026-12-22-ajustes-web`
+  (`UBW_JOB_MEMORY_LIMIT_MB`, `job_memory_limit`, pico por job en el log) y la concurrencia administrable. Conflictos
+  resueltos conservando los dos mecanismos (`reap` registra el pico y clasifica `out_of_memory`); CHANGELOG sin
+  secciones duplicadas; fila de `out_of_memory` en `troubleshooting.md` y nota en ADR-018. Pruebas del worker 63
+  passed; ruff y mypy limpios.
 - Limpieza: `docker compose -p ubw_mem down -v` y schema `ubw_mem` borrado del PostgreSQL del banco.
 
 ## Artefactos generados
@@ -42,7 +47,7 @@ usuario: «Aprobar y medir»; relayada por la sesión madre: «Aprobado D-1 a D-
 | Solicitud | `.ai/sessions/2026-12-22-worker-mem-limit/00_REQUEST.md` | emitido |
 | PLAN + AUDIT_PLAN | `.ai/sessions/2026-12-22-worker-mem-limit/PLAN_AUDIT_PLAN.md` | aprobado |
 | Medición | `.ai/sessions/2026-12-22-worker-mem-limit/MEDICION.md`, `scripts/` | completado |
-| IMPLEMENT | `docker-compose.yml`, `.env.example`, `backend/app/jobs/{worker,runner}.py`, `backend/app/i18n/catalog/jobs.py`, pruebas, `docs/` | completado, sin commit |
+| IMPLEMENT | `docker-compose.yml`, `.env.example`, `backend/app/jobs/{worker,runner}.py`, `backend/app/i18n/catalog/jobs.py`, pruebas, `docs/` | completado (`60f7d56`) |
 
 ## Directrices para Futuras IAs
 - **[docker/memoria]**: el tope del worker es del contenedor entero; base medida 0,22 GB (worker + forkserver con
@@ -65,7 +70,5 @@ usuario: «Aprobar y medir»; relayada por la sesión madre: «Aprobado D-1 a D-
 ## Veredicto final
 Veredicto: GO — valor por defecto 4g medido y validado; D-5 y D-6 implementados y verificados en contenedor.
 Pendientes al cierre:
-- Sin commit (el usuario no lo ha pedido).
+- Commit `60f7d56` en `claude/nice-franklin-8ba68e` (rebasado sobre `develop` `520f5b8`); integrado en `develop` por avance rápido; sin push.
 - `memory_warning` de la vista previa avisa también en INSERT paralelo, que va por bloques (fuera de alcance).
-- `mypy` local en Windows: error previo en `app/integrations/util_bbdd/isolated.py:192` (`PipeConnection`), no de
-  esta sesión.
