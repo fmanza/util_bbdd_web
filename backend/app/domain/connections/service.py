@@ -22,6 +22,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.db.conflicts import unique
 from app.db.models import Connection, MetadataCache, ProjectConnection, ProjectMember, User, Visibility, utcnow
 from app.domain.connections import allowlist
 from app.domain.connections.crypto import SecretDecryptError, secret_box
@@ -202,14 +203,18 @@ def _check_visibility(user: User, visibility: Visibility | None) -> None:
         raise ConnectionForbiddenError(Msg("connections.share_permission"))
 
 
+def _name_taken(db: Session, owner_id: int, name: str, exclude_id: int | None = None) -> bool:
+    query = select(Connection.id).where(Connection.owner_id == owner_id, func.lower(Connection.name) == name.lower())
+    if exclude_id is not None:
+        query = query.where(Connection.id != exclude_id)
+    return db.scalar(query) is not None
+
+
 def _check_name(db: Session, owner_id: int, name: str, exclude_id: int | None = None) -> str:
     name = name.strip()
     if not name:
         raise ConnectionParamsError(Msg("connections.name_empty"), field="name")
-    query = select(Connection.id).where(Connection.owner_id == owner_id, func.lower(Connection.name) == name.lower())
-    if exclude_id is not None:
-        query = query.where(Connection.id != exclude_id)
-    if db.scalar(query) is not None:
+    if _name_taken(db, owner_id, name, exclude_id):
         raise ConnectionNameTakenError()
     return name
 
@@ -258,8 +263,11 @@ def create_connection(
         visibility=data.visibility or "private",
         read_only=True if data.read_only is None else data.read_only,
     )
-    db.add(connection)
-    db.flush()
+    with unique(
+        db, "connections.name", ConnectionNameTakenError(),
+        clashes=lambda: _name_taken(db, user.id, name, connection.id),
+    ):  # fmt: skip
+        db.add(connection)
     audit.record(
         db,
         action=AuditAction.CONNECTION_CREATE,
@@ -281,7 +289,12 @@ def update_connection(
     _check_visibility(user, data.visibility)
     changed: list[str] = []
     if data.name is not None and data.name.strip() != connection.name:
-        connection.name = _check_name(db, connection.owner_id, data.name, exclude_id=connection.id)
+        name = _check_name(db, connection.owner_id, data.name, exclude_id=connection.id)
+        with unique(
+            db, "connections.name", ConnectionNameTakenError(),
+            clashes=lambda: _name_taken(db, connection.owner_id, connection.name, connection.id),
+        ):  # fmt: skip
+            connection.name = name
         changed.append("name")
     if data.description is not None and data.description.strip() != connection.description:
         connection.description = data.description.strip()

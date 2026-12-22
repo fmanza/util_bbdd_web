@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import field_error
+from app.db.conflicts import unique
 from app.db.models import Connection, NamedQuery, User
 from app.domain.connections.service import exc_msg, prepare_connection, probe_slot
 from app.domain.engines import get_engine
@@ -188,19 +189,19 @@ def _validate_template(db_type: str, sql_template: str) -> None:
         raise NamedQueryInvalidError(message, errors=[field_error("sql_template", message)]) from None
 
 
-def _check_name(db: Session, db_type: str, name: str, exclude_id: int | None = None) -> None:
+def _name_taken(db: Session, db_type: str, name: str, exclude_id: int | None = None) -> bool:
     query = select(NamedQuery.id).where(NamedQuery.db_type == db_type, func.lower(NamedQuery.name) == name.lower())
     if exclude_id is not None:
         query = query.where(NamedQuery.id != exclude_id)
-    if db.scalar(query) is not None:
-        raise NamedQueryNameTakenError()
+    return db.scalar(query) is not None
 
 
 def create_named_query(
     db: Session, admin: User, *, db_type: str, name: str, description: str, sql_template: str, ctx: RequestContext
 ) -> NamedQuery:
     _validate_template(db_type, sql_template)
-    _check_name(db, db_type, name)
+    if _name_taken(db, db_type, name):
+        raise NamedQueryNameTakenError()
     query = NamedQuery(
         db_type=db_type,
         name=name,
@@ -208,8 +209,11 @@ def create_named_query(
         sql_template=sql_template.strip(),
         created_by=admin.id,
     )
-    db.add(query)
-    db.flush()
+    with unique(
+        db, "named_queries.name", NamedQueryNameTakenError(),
+        clashes=lambda: _name_taken(db, db_type, name, query.id),
+    ):  # fmt: skip
+        db.add(query)
     audit.record(
         db, action=AuditAction.QUERY_CREATE, ctx=ctx, actor_id=admin.id, target_type="query", target_id=query.id,
         details={"name": name, "db_type": db_type},
@@ -232,8 +236,13 @@ def update_named_query(
         _validate_template(query.db_type, sql_template)
         query.sql_template = sql_template.strip()
     if name is not None and name != query.name:
-        _check_name(db, query.db_type, name, exclude_id=query.id)
-        query.name = name
+        if _name_taken(db, query.db_type, name, query.id):
+            raise NamedQueryNameTakenError()
+        with unique(
+            db, "named_queries.name", NamedQueryNameTakenError(),
+            clashes=lambda: _name_taken(db, query.db_type, query.name, query.id),
+        ):  # fmt: skip
+            query.name = name
     if description is not None:
         query.description = description.strip()
     audit.record(

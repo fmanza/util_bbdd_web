@@ -81,6 +81,11 @@ def client_ip(scope: Scope) -> str:
     return str(client[0]) if client else "unknown"
 
 
+def session_key(cookie: str) -> str:
+    """Clave del limitador de una sesión. ``app.api.deps`` la marca como comprobada al resolverla."""
+    return "s:" + hashlib.sha256(cookie.encode("utf-8")).hexdigest()[:24]
+
+
 def _route_template(scope: Scope) -> str:
     """Ruta plantilla (``/api/v1/runs/{run_id}``): sin identificadores en métricas ni en logs."""
     raw = str(scope.get("path", ""))
@@ -179,10 +184,9 @@ class HttpMiddleware:
                 return "anonymous", wait
             key = "t:" + hashlib.sha256(api_token.encode("utf-8")).hexdigest()[:24]
             rule, name = rules.api, "api"
-        elif cookie:
-            key = "s:" + hashlib.sha256(cookie.encode("utf-8")).hexdigest()[:24]
-            rule, name = rules.api, "api"
-        else:
+        elif cookie and self.limiter.trusted(session_key(cookie)):
+            key, rule, name = session_key(cookie), rules.api, "api"
+        else:  # también una cookie sin comprobar: variarla no da una cuenta nueva
             key, rule, name = "ip:" + client_ip(scope), rules.anonymous, "anonymous"
         if scope.get("method") == "POST" and UPLOAD_PATH.match(path):
             wait = self.limiter.hit("up:" + key, rules.uploads)

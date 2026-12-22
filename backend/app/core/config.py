@@ -66,8 +66,8 @@ class Settings(BaseSettings):
         template_max_mb: Tamaño máximo de una plantilla de documento Word o Excel (MB, ADR-011).
         templates_per_scope: Plantillas como máximo en el catálogo global y en cada proyecto.
         rate_limit_enabled: Activa el rate limiting en memoria (Fase 10).
-        rate_limit_api_per_minute: Peticiones por minuto a ``/api`` con sesión (por sesión).
-        rate_limit_anonymous_per_minute: Peticiones por minuto a ``/api`` sin sesión (por IP).
+        rate_limit_api_per_minute: Peticiones por minuto a ``/api`` con sesión comprobada (por sesión).
+        rate_limit_anonymous_per_minute: Peticiones por minuto a ``/api`` sin sesión, o con una cookie que no es de ninguna (por IP).
         rate_limit_login_per_minute: Intentos de inicio de sesión por minuto y por IP.
         rate_limit_login_failures: Inicios de sesión fallidos por IP en 15 minutos antes de responder 429.
         rate_limit_uploads_per_hour: Subidas de ficheros por hora y por sesión.

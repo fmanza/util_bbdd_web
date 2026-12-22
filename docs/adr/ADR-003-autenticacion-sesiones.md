@@ -75,3 +75,10 @@ reconocerlo. Se ve una vez, al crearlo.
 - **Límites**: cada token cuenta como una sesión; los no válidos cuentan además por IP, para que inventar tokens no
   esquive el límite.
 - **Auditoría**: `token.create`, `token.revoke`, `token.revoke_all`, y `api_token` (el prefijo) en lo que se haga con uno.
+
+## Enmienda 2026-12-22: cookies sin comprobar y contraseña actual
+
+- Una sesión tiene su propia cuenta de peticiones solo cuando la aplicación la ha comprobado (`SlidingWindowLimiter.trust`,
+  al iniciar sesión y en cada petición autenticada; se olvida tras una hora). Hasta entonces su cookie cuenta como
+  anónima, por IP. Tras un reinicio, la primera petición de cada sesión cuenta así.
+- Los fallos con la contraseña actual al cambiarla se suman a los del inicio de sesión para el límite de la IP.

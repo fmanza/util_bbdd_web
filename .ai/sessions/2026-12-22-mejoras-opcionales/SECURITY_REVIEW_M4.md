@@ -50,7 +50,7 @@ Inherente a la copia. Aviso en `docs/guides/deployment.md`: revisarlos tras rest
   que con una sesión.
 - Un token muestra la lista de ejecuciones guardadas y los nombres de los proyectos de su usuario.
 
-### Anteriores a M4 (sin corregir aquí)
+### Anteriores a M4 (corregidos después, en `[Unreleased]` tras la 3.8.0)
 
 - **P-1 — LOW** — `core/middleware.py` (`_rate_limit`): una cookie de sesión inventada tiene su propia cuenta con el
   límite de sesión, así que variarla esquiva el límite de las peticiones anónimas. No da acceso; el inicio de sesión tiene

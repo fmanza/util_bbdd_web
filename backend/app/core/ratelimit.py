@@ -80,6 +80,16 @@ class SlidingWindowLimiter:
         with self._lock:
             self._events.setdefault(key, deque()).append(self._clock())
 
+    def trust(self, key: str) -> None:
+        """Marca ``key`` como comprobada; se olvida tras una hora sin repetirlo."""
+        with self._lock:
+            self._events[f"ok:{key}"] = deque([self._clock()])
+
+    def trusted(self, key: str) -> bool:
+        """Si :meth:`trust` marcó ``key``."""
+        with self._lock:
+            return f"ok:{key}" in self._events
+
     def _maybe_sweep(self, now: float, window: float) -> None:
         self._checks += 1
         if self._checks % _SWEEP_EVERY:

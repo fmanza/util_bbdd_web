@@ -106,8 +106,9 @@ alguno **no se pudo restaurar**, las filas están cargadas pero las consultas qu
 fallarán hasta reconstruirlo: el resultado lo avisa en rojo.
 
 Sin plan paralelo, la carga lee el fichero por bloques y lo envía en **una sola transacción** (con «Apartar filas»
-incluido). Con un plan paralelo de más de un hilo, si aceptas que no sea atómica, junta el fichero en memoria para
-repartirlo: la vista previa avisa si es grande (más de 200 MB). Desde la 2.14.0, si el plan es de un hilo o no lo
+incluido). Con un plan paralelo de más de un hilo, si aceptas que no sea atómica, insertar reparte los bloques entre los
+hilos, y actualizar o borrar junta el fichero en memoria para repartirlo: la vista previa avisa si es grande (más de
+200 MB). Desde la 2.14.0, si el plan es de un hilo o no lo
 aceptas, va por bloques como sin plan paralelo.
 
 La carga usa el fichero y los parámetros de la vista previa. Antes de escribir comprueba de nuevo el fichero, la

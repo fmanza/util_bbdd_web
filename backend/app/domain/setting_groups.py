@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.db.conflicts import store_setting
 from app.db.models import AppSetting, User
 
 logger = logging.getLogger(__name__)
@@ -83,14 +84,7 @@ class SettingGroup:
         """
         before = self.state(db, settings)
         for key, value in changes.items():
-            row = db.get(AppSetting, key)
-            if value is None:
-                if row is not None:
-                    db.delete(row)
-            elif row is None:
-                db.add(AppSetting(key=key, value=value, updated_by=admin.id))
-            else:
-                row.value, row.updated_by = value, admin.id
+            store_setting(db, key, value, admin_id=admin.id)
         db.flush()
         after = self.state(db, settings)
         diff = {

@@ -67,8 +67,8 @@ class BulkPreviewOut(_Bulk):
     )
     memory_warning: bool = Field(
         default=False,
-        description="Plan paralelo de más de un hilo con un fichero grande: la carga no atómica lo leerá entero en "
-        "memoria",
+        description="Actualizar o borrar con un plan paralelo de más de un hilo y un fichero grande: la carga no atómica "
+        "lo leerá entero en memoria",
     )
     performance_hints: list[BulkHintOut] = Field(
         default=[], description="Avisos de rendimiento (2.14.0); vacío en vistas previas anteriores"

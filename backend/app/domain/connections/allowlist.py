@@ -26,6 +26,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.db.conflicts import unique
 from app.db.models import AllowlistEntry
 from app.domain.connections.errors import (
     AllowlistDuplicateError,
@@ -192,8 +193,8 @@ def add_entry(db: Session, *, pattern: str, description: str, actor_id: int, ctx
     if db.scalar(select(AllowlistEntry).where(AllowlistEntry.pattern == normalized)) is not None:
         raise AllowlistDuplicateError()
     entry = AllowlistEntry(pattern=normalized, description=description.strip(), created_by=actor_id)
-    db.add(entry)
-    db.flush()
+    with unique(db, "allowlist_entries.pattern", AllowlistDuplicateError()):
+        db.add(entry)
     audit.record(
         db,
         action=AuditAction.ALLOWLIST_CREATE,

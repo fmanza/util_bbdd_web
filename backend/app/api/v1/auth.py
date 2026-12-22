@@ -23,7 +23,7 @@ from app.api.v1.schemas import CsrfToken, LoginRequest, Me, PasswordChange, Pref
 from app.api.v1.schemas_storage import MyStorageOut
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.core.middleware import client_ip
+from app.core.middleware import client_ip, session_key
 from app.core.ratelimit import Limit, RateLimitedError, SlidingWindowLimiter
 from app.core.security import new_csrf_token, session_csrf_token
 from app.domain.identity import auth, users
@@ -107,6 +107,8 @@ def login(
         if exc.status == 401 and settings.rate_limit_enabled:
             limiter.record(f"login-fail:{ip}")
         raise
+    if settings.rate_limit_enabled:
+        limiter.trust(session_key(issued.token))
     set_auth_cookies(response, settings, issued.token)
     return Me.model_validate(issued.session.user)
 
@@ -160,17 +162,21 @@ def me_storage(session: CurrentSession, db: DbSession, settings: SettingsDep) ->
     "/password",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Cambiar mi contraseña",
-    responses={400: {"description": "Contraseña actual incorrecta o nueva no válida"}, **_401, **_403},
+    responses={400: {"description": "Contraseña actual incorrecta o nueva no válida"}, **_401, **_403, **_429},
 )
 def change_password(
-    body: PasswordChange, session: CurrentSession, db: DbSession, settings: SettingsDep, ctx: Context
+    body: PasswordChange, request: Request, session: CurrentSession, db: DbSession, settings: SettingsDep, ctx: Context
 ) -> None:
-    """Cambia la contraseña y cierra las demás sesiones del usuario."""
-    auth.change_password(
-        db,
-        session,
-        current_password=body.current_password.get_secret_value(),
-        new_password=body.new_password.get_secret_value(),
-        settings=settings,
-        ctx=ctx,
-    )
+    """Cambia la contraseña y cierra las demás sesiones del usuario.
+
+    Los fallos con la contraseña actual cuentan con los del inicio de sesión para el límite de la IP.
+    """
+    with limit_password_failures(request, settings):
+        auth.change_password(
+            db,
+            session,
+            current_password=body.current_password.get_secret_value(),
+            new_password=body.new_password.get_secret_value(),
+            settings=settings,
+            ctx=ctx,
+        )

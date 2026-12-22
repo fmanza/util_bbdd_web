@@ -21,6 +21,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.db.conflicts import unique
 from app.db.models import Project, ProjectConnection, ProjectMember, ProjectRole, Run, User
 from app.domain.connections.service import get_visible as get_visible_connection
 from app.domain.identity import audit
@@ -120,20 +121,27 @@ def list_projects(
     return [Membership(project=p, role=_role(r)) for p, r in rows], total
 
 
-def _check_name(db: Session, owner_id: int, name: str, exclude_id: int | None = None) -> str:
-    name = name.strip()
+def _name_taken(db: Session, owner_id: int, name: str, exclude_id: int | None = None) -> bool:
     query = select(Project.id).where(Project.owner_id == owner_id, func.lower(Project.name) == name.lower())
     if exclude_id is not None:
         query = query.where(Project.id != exclude_id)
-    if db.scalar(query) is not None:
+    return db.scalar(query) is not None
+
+
+def _check_name(db: Session, owner_id: int, name: str, exclude_id: int | None = None) -> str:
+    name = name.strip()
+    if _name_taken(db, owner_id, name, exclude_id):
         raise ProjectNameTakenError()
     return name
 
 
 def create_project(db: Session, user: User, *, name: str, description: str, ctx: RequestContext) -> Membership:
     project = Project(owner_id=user.id, name=_check_name(db, user.id, name), description=description.strip())
-    db.add(project)
-    db.flush()
+    with unique(
+        db, "projects.name", ProjectNameTakenError(),
+        clashes=lambda: _name_taken(db, user.id, project.name, project.id),
+    ):  # fmt: skip
+        db.add(project)
     db.add(ProjectMember(project_id=project.id, user_id=user.id, role="owner"))
     audit.record(
         db, action=AuditAction.PROJECT_CREATE, ctx=ctx, actor_id=user.id, target_type="project",
@@ -149,7 +157,12 @@ def update_project(
     project = membership.project
     changed = []
     if name is not None and name.strip() != project.name:
-        project.name = _check_name(db, project.owner_id, name, exclude_id=project.id)
+        name = _check_name(db, project.owner_id, name, exclude_id=project.id)
+        with unique(
+            db, "projects.name", ProjectNameTakenError(),
+            clashes=lambda: _name_taken(db, project.owner_id, project.name, project.id),
+        ):  # fmt: skip
+            project.name = name
         changed.append("name")
     if description is not None and description.strip() != project.description:
         project.description = description.strip()
@@ -251,7 +264,8 @@ def add_member(
     if db.get(ProjectMember, (project.id, user.id)) is not None:
         raise MemberExistsError()
     member = ProjectMember(project_id=project.id, user_id=user.id, role=role)
-    db.add(member)
+    with unique(db, "project_members.user_id", MemberExistsError()):
+        db.add(member)
     audit.record(
         db, action=AuditAction.PROJECT_MEMBER_ADD, ctx=ctx, actor_id=actor.id, target_type="project",
         target_id=project.id, details={"user_id": user.id, "role": role},
@@ -355,7 +369,8 @@ def add_project_connection(
     if exists is not None:
         raise AliasTakenError()
     link = ProjectConnection(project_id=project.id, connection_id=connection.id, alias=alias, added_by=actor.id)
-    db.add(link)
+    with unique(db, "project_connections.alias", AliasTakenError()):
+        db.add(link)
     audit.record(
         db, action=AuditAction.PROJECT_CONNECTION_ADD, ctx=ctx, actor_id=actor.id, target_type="project",
         target_id=project.id, details={"alias": alias, "connection_id": connection.id},

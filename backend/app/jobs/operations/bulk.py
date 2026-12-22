@@ -133,9 +133,12 @@ def run_preview(ctx: JobContext) -> None:
         ctx.logger.error("Vista previa de carga fallida", extra={"exc_type": type(exc).__name__})
         raise _job_error(exc) from None
     preview.update(fixed, target_engine=db_type)
-    # Solo un plan de más de un hilo junta el fichero en memoria; con uno, la carga va por bloques.
+    # Solo un UPDATE/DELETE con plan de más de un hilo junta el fichero en memoria (``_load``); lo demás va por bloques.
     preview["memory_warning"] = (
-        params.parallel and preview["parallel"]["workers"] > 1 and path.stat().st_size > PARALLEL_MEMORY_WARNING_BYTES
+        params.operation != "insert"
+        and params.parallel
+        and preview["parallel"]["workers"] > 1
+        and path.stat().st_size > PARALLEL_MEMORY_WARNING_BYTES
     )
     _write(ctx.run_dir / PREVIEW_PATH, preview)
     problems = f", {len(preview['errors'])} errores de validación" if preview["errors"] else ""

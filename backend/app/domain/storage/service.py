@@ -13,7 +13,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.db.models import AppSetting, Run, Upload, User, utcnow
+from app.db.conflicts import store_setting
+from app.db.models import Run, Upload, User, utcnow
 from app.domain.identity import audit
 from app.domain.identity.audit import AuditAction, RequestContext
 from app.domain.runs.service import retention_candidates
@@ -57,14 +58,7 @@ def update_settings(
     """Guarda los ajustes de ``changes`` (``None`` = volver a la variable ``UBW_*``) y audita los que cambian."""
     before = settings_state(db, settings)
     for key, value in changes.items():
-        row = db.get(AppSetting, key)
-        if value is None:
-            if row is not None:
-                db.delete(row)
-        elif row is None:
-            db.add(AppSetting(key=key, value=value, updated_by=admin.id))
-        else:
-            row.value, row.updated_by = value, admin.id
+        store_setting(db, key, value, admin_id=admin.id)
     db.flush()
     after = settings_state(db, settings)
     diff = {
@@ -126,12 +120,7 @@ def preview(db: Session, settings: Settings, proposed: dict[str, Any], *, now: d
 
 def request_maintenance(db: Session, admin: User, *, ctx: RequestContext) -> None:
     """Pide al worker que aplique ya la retención y la purga por cuota (lo recoge en su siguiente ciclo)."""
-    row = db.get(AppSetting, MAINTENANCE_KEY)
-    stamp = utcnow().isoformat()
-    if row is None:
-        db.add(AppSetting(key=MAINTENANCE_KEY, value=stamp, updated_by=admin.id))
-    else:
-        row.value, row.updated_by = stamp, admin.id
+    store_setting(db, MAINTENANCE_KEY, utcnow().isoformat(), admin_id=admin.id)
     audit.record(db, action=AuditAction.STORAGE_MAINTENANCE, ctx=ctx, actor_id=admin.id, target_type="storage")
     db.commit()
 

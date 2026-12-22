@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
-from app.core.middleware import SESSION_COOKIES, TOKEN_FAILURES, client_ip
+from app.core.middleware import SESSION_COOKIES, TOKEN_FAILURES, client_ip, session_key
 from app.core.ratelimit import RateLimitRules, SlidingWindowLimiter
 from app.core.security import bearer_api_token, session_csrf_token, tokens_match
 from app.db.models import ApiToken, User, UserSession
@@ -155,17 +155,24 @@ class InvalidCsrfTokenError(AppError):
     status = 403
 
 
+def _resolve(request: Request, db: Session, settings: Settings, *, touch: bool) -> UserSession:
+    cookie = request.cookies.get(session_cookie(settings))
+    session = resolve_session(db, cookie, settings, touch=touch) if cookie else None
+    if cookie is None or session is None:
+        raise NotAuthenticatedError()
+    if settings.rate_limit_enabled:  # desde ahora cuenta por sesión y no por IP
+        limiter: SlidingWindowLimiter = request.app.state.limiter
+        limiter.trust(session_key(cookie))
+    return session
+
+
 def current_session(request: Request, db: DbSession, settings: SettingsDep) -> UserSession:
     """Sesión válida de la cookie ``ubw_session``.
 
     Raises:
         NotAuthenticatedError: 401 si no hay cookie o la sesión no es válida.
     """
-    token = request.cookies.get(session_cookie(settings))
-    session = resolve_session(db, token, settings) if token else None
-    if session is None:
-        raise NotAuthenticatedError()
-    return session
+    return _resolve(request, db, settings, touch=True)
 
 
 CurrentSession = Annotated[UserSession, Depends(current_session)]
@@ -180,11 +187,7 @@ def passive_session(request: Request, db: DbSession, settings: SettingsDep) -> U
     Raises:
         NotAuthenticatedError: 401 si no hay cookie o la sesión no es válida.
     """
-    token = request.cookies.get(session_cookie(settings))
-    session = resolve_session(db, token, settings, touch=False) if token else None
-    if session is None:
-        raise NotAuthenticatedError()
-    return session
+    return _resolve(request, db, settings, touch=False)
 
 
 PassiveSession = Annotated[UserSession, Depends(passive_session)]

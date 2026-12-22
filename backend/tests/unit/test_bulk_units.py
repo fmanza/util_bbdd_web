@@ -571,11 +571,14 @@ def test_an_excel_is_read_once_per_run_and_left_untouched(tmp_path: Path, monkey
     assert opened == ["xlsx", "csv", "csv"] and database.exists()
 
 
-@pytest.mark.parametrize(("workers", "warned"), [(1, False), (4, True)])
-def test_memory_warning_only_with_a_plan_of_several_threads(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workers: int, warned: bool
+@pytest.mark.parametrize(
+    ("operation", "workers", "warned"),
+    [("update", 1, False), ("update", 4, True), ("delete", 4, True), ("insert", 4, False)],
+)
+def test_memory_warning_only_when_the_load_joins_the_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, operation: str, workers: int, warned: bool
 ) -> None:
-    """Con un plan de un hilo la carga va por bloques aunque se marque «Paralelo»: no hay nada que avisar."""
+    """El INSERT, aun en paralelo, y cualquier plan de un hilo van por bloques: no hay nada que avisar."""
     import json
     import logging
 
@@ -592,7 +595,7 @@ def test_memory_warning_only_with_a_plan_of_several_threads(
     )
     ctx = SimpleNamespace(
         params={"upload": "01ARZ3NDEKTSV4RRFFQ69G5FAV", "target_connection": "destino", "table": "t",
-                "operation": "insert", "parallel": True},
+                "operation": operation, "parallel": True},
         run_dir=tmp_path, logger=logging.getLogger("test"), progress=lambda *a, **k: None,
         connection_params=lambda alias: ("sqlite", {}),
     )  # fmt: skip

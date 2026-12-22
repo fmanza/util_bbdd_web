@@ -178,6 +178,33 @@ def test_sessions_have_their_own_budget(app_with: AppFactory, user: User) -> Non
     assert other.get("/api/v1/auth/me").status_code == 401  # sin sesión: otra cuenta
 
 
+def test_made_up_session_cookies_share_the_anonymous_budget_of_their_ip(app_with: AppFactory, user: User) -> None:
+    """Variar la cookie no esquiva el límite, tampoco en ``/csrf``, y no deja sin servicio a una sesión válida."""
+    client = app_with(rate_limit_anonymous_per_minute="8", rate_limit_api_per_minute="100")
+    do_login(client, user.username, USER_PASSWORD)
+    assert client.get("/api/v1/auth/me").status_code == 200
+    bot = TestClient(client.app, base_url="https://testserver")
+    codes = [
+        bot.get(f"/api/v1/auth/{path}", headers={"Cookie": f"__Host-ubw_session=inventada{i}"}).status_code
+        for i in range(10)
+        for path in ("me", "csrf")
+    ]
+    assert codes[0] == 401 and codes[-10:] == [429] * 10
+    assert [client.get("/api/v1/auth/me").status_code for _ in range(10)] == [200] * 10
+
+
+def test_wrong_current_passwords_share_the_login_failure_budget(app_with: AppFactory, user: User) -> None:
+    client = app_with(rate_limit_login_failures="3")
+    do_login(client, user.username, USER_PASSWORD)
+
+    def change(current: str) -> int:
+        body = {"current_password": current, "new_password": "otra-frase-de-paso"}
+        return client.post("/api/v1/auth/password", json=body).status_code
+
+    assert [change("adivina") for _ in range(3)] == [400, 400, 400]
+    assert change(USER_PASSWORD) == 429
+
+
 def test_login_failures_per_ip_are_limited(app_with: AppFactory, user: User) -> None:
     client = app_with(rate_limit_login_failures="3")
     csrf = client.get("/api/v1/auth/csrf").json()["csrf_token"]

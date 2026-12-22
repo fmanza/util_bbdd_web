@@ -25,6 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.db.conflicts import store_setting
 from app.db.models import AppSetting, User
 from app.domain.explorer.limit_settings import EXPLORER
 from app.domain.identity import audit
@@ -181,17 +182,6 @@ def limits_state(db: Session, settings: Settings) -> LimitsState:
     )
 
 
-def _store(db: Session, admin: User, key: str, value: Any) -> None:
-    row = db.get(AppSetting, key)
-    if value is None:
-        if row is not None:
-            db.delete(row)
-    elif row is None:
-        db.add(AppSetting(key=key, value=value, updated_by=admin.id))
-    else:
-        row.value, row.updated_by = value, admin.id
-
-
 def _snapshot(state: LimitsState) -> dict[str, tuple[int, tuple[int | None, bool]]]:
     """Por límite: (valor efectivo, lo que fijó el admin). Una operación cuenta como cambiada solo si cambia lo que fijó
     el admin para ella, no si hereda un cambio del límite general."""
@@ -225,9 +215,9 @@ def update_limits(
         if changes.get(name):
             group_diff.update(_grouped(group.save(db, admin, changes[name], settings)[1], name))
     if "timeout" in changes:
-        _store(db, admin, TIMEOUT_KEY, changes["timeout"])
+        store_setting(db, TIMEOUT_KEY, changes["timeout"], admin_id=admin.id)
     if "idle_timeout" in changes:
-        _store(db, admin, IDLE_KEY, changes["idle_timeout"])
+        store_setting(db, IDLE_KEY, changes["idle_timeout"], admin_id=admin.id)
     if changes.get("operations"):
         current: dict[str, int] = dict(admin_values(db).get(OPERATIONS_KEY, {}))
         for name, seconds in changes["operations"].items():
@@ -235,7 +225,7 @@ def update_limits(
                 current.pop(name, None)
             else:
                 current[name] = seconds
-        _store(db, admin, OPERATIONS_KEY, current or None)
+        store_setting(db, OPERATIONS_KEY, current or None, admin_id=admin.id)
     db.flush()
     after = limits_state(db, settings)
     old, new = _snapshot(before), _snapshot(after)

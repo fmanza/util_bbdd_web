@@ -3,6 +3,24 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+### Fixed
+
+- Dos peticiones simultáneas que crean o renombran lo mismo ya no dan un 500: la segunda responde 409, con el aviso de
+  duplicado de siempre. Afectaba a proyectos, conexiones, usuarios, roles, destinos permitidos, consultas con nombre,
+  miembros y alias de conexión. Tampoco se crean ya a la vez dos nombres que solo difieren en las mayúsculas. En los
+  ajustes de administración se guardan las dos y queda la última.
+- La vista previa de una carga ya no avisa de que leerá el fichero entero en memoria en un INSERT con plan paralelo: va
+  por bloques. El aviso queda para actualizar y borrar.
+
+### Security
+
+- Una cookie de sesión inventada cuenta para el límite de peticiones anónimas de su IP; antes, cada una tenía su propia
+  cuenta (P-1 de `SECURITY_REVIEW_M4.md`).
+- Los fallos con la contraseña actual en *Cambiar contraseña* cuentan con los del inicio de sesión para el límite de la
+  IP: 429 al agotarlo (P-2).
+
 ## [3.8.0] - 2026-12-22
 
 ### Added

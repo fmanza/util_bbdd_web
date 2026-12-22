@@ -165,7 +165,8 @@ comprobaciones de esta ADR:
 - **Plan de un hilo, por bloques**: la carga junta el fichero en un `DataFrame` solo si el plan paralelo para las filas
   de la vista previa es de más de un hilo; con «Paralelo» y un plan de un hilo, o con `require_atomic`, usa
   `*_from_chunks` como sin paralelo (mismo resultado y transacción, sin 2,3 veces el CSV en memoria).
-  `memory_warning` solo con un plan de más de un hilo.
+  `memory_warning` solo con un plan de más de un hilo y, desde que el INSERT paralelo va por bloques (3.3.0), solo en
+  update y delete.
 - **Prefetch de bloques** (`BatchOptions(prefetch_blocks=True)`) solo en el INSERT de SQL Server con `pymssql`: con 3
   repeticiones alternas es el único caso que gana al menos un 5 % (−8 %); en MySQL, MariaDB, `pyodbc` y los UPDATE
   queda en el ruido (de −4 a +7 %).

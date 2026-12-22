@@ -289,7 +289,7 @@ Límites en memoria del proceso `web` (429 con `Retry-After`):
 
 | Variable | Por defecto | Qué limita |
 |---|---|---|
-| `UBW_RATE_LIMIT_API_PER_MINUTE` | 600 | Peticiones a `/api` por sesión |
+| `UBW_RATE_LIMIT_API_PER_MINUTE` | 600 | Peticiones a `/api` por sesión válida |
 | `UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE` | 300 | Peticiones a `/api` sin sesión, por IP |
 | `UBW_RATE_LIMIT_LOGIN_PER_MINUTE` | 30 | Intentos de inicio de sesión por IP |
 | `UBW_RATE_LIMIT_LOGIN_FAILURES` | 10 | Inicios de sesión fallidos por IP en 15 min (además del bloqueo por cuenta) |

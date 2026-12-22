@@ -16,6 +16,7 @@ from sqlalchemy import and_, exists, func, not_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.db.conflicts import unique
 from app.db.models import (
     ColorScheme,
     Connection,
@@ -193,8 +194,8 @@ def create_user(
         storage_quota_mb=storage_quota_mb,
         failed_attempts=0,
     )
-    db.add(user)
-    db.flush()
+    with unique(db, "users.username", UsernameTakenError()):
+        db.add(user)
     audit.record(
         db,
         action=AuditAction.USER_CREATE,

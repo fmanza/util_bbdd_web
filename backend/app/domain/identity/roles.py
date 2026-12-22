@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.db.conflicts import unique
 from app.db.models import Role, User, utcnow
 from app.domain.identity import audit
 from app.domain.identity.audit import AuditAction, RequestContext
@@ -107,8 +108,8 @@ def create_role(db: Session, *, name: str, permissions: list[str], actor: User, 
     if _name_taken(db, name):
         raise RoleNameTakenError()
     role = Role(name=name.strip(), permissions=granted, created_by=actor.id)
-    db.add(role)
-    db.flush()
+    with unique(db, "roles.name", RoleNameTakenError(), clashes=lambda: _name_taken(db, role.name, exclude=role.id)):
+        db.add(role)
     audit.record(
         db,
         action=AuditAction.ROLE_CREATE,
@@ -149,7 +150,10 @@ def update_role(
         if _name_taken(db, name, exclude=role.id):
             raise RoleNameTakenError()
         changes["name"] = [role.name, name.strip()]
-        role.name = name.strip()
+        with unique(
+            db, "roles.name", RoleNameTakenError(), clashes=lambda: _name_taken(db, role.name, exclude=role.id)
+        ):
+            role.name = name.strip()
     if permissions is not None:
         granted = _validated(permissions)
         current = role.permission_list

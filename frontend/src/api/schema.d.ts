@@ -709,6 +709,8 @@ export interface paths {
         /**
          * Cambiar mi contraseña
          * @description Cambia la contraseña y cierra las demás sesiones del usuario.
+         *
+         *     Los fallos con la contraseña actual cuentan con los del inicio de sesión para el límite de la IP.
          */
         post: operations["change_password_api_v1_auth_password_post"];
         delete?: never;
@@ -2614,7 +2616,7 @@ export interface components {
             matches: number | null;
             /**
              * Memory Warning
-             * @description Plan paralelo de más de un hilo con un fichero grande: la carga no atómica lo leerá entero en memoria
+             * @description Actualizar o borrar con un plan paralelo de más de un hilo y un fichero grande: la carga no atómica lo leerá entero en memoria
              * @default false
              */
             memory_warning: boolean;
@@ -8011,6 +8013,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Demasiados intentos desde esta IP (``Retry-After``) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
