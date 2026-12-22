@@ -21,6 +21,7 @@ from app.api.v1 import (
     engines,
     explorer,
     operations,
+    presets,
     projects,
     roles,
     runs,
@@ -41,6 +42,7 @@ router.include_router(connections.router)
 router.include_router(admin_allowlist.router)
 router.include_router(projects.router)
 router.include_router(runs.project_router)
+router.include_router(presets.project_router)
 router.include_router(runs.router)
 router.include_router(operations.router)
 router.include_router(explorer.router)

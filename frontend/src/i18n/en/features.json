@@ -276,7 +276,10 @@
           "member_update": "Role changed",
           "member_remove": "Member removed",
           "connection_add": "Connection attached",
-          "connection_remove": "Connection removed"
+          "connection_remove": "Connection removed",
+          "preset_create": "Run saved",
+          "preset_update": "Saved run changed",
+          "preset_delete": "Saved run deleted"
         },
         "run": {
           "create": "Run launched",
@@ -577,6 +580,7 @@
     "roleOf": "{{username}}'s role",
     "tabs": {
       "runs": "Runs",
+      "presets": "Saved runs",
       "connections": "Connections",
       "members": "Members",
       "settings": "Settings",
@@ -1980,6 +1984,31 @@
     "readOnly": "Only project editors can upload, change or delete templates.",
     "defaultStyle": "Default",
     "search": "Search templates"
+  },
+  "presets": {
+    "title": "Saved runs",
+    "intro": "Operations with their parameters saved under a name, to launch them again without filling in the form. Writes to a target database are not saved: they need their preview and confirmation every time.",
+    "search": "Search saved runs",
+    "empty": "No saved runs. Save one from a run's detail page with “Save run”.",
+    "name": "Name",
+    "operation": "Operation",
+    "state": "Status",
+    "created": "Saved",
+    "valid": "Ready",
+    "invalid": "Not valid",
+    "launch": "Launch",
+    "launchLabel": "Launch {{name}}",
+    "rename": "Rename",
+    "renameLabel": "Rename {{name}}",
+    "renameTitle": "Rename the saved run",
+    "deleteLabel": "Delete {{name}}",
+    "deleteTitle": "Delete the saved run",
+    "deleteBody": "“{{name}}” will be deleted. The runs it launched are kept.",
+    "save": "Save run",
+    "saveTitle": "Save this run",
+    "saveIntro": "The operation and its parameters are saved so you can launch it again from the project's “Saved runs” tab.",
+    "savedAs": "Saved as “{{name}}”.",
+    "viewAll": "View saved runs"
   },
   "storage": {
     "title": "Storage",

@@ -252,8 +252,9 @@ def enqueue(
     settings: Settings,
     ctx: RequestContext,
     relaunched_from: str | None = None,
+    preset_id: int | None = None,
 ) -> Run:
-    """Valida y encola una ejecución.
+    """Valida y encola una ejecución (``preset_id``: la ejecución guardada que la lanza, para la auditoría).
 
     Raises:
         ProjectForbiddenError: Rol inferior a ``editor``.
@@ -300,6 +301,7 @@ def enqueue(
         db, action=AuditAction.RUN_CREATE, ctx=ctx, actor_id=user.id, target_type="run", target_id=run_id,
         details={
             "project_id": project.id, "operation": spec.name, "relaunched_from": relaunched_from,
+            **({"preset_id": preset_id} if preset_id is not None else {}),
             **({"migration": {k: clean.get(k) for k in ("mode", "plan_run", "target_connection", "dry_run_run")}}
                if spec.name == "migrate_apply" else {}),
             **({"dump": _dump_audit(db, clean)} if spec.name == "dump_apply" else {}),

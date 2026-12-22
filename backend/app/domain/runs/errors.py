@@ -47,3 +47,21 @@ class DiffNotAvailableError(AppError):
 
 class DiffTooLargeError(AppError):
     status = 413
+
+
+class PresetNotFoundError(AppError):
+    """La ejecución guardada no existe o es de otro proyecto."""
+
+    status = 404
+
+
+class PresetConflictError(AppError):
+    """Ya hay una ejecución guardada con ese nombre en el proyecto."""
+
+    status = 409
+
+
+class PresetOperationError(AppError):
+    """La operación no se puede guardar ni lanzar desde una ejecución guardada (sin formulario: escrituras en destino)."""
+
+    status = 422

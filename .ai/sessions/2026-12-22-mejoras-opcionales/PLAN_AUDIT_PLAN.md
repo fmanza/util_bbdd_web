@@ -411,3 +411,44 @@ Fallo ajeno corregido: `test_user_facing_errors_carry_a_msg` marcaba `domain/upl
 (`PublicError("invalid_config", …)`, de la sesión `2026-12-22-correcciones-auditoria`, commit `5c40a6e`): el código
 del error es un literal posicional y la prueba lo toma por texto. Se pasa con nombre (`code=`, `msg=`), como el resto
 de llamadas a `PublicError`. Sin cambio de comportamiento.
+
+## IMPLEMENT — M2 ejecuciones guardadas (2026-12-22)
+
+| Fichero | Cambio |
+|---|---|
+| `backend/app/db/models.py`, `backend/alembic/versions/0020_run_presets.py` (nuevo) | Tabla `run_presets` (nombre único por proyecto, `CASCADE` con el proyecto, `SET NULL` con el autor) |
+| `backend/app/domain/runs/presets.py` (nuevo), `domain/runs/errors.py` | Servicio: crear (formulario o `from_run`), listar con validez, renombrar/cambiar parámetros, borrar, lanzar; errores 404/409/422 |
+| `backend/app/domain/runs/service.py` | `enqueue(..., preset_id=None)`: `run.create` lleva `preset_id` |
+| `backend/app/domain/identity/audit.py`, `i18n/catalog/runs.py` | `project.preset_create/_update/_delete`; títulos y mensajes es/en |
+| `backend/app/api/v1/presets.py`, `schemas_presets.py` (nuevos), `api/v1/runs.py`, `api/v1/__init__.py` | CRUD bajo `/projects/{id}/presets`; lanzar en `runs.py` (`202`, `RunOut`), junto al resto de lanzamientos |
+| `openapi/openapi.json`, `frontend/src/api/schema.d.ts` | Contrato y cliente regenerados |
+| `frontend/src/features/presets/` (nuevo), `ProjectDetailPage.tsx`, `detailTabs.ts`, `RunDetailPage.tsx`, `help/helpMap.ts`, `i18n/{es,en}/features.json` | Pestaña «Ejecuciones guardadas», botón «Guardar ejecución» en el detalle (solo `form=True`) |
+| Pruebas | `tests/api/test_presets.py` (13, incluye todas las operaciones `form=False`), `presets.test.tsx` (5) |
+| Documentación | Ayuda es/en (`ejecuciones#guardadas`), `CHANGELOG.md`, `ROADMAP.md` |
+
+Desviaciones del PLAN (justificadas):
+
+- La acción de auditoría es `project.preset_*` (no `preset.*`): entra en el filtro «Proyectos» de la auditoría.
+- Lanzar responde `202` (no `201`), como `POST /projects/{id}/runs` y `relaunch`.
+- «Guardar como…» solo en el detalle de una ejecución (`from_run`), no en el formulario de lanzamiento: el formulario
+  ya produce una ejecución, y guardar desde ella usa parámetros ya validados por el servidor. La API admite también
+  `operation` + `params`.
+- La validez se calcula al leer con `validate_params` y los alias del proyecto; los parámetros guardados nunca se
+  reescriben solos (se corrigen con `PATCH`).
+- Sin ADR nuevo: no hay decisión de arquitectura más allá de D-2/D-3.
+
+Comprobaciones (2026-12-22, Windows):
+
+| Comando | Resultado | Log |
+|---|---|---|
+| `ruff format --check`, `ruff check`, `mypy`, `export_openapi.py --check` | Sin incidencias (157 ficheros en mypy) | — |
+| `pytest` completo | 1322 passed, 14 skipped, 10 failed + 2 errors: 1 de M2 (corregido) y 11 del bench local (ver abajo) | `build/logs/m2_pytest.txt` |
+| `test_backup.py` tras la corrección | 7 passed | — |
+| `npm run format:check`, `lint`, `typecheck`, `test`, `build` | Sin incidencias; 386 tests | `build/logs/m2_vitest.txt` |
+| `zensical build --strict` | Sin incidencias | `build/logs/m2_zensical.txt` |
+
+- `test_backup_and_restore_round_trip` fijaba la revisión de Alembic `0019`: pasa a `0020`.
+- `tests/integration/test_bench_{dump,migrate}.py` (fuera del CI): el bench local estaba levantado y otro proceso lo
+  usaba a la vez (`ubw_it_cliente` «already exists» / «doesn't exist»). En M6 el bench estaba apagado y se saltaron.
+  No tocan código de M2; pendiente repetirlas con el bench en exclusiva.
+

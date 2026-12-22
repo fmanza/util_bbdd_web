@@ -7,6 +7,9 @@ from typing import Final
 ES: Final[dict[str, str]] = {
     # Títulos de las clases de error
     "title.run_not_found": "Ejecución no encontrada",
+    "title.preset_not_found": "Ejecución guardada no encontrada",
+    "title.preset_conflict": "Ya hay una ejecución guardada con ese nombre",
+    "title.preset_operation": "Esta operación no se puede guardar",
     "title.artifact_not_found": "Artefacto no encontrado",
     "title.unknown_operation": "Operación desconocida",
     "title.run_params": "Parámetros de la ejecución no válidos",
@@ -43,6 +46,9 @@ ES: Final[dict[str, str]] = {
     "runs.unknown_alias_short": "Alias desconocido: {alias}",
     "runs.too_many_active": "Tienes {active} ejecuciones en cola o en curso; espera a que terminen.",
     "runs.not_relaunchable": "Esta ejecución no se puede relanzar: lánzala de nuevo desde su origen.",
+    "presets.operation_not_allowed": "«{operation}» no se puede guardar: escribe en una base de datos destino y exige su vista previa y su confirmación cada vez.",
+    "presets.operation_required": "Indica la operación y sus parámetros, o la ejecución de la que copiarlos.",
+    "presets.name_taken": "El proyecto ya tiene una ejecución guardada con ese nombre.",
     "runs.already_finished": "La ejecución ya ha terminado.",
     "runs.purge_only_finished": "Solo se purgan ejecuciones terminadas.",
     "runs.purge_pending_constraints": (
@@ -184,6 +190,9 @@ ES: Final[dict[str, str]] = {
 
 EN: Final[dict[str, str]] = {
     "title.run_not_found": "Run not found",
+    "title.preset_not_found": "Saved run not found",
+    "title.preset_conflict": "There is already a saved run with that name",
+    "title.preset_operation": "This operation cannot be saved",
     "title.artifact_not_found": "Artifact not found",
     "title.unknown_operation": "Unknown operation",
     "title.run_params": "Invalid run parameters",
@@ -219,6 +228,9 @@ EN: Final[dict[str, str]] = {
     "runs.unknown_alias_short": "Unknown alias: {alias}",
     "runs.too_many_active": "You have {active} queued or running runs; wait for them to finish.",
     "runs.not_relaunchable": "This run cannot be relaunched: launch it again from its origin.",
+    "presets.operation_not_allowed": "“{operation}” cannot be saved: it writes to a target database and needs its preview and confirmation every time.",
+    "presets.operation_required": "Give the operation and its parameters, or the run to copy them from.",
+    "presets.name_taken": "The project already has a saved run with that name.",
     "runs.already_finished": "The run has already finished.",
     "runs.purge_only_finished": "Only finished runs can be purged.",
     "runs.purge_pending_constraints": (

@@ -39,9 +39,25 @@ the parameters it was launched with; “Only those differing from the current de
 default), the operation's **results** in foldable sections and the **artefacts**.
 
 - **Relaunch** creates a new run with the same parameters.
+- **Save run** saves it under a name to launch it again from the project (see below).
 - **Cancel** stops it; writes only stop between steps and you confirm first.
 - **Download ZIP** downloads every file.
 - **Purge** deletes the files to free space; the summary stays in the history.
+
+<a id="guardadas"></a>
+
+## Saved runs
+
+To repeat a run without filling in the form, open it and click **Save run**: the operation and its parameters are
+saved under the name you give (unique in the project). The project's **Saved runs** tab lists them; **Launch**
+creates a new run with those parameters and opens its detail. Launching, renaming and deleting is for editors and
+owners; viewers only see them.
+
+- Only operations with a form are saved: applying a migration, dumping or loading data and restoring need their
+  preview and confirmation every time.
+- If a saved run stops being valid (for example, a connection it uses was removed from the project), it shows **Not
+  valid** with the reason and cannot be launched. Save it again from a correct run.
+- Deleting it does not delete the runs it launched.
 
 <a id="artefactos"></a>
 

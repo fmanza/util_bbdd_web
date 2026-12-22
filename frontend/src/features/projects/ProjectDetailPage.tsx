@@ -7,6 +7,7 @@ import { useScreenHelp } from '../../help/helpContext';
 import { PROJECT_TAB_HELP } from '../../help/helpMap';
 import { BulkTab } from '../bulk/BulkTab';
 import { SqlConsole } from '../explorer/SqlConsole';
+import { PresetsTab } from '../presets/PresetsTab';
 import { TemplatesPanel } from '../templates/TemplatesPanel';
 import { PROJECT_TABS, type ProjectTab as Tab } from './detailTabs';
 import { ConnectionsTab, MembersTab, RunsTab, SettingsTab } from './ProjectTabs';
@@ -57,6 +58,7 @@ export function ProjectDetailPage() {
       >
         <Tabs.List>
           <Tabs.Tab value="runs">{t('projects.tabs.runs')}</Tabs.Tab>
+          <Tabs.Tab value="presets">{t('projects.tabs.presets')}</Tabs.Tab>
           <Tabs.Tab value="connections">{t('projects.tabs.connections')}</Tabs.Tab>
           <Tabs.Tab value="members">{t('projects.tabs.members')}</Tabs.Tab>
           <Tabs.Tab value="templates">{t('projects.tabs.templates')}</Tabs.Tab>
@@ -66,6 +68,10 @@ export function ProjectDetailPage() {
         </Tabs.List>
         <Tabs.Panel value="runs" pt="md">
           <RunsTab project={project} />
+        </Tabs.Panel>
+        <Tabs.Panel value="presets" pt="md">
+          {/* Solo al abrir la pestaña, como las plantillas. */}
+          {tab === 'presets' && <PresetsTab project={project} />}
         </Tabs.Panel>
         <Tabs.Panel value="connections" pt="md">
           <ConnectionsTab project={project} />

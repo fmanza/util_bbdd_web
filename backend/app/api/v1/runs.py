@@ -38,7 +38,7 @@ from app.core.security import site_token, verify_site_token
 from app.db.models import TERMINAL_STATUSES, Artifact, Run, User
 from app.db.session import new_session
 from app.domain.projects.service import get_membership
-from app.domain.runs import bulks, dumps, markdown_pages, migrations, service
+from app.domain.runs import bulks, dumps, markdown_pages, migrations, presets, service
 from app.domain.runs import diff as diff_domain
 from app.domain.runs.errors import ArtifactNotFoundError, RunNotFoundError
 from app.domain.runs.service import RunFilters, RunSort
@@ -273,6 +273,28 @@ def create_run(
     run = service.enqueue(
         db, user, membership, operation=body.operation, params=body.params, settings=settings, ctx=ctx
     )
+    return _run_out(run, 0)
+
+
+@project_router.post(
+    "/{project_id}/presets/{preset_id}/runs",
+    response_model=RunOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Lanzar una ejecución guardada",
+    responses={
+        **_401, **_403, **_404,
+        409: {"description": "Cuota superada o la operación no se admite ahora"},
+        422: {"description": "La ejecución guardada ya no es válida (parámetros o alias)"},
+        429: {"description": "Demasiadas ejecuciones en cola"},
+    },
+)  # fmt: skip
+def launch_preset(
+    project_id: int, preset_id: int, user: CurrentUser, db: DbSession, settings: SettingsDep, ctx: Context
+) -> RunOut:
+    """Encola la operación con los parámetros guardados, con las mismas reglas que una ejecución manual (editores)."""
+    membership = get_membership(db, user, project_id)
+    preset = presets.get_preset(db, membership, preset_id)
+    run = presets.launch(db, user, membership, preset, settings=settings, ctx=ctx)
     return _run_out(run, 0)
 
 

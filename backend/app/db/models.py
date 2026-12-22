@@ -385,6 +385,28 @@ class NamedQuery(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
 
 
+class RunPreset(Base):
+    """Ejecución guardada de un proyecto: operación y parámetros con un nombre, para lanzarla de nuevo (M2).
+
+    Solo operaciones con formulario (``OperationSpec.form``): las escrituras en una BD destino exigen su vista previa y
+    su confirmación cada vez (regla 6). Los parámetros se validan al guardar y al lanzar; nunca se reescriben solos.
+    """
+
+    __tablename__ = "run_presets"
+    __table_args__ = (UniqueConstraint("project_id", "name", name="uq_run_presets_project_id_name"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    operation: Mapped[str] = mapped_column(String(32))
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), default=None)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
+
+    creator: Mapped[User | None] = relationship(lazy="joined")
+
+
 class Upload(Base):
     """Fichero CSV o Excel subido a un proyecto para la carga bulk (ADR-010).
 

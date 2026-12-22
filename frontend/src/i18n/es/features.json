@@ -276,7 +276,10 @@
           "member_update": "Rol cambiado",
           "member_remove": "Miembro quitado",
           "connection_add": "Conexión asociada",
-          "connection_remove": "Conexión quitada"
+          "connection_remove": "Conexión quitada",
+          "preset_create": "Ejecución guardada",
+          "preset_update": "Ejecución guardada cambiada",
+          "preset_delete": "Ejecución guardada borrada"
         },
         "run": {
           "create": "Ejecución lanzada",
@@ -577,6 +580,7 @@
     "roleOf": "Rol de {{username}}",
     "tabs": {
       "runs": "Ejecuciones",
+      "presets": "Ejecuciones guardadas",
       "connections": "Conexiones",
       "members": "Miembros",
       "settings": "Ajustes",
@@ -1980,6 +1984,31 @@
     "readOnly": "Solo los editores del proyecto pueden subir, cambiar o borrar plantillas.",
     "defaultStyle": "Por defecto",
     "search": "Buscar plantilla"
+  },
+  "presets": {
+    "title": "Ejecuciones guardadas",
+    "intro": "Operaciones con sus parámetros guardadas con un nombre para lanzarlas de nuevo sin rellenar el formulario. Las escrituras en una base de datos destino no se guardan: exigen su vista previa y su confirmación cada vez.",
+    "search": "Buscar ejecuciones guardadas",
+    "empty": "No hay ejecuciones guardadas. Guarda una desde el detalle de una ejecución con «Guardar ejecución».",
+    "name": "Nombre",
+    "operation": "Operación",
+    "state": "Estado",
+    "created": "Guardada",
+    "valid": "Lista",
+    "invalid": "No válida",
+    "launch": "Lanzar",
+    "launchLabel": "Lanzar {{name}}",
+    "rename": "Renombrar",
+    "renameLabel": "Renombrar {{name}}",
+    "renameTitle": "Renombrar la ejecución guardada",
+    "deleteLabel": "Borrar {{name}}",
+    "deleteTitle": "Borrar la ejecución guardada",
+    "deleteBody": "Se borra «{{name}}». Las ejecuciones que lanzó se conservan.",
+    "save": "Guardar ejecución",
+    "saveTitle": "Guardar esta ejecución",
+    "saveIntro": "Se guardan la operación y sus parámetros para lanzarla de nuevo desde la pestaña «Ejecuciones guardadas» del proyecto.",
+    "savedAs": "Guardada como «{{name}}».",
+    "viewAll": "Ver las ejecuciones guardadas"
   },
   "storage": {
     "title": "Almacenamiento",

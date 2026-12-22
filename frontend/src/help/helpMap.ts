@@ -46,6 +46,7 @@ export const ROUTE_HELP: readonly (readonly [pattern: string, topic: HelpTopic])
  */
 export const PROJECT_TAB_HELP: Readonly<Record<string, HelpTopic>> = {
   runs: { page: 'ejecuciones', anchor: 'lanzar' },
+  presets: { page: 'ejecuciones', anchor: 'guardadas' },
   connections: { page: 'proyectos', anchor: 'conexiones' },
   members: { page: 'proyectos', anchor: 'miembros' },
   templates: { page: 'proyectos', anchor: 'plantillas' },

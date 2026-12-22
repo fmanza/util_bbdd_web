@@ -20,6 +20,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatBytes, formatDateTime, formatDuration } from '../../components/format';
+import { SavePresetButton } from '../presets/SavePresetButton';
 import { canRole } from '../projects/useProjects';
 import { ArtifactBrowser } from './ArtifactBrowser';
 import { BulkPreviewViewer } from './bulk/BulkPreviewViewer';
@@ -150,6 +151,7 @@ export function RunDetailPage() {
               {t('runs.relaunch')}
             </Button>
           )}
+          {editor && operation?.form && <SavePresetButton projectId={run.project_id} runId={run.id} />}
           {run.artifacts.length > 0 && (
             <Button component="a" href={archiveUrl(run.id)} variant="default">
               {t('runs.downloadZip')}

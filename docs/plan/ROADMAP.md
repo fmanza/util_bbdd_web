@@ -295,7 +295,7 @@ Planificadas (PLAN + AUDIT_PLAN aprobados, `GO_CONDICIONAL`) en `.ai/sessions/20
 este orden: `RATE_LIMIT_*` administrable (tras la sesión `2026-12-22-ajustes-web`), plantillas de ejecución
 («Ejecuciones guardadas»), notificaciones, ejecuciones programadas y tokens de API personales.
 
-- Plantillas de ejecución por proyecto.
+- ~~Plantillas de ejecución por proyecto.~~ Hecho (M2): «Ejecuciones guardadas» del proyecto, sin escrituras en destino.
 - Ejecuciones programadas (cron por proyecto), después de la 1.0.
 - Tokens de API personales para lanzar ejecuciones desde CI.
 - Notificaciones al terminar una ejecución larga.

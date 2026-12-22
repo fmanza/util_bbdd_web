@@ -2,6 +2,7 @@
 
 export const PROJECT_TABS = [
   'runs',
+  'presets',
   'connections',
   'members',
   'templates',

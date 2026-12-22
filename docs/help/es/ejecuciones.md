@@ -38,9 +38,25 @@ los parámetros con que se lanzó; «Solo distintos del valor por defecto actual
 los **resultados** de la operación en secciones plegables y los **artefactos**.
 
 - **Relanzar** crea una ejecución nueva con los mismos parámetros.
+- **Guardar ejecución** la guarda con un nombre para lanzarla otra vez desde el proyecto (ver abajo).
 - **Cancelar** la para; las escrituras solo paran entre pasos y se confirma antes.
 - **Descargar ZIP** baja todos los ficheros.
 - **Purgar** borra los ficheros para liberar espacio; el resumen queda en el historial.
+
+<a id="guardadas"></a>
+
+## Ejecuciones guardadas
+
+Para repetir una ejecución sin rellenar el formulario, ábrela y pulsa **Guardar ejecución**: se guardan la operación y
+sus parámetros con el nombre que le des (único en el proyecto). La pestaña **Ejecuciones guardadas** del proyecto las
+lista; **Lanzar** crea una ejecución nueva con esos parámetros y abre su detalle. Lanzar, renombrar y borrar es para
+editores y propietarios; los lectores solo las ven.
+
+- Solo se guardan operaciones con formulario: aplicar una migración, volcar o cargar datos y restaurar exigen cada
+  vez su vista previa y su confirmación.
+- Si una ejecución guardada deja de valer (por ejemplo, se quitó del proyecto una conexión que usa), aparece **No
+  válida** con el motivo y no se puede lanzar. Vuelve a guardarla desde una ejecución correcta.
+- Borrarla no borra las ejecuciones que lanzó.
 
 <a id="artefactos"></a>
 

@@ -4905,6 +4905,167 @@
         "title": "PreferencesUpdate",
         "type": "object"
       },
+      "PresetCreate": {
+        "additionalProperties": false,
+        "description": "Con ``operation`` y ``params``, o con ``from_run`` para copiar los de una ejecución del proyecto.",
+        "properties": {
+          "from_run": {
+            "anyOf": [
+              {
+                "maxLength": 26,
+                "minLength": 26,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Run"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operation"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PresetCreate",
+        "type": "object"
+      },
+      "PresetOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Usuario que la guardó (null si ya no existe)",
+            "title": "Created By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "invalid_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motivo, en el idioma de la petición, si no es válida",
+            "title": "Invalid Reason"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "valid": {
+            "description": "Se puede lanzar: operación con formulario, parámetros válidos y alias existentes",
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "operation",
+          "params",
+          "valid",
+          "invalid_reason",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PresetOut",
+        "type": "object"
+      },
+      "PresetUpdate": {
+        "additionalProperties": false,
+        "description": "Un campo que no se envía no cambia; la operación no se cambia (se guarda otra).",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          }
+        },
+        "title": "PresetUpdate",
+        "type": "object"
+      },
       "ProbeErrorOut": {
         "description": "Error saneado de una prueba: código estable y mensaje para el usuario (nunca el texto del driver).",
         "properties": {
@@ -12774,6 +12935,294 @@
         "summary": "Cambiar rol",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/presets": {
+      "get": {
+        "description": "Por nombre, con su validez: una que ya no valida (alias retirado, parámetros de otra versión) no se lanza.",
+        "operationId": "list_presets_api_v1_projects__project_id__presets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PresetOut"
+                  },
+                  "title": "Response List Presets Api V1 Projects  Project Id  Presets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ejecuciones guardadas",
+        "tags": [
+          "presets"
+        ]
+      },
+      "post": {
+        "description": "Desde el formulario (``operation`` + ``params``) o desde una ejecución del proyecto (``from_run``).",
+        "operationId": "create_preset_api_v1_projects__project_id__presets_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Rol inferior a editor o CSRF no válido"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "409": {
+            "description": "Nombre repetido en el proyecto"
+          },
+          "422": {
+            "description": "Operación sin formulario (escrituras en destino) o parámetros no válidos"
+          }
+        },
+        "summary": "Guardar una ejecución",
+        "tags": [
+          "presets"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/presets/{preset_id}": {
+      "delete": {
+        "description": "Las ejecuciones que lanzó se conservan.",
+        "operationId": "delete_preset_api_v1_projects__project_id__presets__preset_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "title": "Preset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Rol inferior a editor o CSRF no válido"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Borrar una ejecución guardada",
+        "tags": [
+          "presets"
+        ]
+      },
+      "patch": {
+        "description": "Nombre y/o parámetros (se validan de nuevo).",
+        "operationId": "update_preset_api_v1_projects__project_id__presets__preset_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "title": "Preset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresetUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Rol inferior a editor o CSRF no válido"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "409": {
+            "description": "Nombre repetido en el proyecto"
+          },
+          "422": {
+            "description": "Operación sin formulario (escrituras en destino) o parámetros no válidos"
+          }
+        },
+        "summary": "Cambiar una ejecución guardada",
+        "tags": [
+          "presets"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/presets/{preset_id}/runs": {
+      "post": {
+        "description": "Encola la operación con los parámetros guardados, con las mismas reglas que una ejecución manual (editores).",
+        "operationId": "launch_preset_api_v1_projects__project_id__presets__preset_id__runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "title": "Preset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Tu rol o tus permisos (escribir en una BD destino) no lo permiten, o CSRF no válido"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "409": {
+            "description": "Cuota superada o la operación no se admite ahora"
+          },
+          "422": {
+            "description": "La ejecución guardada ya no es válida (parámetros o alias)"
+          },
+          "429": {
+            "description": "Demasiadas ejecuciones en cola"
+          }
+        },
+        "summary": "Lanzar una ejecución guardada",
+        "tags": [
+          "runs"
         ]
       }
     },

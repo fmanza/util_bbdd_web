@@ -26,6 +26,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   con y sin sesión, intentos y fallos de inicio de sesión y subidas por hora, con rangos que no dejan la aplicación en
   429 ni abren la fuerza bruta. Se aplican sin reiniciar, también a las sesiones abiertas; `UBW_RATE_LIMIT_ENABLED`
   sigue siendo solo de la variable. Se audita como `session.rate_limits_update`.
+- Ejecuciones guardadas por proyecto: **Guardar ejecución** en el detalle de una ejecución guarda la operación y sus
+  parámetros con un nombre, y la pestaña **Ejecuciones guardadas** del proyecto las lanza otra vez (editores; los
+  lectores las ven). No se guardan las escrituras en una BD destino (aplicar migración, volcado, carga, restauración),
+  que exigen su vista previa y su confirmación cada vez. Una ejecución guardada que deja de valer (alias retirado,
+  parámetros de otra versión) se marca *No válida* con el motivo y no se lanza. Se audita como
+  `project.preset_create`/`_update`/`_delete`, y `run.create` lleva `preset_id`.
+- API: `GET`/`POST /api/v1/projects/{id}/presets`, `PATCH`/`DELETE …/presets/{preset_id}` y
+  `POST …/presets/{preset_id}/runs`. Migración `0020` (tabla `run_presets`).
 - API: `GET`/`PATCH /api/v1/admin/rate-limits`; `GET`/`PATCH /api/v1/admin/session-policy`; `/api/v1/admin/run-limits` añade `capacity`, `explorer` y
   `memory_supported`; `/api/v1/admin/storage` añade `template_max_mb` y `templates_per_scope`.
 
