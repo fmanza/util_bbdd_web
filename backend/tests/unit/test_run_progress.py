@@ -108,6 +108,8 @@ def test_worker_gives_cooperative_operations_time_to_stop(monkeypatch: pytest.Mo
     from app.jobs import worker as worker_module
 
     class _Process:
+        pid = None  # sin árbol que medir (tope de memoria, ADR-018)
+
         def is_alive(self) -> bool:
             return True
 
@@ -138,6 +140,8 @@ def test_worker_never_kills_a_write_that_stops_between_steps(monkeypatch: pytest
     from app.jobs import worker as worker_module
 
     class _Process:
+        pid = None  # sin árbol que medir (tope de memoria, ADR-018)
+
         def is_alive(self) -> bool:
             return True
 

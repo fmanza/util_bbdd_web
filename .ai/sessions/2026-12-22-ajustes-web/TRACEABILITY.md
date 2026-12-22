@@ -5,7 +5,7 @@
 - fecha: 2026-12-22
 - rama: develop
 - skill: new_feature
-- fase: PLAN + AUDIT_PLAN + IMPLEMENT + AUDIT_CODE (sin VERSION: no hay commit)
+- fase: PLAN + AUDIT_PLAN + IMPLEMENT + AUDIT_CODE (sin VERSION)
 
 ## Prompt issued
 
@@ -48,6 +48,13 @@ dame información» → «Sí, prepara el PLAN» → «Apruebo todas» (D-1 a D-
 - `effective()` hace cinco consultas pequeñas (una por grupo), no una.
 - La política de sesión se muestra debajo de la tabla de sesiones; el título de la página no cambia (lo usa el E2E).
 
+## Trabajo de otras sesiones en la misma carpeta (no es de esta)
+- `2026-12-22-correcciones-auditoria`: `backend/app/domain/uploads/files.py` y `parquet_pages.py`.
+- Otra sesión (confirmado por el usuario): límites de peticiones administrables (`RATE_LIMITS` en
+  `domain/admin_settings.py`, `domain/ratelimit_settings.py`, `core/ratelimit.py`,
+  `frontend/src/features/admin/RateLimitsCard.tsx`). D-5 los dejaba fuera de esta sesión; no se tocan ni se revierten.
+  Entró en `94b4454`.
+
 ## Artefactos generados
 
 | Artefacto | Ruta | Estado |
@@ -72,7 +79,22 @@ dame información» → «Sí, prepara el PLAN» → «Apruebo todas» (D-1 a D-
 - **[backend/pruebas]**: en Windows la suite completa tarda mucho más que en el CI; ejecuta en paralelo frontend y
   backend solo si aceptas fallos por tiempo de espera en Vitest (5 s).
 
+## Validación (AUDIT_CODE)
+- Imagen `backend-dev` (Linux): `ruff format --check`, `ruff check`, `mypy` (152 ficheros) y `export_openapi.py --check`
+  sin incidencias. `zensical build --strict`: sin incidencias.
+- pytest completo en la imagen: 1201 pasan, 114 saltadas, 7 fallos. 4 eran de esta sesión (procesos falsos de
+  `test_run_progress.py` sin `pid`, que solo falla con `/proc`): corregidos, y la repetición pasa (46). Los otros 3
+  son de otras sesiones que editaban a la vez: `isolated.py` a medias (`IndentationError`, ya resuelto),
+  `RateLimitRules` sin definir aún, y `uploads/files.py:198` con un `PublicError` con texto (`test_i18n`, sigue
+  fallando).
+- Vitest completo: 379/381. Los 2 fallos son tiempos de espera de 5 s en `runs.test.tsx` y `tableFilter.test.tsx`
+  (no tocados); aislados pasan 15/15.
+- `effective()`: ~0,95 ms por petición. Árbol de procesos medido en Linux: 139 MB para un hijo de 80 MB y un nieto de
+  40 MB.
+
 ## Veredicto final
-Veredicto: pendiente de AUDIT_CODE final
+Veredicto: GO_CONDICIONAL
 Pendientes al cierre:
-- Commit (no pedido) y VERSION.
+- La implementación entró en `5c40a6e` (y la ADR-018 se amplió en `94b4454`, límites de peticiones); la corrección de
+  `test_run_progress.py` y esta trazabilidad, en un commit aparte. Falta VERSION.
+- Repetir la suite completa cuando las otras sesiones hayan terminado (`test_i18n` depende de `uploads/files.py`).
