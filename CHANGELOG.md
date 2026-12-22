@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-22
+
 ### Added
 
 - Más límites administrables desde la web, sin reiniciar (ADR-018). La variable `UBW_*` sigue siendo el valor por
@@ -40,8 +42,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   `notify_runs` en `/api/v1/auth/me` y en `PATCH /api/v1/auth/me/preferences`. Migración `0021`.
 - API: `GET`/`POST /api/v1/projects/{id}/presets`, `PATCH`/`DELETE …/presets/{preset_id}` y
   `POST …/presets/{preset_id}/runs`. Migración `0020` (tabla `run_presets`).
-- API: `GET`/`PATCH /api/v1/admin/rate-limits`; `GET`/`PATCH /api/v1/admin/session-policy`; `/api/v1/admin/run-limits` añade `capacity`, `explorer` y
-  `memory_supported`; `/api/v1/admin/storage` añade `template_max_mb` y `templates_per_scope`.
+- API: `GET`/`PATCH /api/v1/admin/rate-limits`; `GET`/`PATCH /api/v1/admin/session-policy`;
+  `/api/v1/admin/run-limits` añade `capacity`, `explorer` y `memory_supported`; `/api/v1/admin/storage` añade
+  `template_max_mb` y `templates_per_scope`.
 
 ### Changed
 
