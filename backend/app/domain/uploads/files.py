@@ -195,7 +195,7 @@ def check_parquet_task(path: str, max_uncompressed: int, max_rows: int | None) -
     try:
         _check_parquet(Path(path), max_uncompressed, max_rows)
     except UploadContentError as exc:
-        raise PublicError("invalid_config", exc.detail or Msg("uploads.parquet_unreadable")) from None
+        raise PublicError(code="invalid_config", msg=exc.detail or Msg("uploads.parquet_unreadable")) from None
 
 
 def _check_parquet(path: Path, max_uncompressed: int, max_rows: int | None) -> None:
