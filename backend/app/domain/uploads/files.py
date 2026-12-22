@@ -8,8 +8,9 @@ macros (``.xlsm``) y las columnas anidadas de Parquet no se admiten.
 Un CSV nunca se carga entero en memoria: la codificación se comprueba decodificándolo por bloques y ``iter_frames`` lo
 lee en bloques de ``CHUNK_ROWS`` filas (vista previa y carga de ficheros grandes). Un ``.csv.gz`` se guarda comprimido
 y se descomprime por bloques en cada lectura (W-11: +0,5 s por pasada de 1 M de filas); su tamaño descomprimido se
-mide entero en la subida. Un Parquet también se lee por bloques (``iter_batches``); su tamaño descomprimido y sus filas
-vienen en el pie del fichero. Un Excel se lee entero (su tamaño lo acota ``upload_max_uncompressed_mb``) con calamine
+mide entero en la subida. Un Parquet también se lee por bloques (``iter_batches``); sus filas vienen en el pie, y su
+tamaño descomprimido se acota con las cabeceras de página antes de leer nada (``parquet_pages``) y después con lo que
+ocupan las columnas leídas. Un Excel se lee entero (su tamaño lo acota ``upload_max_uncompressed_mb``) con calamine
 (``XLSX_ENGINE``) y se abre una sola vez por lectura.
 """
 
@@ -29,6 +30,7 @@ from pathlib import Path, PurePath
 from typing import Any, Final, Literal
 
 from app.domain.uploads.errors import NoColumnsError, UploadContentError, UploadTypeError
+from app.domain.uploads.parquet_pages import PageHeaderError, declared_uncompressed
 from app.i18n import Msg
 
 Kind = Literal["csv", "xlsx", "csv.gz", "parquet"]
@@ -148,10 +150,13 @@ def _check_parquet(path: Path, max_uncompressed: int, max_rows: int | None) -> N
     """``PAR1`` al principio y al final, pie legible, sin columnas anidadas y dentro de los topes.
 
     El pie (``FileMetaData``, con los límites de Thrift de pyarrow) da las filas y el tamaño de los grupos de filas sin
-    comprimir (``total_byte_size``). Ese tamaño es el de los datos **codificados**: una columna de texto con
-    diccionario guarda cada valor una vez, y al leerla se repite en cada fila (60 KB en disco, 2 MB leídos). Por eso,
-    si el pie cabe, se recorre el fichero con los textos como diccionario (sin expandirlos) y se suma lo que ocuparían
-    leídos (``_parquet_decoded_bytes``).
+    comprimir (``total_byte_size``), pero lo escribe quien hace el fichero y pyarrow no lo contrasta con las páginas:
+    es solo un filtro rápido. Antes de descomprimir nada se suma el tamaño que declara cada cabecera de página, que
+    pyarrow sí hace cumplir (``parquet_pages``: una página ZSTD de 20 KB con 600 MB de ceros y un pie de 24 bytes
+    llevaba la validación a 1,9 GB, S-1 de ``2026-12-22-security-parquet-paginas``). Ese tamaño es el de los datos
+    **codificados**: una columna de texto con diccionario guarda cada valor una vez, y al leerla se repite en cada fila
+    (60 KB en disco, 2 MB leídos). Por eso, si cabe, se recorre el fichero con los textos como diccionario (sin
+    expandirlos) y se suma lo que ocuparían leídos (``_parquet_decoded_bytes``).
     """
     with path.open("rb") as handle:
         head = handle.read(len(_PARQUET_MAGIC))
@@ -173,6 +178,13 @@ def _check_parquet(path: Path, max_uncompressed: int, max_rows: int | None) -> N
         raise UploadContentError(Msg("uploads.parquet_uncompressed_too_large", max_mb=max_uncompressed // _MB))
     if max_rows is not None and metadata.num_rows > max_rows:
         raise UploadContentError(Msg("uploads.too_many_rows", max_rows=max_rows))
+    try:
+        with path.open("rb") as handle:
+            declared = declared_uncompressed(handle, size, metadata, max_uncompressed)
+    except PageHeaderError:
+        raise UploadContentError(Msg("uploads.parquet_unreadable")) from None
+    if declared > max_uncompressed:
+        raise UploadContentError(Msg("uploads.parquet_uncompressed_too_large", max_mb=max_uncompressed // _MB))
     with _reading():
         decoded = _parquet_decoded_bytes(path, schema, max_uncompressed)
     if decoded > max_uncompressed:

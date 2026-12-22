@@ -13,6 +13,7 @@ import sqlite3
 import zipfile
 from collections.abc import Callable
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -87,6 +88,9 @@ def allowed(db: Session, user: User) -> User:
     grant(db, user, "data.write")
     db.commit()
     return user
+
+
+PARQUET_BOMB = Path(__file__).resolve().parents[1] / "fixtures" / "uploads" / "h1_bomba_zstd_50mb.parquet"
 
 
 def upload(client: TestClient, project_id: object, name: str, content: bytes | str) -> Any:
@@ -172,10 +176,13 @@ def test_upload_limits_size_and_uncompressed_size(
     too_big = upload(user_client, project["id"], "grande.csv", "a\n" + "1\n" * 600_000)
     zip_bomb = upload(user_client, project["id"], "bomba.xlsx", bomb.getvalue())
     gzip_bomb = upload(user_client, project["id"], "bomba.csv.gz", gzip.compress(b"a\n" + b"1\n" * (2 * 1024 * 1024)))
+    # Página ZSTD de 50 MB de ceros en 2 KB, con un pie que declara 24 bytes (S-1 de 2026-12-22-security-parquet-paginas)
+    parquet_bomb = upload(user_client, project["id"], "bomba.parquet", PARQUET_BOMB.read_bytes())
 
     assert too_big.status_code == 413
     assert zip_bomb.status_code == 422 and "descomprimido" in zip_bomb.text
     assert gzip_bomb.status_code == 422 and "descomprimido pasa de 1 MB" in gzip_bomb.text
+    assert parquet_bomb.status_code == 422 and "descomprimido pasa de 1 MB" in parquet_bomb.text
 
 
 def test_upload_and_row_limits_come_from_the_admin_settings(

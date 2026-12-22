@@ -52,6 +52,9 @@ x-app: &app
 services:
   web:
     <<: *app
+    # Tope de memoria (S-2 de .ai/sessions/2026-12-22-security-parquet-paginas): un pico mata este contenedor, que se
+    # reinicia, y no otros procesos de la máquina. La validación de un Parquet legítimo de 1M de filas llega a 435 MB.
+    mem_limit: ${UBW_WEB_MEM_LIMIT:-2g}
     ports:
       # Solo localhost por defecto; detrás de un proxy inverso con TLS en servidor (docs/guides/deployment.md).
       - "127.0.0.1:${UBW_PORT:-8080}:8080"
@@ -59,6 +62,9 @@ services:
   worker:
     <<: *app
     command: ["python", "-m", "app.jobs.worker"]
+    # Sin tope por defecto (0) hasta medir el pico de los jobs grandes (volcado, documentación); p. ej. 4g
+    # (docs/guides/deployment.md).
+    mem_limit: ${UBW_WORKER_MEM_LIMIT:-0}
     # SIGTERM: termina los jobs en curso (quedan como «interrupted») antes de salir.
     stop_grace_period: 30s
     healthcheck:

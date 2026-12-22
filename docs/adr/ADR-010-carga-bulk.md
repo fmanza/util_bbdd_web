@@ -252,3 +252,24 @@ un CSV de 1M de filas no cabía: 77 MB con 8 columnas. Comprimido con gzip ocupa
 - **Límites por defecto**: no cambian. La interfaz explica que 1M de filas caben en 50 MB comprimidos.
 - Dependencia nueva: `pyarrow` (lector de Parquet; wheels para Python 3.15 desde la 26.0.1). Ocupa 170 MB en la
   imagen, que pasa de 817 MB a 1,05 GB.
+
+## Enmienda (2026-12-22): cabeceras de página de Parquet
+
+La revisión de seguridad `.ai/sessions/2026-12-22-security-parquet-paginas` encontró que el pie no frena una bomba de
+descompresión: lo escribe quien hace el fichero y pyarrow no lo contrasta con las páginas. Una página ZSTD de 600 MB de
+ceros ocupa 20 KB; con un pie que declara 24 bytes, la suma de `_parquet_decoded_bytes` la descomprimía entera y la
+validación, en el proceso de la API, llegaba a 1,9 GB (S-1, HIGH). Lo que sí se cumple es la cabecera de cada página:
+si una página descomprime más de su `uncompressed_page_size`, pyarrow la rechaza sin reservar memoria (medido con
+pyarrow 26.0.1).
+
+- **Decisión**: entre el pie y la lectura, `uploads/parquet_pages.py` recorre las cabeceras de página de cada fragmento
+  de columna (Thrift *compact*, sin descomprimir nada) y suma su tamaño descomprimido; si pasa del tope, se rechaza con
+  el mismo mensaje. Una cabecera que no se puede leer o que se sale de su fragmento, o más de 1 000 000 de páginas, es
+  un Parquet ilegible. El recorrido lee 4 KB por página: un Parquet de 1M de filas (50 MB, 490 páginas) se recorre en
+  6 ms en el disco del contenedor, frente a los 0,5 s de toda la validación.
+- **Alternativa descartada**: validar en un subproceso con tope de memoria (`setrlimit`). Con `RLIMIT_AS` o
+  `RLIMIT_DATA` de 768 MB a 1 GB, OpenBLAS aborta al importar numpy; con 2 GB, un Parquet legítimo de 1M de filas
+  acaba en *segfault*.
+- **Defensa en profundidad**: tope de memoria del contenedor `web` en Compose (`UBW_WEB_MEM_LIMIT`, 2 GB; la
+  validación de un Parquet legítimo de 1M de filas llega a 435 MB). `worker`, sin tope por defecto hasta medir los
+  jobs grandes.

@@ -5,6 +5,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Security
+
+- Carga bulk, Parquet: un fichero de 20 KB con una página ZSTD de 600 MB de ceros y un pie que declaraba 24 bytes
+  llevaba la validación de la subida, en la API, a 1,9 GB (o mataba el contenedor). El pie lo escribe quien hace el
+  fichero; ahora, antes de descomprimir nada, se suma el tamaño que declara cada cabecera de página (que pyarrow sí
+  hace cumplir) y se rechaza si pasa del tamaño descomprimido máximo. Se rechazan también los ficheros con más de
+  1 000 000 de páginas o con cabeceras que no se pueden leer. Ningún Parquet legítimo cambia de resultado.
+- Docker Compose: `web` tiene un tope de memoria de 2 GB (`UBW_WEB_MEM_LIMIT`): un pico mata y reinicia ese contenedor,
+  no otros procesos del servidor. `worker` sigue sin tope salvo que se fije `UBW_WORKER_MEM_LIMIT`.
+
 ### Changed
 
 - La API arranca cada tarea aislada de util_bbdd (prueba de conexión, readiness, explorador de metadatos y SQL) con
