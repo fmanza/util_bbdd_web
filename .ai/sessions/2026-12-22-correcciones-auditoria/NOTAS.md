@@ -71,7 +71,31 @@ contenedor `web`.
 
 ## Suite completa
 
-PENDIENTE: se rellena al terminar la ejecución final.
+Los cambios de esta sesión no tienen commit propio: la sesión `2026-12-22-ajustes-web` los incluyó en
+`5c40a6e feat(backend): límites administrables, memoria por job y cierre de los hallazgos de Parquet`, junto con su
+funcionalidad. No se pudo hacer D-6 (dos commits separados) sin reescribir ese commit, y no se reescribió.
+
+| Ejecución | Resultado | Log |
+|---|---|---|
+| Árbol de trabajo (con cambios sin commit de otra sesión) | 6 fallos, ninguno de esta sesión salvo el de i18n (abajo) | `build/logs/correcciones_auditoria_backend_checks.txt` |
+| `5c40a6e` limpio (`git archive`), backend completo en Linux | ruff, mypy y `export_openapi.py --check` sin incidencias; **5 failed**, 1 203 passed, 114 skipped | `build/logs/correcciones_auditoria_head_limpio.txt` |
+
+- `test_i18n.py::test_user_facing_errors_carry_a_msg`: **de esta sesión**. `check_parquet_task` construía
+  `PublicError` con argumentos posicionales y la prueba de ADR-015 tomaba el código por un texto para el usuario.
+  Corregido por la otra sesión en `34b4b69` (argumentos con nombre). No se vio antes porque en Windows solo se pasaron
+  las pruebas de la zona tocada y la suite completa estaba contaminada por cambios ajenos.
+- `test_run_progress.py` (4): de `2026-12-22-ajustes-web` (el `_Process` falso de las pruebas no tiene `pid`, que usa
+  la medición de memoria del worker).
+
+## AUDIT_CODE
+
+- Los hallazgos S-5, S-6, S-7, S-8 y S-11 del AUDIT_CODE de `aa64f83` quedan cerrados y medidos en Linux con
+  `--memory=1g` (tabla de la prueba de concepto). S-9 (pruebas) y S-10 (CHANGELOG), cerrados. F-1, F-2 y F-3 de
+  `18a98d3`, cerrados (mypy en Windows sin errores).
+- Desviación del plan: la precarga de la tarea de Parquet (`extra_preload` desde `main.py`), medida y justificada en
+  D-3.
+- **Veredicto:** `APROBADO CON CONDICIONES`. Condición: la suite completa en verde con `34b4b69` y la corrección de
+  `test_run_progress.py` de la otra sesión, antes de subir `develop`.
 
 ## Directrices para futuras IAs
 
@@ -84,5 +108,8 @@ PENDIENTE: se rellena al terminar la ejecución final.
 - **[backend/isolated]**: las tareas que la API lanza con `run_isolated` y viven fuera de `integrations/` se precargan
   con `configure(..., extra_preload)` desde `main.py`; sin precarga, un módulo que importa `app.core.errors` cuesta
   0,36 s por tarea.
+- **[pruebas]**: con otra sesión editando el mismo árbol, la suite completa se pasa sobre `git archive HEAD` más los
+  ficheros propios, no sobre el árbol de trabajo; y un error público (`PublicError`, `LocalizedError`) se construye
+  con argumentos con nombre, o `test_i18n.py` lo toma por texto (ADR-015).
 - **[pruebas/forkserver]**: un script con `forkserver` necesita `if __name__ == "__main__"`: el hijo importa el
   `__main__` del padre.
