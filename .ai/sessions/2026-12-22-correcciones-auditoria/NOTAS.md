@@ -96,6 +96,11 @@ funcionalidad. No se pudo hacer D-6 (dos commits separados) sin reescribir ese c
   D-3.
 - **Veredicto:** `APROBADO CON CONDICIONES`. Condición: la suite completa en verde con `34b4b69` y la corrección de
   `test_run_progress.py` de la otra sesión, antes de subir `develop`.
+- **Condición cumplida** sobre `8244857` limpio (`git archive`): backend completo en Linux (ruff, mypy,
+  `export_openapi.py --check`, 1 214 passed, 114 skipped; `build/logs/correcciones_auditoria_head_limpio.txt`) y
+  frontend (format, lint, typecheck, 381 passed, build; `build/logs/correcciones_auditoria_frontend.txt`). Dos pruebas
+  del frontend (`bulk.test.tsx`, `tableFilter.test.tsx`) fallaron por *timeout* con la suite del backend corriendo a la
+  vez y pasaron sin carga (3 de 3 sueltas, y la suite entera). `develop` subido hasta `8244857`.
 
 ## Directrices para futuras IAs
 
