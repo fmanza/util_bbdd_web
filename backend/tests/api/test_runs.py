@@ -13,6 +13,7 @@ import time
 import zipfile
 from collections.abc import Callable, Iterator
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -341,6 +342,24 @@ def test_job_timeout_and_crashed_child(
     run = wait_for(worker, db, crashing)
 
     assert (run.status, run.error_code) == ("failed", "worker_crash")
+
+
+def test_child_killed_by_the_oom_killer_is_out_of_memory(
+    user_client: TestClient, project: dict[str, object], worker: Worker, db: Session, tmp_path: Path
+) -> None:
+    events = tmp_path / "memory.events"
+    events.write_text("oom 0\noom_kill 0\n")
+    worker.oom_events = events
+    worker.tick()  # línea base del contador
+    run_id = str(launch(user_client, project["id"], steps=10, step_seconds=3)["id"])
+    wait_for(worker, db, run_id, statuses=frozenset({"running"}))
+
+    events.write_text("oom 1\noom_kill 1\n")  # el núcleo mata el job por superar mem_limit
+    worker.children[run_id].process.kill()
+    run = wait_for(worker, db, run_id)
+
+    assert (run.status, run.error_code) == ("failed", "out_of_memory")
+    assert run.error_detail is not None and run.error_detail["key"] == "jobs.out_of_memory"
 
 
 def test_orphans_from_previous_worker_are_closed(

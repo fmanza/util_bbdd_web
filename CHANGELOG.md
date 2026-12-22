@@ -19,6 +19,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   en `/proc`, la memoria de cada job y de sus procesos hijos y detiene el que pasa del tope (`job_memory_limit`; los
   ficheros generados se conservan). El log del worker registra el pico de cada job («Memoria del job»,
   `peak_rss_mb`). No sustituye a `UBW_WORKER_MEM_LIMIT`, que sigue siendo el tope duro del contenedor.
+- Ejecuciones: código de error `out_of_memory`. Un job que el núcleo mata por superar el tope de memoria del worker
+  (detectado con el contador `oom_kill` del cgroup) ya no sale como «terminó de forma inesperada (código -9)»; el
+  mensaje dice que faltó memoria y qué hacer. Sin cgroup v2 sigue siendo `worker_crash`.
 - Límites de peticiones administrables desde la web (*Sesiones*, `sessions.manage`; ADR-018): peticiones por minuto
   con y sin sesión, intentos y fallos de inicio de sesión y subidas por hora, con rangos que no dejan la aplicación en
   429 ni abren la fuerza bruta. Se aplican sin reiniciar, también a las sesiones abiertas; `UBW_RATE_LIMIT_ENABLED`
@@ -32,6 +35,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   almacenamiento y tiempos. El administrador creado con `app.cli create-admin` cumple la longitud mínima fijada en la
   web.
 - Inglés: «Run time limits» pasa a «Run limits».
+- La API arranca cada tarea aislada de util_bbdd (prueba de conexión, readiness, explorador de metadatos y SQL) con
+  `forkserver` y util_bbdd ya importada, en vez de un intérprete nuevo (`spawn`). El arranque de cada tarea pasa de
+  0,35 s a 0,023 s (mediana); en 200 tareas seguidas la memoria no crece. Dentro de los jobs se sigue con `spawn`.
+  `UBW_ISOLATED_START_METHOD=spawn` vuelve al arranque anterior sin imagen nueva (ADR-002).
 
 ### Security
 
@@ -48,14 +55,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   mayor). Además, la subida valida el Parquet en un subproceso: si algo se escapara, muere ese proceso y no la API.
   Ningún Parquet legítimo cambia de resultado, salvo los de parquet-mr ≤ 1.2.8 (2013).
 - Docker Compose: `web` tiene un tope de memoria de 2 GB (`UBW_WEB_MEM_LIMIT`): un pico mata y reinicia ese contenedor,
-  no otros procesos del servidor. `worker` sigue sin tope salvo que se fije `UBW_WORKER_MEM_LIMIT`.
-
-### Changed
-
-- La API arranca cada tarea aislada de util_bbdd (prueba de conexión, readiness, explorador de metadatos y SQL) con
-  `forkserver` y util_bbdd ya importada, en vez de un intérprete nuevo (`spawn`). El arranque de cada tarea pasa de
-  0,35 s a 0,023 s (mediana); en 200 tareas seguidas la memoria no crece. Dentro de los jobs se sigue con `spawn`.
-  `UBW_ISOLATED_START_METHOD=spawn` vuelve al arranque anterior sin imagen nueva (ADR-002).
+  no otros procesos del servidor. `worker` tiene 4 GB sin swap (`UBW_WORKER_MEM_LIMIT`, `0` = sin tope), medidos con
+  los jobs más grandes que admiten los topes por defecto: el Excel al tope descomprimido llega a 1,2 GB y dos a la vez,
+  a 2,3 GB. Si un job lo supera, el núcleo mata ese job y no el worker: cada job sube su `oom_score_adj` a 500, así
+  que los demás jobs siguen. La fórmula para otra concurrencia está en *Despliegue › Ficheros grandes en la carga*.
 
 ## [3.5.0] - 2026-12-21
 

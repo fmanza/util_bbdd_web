@@ -10,7 +10,7 @@ import json
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy import delete, select
 
@@ -193,9 +193,27 @@ def finalize_run(
     return True
 
 
+#: Si el contenedor supera su tope de memoria, el núcleo mata primero el proceso de mayor ``oom_score``: con +500 es
+#: el job (y sus ``dot``), no el worker ni el servidor forkserver, que se llevarían por delante los demás jobs. Subirlo
+#: no exige capacidades (``cap_drop: ALL``) y ``/proc`` no lo afecta ``read_only``.
+OOM_SCORE_ADJ: Final = 500
+OOM_SCORE_ADJ_PATH: Final = Path("/proc/self/oom_score_adj")
+
+
+def raise_oom_score(path: Path = OOM_SCORE_ADJ_PATH) -> bool:
+    """Hace de este proceso la víctima preferida del OOM del contenedor; ``False`` si no se pudo (p. ej. Windows)."""
+    try:
+        path.write_text(str(OOM_SCORE_ADJ), encoding="ascii")
+    except OSError:
+        return False
+    return True
+
+
 def run_job(run_id: str) -> None:
     """Punto de entrada del subproceso (``multiprocessing`` *forkserver* o *spawn*, ``worker_start_method``)."""
     from app.jobs.operations import IMPLEMENTATIONS
+
+    raise_oom_score()
 
     settings = get_settings()
     with new_session() as db:

@@ -5,7 +5,8 @@ Uso::
     python -m app.jobs.worker
 
 El bucle reclama hasta ``UBW_WORKER_CONCURRENCY`` jobs (o lo que fije un admin, ADR-018), emite latidos, aplica
-cancelaciones, timeouts y el tope de memoria por job terminando el subproceso, cierra como ``worker_crash`` los hijos que mueren sin estado final, recupera huérfanos de un worker
+cancelaciones, timeouts y el tope de memoria por job terminando el subproceso, cierra como ``worker_crash`` los hijos
+que mueren sin estado final (``out_of_memory`` si los mató el OOM del cgroup), recupera huérfanos de un worker
 anterior (y, si era un volcado que dejó constraints desactivadas, encola su restauración) y aplica la retención del workspace y la purga por cuota (al arrancar, cada hora y cuando un admin pulsa
 «Aplicar ahora»), con los ajustes efectivos de ADR-012. Termina limpio con ``SIGTERM``/``SIGINT``:
 los jobs en curso se terminan y quedan como ``interrupted``.
@@ -23,6 +24,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from multiprocessing.process import BaseProcess
+from pathlib import Path
 from typing import Final
 
 from sqlalchemy import select
@@ -68,6 +70,25 @@ CANCEL_BETWEEN_STEPS_ONLY: Final = frozenset({"migrate_apply", "dump_apply", "bu
 #: 160 a 70 MB. Importarlos no debe abrir conexiones ni hilos: el servidor hace ``fork`` de sí mismo para cada job
 #: (lo comprueba ``tests/unit/test_worker_start_method.py``).
 JOB_PRELOAD: Final = ("app.jobs.runner", "app.jobs.operations")
+#: Contadores de memoria del cgroup v2 del contenedor: ``oom_kill`` sube cada vez que el núcleo mata un proceso por
+#: superar ``mem_limit`` (``UBW_WORKER_MEM_LIMIT``). Sin cgroup v2 (o fuera de un contenedor) no existe.
+OOM_EVENTS: Final = Path("/sys/fs/cgroup/memory.events")
+#: Un hijo muerto por una señal (el OOM manda ``SIGKILL``) se atribuye a un ``oom_kill`` visto en los últimos
+#: segundos: el contador sube al matar y el worker ve el proceso muerto en un ``tick`` posterior.
+OOM_CLAIM_WINDOW: Final = 60.0
+
+
+def oom_kills(path: Path = OOM_EVENTS) -> int | None:
+    """Valor de ``oom_kill`` de ``memory.events``, o ``None`` si no se puede leer."""
+    try:
+        lines = path.read_text(encoding="ascii").splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        key, _, value = line.partition(" ")
+        if key == "oom_kill" and value.strip().isdigit():
+            return int(value)
+    return None
 
 
 def job_context(method: str) -> Processes:
@@ -107,6 +128,9 @@ class Worker:
         self._last_retention = 0.0
         self._maintained_at: datetime | None = None
         self._memory_warned = False
+        self.oom_events = OOM_EVENTS
+        self._oom_seen: int | None = None
+        self._oom_pending: list[float] = []
 
     @property
     def stale_after(self) -> timedelta:
@@ -115,6 +139,7 @@ class Worker:
     def start(self) -> None:
         with new_session() as db:
             queue.register_worker(db, self.id, pid=os.getpid(), hostname=socket.gethostname())
+        self._track_oom()
         self.recover_transfers()
         self.recover_orphans()
         self.maintenance(force=True)
@@ -203,20 +228,40 @@ class Worker:
             logger.warning("Restauración de constraints encolada", extra={"run_id": run_id, "restore_run": restore_id})
 
     def reap(self) -> None:
-        """Retira los hijos terminados; si murieron sin cerrar el run, lo cierra como ``worker_crash``."""
-        for run_id, child in list(self.children.items()):
-            if child.process.is_alive():
-                continue
+        """Retira los hijos terminados; si murieron sin cerrar el run, lo cierra como ``worker_crash`` u
+        ``out_of_memory`` (muerto por una señal con un ``oom_kill`` reciente del cgroup)."""
+        dead = [(run_id, child) for run_id, child in self.children.items() if not child.process.is_alive()]
+        self._track_oom()  # después de ver los muertos: el contador ya contó su muerte
+        for run_id, child in dead:
             child.process.join()
             del self.children[run_id]
             self._log_peak(run_id, child)
-            closed = finalize_run(
-                run_id, "failed", error_code="worker_crash",
-                error_message=Msg("jobs.worker_crash", exitcode=child.process.exitcode),
-            )  # fmt: skip
-            if closed:
-                logger.warning("Job sin estado final", extra={"run_id": run_id, "exitcode": child.process.exitcode})
+            exitcode = child.process.exitcode
+            if exitcode is not None and exitcode < 0 and self._claim_oom():  # muerto por una señal (OOM: SIGKILL)
+                code, message = "out_of_memory", Msg("jobs.out_of_memory")
+            else:
+                code, message = "worker_crash", Msg("jobs.worker_crash", exitcode=exitcode)
+            if finalize_run(run_id, "failed", error_code=code, error_message=message):
+                logger.warning("Job sin estado final", extra={"run_id": run_id, "exitcode": exitcode, "code": code})
                 self._restore_after(run_id)
+
+    def _track_oom(self) -> None:
+        """Anota los ``oom_kill`` nuevos del cgroup desde la lectura anterior."""
+        current = oom_kills(self.oom_events)
+        if current is None:
+            return
+        if self._oom_seen is not None and current > self._oom_seen:
+            self._oom_pending.extend([time.monotonic()] * (current - self._oom_seen))
+        self._oom_seen = current
+
+    def _claim_oom(self) -> bool:
+        """Atribuye un ``oom_kill`` reciente y sin dueño a un hijo muerto por una señal."""
+        limit = time.monotonic() - OOM_CLAIM_WINDOW
+        self._oom_pending = [t for t in self._oom_pending if t >= limit]
+        if not self._oom_pending:
+            return False
+        self._oom_pending.pop(0)
+        return True
 
     def enforce(self) -> None:
         """Cancelaciones pedidas y timeouts."""

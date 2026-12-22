@@ -237,14 +237,32 @@ por defecto. Para subir CSV de, por ejemplo, 1 GB:
   el doble. Fuera de Docker, apunta `TMPDIR` a un disco con espacio. Sube también la cuota del usuario.
   Antes de recibir nada, la app rechaza la subida sin sesión (401), sin token CSRF (403), sin `Content-Length`
   (411) o con un `Content-Length` por encima del máximo (413): sin sesión no se escribe ni un byte en disco.
-- **Memoria**: un CSV se lee y se carga por bloques de 50 000 filas, sin tenerlo entero en memoria. Un **Excel** y una
-  carga con **plan paralelo** sí se leen enteros: la vista previa avisa si se pide el plan paralelo con un fichero de
-  más de 200 MB. Para ficheros grandes, CSV y sin plan paralelo.
+- **Memoria**: un CSV, un `.csv.gz` o un Parquet se leen y se cargan por bloques de 50 000 filas, sin tenerlos enteros
+  en memoria. Un **Excel** sí se lee entero: cada MB descomprimido son unos 4 MB de memoria (291 MB descomprimidos, el
+  tope por defecto, son 1,2 GB). Un UPDATE o DELETE con **plan paralelo** de más de un hilo también junta el fichero
+  (1M de filas de CSV: 0,5 GB); el INSERT paralelo va por bloques. Para ficheros grandes, CSV, `.csv.gz` o Parquet.
 - **Tope de memoria de los contenedores**: `web` tiene 2 GB (`UBW_WEB_MEM_LIMIT` en `.env`); si una petición pasa de
   ahí, el núcleo mata el contenedor y Docker lo reinicia, sin afectar a otros procesos del servidor. La validación de
   la subida de un Parquet de 1M de filas llega a unos 435 MB. Si subes el tamaño descomprimido máximo por encima de
-  300 MB, sube también este tope. `worker` no tiene tope por defecto (`UBW_WORKER_MEM_LIMIT=0`): un job con plan
-  paralelo o una documentación grande pueden necesitar varios GB; fíjalo (p. ej. `4g`) si el servidor es compartido.
+  300 MB, sube también este tope. `worker` tiene 4 GB, sin swap (`UBW_WORKER_MEM_LIMIT`; `0` = sin tope). El tope es
+  del contenedor entero: unos 0,25 GB del worker más lo de los jobs en curso (`UBW_WORKER_CONCURRENCY`, 2 por
+  defecto). Con los topes por defecto de la carga, el job más grande medido es el Excel al tope descomprimido
+  (1,2 GB); dos a la vez, 2,3 GB. Si subes la concurrencia o el tamaño descomprimido máximo, calcula
+  **0,25 GB + concurrencia × 1,25 × pico del job**, con el pico de la tabla o, para un Excel, 4 × su tamaño
+  descomprimido. Si un job pasa del tope, el núcleo lo mata a él (no al worker ni a los demás jobs) y la ejecución
+  queda fallida con el código `out_of_memory` y un mensaje que pide menos datos o subir el tope. Si un admin sube la
+  concurrencia en *Administración → Límites de las ejecuciones → Capacidad*, sube también este tope (se aplica al
+  crear el contenedor, no desde la web).
+
+  | Job (1 a la vez, medido el 2026-12-22) | Pico del job |
+  |---|---|
+  | Carga de 1M de filas en CSV, `.csv.gz` o Parquet (vista previa y carga) | 0,27–0,43 GB |
+  | Carga de un Excel al tope descomprimido por defecto (661 000 filas, 291 MB) | 1,2 GB |
+  | UPDATE de 1M de filas con plan paralelo de 4 hilos (PostgreSQL) | 0,49 GB |
+  | Volcado de 2M de filas y 500 MB de LOB, 4 tablas en paralelo y lotes de 100 000 filas | 0,80–0,86 GB |
+  | Documentación de 500 / 2000 tablas (4 formatos y diagramas) | 0,4 / 0,84 GB (más `dot`, hasta 0,43 GB) |
+  | Grafo, comparación o plan de migración de 500 tablas | ≤ 0,26 GB |
+
   Además, cada ejecución puede tener su propio tope (*Administración → Límites de las ejecuciones → Capacidad*, o
   `UBW_JOB_MEMORY_LIMIT_MB`): el worker la detiene con `job_memory_limit` si pasa de él, sin afectar a las demás. Se
   mide cada segundo, así que no sustituye al tope del contenedor: fija este mayor que el tope por ejecución × los jobs

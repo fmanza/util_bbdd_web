@@ -56,7 +56,9 @@ termina en *segfault* con ficheros legítimos (S-4 de `.ai/sessions/2026-12-22-s
 
 - El tope de memoria por ejecución **no es duro**: un pico más rápido que una vuelta del worker lo para el `mem_limit`
   del contenedor, que sigue siendo la red. Conviene tope × jobs simultáneos < `UBW_WORKER_MEM_LIMIT`; la pantalla
-  muestra ese producto.
+  muestra ese producto. Ese tope del contenedor vale 4 GB por defecto (medido en la sesión
+  `2026-12-22-worker-mem-limit`); si salta, el núcleo mata el job, no el worker, y el run queda como `out_of_memory`
+  ([ADR-002](ADR-002-ejecucion-de-jobs.md)).
 - El RSS cuenta entera la memoria compartida con el servidor `forkserver`: un job recién creado marca unos 103 MB de
   RSS (37 MB de PSS; medido el 2026-12-22 en la imagen). Sobrestima un poco, nunca infravalora; por eso el mínimo de
   la web es 256 MB.

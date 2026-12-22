@@ -224,6 +224,7 @@ def test_worker_queues_a_restore_when_a_dump_process_dies(monkeypatch: pytest.Mo
         "muerto": worker_module._Child(process=_Process(), started=0.0, operation="dump_apply"),  # type: ignore[arg-type]
         "lento": worker_module._Child(process=_Process(), started=0.0, operation="dump_apply"),  # type: ignore[arg-type]
     }
+    w.oom_events, w._oom_seen, w._oom_pending = Path("no-existe/memory.events"), None, []  # sin cgroup: worker_crash
 
     w.reap()
     w.children["lento"] = worker_module._Child(process=_Process(), started=0.0, operation="dump_apply")  # type: ignore[arg-type]
