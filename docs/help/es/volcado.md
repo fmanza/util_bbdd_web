@@ -40,8 +40,10 @@ Filas por lote, tablas en paralelo e índices durante la carga: desactivar los s
 «Rangos de PK en paralelo» en automático parte las tablas grandes hacia SQL Server; «Confirmar cada N lotes» acota la
 transacción de cada tabla, que deja de ser atómica. «Recuento de filas» estimado toma las filas de la vista previa de
 las estadísticas del motor, sin recorrer las tablas: la tabla las muestra con «≈» y pueden estar desfasadas; las tablas
-sin estadísticas se cuentan igualmente. «MiB máximos
-por lote» reduce las filas de cada lote en tablas con LOB grandes para acotar la memoria.
+sin estadísticas se cuentan igualmente. «Copia en el servidor» en automático copia cada tabla con un `INSERT … SELECT`
+dentro del servidor si se comprueba que origen y destino son el mismo (solo con «Fallar la tabla»; si no puede, carga
+como siempre y el resultado dice por qué). Por defecto, desactivada; solo aparece con el mismo motor en los dos lados.
+«MiB máximos por lote» reduce las filas de cada lote en tablas con LOB grandes para acotar la memoria.
 
 <a id="data"></a>
 
@@ -67,7 +69,9 @@ de carga, las filas en origen y destino y las notas de cada tabla: columnas que 
 del destino sin dato en el origen (su carga fallará) y claves foráneas hacia tablas fuera del volcado. **CSV de lo
 filtrado** y **CSV de todo** descargan el informe. El aviso **Tipos y datos** reúne lo que util_bbdd detecta al
 planificar: columnas que pueden no caber, LOB que pasan a texto, zonas horarias que se pierden, tipos que no sabe leer
-y cadenas vacías hacia Oracle (se muestran 10; el resto, como «Y N avisos más»).
+y cadenas vacías hacia Oracle (se muestran 10; el resto, como «Y N avisos más»). Si vas a vaciar el destino, **El
+vaciado afecta a tablas que no se vuelcan** nombra las tablas hijas que quedan fuera: en MariaDB y MySQL sus filas
+quedan huérfanas; en los demás motores el vaciado puede fallar.
 
 <a id="volcar"></a>
 
@@ -75,5 +79,6 @@ y cadenas vacías hacia Oracle (se muestran 10; el resto, como «Y N avisos más
 
 Con una vista previa correcta de la última hora, el **propietario** con el permiso *Escribir datos* pulsa **Volcar**,
 confirma, escribe el alias del destino y, si vacía las tablas, «VACIAR». El **resultado** enseña por tabla el estado,
-las filas antes y después, las apartadas y el error, con los mismos filtros y CSV, y el **Informe del volcado
-(Excel)**. Si un volcado interrumpido dejó constraints desactivadas, el detalle ofrece **Restaurar constraints**.
+las filas antes y después, las apartadas, la **diferencia** con lo esperado y el error, con los mismos filtros y CSV, y el **Informe del volcado
+(Excel)**. Una tabla que no se pudo vaciar queda en error y no se carga. Si la diferencia no es cero, los
+datos están cargados, pero compáralos: otra aplicación pudo escribir a la vez. Si un volcado interrumpido dejó constraints desactivadas, el detalle ofrece **Restaurar constraints**.

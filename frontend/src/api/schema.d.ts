@@ -3349,10 +3349,20 @@ export interface components {
             /** Position */
             position: number;
             /**
+             * Row Difference
+             * @description Filas de más (positivo) o de menos (negativo) respecto a lo esperado (util_bbdd 9.6.0); null = no se puede saber
+             */
+            row_difference?: number | null;
+            /**
              * Rows Rejected
              * @default 0
              */
             rows_rejected: number;
+            /**
+             * Server Copy
+             * @description Copia en el servidor: aplicada o por qué no (util_bbdd 9.6.0); null = no se pidió o no se cargó
+             */
+            server_copy?: ("applied" | "different_engine" | "different_server" | "isolate" | "value_conversion" | "rejected_by_engine") | null;
             /**
              * Skipped Columns
              * @default []

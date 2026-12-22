@@ -67,6 +67,18 @@ class DumpTableResultOut(_Dump):
     target_rows_before: int
     target_rows_after: int
     rows_rejected: int = 0
+    row_difference: int | None = Field(
+        default=None,
+        description="Filas de más (positivo) o de menos (negativo) respecto a lo esperado (util_bbdd 9.6.0); null = no "
+        "se puede saber",
+    )
+    server_copy: (
+        Literal["applied", "different_engine", "different_server", "isolate", "value_conversion", "rejected_by_engine"]
+        | None
+    ) = Field(
+        default=None,
+        description="Copia en el servidor: aplicada o por qué no (util_bbdd 9.6.0); null = no se pidió o no se cargó",
+    )
     skipped_columns: list[str] = []
     position: int
     in_cycle: bool = False

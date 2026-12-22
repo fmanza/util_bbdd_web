@@ -126,9 +126,6 @@ ES: Final[dict[str, str]] = {
     "runs.dump.owner_only": "Solo el propietario del proyecto puede volcar datos.",
     "runs.dump.confirm_truncate": "Escribe «{word}» para confirmar que se vacía el destino.",
     "runs.dump.write_in_progress": "Ya hay una escritura en curso sobre esa base de datos (puede ser de otro proyecto): espera a que termine.",
-    "runs.dump.server_side_copy_disabled": (
-        "La copia en el servidor está desactivada: con bases distintas podía vaciar el destino. Usa el volcado normal."
-    ),
     "runs.dump.pending_restore": (
         "El volcado {run} dejó constraints sin restaurar en «{alias}»: restáuralas antes de volver a volcar."
     ),
@@ -325,9 +322,6 @@ EN: Final[dict[str, str]] = {
     "runs.dump.owner_only": "Only the project owner can dump data.",
     "runs.dump.confirm_truncate": "Type “{word}” to confirm that the target will be emptied.",
     "runs.dump.write_in_progress": "A write is already in progress on that database (it may belong to another project): wait for it to finish.",
-    "runs.dump.server_side_copy_disabled": (
-        "Server-side copy is disabled: with different databases it could empty the target. Use the normal dump."
-    ),
     "runs.dump.pending_restore": (
         "The dump {run} left constraints unrestored in “{alias}”: restore them before dumping again."
     ),

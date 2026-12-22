@@ -143,7 +143,7 @@ def test_result_errors_never_carry_row_data() -> None:
     )
     table = SimpleNamespace(
         table_name="clientes", status="error", source_rows=2, target_rows_before=0, target_rows_after=0,
-        rows_rejected=0, skipped_columns=[], load_order_position=0, in_cycle=False, error_msg=error,
+        rows_rejected=0, row_difference=None, server_copy=None, skipped_columns=[], load_order_position=0, in_cycle=False, error_msg=error,
     )  # fmt: skip
     constraint = SimpleNamespace(table_name="p", constraint_name="fk", status="failed", error_msg=error)
     result = SimpleNamespace(
@@ -524,6 +524,39 @@ def test_strict_type_check_has_its_own_message() -> None:
     error = _job_error(DumpError("x", code="DUMP_TYPE_CHECK_FAILED", params={"warnings": 3}))
     assert error.code == "invalid_params"
     assert (error.message.key, error.message.params["warnings"]) == ("jobs.dump.type_check_failed", 3)
+
+
+def test_same_table_and_name_collision_have_their_own_message(tmp_path: Path) -> None:
+    """util_bbdd 9.6.0: se rechazan en la vista previa, antes de escribir."""
+    from util_bbdd.exceptions import DumpError
+
+    from app.jobs.operations.dump import _job_error
+
+    source, _target = _endpoints(tmp_path, SCHEMA, SCHEMA)
+    with pytest.raises(DumpError) as info:
+        build_preview(source, source, DumpOptions(truncate_target=True))
+    assert _job_error(info.value).message.key == "jobs.dump.same_source_and_target"
+    collision = DumpError("x", code="DUMP_TARGET_COLLISION", params={"target": "foo", "tables": ["Foo", "foo"]})
+    assert _job_error(collision).message.params == {"tables": "Foo, foo", "target": "foo"}
+
+
+def test_result_says_what_happened_with_rows_and_server_copy(tmp_path: Path) -> None:
+    from util_bbdd.dump import TableDumpResult
+
+    table = TableDumpResult("t", 5, 1, 7, "success", [], 0, server_copy="different_server")
+    result = SimpleNamespace(
+        load_order=["t"], cycles_detected=[], table_results=[table], constraint_results=[], pk_sync_results=None
+    )
+    entry = result_to_dict(result, report_ok=True)["tables"][0]
+    assert (entry["row_difference"], entry["server_copy"]) == (1, "different_server")
+
+
+def test_preview_warns_of_children_left_out(tmp_path: Path) -> None:
+    source, target = _endpoints(tmp_path, SCHEMA, SCHEMA)
+    preview = build_preview(source, target, DumpOptions(tables=["clientes"], truncate_target=True))
+    assert [(w["code"], w["table"]) for w in preview["warnings"] if w["code"].startswith("TRUNCATE")] == [
+        ("TRUNCATE_OUTSIDE_CHILDREN", "clientes")
+    ]
 
 
 def _event(phase: str, current: int, total: int | None, message: str = "") -> Any:

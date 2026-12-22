@@ -1080,7 +1080,7 @@
       },
       "server_side_copy": {
         "off": "No",
-        "auto": "If the target connection sees the source"
+        "auto": "If it is the same server"
       },
       "type_check": {
         "warn": "Warn in the preview",
@@ -1678,6 +1678,18 @@
       "before": "Before",
       "after": "After",
       "rejected": "Rejected",
+      "difference": "Difference",
+      "serverCopy": "Server-side copy",
+      "copy": {
+        "applied": "Applied",
+        "different_engine": "No: different engines",
+        "different_server": "No: another server",
+        "isolate": "No: rows are set aside",
+        "value_conversion": "No: values need converting",
+        "rejected_by_engine": "No: rejected by the engine"
+      },
+      "mismatchTitle": "The row count does not add up",
+      "mismatch": "The target has more or fewer rows than expected in: {{tables}}. The data is loaded; another application may have written to the source or the target during the dump. Compare them before accepting it.",
       "error": "Error",
       "status": {
         "success": "Succeeded",
@@ -1702,7 +1714,8 @@
         "all": "Tables",
         "issues": "With issues",
         "error": "With errors",
-        "rejected": "With rejects"
+        "rejected": "With rejects",
+        "difference": "Do not add up"
       }
     },
     "restore": {
@@ -1719,8 +1732,10 @@
     },
     "planWarnings": {
       "title": "Types and data",
+      "outsideChildren": "Emptying affects tables that are not dumped",
       "more": "And {{count}} more warnings.",
       "codes": {
+        "TRUNCATE_OUTSIDE_CHILDREN": "Child tables left out",
         "TYPE_NARROWING": "May not fit",
         "TYPE_LOB_TO_VARCHAR": "LOB to text",
         "TYPE_TZ_LOSS": "Time zone",

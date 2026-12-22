@@ -572,6 +572,9 @@ def result_to_dict(result: Any, report_ok: bool) -> dict[str, Any]:
                 "target_rows_before": t.target_rows_before,
                 "target_rows_after": t.target_rows_after,
                 "rows_rejected": t.rows_rejected,
+                # util_bbdd 9.6.0: los calcula la librería (None si no se puede saber o no se pidió)
+                "row_difference": t.row_difference,
+                "server_copy": t.server_copy,
                 "skipped_columns": list(t.skipped_columns),
                 "position": t.load_order_position,
                 "in_cycle": t.in_cycle,

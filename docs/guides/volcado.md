@@ -16,7 +16,7 @@ datos* de la lista de operaciones). No escribe nada.
 | Carga y errores: carga | **Vaciar el destino antes de cargar** (desactivado: las filas se **añaden**) y ajustar secuencias de PK. Con el vaciado marcado, el pie de la ventana avisa «Se vaciarán las tablas destino antes de cargar» |
 | Carga y errores: errores | Filas que el destino no admite: **fallar la tabla** o **apartarlas** a `rechazos.csv`; los rechazos máximos por tabla solo aparecen con «apartar» (vacío = sin límite) |
 | Carga y errores: idioma | Idioma del informe Excel del volcado (desde la 1.24.0): *Español* (por defecto) o *English*; cambia los nombres de hoja y los textos. El resultado que muestra la web no cambia |
-| Rendimiento (en *Opciones avanzadas*, plegadas) | Filas por lote (100–100 000, 5 000 por defecto), tablas en paralelo (1–4) e índices durante la carga: no tocarlos, desactivar y reconstruir los secundarios no únicos, o también los únicos y PK/UNIQUE con sus FK (desde la 3.3.0; exige vaciar el destino y «Fallar la tabla», y la unicidad no se comprueba hasta reconstruirlos: solo para datos ya validados). Desde la 3.3.0, rangos de PK en paralelo (`auto`: util_bbdd decide por motor destino y filas; hoy solo parte hacia SQL Server tablas de 3,5 M de filas o más) y confirmar cada N lotes (acota undo/log; un fallo a mitad deja confirmados los lotes anteriores de esa tabla). Desde la 3.3.0, recuento de filas exacto (`COUNT(*)`) o estimado con las estadísticas del motor (`row_count="estimate"`, util_bbdd 9.1.0: `pg_class.reltuples`, `ALL_TABLES.NUM_ROWS`, `sys.partitions`, `information_schema.TABLES`); las tablas sin estadísticas se cuentan y las estimadas se muestran con «≈». La copia en el servidor (`server_side_copy`, 3.3.0) está **desactivada desde la 3.9.0**: con origen y destino en bases distintas podía vaciar el destino. Desde la 3.3.0, MiB máximos por lote (`max_chunk_mb`, 1–1024: lotes más pequeños en tablas con LOB grandes) |
+| Rendimiento (en *Opciones avanzadas*, plegadas) | Filas por lote (100–100 000, 5 000 por defecto), tablas en paralelo (1–4) e índices durante la carga: no tocarlos, desactivar y reconstruir los secundarios no únicos, o también los únicos y PK/UNIQUE con sus FK (desde la 3.3.0; exige vaciar el destino y «Fallar la tabla», y la unicidad no se comprueba hasta reconstruirlos: solo para datos ya validados). Desde la 3.3.0, rangos de PK en paralelo (`auto`: util_bbdd decide por motor destino y filas; hoy solo parte hacia SQL Server tablas de 3,5 M de filas o más) y confirmar cada N lotes (acota undo/log; un fallo a mitad deja confirmados los lotes anteriores de esa tabla). Desde la 3.3.0, recuento de filas exacto (`COUNT(*)`) o estimado con las estadísticas del motor (`row_count="estimate"`, util_bbdd 9.1.0: `pg_class.reltuples`, `ALL_TABLES.NUM_ROWS`, `sys.partitions`, `information_schema.TABLES`); las tablas sin estadísticas se cuentan y las estimadas se muestran con «≈». La copia en el servidor (`server_side_copy`; desactivada por defecto): copia cada tabla dentro del servidor si util_bbdd comprueba que los dos lados son el mismo; si no, va por la vía normal y el resultado dice por qué. Disponible desde la 3.10.0; en la 3.9.0 estuvo bloqueada porque con bases distintas podía vaciar el destino. Desde la 3.3.0, MiB máximos por lote (`max_chunk_mb`, 1–1024: lotes más pequeños en tablas con LOB grandes) |
 | Datos y tipos (en *Opciones avanzadas*, desde la 3.3.0) | Comprobar tipos (`type_check`: avisar en la vista previa, fallar antes de escribir o no comprobar), medir el texto del origen (`profile_data`), fechas con zona horaria (`timezone_policy`), cadenas vacías hacia Oracle (`empty_string_policy`), `NaN` en números (`nan_policy`), fechas cero de MariaDB/MySQL (`zero_date_policy`), columnas de tipo no legible (`unsupported_columns`) y columnas `BFILE` de Oracle (`bfile_mode`). Los valores por defecto dejan los datos como antes. Las que dependen del motor solo aparecen (y solo se envían) con ese motor de origen o destino. Con «fallar antes de escribir», un aviso de tipos hace fallar la ejecución con el número de avisos |
 
 El detalle muestra el **orden de carga** por claves foráneas (las tablas en ciclos van al final), las filas en origen y
@@ -32,6 +32,8 @@ ciclo**, **Con filas en destino**) filtran la lista, y con más de 50 tablas emp
 - destino **con filas** sin vaciar (se añaden; pueden duplicarse claves);
 - **ciclos** de FK;
 - motor sin gestión de constraints (SQLite: se cargan con las constraints activas);
+- desde la 3.10.0, con vaciado, **tablas hijas que no se vuelcan** (`TRUNCATE_OUTSIDE_CHILDREN`): en MariaDB/MySQL sus
+  filas quedan huérfanas; en los demás motores el vaciado puede fallar;
 - desde la 3.3.0, **Tipos y datos**: los avisos del plan de util_bbdd que no cubren los anteriores (`TYPE_NARROWING`,
   `TYPE_LOB_TO_VARCHAR`, `TYPE_TZ_LOSS`, `TYPE_UNSUPPORTED_SOURCE`, `ORACLE_EMPTY_STRING`…), 10 como mucho.
 
@@ -71,7 +73,11 @@ Mientras carga, el detalle muestra las tablas terminadas y las filas escritas de
 ## 3. Resultado
 
 El detalle del volcado muestra, por tabla, estado, filas en origen y en destino antes y después, filas apartadas y el
-error (solo la primera línea del motor, sin los valores de las filas que lo provocaron). Como en la vista previa
+error (solo la primera línea del motor, sin los valores de las filas que lo provocaron). Desde la 3.10.0, también la
+**diferencia** con las filas esperadas (las que había, más las del origen, menos las apartadas) y, si se pidió, qué pasó
+con la copia en el servidor. Si la diferencia no es cero sale un aviso y el filtro **No cuadran**, pero la ejecución es
+correcta: otra aplicación pudo escribir durante el volcado. Una tabla que no se pudo vaciar queda en error y no se
+carga. Como en la vista previa
 (2.6.0), la lista se pagina y se busca, los contadores (**Con incidencias**, **Con error**, **Con rechazos**) la
 filtran, con más de 50 tablas empieza en **Con incidencias**, y se descarga en CSV. También las
 **constraints que no se reactivaron** (p. ej. filas huérfanas). El **informe Excel** de util_bbdd (`volcado.xlsx`) se

@@ -1080,7 +1080,7 @@
       },
       "server_side_copy": {
         "off": "No",
-        "auto": "Si la conexión destino ve el origen"
+        "auto": "Si es el mismo servidor"
       },
       "type_check": {
         "warn": "Avisar en la vista previa",
@@ -1678,6 +1678,18 @@
       "before": "Antes",
       "after": "Después",
       "rejected": "Rechazadas",
+      "difference": "Diferencia",
+      "serverCopy": "Copia en el servidor",
+      "copy": {
+        "applied": "Aplicada",
+        "different_engine": "No: motores distintos",
+        "different_server": "No: otro servidor",
+        "isolate": "No: se apartan filas",
+        "value_conversion": "No: hay valores que convertir",
+        "rejected_by_engine": "No: el motor la rechazó"
+      },
+      "mismatchTitle": "El recuento de filas no cuadra",
+      "mismatch": "El destino tiene más o menos filas de las esperadas en: {{tables}}. Los datos están cargados; otra aplicación pudo escribir en el origen o en el destino durante el volcado. Compáralas antes de darlo por bueno.",
       "error": "Error",
       "status": {
         "success": "Correcta",
@@ -1702,7 +1714,8 @@
         "all": "Tablas",
         "issues": "Con incidencias",
         "error": "Con error",
-        "rejected": "Con rechazos"
+        "rejected": "Con rechazos",
+        "difference": "No cuadran"
       }
     },
     "restore": {
@@ -1719,8 +1732,10 @@
     },
     "planWarnings": {
       "title": "Tipos y datos",
+      "outsideChildren": "El vaciado afecta a tablas que no se vuelcan",
       "more": "Y {{count}} avisos más.",
       "codes": {
+        "TRUNCATE_OUTSIDE_CHILDREN": "Tablas hijas fuera",
         "TYPE_NARROWING": "Puede no caber",
         "TYPE_LOB_TO_VARCHAR": "LOB a texto",
         "TYPE_TZ_LOSS": "Zona horaria",

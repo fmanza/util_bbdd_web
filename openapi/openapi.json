@@ -2580,10 +2580,42 @@
             "title": "Position",
             "type": "integer"
           },
+          "row_difference": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filas de más (positivo) o de menos (negativo) respecto a lo esperado (util_bbdd 9.6.0); null = no se puede saber",
+            "title": "Row Difference"
+          },
           "rows_rejected": {
             "default": 0,
             "title": "Rows Rejected",
             "type": "integer"
+          },
+          "server_copy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "applied",
+                  "different_engine",
+                  "different_server",
+                  "isolate",
+                  "value_conversion",
+                  "rejected_by_engine"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Copia en el servidor: aplicada o por qué no (util_bbdd 9.6.0); null = no se pidió o no se cargó",
+            "title": "Server Copy"
           },
           "skipped_columns": {
             "default": [],

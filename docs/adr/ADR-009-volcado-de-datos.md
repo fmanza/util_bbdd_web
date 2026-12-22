@@ -90,3 +90,13 @@ Mismo modelo que ADR-008, con un permiso propio:
   línea, sin sentencia, parámetros ni URL, valores enmascarados). La web **mantiene** su defensa del punto 3 (`_clean`
   + `redact_values`, que suma el patrón de PostgreSQL `invalid input syntax …: "…"`): no cambia nada en lo ya saneado y
   sigue siendo necesaria para el `error_msg` de los contadores PK, que viene de `bulk` y util_bbdd no sanea.
+
+## Enmienda (2026-12-22): copia en el servidor y resultado comprobable (3.10.0)
+
+- **Copia en el servidor**: vuelve a ofrecerse, desactivada por defecto. util_bbdd 9.6.0 solo la hace si demuestra que
+  origen y destino son el mismo servidor; el resultado dice por tabla si se aplicó o por qué no.
+- **Vaciado**: una tabla que no se puede vaciar queda en error y no se carga (`dump_partial`). La vista previa nombra las
+  tablas hijas que no entran en el volcado; es un aviso, no impide volcar.
+- **Recuento**: si las filas no cuadran con lo esperado se avisa y la ejecución sigue siendo correcta: otra aplicación
+  pudo escribir durante el volcado.
+- La web no calcula nada de esto: muestra lo que devuelve util_bbdd.

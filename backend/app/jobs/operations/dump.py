@@ -84,6 +84,12 @@ def _job_error(exc: Exception) -> JobError:
     if getattr(exc, "code", None) == "DUMP_TYPE_CHECK_FAILED":  # util_bbdd 9.1.0: type_check="strict", nada escrito
         warnings = getattr(exc, "params", {}).get("warnings", 0)
         return JobError("invalid_params", Msg("jobs.dump.type_check_failed", warnings=warnings))
+    if getattr(exc, "code", None) == "DUMP_SAME_SOURCE_AND_TARGET":  # util_bbdd 9.6.0: nada escrito
+        return JobError("invalid_params", Msg("jobs.dump.same_source_and_target"))
+    if getattr(exc, "code", None) == "DUMP_TARGET_COLLISION":
+        params = getattr(exc, "params", {})
+        tables = ", ".join(params.get("tables", []))
+        return JobError("invalid_params", Msg("jobs.dump.target_collision", tables=tables, target=params.get("target")))
     code = classify(exc)
     return JobError(code, library_msg(code, exc))
 

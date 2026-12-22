@@ -5,6 +5,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+3.10.0, pendiente de publicar util_bbdd 9.6.0 (ADR-006).
+
+### Added
+
+- **Diferencia de filas** por tabla en el resultado de un volcado, con aviso y filtro «No cuadran»: las filas del destino
+  no son las esperadas. La ejecución sigue siendo correcta.
+- **Aviso de tablas hijas que no se vuelcan** en la vista previa cuando se va a vaciar el destino.
+- **Copia en el servidor** del volcado, otra vez disponible y desactivada por defecto: solo se hace si se comprueba que
+  los dos lados son el mismo servidor. El resultado dice si se aplicó en cada tabla o por qué no.
+
+### Changed
+
+- **Una tabla que no se puede vaciar** queda en error y no se carga; antes se cargaba encima de lo que había.
+- Volcar una tabla sobre sí misma, o dos tablas a una sola, se rechaza en la vista previa con su propio mensaje.
+
+### Fixed
+
+- Con util_bbdd 9.6.0: `json`, `jsonb` e `interval` de PostgreSQL, `sql_variant` de SQL Server y `TIME` de MySQL/MariaDB
+  llegan al destino sin perder datos, y las constraints que ya estaban desactivadas o sin validar vuelven a ese estado.
+
 3.9.0, pendiente de publicar util_bbdd 9.5.0 (ADR-006: la web solo fija versiones publicadas).
 
 ### Added

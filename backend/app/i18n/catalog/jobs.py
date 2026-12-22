@@ -78,6 +78,13 @@ ES: Final[dict[str, str]] = {
     "jobs.dump.no_matching_tables": "Ninguna tabla del origen casa con el filtro de tablas.",
     "jobs.dump.unknown_tables": "Tablas que no existen en el origen: {tables}",
     "jobs.dump.structure_changed": "Las tablas o columnas cambiaron desde la vista previa: repítela.",
+    "jobs.dump.same_source_and_target": (
+        "El origen y el destino son las mismas tablas: revisa la conexión o el schema de destino. No se ha escrito nada."
+    ),
+    "jobs.dump.target_collision": (
+        "Las tablas {tables} del origen van a la misma tabla del destino ({target}): sus nombres solo cambian en "
+        "mayúsculas. No se ha escrito nada."
+    ),
     "jobs.dump.type_check_failed": (
         "Comprobación estricta de tipos: {warnings} avisos de tipos (los de la vista previa); no se ha escrito nada."
     ),
@@ -241,6 +248,13 @@ EN: Final[dict[str, str]] = {
     "jobs.dump.no_matching_tables": "No source table matches the table filter.",
     "jobs.dump.unknown_tables": "Tables that do not exist in the source: {tables}",
     "jobs.dump.structure_changed": "The tables or columns changed since the preview: run it again.",
+    "jobs.dump.same_source_and_target": (
+        "The source and the target are the same tables: check the target connection or schema. Nothing has been written."
+    ),
+    "jobs.dump.target_collision": (
+        "The source tables {tables} go to the same target table ({target}): their names only differ in case. Nothing "
+        "has been written."
+    ),
     "jobs.dump.type_check_failed": (
         "Strict type check: {warnings} type warnings (those in the preview); nothing has been written."
     ),

@@ -40,7 +40,10 @@ unique ones and the PK (only with the target emptied and "Fail the table": uniqu
 rebuilt). "PK ranges in parallel" set to automatic splits large tables loaded into SQL Server; "Commit every N
 batches" bounds each table's transaction, which then stops being atomic. An estimated "Row count" takes the preview
 rows from the engine statistics without scanning the tables: the table shows them with "≈" and they may be out of date;
-tables without statistics are still counted. "Maximum MiB per batch" lowers the rows of each batch in tables with large LOBs to bound memory.
+tables without statistics are still counted. "Server-side copy" set to automatic copies each table with an
+`INSERT … SELECT` inside the server if source and target are confirmed to be the same one (only with "Fail the table";
+otherwise it loads as usual and the result says why). Off by default; it only appears with the same engine on both sides.
+"Maximum MiB per batch" lowers the rows of each batch in tables with large LOBs to bound memory.
 
 <a id="data"></a>
 
@@ -66,7 +69,9 @@ order, the rows in source and target and each table's notes: columns that are no
 required but missing from the source (their load will fail) and foreign keys to tables outside the dump. **CSV of the
 filtered rows** and **CSV of everything** download the report. The **Types and data** warning gathers what util_bbdd
 detects while planning: columns that may not fit, LOBs turned into text, lost time zones, types it cannot read and
-empty strings into Oracle (10 are shown; the rest as "And N more warnings").
+empty strings into Oracle (10 are shown; the rest as "And N more warnings"). If you are going to empty the target,
+**Emptying affects tables that are not dumped** names the child tables left out: in MariaDB and MySQL their rows become
+orphans; in the other engines emptying may fail.
 
 <a id="volcar"></a>
 
@@ -74,5 +79,6 @@ empty strings into Oracle (10 are shown; the rest as "And N more warnings").
 
 With a successful preview from the last hour, the **owner** with the *Write data* permission presses **Dump**,
 confirms, types the target alias and, if it empties the tables, “VACIAR”. The **result** shows per table the
-state, the rows before and after, the ones set aside and the error, with the same filters and CSV, plus the **Data
-dump report (Excel)**. If an interrupted dump left constraints disabled, the detail offers **Restore constraints**.
+state, the rows before and after, the ones set aside, the **difference** from what was expected and the error, with
+the same filters and CSV, plus the **Data dump report (Excel)**. A table that could not be emptied fails and is not
+loaded. If the difference is not zero the data is loaded, but compare it: another application may have written meanwhile. If an interrupted dump left constraints disabled, the detail offers **Restore constraints**.

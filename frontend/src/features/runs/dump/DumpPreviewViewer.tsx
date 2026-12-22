@@ -78,19 +78,28 @@ function Warnings({ preview }: { preview: DumpPreview }) {
 
 /** Como mucho estos avisos del plan en la lista; el resto se cuenta (ADR-016). */
 const PLAN_WARNINGS_SHOWN = 10;
+/** Con vaciado: tablas hijas por FK que no entran en el volcado. */
+const OUTSIDE_CHILDREN = 'TRUNCATE_OUTSIDE_CHILDREN';
 
 /**
  * Avisos del plan de util_bbdd que la vista previa no muestra por su cuenta (3.3.0, util_bbdd 9.1.0): tipos que pueden
  * no caber, LOB a texto, zona horaria, tipos no legibles… El texto viene de util_bbdd (en español); la etiqueta, del
  * código.
  */
-function PlanWarnings({ preview }: { preview: DumpPreview }) {
+function PlanWarnings({
+  warnings,
+  title,
+  color = 'yellow',
+}: {
+  warnings: NonNullable<DumpPreview['warnings']>;
+  title: string;
+  color?: string;
+}) {
   const { t } = useTranslation();
-  const warnings = preview.warnings ?? [];
   if (warnings.length === 0) return null;
   const rest = warnings.length - PLAN_WARNINGS_SHOWN;
   return (
-    <Alert color="yellow" title={t('dump.planWarnings.title')}>
+    <Alert color={color} title={title}>
       <List size="sm">
         {warnings.slice(0, PLAN_WARNINGS_SHOWN).map((warning, index) => (
           <List.Item key={`${warning.code}-${warning.table ?? ''}-${index}`}>
@@ -317,7 +326,16 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
           </Text>
           <TableFilterSummary filter={data.filter} />
           <Warnings preview={data} />
-          <PlanWarnings preview={data} />
+          {/* Aparte y antes: es lo que el vaciado hace a otras tablas (util_bbdd 9.6.0), no un aviso de tipos. */}
+          <PlanWarnings
+            warnings={(data.warnings ?? []).filter((w) => w.code === OUTSIDE_CHILDREN)}
+            title={t('dump.planWarnings.outsideChildren')}
+            color="orange"
+          />
+          <PlanWarnings
+            warnings={(data.warnings ?? []).filter((w) => w.code !== OUTSIDE_CHILDREN)}
+            title={t('dump.planWarnings.title')}
+          />
           <PreviewTables preview={data} runId={run.id} />
           <DumpApplyPanel run={run} preview={data} />
         </>

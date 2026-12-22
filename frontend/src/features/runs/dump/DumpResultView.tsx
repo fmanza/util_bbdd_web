@@ -67,6 +67,7 @@ export function DumpResultView({ run }: { run: RunDetail }) {
   const rejects = run.artifacts.find((a) => a.kind === 'rejects');
   // Informe Excel de util_bbdd: descarga principal de la sección; sale de Artefactos (ADR-016).
   const report = run.artifacts.find(isDumpReport);
+  const mismatched = (result.data?.tables ?? []).filter((x) => x.row_difference).map((x) => x.table);
 
   return (
     <ResultSection
@@ -115,6 +116,13 @@ export function DumpResultView({ run }: { run: RunDetail }) {
           {rejects && (
             <Alert color="yellow" title={t('dump.result.rejectsTitle')}>
               {t('dump.result.rejects')}
+            </Alert>
+          )}
+          {mismatched.length > 0 && (
+            <Alert color="orange" title={t('dump.result.mismatchTitle')}>
+              {t('dump.result.mismatch', {
+                tables: namesList(mismatched, (count) => t('results.andMore', { count })),
+              })}
             </Alert>
           )}
           {result.data.tables.length > 0 && (

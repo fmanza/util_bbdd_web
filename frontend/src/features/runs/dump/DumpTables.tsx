@@ -157,7 +157,10 @@ export function PreviewTables({ preview, runId }: { preview: DumpPreview; runId:
 
 // --- resultado -------------------------------------------------------------------------------------------------
 
-type ResultFilter = 'all' | 'issues' | 'error' | 'rejected';
+/** Con signo: «+3» filas de más, «−1» de menos. */
+const signed = (value: number) => (value > 0 ? `+${value}` : `−${Math.abs(value)}`);
+
+type ResultFilter = 'all' | 'issues' | 'error' | 'rejected' | 'difference';
 
 /** Tablas del resultado del volcado: contadores que filtran, tabla paginada y CSV. */
 export function ResultTables({
@@ -172,9 +175,10 @@ export function ResultTables({
   const { t } = useTranslation();
   const matchers: Record<ResultFilter, (x: ResultTable) => boolean> = {
     all: () => true,
-    issues: (x) => x.status !== 'success' || (x.rows_rejected ?? 0) > 0,
+    issues: (x) => x.status !== 'success' || (x.rows_rejected ?? 0) > 0 || Boolean(x.row_difference),
     error: (x) => x.status === 'error',
     rejected: (x) => (x.rows_rejected ?? 0) > 0,
+    difference: (x) => Boolean(x.row_difference),
   };
   const count = (filter: ResultFilter) => result.tables.filter(matchers[filter]).length;
   const [filter, setFilter] = useState<ResultFilter>(
@@ -190,6 +194,9 @@ export function ResultTables({
     onClick: () => setFilter(filter === key && key !== 'all' ? 'all' : key),
   });
 
+  // La columna solo aparece si se pidió la copia en el servidor (util_bbdd 9.6.0 dice qué pasó en cada tabla).
+  const copyAsked = result.tables.some((x) => x.server_copy);
+  const copyLabel = (x: ResultTable) => (x.server_copy ? t(`dump.result.copy.${x.server_copy}`) : '');
   const headers = [
     t('dump.preview.table'),
     t('runs.statusLabel'),
@@ -197,6 +204,8 @@ export function ResultTables({
     t('dump.result.before'),
     t('dump.result.after'),
     t('dump.result.rejected'),
+    t('dump.result.difference'),
+    ...(copyAsked ? [t('dump.result.serverCopy')] : []),
     t('dump.result.error'),
   ];
   const csvRow = (x: ResultTable): CsvCell[] => [
@@ -206,6 +215,8 @@ export function ResultTables({
     x.target_rows_before,
     x.target_rows_after,
     x.rows_rejected,
+    x.row_difference ?? null,
+    ...(copyAsked ? [copyLabel(x)] : []),
     x.error,
   ];
   const numeric = (key: string, header: string, value: (x: ResultTable) => number | null | undefined) => ({
@@ -238,7 +249,18 @@ export function ResultTables({
     numeric('before', headers[3] ?? '', (x) => x.target_rows_before),
     numeric('after', headers[4] ?? '', (x) => x.target_rows_after),
     numeric('rejected', headers[5] ?? '', (x) => x.rows_rejected || null),
-    { key: 'error', header: headers[6] ?? '', cell: (x) => x.error },
+    {
+      key: 'difference',
+      header: t('dump.result.difference'),
+      nowrap: true,
+      sortable: true,
+      value: (x) => x.row_difference ?? null,
+      cell: (x) => (x.row_difference ? signed(x.row_difference) : ''),
+    },
+    ...(copyAsked
+      ? [{ key: 'copy', header: t('dump.result.serverCopy'), cell: copyLabel } satisfies Column<ResultTable>]
+      : []),
+    { key: 'error', header: t('dump.result.error'), cell: (x) => x.error },
   ];
 
   return (
@@ -249,6 +271,7 @@ export function ResultTables({
           tile('issues', t('dump.result.filters.issues'), count('issues') ? 'orange' : undefined),
           tile('error', t('dump.result.filters.error'), count('error') ? 'red' : undefined),
           tile('rejected', t('dump.result.filters.rejected')),
+          ...(count('difference') ? [tile('difference', t('dump.result.filters.difference'), 'orange')] : []),
         ]}
       />
       <DataTable

@@ -162,6 +162,25 @@ describe('vista previa del volcado', () => {
     expect(within(alert).getByText('Y 2 avisos más.')).toBeInTheDocument();
   });
 
+  it('separa las tablas hijas que quedan fuera del vaciado de los avisos de tipos', async () => {
+    stubPreview({
+      preview: {
+        ...PREVIEW,
+        warnings: [
+          { code: 'TYPE_NARROWING', table: 'pedidos', message: 'no cabe' },
+          { code: 'TRUNCATE_OUTSIDE_CHILDREN', table: 'clientes', message: 'facturas; quedan huérfanas' },
+        ],
+      },
+    });
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    const title = await screen.findByText('El vaciado afecta a tablas que no se vuelcan');
+    const alert = title.closest('[role="alert"]') as HTMLElement;
+    expect(within(alert).getByText(/clientes: facturas; quedan huérfanas/)).toBeInTheDocument();
+    expect(within(alert).queryByText(/no cabe/)).not.toBeInTheDocument();
+  });
+
   it('explica por qué no se puede volcar', async () => {
     stubPreview({ me: ADMIN });
     renderRoute(`/runs/${PREVIEW_ID}`);
@@ -269,6 +288,41 @@ describe('resultado del volcado', () => {
     cancelled: false,
     completed_tables: [],
   }; // prettier-ignore
+
+  it('avisa si el recuento no cuadra y dice por qué no se copió en el servidor', async () => {
+    stubEventSource();
+    const [first, second] = RESULT.tables;
+    if (!first || !second) throw new Error('faltan tablas');
+    const tables = [
+      { ...first, row_difference: -3, server_copy: 'different_server' as const },
+      {
+        ...second,
+        status: 'success' as const,
+        error: null,
+        row_difference: 0,
+        server_copy: 'applied' as const,
+      },
+    ];
+    stubApi({
+      ...session(ALLOWED),
+      [`GET /api/v1/runs/${DUMP_ID}`]: {
+        body: {
+          ...FINISHED, id: DUMP_ID, operation: 'dump_apply', my_role: 'owner',
+          params: { preview_run: PREVIEW_ID, confirm: 'destino' },
+        },
+      },
+      [`GET /api/v1/runs/${DUMP_ID}/dump-result`]: { body: { ...RESULT, tables, constraints: [] } },
+    }); // prettier-ignore
+
+    renderRoute(`/runs/${DUMP_ID}`);
+
+    const alert = (await screen.findByText('El recuento de filas no cuadra')).closest('[role="alert"]');
+    expect(alert).toHaveTextContent('esperadas en: clientes.');
+    const table = screen.getByRole('table', { name: 'Tablas volcadas' });
+    expect(within(table).getByText('−3')).toBeInTheDocument();
+    expect(within(table).getByText('No: otro servidor')).toBeInTheDocument();
+    expect(within(table).getByText('Aplicada')).toBeInTheDocument();
+  });
 
   it('muestra filas, rechazos y constraints sin reactivar, sin relanzar ni cancelar', async () => {
     stubEventSource();
