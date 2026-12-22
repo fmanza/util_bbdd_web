@@ -51,6 +51,11 @@ const LIMITS: NumberSpec[] = [
   { key: 'upload_max_uncompressed_mb', min: 1, max: 8192 },
   { key: 'bulk_max_rows', min: 1, max: 50_000_000 },
 ];
+/** Límites de las plantillas de documento (ADR-018): se aplican al guardar y no purgan nada. */
+const TEMPLATE_LIMITS: NumberSpec[] = [
+  { key: 'template_max_mb', min: 1, max: 200 },
+  { key: 'templates_per_scope', min: 1, max: 500 },
+];
 const ENV: Record<StorageKey, string> = {
   user_quota_mb: 'UBW_USER_QUOTA_MB',
   run_retention_days: 'UBW_RUN_RETENTION_DAYS',
@@ -61,6 +66,8 @@ const ENV: Record<StorageKey, string> = {
   upload_max_mb: 'UBW_UPLOAD_MAX_MB',
   upload_max_uncompressed_mb: 'UBW_UPLOAD_MAX_UNCOMPRESSED_MB',
   bulk_max_rows: 'UBW_BULK_MAX_ROWS',
+  template_max_mb: 'UBW_TEMPLATE_MAX_MB',
+  templates_per_scope: 'UBW_TEMPLATES_PER_SCOPE',
 };
 
 /** Cambios pendientes: un valor nuevo o `null` (volver a la variable `UBW_*`). */
@@ -248,23 +255,31 @@ function RetentionForm({ settings }: { settings: StorageSettings }) {
   );
 }
 
-/** Límites de la carga: no purgan nada, así que se guardan sin vista previa. */
-function UploadLimitsForm({ settings }: { settings: StorageSettings }) {
+/** Límites de la carga o de las plantillas: no purgan nada, así que se guardan sin vista previa. */
+function LimitsForm({
+  settings,
+  specs,
+  section,
+}: {
+  settings: StorageSettings;
+  specs: NumberSpec[];
+  section: 'uploads' | 'templates';
+}) {
   const { t } = useTranslation();
   const update = useUpdateStorage();
   const form = useSettingsDraft(settings);
 
   return (
-    <SettingsCard title={t('storage.uploadsTitle')}>
+    <SettingsCard title={t(`storage.${section}Title`)}>
       <Text size="sm" c="dimmed">
-        {t('storage.uploadsIntro')}
+        {t(`storage.${section}Intro`)}
       </Text>
       {update.isError && <ErrorAlert error={update.error} />}
-      <SimpleGrid cols={{ base: 1, sm: 2 }}>{LIMITS.map(form.numberField)}</SimpleGrid>
+      <SimpleGrid cols={{ base: 1, sm: 2 }}>{specs.map(form.numberField)}</SimpleGrid>
       <Group justify="space-between">
         {update.isSuccess && !form.dirty ? (
           <Text size="sm" c="dimmed" role="status">
-            {t('storage.uploadsSaved')}
+            {t(`storage.${section}Saved`)}
           </Text>
         ) : (
           <span />
@@ -370,7 +385,8 @@ function UsageTable() {
   );
 }
 
-/** *Administración → Almacenamiento* (ADR-012): cuota y retención, límites de la carga y uso de cada usuario. */
+/** *Administración → Almacenamiento* (ADR-012): cuota y retención, límites de la carga y de las plantillas
+ * (ADR-018) y uso de cada usuario. */
 export function StoragePage() {
   const { t } = useTranslation();
   const settings = useStorageSettings();
@@ -383,7 +399,8 @@ export function StoragePage() {
       {settings.data && (
         <>
           <RetentionForm settings={settings.data} />
-          <UploadLimitsForm settings={settings.data} />
+          <LimitsForm settings={settings.data} specs={LIMITS} section="uploads" />
+          <LimitsForm settings={settings.data} specs={TEMPLATE_LIMITS} section="templates" />
         </>
       )}
       <UsageTable />

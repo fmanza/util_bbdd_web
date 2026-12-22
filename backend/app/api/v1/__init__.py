@@ -12,6 +12,7 @@ from app.api.v1 import (
     admin_queries,
     admin_run_limits,
     admin_runs,
+    admin_session_policy,
     admin_storage,
     audit,
     auth,
@@ -51,3 +52,4 @@ router.include_router(templates.project_router)
 router.include_router(admin_storage.router)
 router.include_router(admin_run_limits.router)
 router.include_router(admin_runs.router)
+router.include_router(admin_session_policy.router)

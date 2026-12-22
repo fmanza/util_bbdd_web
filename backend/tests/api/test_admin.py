@@ -19,6 +19,8 @@ ADMIN_ENDPOINTS = [
     ("GET", "/api/v1/sessions"),
     ("DELETE", "/api/v1/sessions/1"),
     ("GET", "/api/v1/audit"),
+    ("GET", "/api/v1/admin/session-policy"),
+    ("PATCH", "/api/v1/admin/session-policy"),
 ]
 NEW_USER = {"username": "Luis", "display_name": "Luis Pérez", "password": "luis-frase-de-paso"}
 

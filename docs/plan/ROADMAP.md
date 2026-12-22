@@ -291,11 +291,18 @@ util_bbdd 8.0.1 y G7 cerrado (3.1.2), y util_bbdd 8.1.0 con `query_timeout`/`loc
 
 ## Mejoras opcionales (fuera de fase, decidir al planificar)
 
-- Sitio de la documentación Markdown construido con `zensical build` en el job y servido por URL firmada, como el HTML
-  (ADR-007); necesita Zensical en la imagen de runtime (ADR nuevo).
+Planificadas (PLAN + AUDIT_PLAN aprobados, `GO_CONDICIONAL`) en `.ai/sessions/2026-12-22-mejoras-opcionales/`, en
+este orden: `RATE_LIMIT_*` administrable (tras la sesión `2026-12-22-ajustes-web`), plantillas de ejecución
+(«Ejecuciones guardadas»), notificaciones, ejecuciones programadas y tokens de API personales.
 
 - Plantillas de ejecución por proyecto.
 - Ejecuciones programadas (cron por proyecto), después de la 1.0.
 - Tokens de API personales para lanzar ejecuciones desde CI.
 - Notificaciones al terminar una ejecución larga.
+- `RATE_LIMIT_*` administrable desde la web.
 - Migración de `config.db` a PostgreSQL si crece la concurrencia (solo URL de SQLAlchemy + Alembic).
+
+Descartada (2026-12-22, D-13): sitio de la documentación Markdown construido con `zensical build` y servido por URL
+firmada. Con la CSP de ADR-007 (origen opaco, `connect-src 'none'`) la búsqueda del tema no funciona, y hacerla
+funcionar exige `connect-src 'self'` y `Access-Control-Allow-Origin: null`, el relajamiento que ADR-007 evita. El
+visor Markdown de la SPA ya tiene árbol, buscador y navegación, y el ZIP se publica fuera con `zensical build`.

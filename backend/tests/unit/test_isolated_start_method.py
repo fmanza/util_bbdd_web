@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from app.core.processes import has_forkserver
+from app.domain.uploads.files import PARQUET_CHECK_PRELOAD
 from app.integrations.util_bbdd import isolated
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -54,7 +55,7 @@ def test_without_forkserver_isolated_tasks_fall_back_to_spawn(caplog: pytest.Log
 
 def test_preloading_opens_no_threads_nor_database_engine() -> None:
     """Lo que precarga el servidor pasa a cada tarea con ``fork``: importar no debe abrir hilos ni crear el motor."""
-    imports = "; ".join(f"import {module}" for module in isolated.ISOLATED_PRELOAD)
+    imports = "; ".join(f"import {module}" for module in (*isolated.ISOLATED_PRELOAD, *PARQUET_CHECK_PRELOAD))
     code = (
         f"{imports}; import threading; from app.db.session import get_engine; "
         "print(threading.active_count(), get_engine.cache_info().currsize)"

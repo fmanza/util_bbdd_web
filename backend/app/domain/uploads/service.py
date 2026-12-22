@@ -105,7 +105,7 @@ def save_upload(
                 out.write(chunk)
         check_content(
             tmp, kind, max_uncompressed=effective.upload_max_uncompressed_mb * 1024 * 1024,
-            max_rows=effective.bulk_max_rows,
+            max_rows=effective.bulk_max_rows, isolated=True,
         )  # fmt: skip
         if quota and used_bytes + size > quota:  # solo con la purga por cuota: se intenta liberar antes de rechazar
             used_bytes = _free_space(db, user, effective, ctx, size)

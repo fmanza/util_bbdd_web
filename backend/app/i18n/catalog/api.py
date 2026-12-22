@@ -24,6 +24,7 @@ ES: Final[dict[str, str]] = {
     # Validación
     "api.preferences_empty": "Indica al menos una preferencia",
     "api.unknown_operations": "Operaciones desconocidas: {operations}",
+    "api.memory_limit_min": "0 (sin tope) o al menos {min} MB",
 }
 
 EN: Final[dict[str, str]] = {
@@ -42,4 +43,5 @@ EN: Final[dict[str, str]] = {
     "api.runs.no_artifacts_of_format": "The run has no output in that format.",
     "api.preferences_empty": "Specify at least one preference",
     "api.unknown_operations": "Unknown operations: {operations}",
+    "api.memory_limit_min": "0 (no limit) or at least {min} MB",
 }

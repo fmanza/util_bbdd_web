@@ -38,12 +38,25 @@ const LIMITS: RunLimits = {
       idle_timeout: false,
     },
   ],
+  capacity: {
+    worker_concurrency: { value: 2, default: 2, overridden: false },
+    max_queued_per_user: { value: 5, default: 5, overridden: false },
+    graph_workers: { value: 2, default: 2, overridden: false },
+    job_memory_limit_mb: { value: 4096, default: 0, overridden: true },
+  },
+  explorer: {
+    query_timeout_seconds: { value: 30, default: 30, overridden: false },
+    query_max_rows: { value: 1000, default: 1000, overridden: false },
+    metadata_timeout_seconds: { value: 120, default: 120, overridden: false },
+    connection_test_timeout: { value: 15, default: 15, overridden: false },
+  },
+  memory_supported: true,
 };
 
-function stubLimits() {
+function stubLimits(limits: RunLimits = LIMITS) {
   return stubApi({
     ...session(ADMIN),
-    [`GET ${URL}`]: { body: LIMITS },
+    [`GET ${URL}`]: { body: limits },
     [`PATCH ${URL}`]: { body: LIMITS },
     'GET /api/v1/operations': {
       body: [DOCUMENTATION, { ...DOCUMENTATION, name: 'relationship_graph', title: 'Grafo de relaciones' }],
@@ -99,6 +112,43 @@ describe('Administración → Límites de las ejecuciones', () => {
 
     await waitFor(() => expect(callsTo(fetchMock, 'PATCH', URL)).toHaveLength(1));
     expect(await callsTo(fetchMock, 'PATCH', URL)[0]?.json()).toEqual({ idle_timeout: 0 });
+  });
+
+  it('cambia la capacidad y el explorador, y restablece el tope de memoria', async () => {
+    const fetchMock = stubLimits();
+    const user = userEvent.setup();
+
+    renderRoute('/admin/run-limits');
+    const capacity = await screen.findByRole('region', { name: 'Capacidad' });
+    expect(within(capacity).getByText(/Por defecto: 0 \(UBW_JOB_MEMORY_LIMIT_MB\)/)).toBeInTheDocument();
+    // 4096 MB × 2 ejecuciones: aviso del total frente al tope del contenedor.
+    expect(within(capacity).getByText(/entre todas pueden llegar a 8192 MB/)).toBeInTheDocument();
+
+    const concurrency = within(capacity).getByRole('textbox', { name: 'Ejecuciones simultáneas' });
+    await user.clear(concurrency);
+    await user.type(concurrency, '4');
+    await user.click(
+      within(capacity).getByRole('button', { name: 'Restablecer Memoria máxima por ejecución' }),
+    );
+    const explorer = screen.getByRole('region', { name: 'Explorador y conexiones' });
+    const rows = within(explorer).getByRole('textbox', { name: 'Filas máximas de una consulta' });
+    await user.clear(rows);
+    await user.type(rows, '500');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'PATCH', URL)).toHaveLength(1));
+    expect(await callsTo(fetchMock, 'PATCH', URL)[0]?.json()).toEqual({
+      capacity: { worker_concurrency: 4, job_memory_limit_mb: null },
+      explorer: { query_max_rows: 500 },
+    });
+  });
+
+  it('avisa si el servidor no puede medir la memoria', async () => {
+    stubLimits({ ...LIMITS, memory_supported: false });
+
+    renderRoute('/admin/run-limits');
+
+    expect(await screen.findByText(/no puede medir la memoria de las ejecuciones/)).toBeInTheDocument();
   });
 
   it('sin el permiso no se ve en el menú ni se abre', async () => {

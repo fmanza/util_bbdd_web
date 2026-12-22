@@ -1,5 +1,8 @@
-"""``/api/v1/admin/storage``: cuota, retención, purga por cuota y límites de la carga administrables (permiso ``storage.manage``,
-ADR-012)."""
+"""``/api/v1/admin/storage``: cuota, retención, purga por cuota y límites de la carga y de las plantillas administrables
+(permiso ``storage.manage``, ADR-012, ADR-018).
+
+Los ajustes y su vista previa usan los de las variables (``RawSettingsDep``): el valor por defecto de cada uno es el de
+su variable ``UBW_*``."""
 
 from __future__ import annotations
 
@@ -7,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import Context, DbSession, SettingsDep, StorageManager
+from app.api.deps import Context, DbSession, RawSettingsDep, SettingsDep, StorageManager
 from app.api.v1.schemas_storage import PurgePreviewOut, StorageSettingsOut, StorageUpdate, UsageOut, UsagePage
 from app.domain.sorting import SortOrder
 from app.domain.storage import service
@@ -30,7 +33,7 @@ def usage_out(usage: Usage) -> UsageOut:
 
 
 @router.get("", response_model=StorageSettingsOut, summary="Ajustes de almacenamiento", responses=_ERRORS)
-def get_storage(_: StorageManager, db: DbSession, settings: SettingsDep) -> StorageSettingsOut:
+def get_storage(_: StorageManager, db: DbSession, settings: RawSettingsDep) -> StorageSettingsOut:
     """Cada ajuste con el valor que se aplica y el de su variable ``UBW_*`` (cuota, retención, purga por cuota y
     límites de la carga de ficheros)."""
     return _settings_out(service.settings_state(db, settings))
@@ -41,7 +44,7 @@ def get_storage(_: StorageManager, db: DbSession, settings: SettingsDep) -> Stor
     responses={**_ERRORS, 422: {"description": "Valor fuera de rango"}},
 )  # fmt: skip
 def update_storage(
-    body: StorageUpdate, admin: StorageManager, db: DbSession, settings: SettingsDep, ctx: Context
+    body: StorageUpdate, admin: StorageManager, db: DbSession, settings: RawSettingsDep, ctx: Context
 ) -> StorageSettingsOut:
     """Un campo que no se envía no cambia; ``null`` vuelve al valor de su variable ``UBW_*``. Se aplica sin reiniciar:
     la cuota al momento y la retención en la siguiente pasada del worker (o con «Aplicar ahora»)."""
@@ -52,7 +55,7 @@ def update_storage(
     "/preview", response_model=PurgePreviewOut, summary="Qué se purgaría con esos ajustes",
     responses={**_ERRORS, 422: {"description": "Valor fuera de rango"}},
 )  # fmt: skip
-def preview_storage(body: StorageUpdate, _: StorageManager, db: DbSession, settings: SettingsDep) -> PurgePreviewOut:
+def preview_storage(body: StorageUpdate, _: StorageManager, db: DbSession, settings: RawSettingsDep) -> PurgePreviewOut:
     """Los ajustes actuales con los de ``body`` encima; no se borra nada."""
     return PurgePreviewOut(**vars(service.preview(db, settings, body.changes())))
 

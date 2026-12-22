@@ -25,11 +25,12 @@ x-app: &app
     UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE: ${UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE:-300}
     UBW_RATE_LIMIT_LOGIN_PER_MINUTE: ${UBW_RATE_LIMIT_LOGIN_PER_MINUTE:-30}
     UBW_RATE_LIMIT_LOGIN_FAILURES: ${UBW_RATE_LIMIT_LOGIN_FAILURES:-10}
-    # Límites de tiempo de las ejecuciones (ADR-017): web los muestra al lanzar y worker los aplica.
+    # Límites de las ejecuciones (ADR-017, ADR-018): web los muestra al lanzar y worker los aplica; administrables.
     UBW_JOB_TIMEOUT_SECONDS: ${UBW_JOB_TIMEOUT_SECONDS:-3600}
     UBW_JOB_TIMEOUT_OVERRIDES: ${UBW_JOB_TIMEOUT_OVERRIDES:-{}}
     UBW_JOB_IDLE_TIMEOUT_SECONDS: ${UBW_JOB_IDLE_TIMEOUT_SECONDS:-1800}
     UBW_GRAPH_WORKERS: ${UBW_GRAPH_WORKERS:-2}
+    UBW_JOB_MEMORY_LIMIT_MB: ${UBW_JOB_MEMORY_LIMIT_MB:-0}
     # Arranque de subprocesos (ADR-002): `spawn` vuelve al anterior sin imagen nueva (worker: jobs; web: tareas aisladas).
     UBW_WORKER_START_METHOD: ${UBW_WORKER_START_METHOD:-forkserver}
     UBW_ISOLATED_START_METHOD: ${UBW_ISOLATED_START_METHOD:-forkserver}

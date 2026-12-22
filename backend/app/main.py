@@ -21,6 +21,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import HttpMetrics, HttpMiddleware
 from app.core.ratelimit import SlidingWindowLimiter
 from app.core.security import require_secret_key
+from app.domain.uploads.files import PARQUET_CHECK_PRELOAD
 from app.integrations.util_bbdd import isolated
 
 logger = logging.getLogger(__name__)
@@ -46,7 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         # Al arrancar uvicorn, no al importar: el servidor forkserver de las tareas aisladas hereda este entorno.
-        method = isolated.configure(settings.isolated_start_method)
+        method = isolated.configure(settings.isolated_start_method, PARQUET_CHECK_PRELOAD)
         logger.info("Tareas aisladas de util_bbdd preparadas", extra={"start_method": method})
         yield
 

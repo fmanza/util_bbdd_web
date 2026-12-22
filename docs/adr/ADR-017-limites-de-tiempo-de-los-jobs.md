@@ -3,6 +3,7 @@
 - **Estado**: Aceptado
 - **Fecha**: 2026-11-30
 - **Completa**: [ADR-002](ADR-002-ejecucion-de-jobs.md) (worker y subprocesos)
+- **Ampliado por**: [ADR-018](ADR-018-ajustes-administrables-y-memoria-por-job.md) (capacidad, memoria por ejecución y explorador en la misma pantalla)
 - **Sesión**: `.ai/sessions/2026-11-29-ejecuciones-resultados` (entrega E2)
 
 ## Contexto

@@ -45,6 +45,8 @@ def test_format_duration(seconds: int, text: str) -> None:
 
 
 class _Process:
+    pid: int | None = None  # sin pid: el tope de memoria no lo mide
+
     def is_alive(self) -> bool:
         return True
 
@@ -57,7 +59,9 @@ def _worker(monkeypatch: pytest.MonkeyPatch, settings: Settings, children: dict[
     w._track_progress = lambda *_: True
     w._limits = lambda _now: settings
     monkeypatch.setattr(worker_module.Worker, "_progress_text", staticmethod(lambda _run_id: "Grafos: 1200 de 3300"))
-    w._stop_child = lambda run_id, status, code, message: (
+    w._memory_warned = False
+    w.id = "worker-test"
+    w._stop_child = lambda run_id, status, code, message, kill=None: (
         stopped.append((run_id, status, code, message)) or (w.children.pop(run_id))
     )
     return w, stopped

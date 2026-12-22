@@ -24,6 +24,7 @@ import multiprocessing
 import sys
 import threading
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from multiprocessing.process import BaseProcess
@@ -115,17 +116,22 @@ _lock = threading.Lock()
 _context: Processes | None = None
 
 
-def configure(method: str) -> str:
+def configure(method: str, extra_preload: Sequence[str] = ()) -> str:
     """Elige cómo arrancan las tareas aisladas de **este** proceso (solo lo llama la API al arrancar).
 
-    Con ``forkserver``, fija la precarga y arranca ya el servidor, para que la primera tarea no la pague. Sin
-    ``forkserver`` en la plataforma (Windows), ``spawn`` con un aviso.
+    Con ``forkserver``, fija la precarga (``ISOLATED_PRELOAD`` más ``extra_preload``) y arranca ya el servidor, para
+    que la primera tarea no la pague. Sin ``forkserver`` en la plataforma (Windows), ``spawn`` con un aviso.
+
+    Args:
+        method: ``forkserver`` o ``spawn``.
+        extra_preload: Módulos de otras tareas que lanza la API (los pasa ``main.py``, que compone la aplicación:
+            ``integrations`` no depende de ``domain``). Mismas reglas: importarlos no abre hilos ni conexiones.
 
     Returns:
         El método que queda en uso.
     """
     global _context
-    ctx = process_context(method, ISOLATED_PRELOAD)
+    ctx = process_context(method, (*ISOLATED_PRELOAD, *extra_preload))
     start_method = ctx.get_start_method()
     if start_method != method:
         logger.warning("forkserver no está disponible en esta plataforma: las tareas aisladas arrancan con spawn")
@@ -166,13 +172,17 @@ def _elapsed(start: float) -> int:
     return int((time.monotonic() - start) * 1000)
 
 
-def _start(ctx: Processes, send: Connection, target: str, kwargs: dict[str, Any]) -> BaseProcess:
+def _start(ctx: Processes, send: object, target: str, kwargs: dict[str, Any]) -> BaseProcess:
     """Arranca el hijo. Si el servidor ``forkserver`` murió (OOM, ``kill``), la primera conexión falla
-    (``ConnectionResetError``, medido el 2026-12-22) y la segunda lo vuelve a arrancar: se reintenta una vez."""
+    (``ConnectionResetError``, medido el 2026-12-22) y la segunda lo vuelve a arrancar: se reintenta una vez.
+
+    ``send`` es el extremo de escritura de la tubería, que solo se pasa al hijo (en Windows es ``PipeConnection``, que
+    para el tipado no es ``Connection``). Cualquier otro ``OSError`` (p. ej. sin descriptores libres) no se reintenta.
+    """
     process = ctx.Process(target=_child, args=(send, target, kwargs), daemon=True)
     try:
         process.start()
-    except OSError, EOFError:
+    except ConnectionError, EOFError:
         if ctx.get_start_method() != "forkserver":
             raise
         logger.warning("El servidor forkserver de las tareas aisladas no responde: se vuelve a arrancar")

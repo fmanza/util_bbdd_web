@@ -20,6 +20,7 @@ import codecs
 import csv
 import gzip
 import io
+import logging
 import re
 import zipfile
 import zlib
@@ -30,8 +31,10 @@ from pathlib import Path, PurePath
 from typing import Any, Final, Literal
 
 from app.domain.uploads.errors import NoColumnsError, UploadContentError, UploadTypeError
-from app.domain.uploads.parquet_pages import PageHeaderError, declared_uncompressed
+from app.domain.uploads.parquet_pages import PageHeaderError, declared_uncompressed, pads_chunks
 from app.i18n import Msg
+
+logger = logging.getLogger(__name__)
 
 Kind = Literal["csv", "xlsx", "csv.gz", "parquet"]
 
@@ -85,12 +88,16 @@ def kind_for(filename: str | None) -> Kind:
     return kind
 
 
-def check_content(path: Path, kind: Kind, *, max_uncompressed: int, max_rows: int | None = None) -> None:
+def check_content(
+    path: Path, kind: Kind, *, max_uncompressed: int, max_rows: int | None = None, isolated: bool = False
+) -> None:
     """Comprueba que el contenido es del tipo declarado.
 
     Args:
         max_uncompressed: Bytes descomprimidos como máximo de un ``.xlsx``, ``.csv.gz`` o Parquet.
         max_rows: Filas como máximo de un Parquet (vienen en su pie); los demás tipos se cuentan al leerlos.
+        isolated: Validar el Parquet en un subproceso (:func:`_check_parquet_isolated`). Lo pide la subida, que corre
+            en el proceso de la API.
 
     Raises:
         UploadContentError: Binario disfrazado de CSV; gzip no válido, dañado o que descomprimido supera
@@ -107,7 +114,10 @@ def check_content(path: Path, kind: Kind, *, max_uncompressed: int, max_rows: in
         _check_gzip(path, max_uncompressed)
         return
     if kind == "parquet":
-        _check_parquet(path, max_uncompressed, max_rows)
+        if isolated:
+            _check_parquet_isolated(path, max_uncompressed, max_rows)
+        else:
+            _check_parquet(path, max_uncompressed, max_rows)
         return
     if not zipfile.is_zipfile(path):
         raise UploadContentError(Msg("uploads.xlsx_not_zip"))
@@ -146,6 +156,48 @@ def _check_gzip(path: Path, max_uncompressed: int) -> None:
         raise UploadContentError(Msg("uploads.csv_null_bytes"))
 
 
+#: Tiempo máximo de la validación de un Parquet en su subproceso (la de 1M de filas tarda 0,5 s).
+PARQUET_CHECK_TIMEOUT: Final = 120.0
+#: Lo que el servidor ``forkserver`` de la API precarga para :func:`check_parquet_task` (``main.py`` lo pasa a
+#: ``isolated.configure``): sin este módulo, el hijo tardaba 0,36 s en importarlo (con FastAPI detrás) en cada subida.
+PARQUET_CHECK_PRELOAD: Final = ("pyarrow.parquet", "pyarrow.compute", "app.domain.uploads.files")
+
+
+def _check_parquet_isolated(path: Path, max_uncompressed: int, max_rows: int | None) -> None:
+    """:func:`_check_parquet` en un subproceso (``run_isolated``: ``forkserver`` en la API, unos 0,02 s).
+
+    Defensa en profundidad (S-8 de ``.ai/sessions/2026-12-22-security-parquet-paginas``): los topes se comprueban antes
+    de leer, pero si un fichero encontrara otra forma de pasarlos, el núcleo mataría al hijo (el proceso más grande del
+    contenedor) y no a la API. Un hijo que muere o que no responde a tiempo deja el fichero como ilegible.
+    """
+    from app.integrations.util_bbdd.isolated import run_isolated
+
+    result = run_isolated(
+        "app.domain.uploads.files:check_parquet_task",
+        {"path": str(path), "max_uncompressed": max_uncompressed, "max_rows": max_rows},
+        timeout=PARQUET_CHECK_TIMEOUT,
+    )
+    if result.error is None:
+        return
+    if result.error.message is not None:
+        raise UploadContentError(result.error.message)
+    logger.warning(
+        "La validación del Parquet no terminó en su subproceso",
+        extra={"exc_type": result.error.exc_type, "code": result.error.code, "duration_ms": result.duration_ms},
+    )
+    raise UploadContentError(Msg("uploads.parquet_unreadable"))
+
+
+def check_parquet_task(path: str, max_uncompressed: int, max_rows: int | None) -> None:
+    """Tarea de :func:`_check_parquet_isolated` en el hijo: el rechazo viaja como mensaje público (``PublicError``)."""
+    from app.integrations.util_bbdd.isolated import PublicError
+
+    try:
+        _check_parquet(Path(path), max_uncompressed, max_rows)
+    except UploadContentError as exc:
+        raise PublicError("invalid_config", exc.detail or Msg("uploads.parquet_unreadable")) from None
+
+
 def _check_parquet(path: Path, max_uncompressed: int, max_rows: int | None) -> None:
     """``PAR1`` al principio y al final, pie legible, sin columnas anidadas y dentro de los topes.
 
@@ -157,6 +209,15 @@ def _check_parquet(path: Path, max_uncompressed: int, max_rows: int | None) -> N
     **codificados**: una columna de texto con diccionario guarda cada valor una vez, y al leerla se repite en cada fila
     (60 KB en disco, 2 MB leídos). Por eso, si cabe, se recorre el fichero con los textos como diccionario (sin
     expandirlos) y se suma lo que ocuparían leídos (``_parquet_decoded_bytes``).
+
+    Antes de leer nada, además (``.ai/sessions/2026-12-22-correcciones-auditoria``):
+
+    - Las filas son las de cada grupo, que son las que entrega pyarrow; el ``num_rows`` del fichero lo escribe quien lo
+      hace y no tiene por qué cuadrar (S-11: decía 1 con 1 000 filas). Se usa el mayor de los dos.
+    - Lo que ocuparán leídas las columnas de ancho fijo y los índices de los textos (:func:`_parquet_fixed_bytes`):
+      sus páginas con diccionario o RLE declaran muy poco y se expanden al leer (S-6: 485 KB, 541 MB leídos).
+    - Un ``created_by`` de parquet-mr anterior a 1.2.9 es ilegible (:func:`~app.domain.uploads.parquet_pages.pads_chunks`,
+      S-7).
     """
     with path.open("rb") as handle:
         head = handle.read(len(_PARQUET_MAGIC))
@@ -176,8 +237,13 @@ def _check_parquet(path: Path, max_uncompressed: int, max_rows: int | None) -> N
     uncompressed = sum(metadata.row_group(i).total_byte_size for i in range(metadata.num_row_groups))
     if uncompressed > max_uncompressed:
         raise UploadContentError(Msg("uploads.parquet_uncompressed_too_large", max_mb=max_uncompressed // _MB))
-    if max_rows is not None and metadata.num_rows > max_rows:
+    rows = _parquet_rows(metadata)
+    if max_rows is not None and max(rows, metadata.num_rows) > max_rows:
         raise UploadContentError(Msg("uploads.too_many_rows", max_rows=max_rows))
+    if pads_chunks(metadata.created_by):
+        raise UploadContentError(Msg("uploads.parquet_unreadable"))
+    if _parquet_fixed_bytes(schema, rows) > max_uncompressed:
+        raise UploadContentError(Msg("uploads.parquet_uncompressed_too_large", max_mb=max_uncompressed // _MB))
     try:
         with path.open("rb") as handle:
             declared = declared_uncompressed(handle, size, metadata, max_uncompressed)
@@ -191,6 +257,51 @@ def _check_parquet(path: Path, max_uncompressed: int, max_rows: int | None) -> N
         raise UploadContentError(Msg("uploads.parquet_uncompressed_too_large", max_mb=max_uncompressed // _MB))
 
 
+def _parquet_rows(metadata: Any) -> int:
+    """Suma de las filas de los grupos (las que lee pyarrow); un grupo con filas negativas es ilegible."""
+    counts = [metadata.row_group(i).num_rows for i in range(metadata.num_row_groups)]
+    if any(count < 0 for count in counts):
+        raise UploadContentError(Msg("uploads.parquet_unreadable"))
+    return sum(counts)
+
+
+def _parquet_bits_per_row(data_type: Any) -> int:
+    """Bits que ocupa leído un valor de la columna, más uno de la máscara de nulos.
+
+    Los textos y binarios se leen como diccionario (índice ``int32``); su contenido lo acotan las páginas y lo mide
+    ``_parquet_decoded_bytes``. Los tipos *view* son 16 bytes por valor. Un tipo sin ancho conocido es ilegible: mejor
+    rechazarlo que suponer cuánto ocupa (hoy solo serían los anidados, ya rechazados antes).
+    """
+    import pyarrow as pa
+
+    if isinstance(data_type, pa.ExtensionType):
+        return _parquet_bits_per_row(data_type.storage_type)
+    if _is_text(data_type):
+        return 32 + 1
+    if pa.types.is_null(data_type):
+        return 1
+    if pa.types.is_string_view(data_type) or pa.types.is_binary_view(data_type):
+        return 128 + 1
+    try:
+        return int(data_type.bit_width) + 1
+    except ValueError:
+        raise UploadContentError(Msg("uploads.parquet_unreadable")) from None
+
+
+def _parquet_fixed_bytes(schema: Any, rows: int) -> int:
+    """Bytes que ocuparán leídas las columnas, sin contar el contenido de los textos (ver ``_parquet_bits_per_row``)."""
+    return rows * sum(_parquet_bits_per_row(field.type) for field in schema) // 8
+
+
+def _is_text(data_type: Any) -> bool:
+    import pyarrow as pa
+
+    return bool(
+        pa.types.is_string(data_type) or pa.types.is_large_string(data_type)
+        or pa.types.is_binary(data_type) or pa.types.is_large_binary(data_type)
+    )  # fmt: skip
+
+
 def _parquet_decoded_bytes(path: Path, schema: Any, limit: int) -> int:
     """Bytes que ocupan las columnas leídas, sin expandir los diccionarios; para en cuanto pasa de ``limit``.
 
@@ -202,11 +313,7 @@ def _parquet_decoded_bytes(path: Path, schema: Any, limit: int) -> int:
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
 
-    texts = [
-        field.name for field in schema
-        if pa.types.is_string(field.type) or pa.types.is_large_string(field.type)
-        or pa.types.is_binary(field.type) or pa.types.is_large_binary(field.type)
-    ]  # fmt: skip
+    texts = [field.name for field in schema if _is_text(field.type)]
     total = 0
     with pq.ParquetFile(path, read_dictionary=texts) as book:
         for batch in book.iter_batches(batch_size=CHUNK_ROWS):

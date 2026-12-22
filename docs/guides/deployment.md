@@ -13,8 +13,8 @@ docker compose up -d --build
 
 De `.env` (ejemplo en `.env.example`), el compose pasa a los contenedores `UBW_LOG_LEVEL`, `UBW_ORACLE_CLIENT_DIR`,
 `UBW_FORWARDED_ALLOW_IPS`, tres de rate limiting, los límites de tiempo de las ejecuciones
-(`UBW_JOB_TIMEOUT_SECONDS`, `UBW_JOB_TIMEOUT_OVERRIDES`, `UBW_JOB_IDLE_TIMEOUT_SECONDS`), `UBW_GRAPH_WORKERS` y el
-arranque de subprocesos (`UBW_WORKER_START_METHOD`, `UBW_ISOLATED_START_METHOD`); `UBW_TAG`, `UBW_PORT`,
+(`UBW_JOB_TIMEOUT_SECONDS`, `UBW_JOB_TIMEOUT_OVERRIDES`, `UBW_JOB_IDLE_TIMEOUT_SECONDS`), `UBW_GRAPH_WORKERS`,
+`UBW_JOB_MEMORY_LIMIT_MB` y el arranque de subprocesos (`UBW_WORKER_START_METHOD`, `UBW_ISOLATED_START_METHOD`); `UBW_TAG`, `UBW_PORT`,
 `UBW_WEB_MEM_LIMIT`, `UBW_WORKER_MEM_LIMIT`, `WITH_*` y `APT_REFRESH` son del propio compose y del build. El resto de variables `UBW_*`
 (worker, cuotas, límites; lista y valores por defecto en
 [Arquitectura › Configuración](../architecture.md#configuración)) se fija en un `docker-compose.override.yml` junto a
@@ -30,6 +30,12 @@ services:
     environment:
       UBW_WORKER_CONCURRENCY: "4"
 ```
+
+La mayoría de límites de uso no necesitan tocar `.env` ni reiniciar: la variable es solo el valor por defecto y un
+admin lo cambia desde *Administración* (almacenamiento y plantillas, límites y capacidad de las ejecuciones, explorador,
+política de sesión y contraseñas). La columna «Uso» de [Arquitectura › Configuración](../architecture.md#configuración)
+indica cuáles y dónde ([ADR-018](../adr/ADR-018-ajustes-administrables-y-memoria-por-job.md)). Los topes de memoria de
+los contenedores (`UBW_WEB_MEM_LIMIT`, `UBW_WORKER_MEM_LIMIT`) no: los aplica Docker al crear el contenedor.
 
 ### Primer administrador
 
@@ -239,6 +245,11 @@ por defecto. Para subir CSV de, por ejemplo, 1 GB:
   la subida de un Parquet de 1M de filas llega a unos 435 MB. Si subes el tamaño descomprimido máximo por encima de
   300 MB, sube también este tope. `worker` no tiene tope por defecto (`UBW_WORKER_MEM_LIMIT=0`): un job con plan
   paralelo o una documentación grande pueden necesitar varios GB; fíjalo (p. ej. `4g`) si el servidor es compartido.
+  Además, cada ejecución puede tener su propio tope (*Administración → Límites de las ejecuciones → Capacidad*, o
+  `UBW_JOB_MEMORY_LIMIT_MB`): el worker la detiene con `job_memory_limit` si pasa de él, sin afectar a las demás. Se
+  mide cada segundo, así que no sustituye al tope del contenedor: fija este mayor que el tope por ejecución × los jobs
+  simultáneos. Para elegir los valores, el log del worker registra el pico de cada job («Memoria del job»,
+  `peak_rss_mb`).
 - **Tiempo**: la vista previa recorre el fichero entero (filas y coincidencias por clave primaria) y la carga lo
   vuelve a leer. La carga tiene 6 h y la vista previa el límite general (1 h); si la vista previa puede pasar de una
   hora, sube su límite en *Administración → Límites de las ejecuciones* (o, como valor por defecto,

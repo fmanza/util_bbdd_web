@@ -448,9 +448,10 @@ Index(
 
 
 class AppSetting(Base):
-    """Ajuste que un admin cambia desde la web (ADR-012); sin fila, vale la variable ``UBW_*``.
+    """Ajuste que un admin cambia desde la web (ADR-012, ADR-017, ADR-018); sin fila, vale la variable ``UBW_*``.
 
-    Solo admite las claves de ``domain/storage/settings.py`` (no es un almacén genérico ni guarda secretos).
+    Solo admite las claves de los grupos administrables que reúne ``domain/admin_settings.py`` y la de «Aplicar ahora»
+    (no es un almacén genérico ni guarda secretos).
     """
 
     __tablename__ = "app_settings"

@@ -23,6 +23,10 @@ they cannot be changed or deleted. You can only grant permissions you have.
 
 Open sessions with their user, IP and last activity; they can be closed.
 
+Below, the **session and password policy**: sign-out after inactivity, maximum session duration, attempts before the
+account is locked, lockout duration and minimum password length (never below 12). Inactivity applies to every session;
+the maximum duration, to sessions started afterwards; the length, to new or changed passwords.
+
 <a id="destinos"></a>
 
 ## Allowed targets
@@ -58,14 +62,20 @@ recorded in the audit.
 
 <a id="limites"></a>
 
-## Run time limits
+## Run limits
 
-General maximum time, the graph's idle stop and each operation's limit, in minutes. They apply without a restart; the
-server's `UBW_JOB_*` variables are the default value.
+General maximum time, the graph's idle stop and each operation's limit, in minutes; **capacity** (simultaneous runs,
+runs per user, drawing processes per graph and maximum memory per run) and the **explorer and connection** limits
+(query time and rows, metadata reads and connection test). They apply without a restart; the server's `UBW_*`
+variables are the default value.
+
+A run that goes over the maximum memory is stopped ("Exceeded the maximum memory per run") and keeps the files it
+already generated. Memory is measured every second, so the server's memory limit is still the final one.
 
 <a id="almacenamiento"></a>
 
 ## Storage
 
-Quota per user, run retention (by days and per project), purge when the quota is reached and limits for load files.
+Quota per user, run retention (by days and per project), purge when the quota is reached, and limits for load files
+and document templates (size and number per catalogue).
 Saving first shows what would be purged; **Apply now** asks the server for a pass.

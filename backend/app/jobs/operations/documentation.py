@@ -18,7 +18,6 @@ import shutil
 from pathlib import Path
 from typing import Any, Final
 
-from app.core.config import get_settings
 from app.db.models import Project
 from app.db.session import new_session
 from app.domain.runs.documentations import previous_catalog
@@ -248,7 +247,7 @@ def run_documentation(ctx: JobContext) -> None:
     options = DocumentationOptions(
         formats=formats,
         **params.model_dump(include=set(DocumentationOptions.__dataclass_fields__) - {"formats"}),
-        graph_workers=get_settings().graph_workers,
+        graph_workers=ctx.settings.graph_workers,  # administrable (ADR-018)
     )
     templates, entries, warnings = _templates(ctx, params)
     try:
@@ -342,7 +341,7 @@ def run_relationship_graph(ctx: JobContext) -> None:
             schema=params.schema_name,
             options=GraphOptions(
                 **params.model_dump(include=set(GraphOptions.__dataclass_fields__)),
-                workers=get_settings().graph_workers,
+                workers=ctx.settings.graph_workers,
             ),
             output_dir=ctx.outputs("graphs"),
             progress=RunProgress(

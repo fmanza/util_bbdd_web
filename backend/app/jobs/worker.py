@@ -4,8 +4,8 @@ Uso::
 
     python -m app.jobs.worker
 
-El bucle reclama hasta ``UBW_WORKER_CONCURRENCY`` jobs, emite latidos, aplica cancelaciones y timeouts terminando el
-subproceso, cierra como ``worker_crash`` los hijos que mueren sin estado final, recupera huérfanos de un worker
+El bucle reclama hasta ``UBW_WORKER_CONCURRENCY`` jobs (o lo que fije un admin, ADR-018), emite latidos, aplica
+cancelaciones, timeouts y el tope de memoria por job terminando el subproceso, cierra como ``worker_crash`` los hijos que mueren sin estado final, recupera huérfanos de un worker
 anterior (y, si era un volcado que dejó constraints desactivadas, encola su restauración) y aplica la retención del workspace y la purga por cuota (al arrancar, cada hora y cuando un admin pulsa
 «Aplicar ahora»), con los ajustes efectivos de ADR-012. Termina limpio con ``SIGTERM``/``SIGINT``:
 los jobs en curso se terminan y quedan como ``interrupted``.
@@ -19,6 +19,7 @@ import signal
 import socket
 import threading
 import time
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from multiprocessing.process import BaseProcess
@@ -26,6 +27,7 @@ from typing import Final
 
 from sqlalchemy import select
 
+from app.core import memory
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.processes import Processes, process_context, start_forkserver
@@ -48,7 +50,7 @@ from app.jobs.runner import finalize_run, run_job
 logger = logging.getLogger(__name__)
 
 RETENTION_INTERVAL: Final = 3600.0
-#: Cada cuánto relee el worker los límites de tiempo que cambian los admins (ADR-017).
+#: Cada cuánto relee el worker los límites de tiempo y de capacidad que cambian los admins (ADR-017, ADR-018).
 LIMITS_REFRESH: Final = 10.0
 #: Origen de lo que audita el worker por su cuenta (purga por cuota).
 WORKER_CONTEXT: Final = RequestContext(ip=None, user_agent="worker")
@@ -58,8 +60,8 @@ TERMINATE_GRACE: Final = 5.0
 COOPERATIVE_OPERATIONS: Final = frozenset({"documentation", "relationship_graph", "compare"})
 COOPERATIVE_CANCEL_GRACE: Final = 60.0
 #: Operaciones que solo paran por sí mismas: al cancelarlas el worker **nunca** termina el subproceso (cortaría una
-#: sentencia DDL o un lote a medias y, en un volcado, dejaría constraints desactivadas); solo el ``job_timeout`` lo
-#: hace (ADR-008, ADR-009, ADR-010).
+#: sentencia DDL o un lote a medias y, en un volcado, dejaría constraints desactivadas); solo el ``job_timeout`` y el
+#: tope de memoria por job lo hacen (ADR-008, ADR-009, ADR-010, ADR-018), con la restauración de ``_restore_after``.
 CANCEL_BETWEEN_STEPS_ONLY: Final = frozenset({"migrate_apply", "dump_apply", "bulk_apply"})
 #: Módulos que el servidor ``forkserver`` importa una sola vez (W-12, ADR-002); con ellos llegan util_bbdd, pandas y
 #: SQLAlchemy. Medido el 2026-12-21: cada job arranca en 0,05-0,08 s en vez de 2,5 s, y su memoria propia (PSS) baja de
@@ -90,6 +92,8 @@ class _Child:
     #: Último progreso visto (fase, mensaje, %) y cuándo cambió, para el límite por inactividad (ADR-017).
     progress: tuple[str | None, str | None, int | None] | None = None
     progress_at: float | None = None
+    #: Pico de RSS medido del job y sus descendientes (bytes; 0 sin medida), para el log al terminar (ADR-018).
+    peak_rss: int = 0
 
 
 class Worker:
@@ -102,6 +106,7 @@ class Worker:
         self._ctx = job_context(settings.worker_start_method)
         self._last_retention = 0.0
         self._maintained_at: datetime | None = None
+        self._memory_warned = False
 
     @property
     def stale_after(self) -> timedelta:
@@ -165,8 +170,13 @@ class Worker:
             logger.error("Fallo leyendo la petición de mantenimiento", extra={"exc_type": type(exc).__name__})
             return False
 
-    def _stop_child(self, run_id: str, status: str, code: str, message: Msg) -> None:
+    def _stop_child(self, run_id: str, status: str, code: str, message: Msg, *, kill: list[int] | None = None) -> None:
+        """Termina el job (y antes, ``kill``: sus descendientes ya localizados) y cierra el run."""
         child = self.children.pop(run_id)
+        sigkill = getattr(signal, "SIGKILL", signal.SIGTERM)  # Windows no tiene SIGKILL (ni /proc: ``kill`` vacío)
+        for pid in kill or ():
+            with suppress(ProcessLookupError, PermissionError):
+                os.kill(pid, sigkill)
         child.process.terminate()
         child.process.join(TERMINATE_GRACE)
         if child.process.is_alive():
@@ -174,6 +184,7 @@ class Worker:
             child.process.join(TERMINATE_GRACE)
         finalize_run(run_id, status, error_code=code, error_message=message)
         logger.info("Job detenido", extra={"run_id": run_id, "status": status, "code": code})
+        self._log_peak(run_id, child)
         self._restore_after(run_id)
 
     def _restore_after(self, run_id: str) -> None:
@@ -198,6 +209,7 @@ class Worker:
                 continue
             child.process.join()
             del self.children[run_id]
+            self._log_peak(run_id, child)
             closed = finalize_run(
                 run_id, "failed", error_code="worker_crash",
                 error_message=Msg("jobs.worker_crash", exitcode=child.process.exitcode),
@@ -244,6 +256,44 @@ class Worker:
                 continue
             message = Msg(key, duration=format_duration(seconds), progress=self._progress_text(run_id))
             self._stop_child(run_id, "failed", code, message)
+        self._enforce_memory(limits)
+
+    def _enforce_memory(self, limits: Settings) -> None:
+        """Mide la memoria de cada job (con sus descendientes), anota su pico y detiene el que pase del tope
+        (``job_memory_limit_mb``; ``0`` sin tope, ADR-018). Sin ``/proc`` no se mide."""
+        if not self.children:
+            return
+        try:
+            table = memory.ProcessTable.read()
+        except OSError as exc:  # medir nunca debe parar el worker
+            logger.error("Fallo leyendo la memoria de los jobs", extra={"exc_type": type(exc).__name__})
+            return
+        if table is None:
+            if limits.job_memory_limit_mb and not self._memory_warned:
+                logger.warning("Sin /proc: el tope de memoria por job no se aplica", extra={"worker_id": self.id})
+                self._memory_warned = True
+            return
+        limit = limits.job_memory_limit_mb * memory.MB
+        for run_id, child in list(self.children.items()):
+            if child.process.pid is None:
+                continue
+            rss, descendants = table.tree_rss_bytes(child.process.pid)
+            child.peak_rss = max(child.peak_rss, rss)
+            if limit and rss > limit:
+                message = Msg(
+                    "jobs.memory_limit", limit_mb=limits.job_memory_limit_mb, used_mb=rss // memory.MB,
+                    progress=self._progress_text(run_id),
+                )  # fmt: skip
+                self._stop_child(run_id, "failed", "job_memory_limit", message, kill=descendants)
+
+    @staticmethod
+    def _log_peak(run_id: str, child: _Child) -> None:
+        """Pico de memoria del job (para elegir con datos el tope por job y el del contenedor)."""
+        if child.peak_rss:
+            logger.info(
+                "Memoria del job", extra={"run_id": run_id, "operation": child.operation,
+                                          "peak_rss_mb": round(child.peak_rss / memory.MB)},
+            )  # fmt: skip
 
     def _limits(self, now: float) -> Settings:
         """Límites efectivos (variables + cambios de los admins), releídos cada ``LIMITS_REFRESH`` segundos; si la BD
@@ -291,7 +341,8 @@ class Worker:
         return message or "—"
 
     def claim(self) -> None:
-        while len(self.children) < self.settings.worker_concurrency:
+        concurrency = self._limits(time.monotonic()).worker_concurrency  # administrable (ADR-018)
+        while len(self.children) < concurrency:
             with new_session() as db:
                 run_id = queue.claim_next(db, self.id)
             if run_id is None:

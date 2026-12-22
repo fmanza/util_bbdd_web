@@ -18,6 +18,8 @@ export type PermissionInfo = components['schemas']['PermissionOut'];
 export type UserDeletionCheck = components['schemas']['UserDeletionCheck'];
 export type UserTransfer = components['schemas']['UserTransfer'];
 export type TransferItem = components['schemas']['TransferItem'];
+export type SessionPolicy = components['schemas']['SessionPolicyOut'];
+export type SessionPolicyUpdate = components['schemas']['SessionPolicyUpdate'];
 /** Filtros propios de la lista de usuarios (vacío = todos). */
 export interface UserFilters {
   /** Id del rol, como texto (vacío = todos). */
@@ -238,6 +240,26 @@ export function useRevokeSession() {
       session.current
         ? queryClient.invalidateQueries({ queryKey: meQueryKey })
         : queryClient.invalidateQueries({ queryKey: ['sessions'] }),
+  });
+}
+
+const policyKey = ['admin', 'session-policy'] as const;
+
+/** Política de sesión y contraseñas administrable (ADR-018). */
+export function useSessionPolicy() {
+  return useQuery({
+    queryKey: policyKey,
+    queryFn: async () => unwrap(await api.GET('/api/v1/admin/session-policy')),
+  });
+}
+
+/** Guarda la política (`null` = volver a la variable `UBW_*`). */
+export function useUpdateSessionPolicy() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: SessionPolicyUpdate) =>
+      unwrap(await api.PATCH('/api/v1/admin/session-policy', { body })),
+    onSuccess: (data) => queryClient.setQueryData(policyKey, data),
   });
 }
 

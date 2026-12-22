@@ -23,6 +23,11 @@ no se cambian ni se borran. Solo puedes dar permisos que tienes.
 
 Sesiones abiertas con su usuario, IP y última actividad; se pueden cerrar.
 
+Debajo, la **política de sesión y contraseñas**: cierre por inactividad, duración máxima de una sesión, intentos antes
+de bloquear la cuenta, duración del bloqueo y longitud mínima de contraseña (nunca menos de 12). La inactividad vale
+para todas las sesiones; la duración máxima, para las que se inicien después; la longitud, para las contraseñas nuevas
+o cambiadas.
+
 <a id="destinos"></a>
 
 ## Destinos permitidos
@@ -60,12 +65,18 @@ deshace; queda en la auditoría.
 
 ## Límites de las ejecuciones
 
-Tiempo máximo general, parada por inactividad del grafo y límite de cada operación, en minutos. Se aplican sin
-reiniciar; las variables `UBW_JOB_*` del servidor son el valor por defecto.
+Tiempo máximo general, parada por inactividad del grafo y límite de cada operación, en minutos; **capacidad**
+(ejecuciones simultáneas, ejecuciones por usuario, procesos de dibujo por grafo y memoria máxima por ejecución) y
+límites del **explorador y las conexiones** (tiempo y filas de una consulta, lectura de metadatos y prueba de conexión).
+Se aplican sin reiniciar; las variables `UBW_*` del servidor son el valor por defecto.
+
+Una ejecución que pasa de la memoria máxima se detiene («Superó la memoria máxima por ejecución») y conserva los
+ficheros que ya generó. La memoria se mide cada segundo, así que el tope de memoria del servidor sigue siendo el
+definitivo.
 
 <a id="almacenamiento"></a>
 
 ## Almacenamiento
 
-Cuota por usuario, retención de ejecuciones (por días y por proyecto), purga al llegar a la cuota y límites de los
-ficheros de carga. Guardar enseña antes qué se purgaría; **Aplicar ahora** pide la pasada al servidor.
+Cuota por usuario, retención de ejecuciones (por días y por proyecto), purga al llegar a la cuota, límites de los
+ficheros de carga y de las plantillas de documento (tamaño y número por catálogo). Guardar enseña antes qué se purgaría; **Aplicar ahora** pide la pasada al servidor.

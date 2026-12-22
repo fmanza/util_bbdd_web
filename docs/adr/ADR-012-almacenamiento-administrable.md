@@ -2,6 +2,7 @@
 
 - **Estado**: Aceptado
 - **Fecha**: 2026-10-26
+- **Ampliado por**: [ADR-018](ADR-018-ajustes-administrables-y-memoria-por-job.md) (más grupos de ajustes con el mismo mecanismo)
 
 ## Contexto
 

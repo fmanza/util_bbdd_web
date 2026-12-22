@@ -24,6 +24,11 @@ ES: Final[dict[str, str]] = {
         "Se detuvo tras {duration} sin progreso. Último progreso: {progress}. Los ficheros generados hasta entonces "
         "se conservan."
     ),
+    "jobs.memory_limit": (
+        "Superó la memoria máxima por ejecución ({limit_mb} MB; usaba {used_mb} MB). Último progreso: {progress}. Los "
+        "ficheros generados hasta entonces se conservan. Reduce el alcance (una tabla o un filtro) o pide al "
+        "administrador que amplíe el límite."
+    ),
     # Fallos de util_bbdd o del driver por código (nunca su texto)
     "jobs.connection_failed": "No se pudo conectar con la base de datos.",
     "jobs.driver_missing": "El driver del motor no está instalado en el servidor.",
@@ -181,6 +186,11 @@ EN: Final[dict[str, str]] = {
     ),
     "jobs.idle_timeout": (
         "Stopped after {duration} without progress. Last progress: {progress}. The files generated until then are kept."
+    ),
+    "jobs.memory_limit": (
+        "Exceeded the maximum memory per run ({limit_mb} MB; it was using {used_mb} MB). Last progress: {progress}. The "
+        "files generated until then are kept. Narrow the scope (one table or a filter) or ask the administrator to "
+        "raise the limit."
     ),
     "jobs.connection_failed": "Could not connect to the database.",
     "jobs.driver_missing": "The engine driver is not installed on the server.",

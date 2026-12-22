@@ -1,4 +1,4 @@
-"""Límites de tiempo administrables (ADR-017, con el mecanismo de ADR-012).
+"""Límites administrables de las ejecuciones: tiempo (ADR-017) y capacidad (ADR-018), con el mecanismo de ADR-012.
 
 El valor por defecto de cada límite sale de las variables ``UBW_JOB_TIMEOUT_SECONDS``,
 ``UBW_JOB_IDLE_TIMEOUT_SECONDS`` y ``UBW_JOB_TIMEOUT_OVERRIDES`` (y, por operación, del catálogo); un admin con
@@ -8,6 +8,9 @@ uso: la API y el worker ven los cambios sin reiniciar.
 
 Precedencia de una operación: admin (por operación) > variable (por operación) > catálogo > límite general (admin >
 variable).
+
+La capacidad (``CAPACITY``: jobs simultáneos, ejecuciones por usuario, procesos ``dot`` y memoria por job) y los límites
+del explorador (``explorer.limit_settings.EXPLORER``) se administran en la misma pantalla y con la misma auditoría.
 """
 
 from __future__ import annotations
@@ -16,15 +19,18 @@ import logging
 from dataclasses import dataclass
 from typing import Annotated, Any, Final, Literal
 
-from pydantic import Field, TypeAdapter, ValidationError
+from pydantic import AfterValidator, Field, TypeAdapter, ValidationError
+from pydantic_core import PydanticCustomError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.db.models import AppSetting, User
+from app.domain.explorer.limit_settings import EXPLORER
 from app.domain.identity import audit
 from app.domain.identity.audit import AuditAction, RequestContext
 from app.domain.runs.operations import OPERATIONS
+from app.domain.setting_groups import SettingGroup, SettingState
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +38,38 @@ logger = logging.getLogger(__name__)
 TimeoutSeconds = Annotated[int, Field(ge=60, le=7 * 24 * 3600, description="Segundos (de 1 min a 7 días)")]
 #: Rango del límite por inactividad: hasta 24 h; ``0`` lo desactiva.
 IdleSeconds = Annotated[int, Field(ge=0, le=24 * 3600, description="Segundos; 0 = desactivado")]
+
+#: Mínimo de un tope de memoria por job distinto de 0: un job recién creado ya ocupa unos 100 MB de RSS (la precarga
+#: del ``forkserver`` cuenta entera, medido el 2026-12-22).
+MEMORY_LIMIT_MIN_MB: Final = 256
+
+
+def _zero_or_min(value: int) -> int:
+    if 0 < value < MEMORY_LIMIT_MIN_MB:
+        raise PydanticCustomError("api.memory_limit_min", "api.memory_limit_min", {"min": MEMORY_LIMIT_MIN_MB})
+    return value
+
+
+WorkerConcurrency = Annotated[int, Field(ge=1, le=16, description="Jobs simultáneos del worker")]
+QueuedPerUser = Annotated[int, Field(ge=1, le=1000, description="Ejecuciones en cola o en curso por usuario")]
+GraphWorkers = Annotated[int, Field(ge=1, le=16, description="Procesos dot simultáneos de cada grafo o documentación")]
+MemoryLimitMb = Annotated[
+    int,
+    Field(ge=0, le=262_144, description=f"MB por job; 0 = sin tope; si no, al menos {MEMORY_LIMIT_MIN_MB}"),
+    AfterValidator(_zero_or_min),
+]
+
+CAPACITY: Final = SettingGroup(
+    "capacity",
+    {
+        "worker_concurrency": TypeAdapter(WorkerConcurrency),
+        "max_queued_per_user": TypeAdapter(QueuedPerUser),
+        "graph_workers": TypeAdapter(GraphWorkers),
+        "job_memory_limit_mb": TypeAdapter(MemoryLimitMb),
+    },
+)
+#: Grupos sencillos de la pantalla, por el nombre de su campo en la API.
+GROUPS: Final[dict[str, SettingGroup]] = {"capacity": CAPACITY, "explorer": EXPLORER}
 
 TIMEOUT_KEY: Final = "job_timeout_seconds"
 IDLE_KEY: Final = "job_idle_timeout_seconds"
@@ -71,6 +109,8 @@ class LimitsState:
     timeout: LimitState
     idle_timeout: LimitState
     operations: list[OperationLimit]
+    capacity: dict[str, SettingState]
+    explorer: dict[str, SettingState]
 
 
 def admin_values(db: Session) -> dict[str, Any]:
@@ -91,10 +131,12 @@ def admin_values(db: Session) -> dict[str, Any]:
 
 
 def effective_limits(db: Session, settings: Settings) -> Settings:
-    """``settings`` con los límites de los admins aplicados (por operación, encima de ``UBW_JOB_TIMEOUT_OVERRIDES``)."""
+    """``settings`` con los límites de tiempo y de capacidad de los admins aplicados (por operación, encima de
+    ``UBW_JOB_TIMEOUT_OVERRIDES``)."""
     stored = admin_values(db)
     update: dict[str, Any] = {
         OPERATIONS_KEY: {**settings.job_timeout_overrides, **stored.get(OPERATIONS_KEY, {})},
+        **CAPACITY.stored(db),
     }
     for key in (TIMEOUT_KEY, IDLE_KEY):
         if key in stored:
@@ -134,6 +176,8 @@ def limits_state(db: Session, settings: Settings) -> LimitsState:
             IDLE_KEY in stored,
         ),
         operations=operations,
+        capacity=CAPACITY.state(db, settings),
+        explorer=EXPLORER.state(db, settings),
     )
 
 
@@ -161,6 +205,10 @@ def _snapshot(state: LimitsState) -> dict[str, tuple[int, tuple[int | None, bool
     return snapshot
 
 
+def _grouped(diff: dict[str, dict[str, Any]], group: str) -> dict[str, dict[str, Any]]:
+    return {f"{group}.{key}": change for key, change in diff.items()}
+
+
 def update_limits(
     db: Session,
     admin: User,
@@ -169,9 +217,13 @@ def update_limits(
     settings: Settings,
     ctx: RequestContext,
 ) -> LimitsState:
-    """Guarda ``changes`` (``timeout``, ``idle_timeout`` y ``operations``; ``None`` = volver al valor por defecto) y
-    audita lo que cambia. Las operaciones que no se envían no cambian."""
+    """Guarda ``changes`` (``timeout``, ``idle_timeout``, ``operations``, ``capacity`` y ``explorer``; ``None`` = volver
+    al valor por defecto) y audita lo que cambia. Las operaciones y los ajustes que no se envían no cambian."""
     before = limits_state(db, settings)
+    group_diff: dict[str, dict[str, Any]] = {}
+    for name, group in GROUPS.items():
+        if changes.get(name):
+            group_diff.update(_grouped(group.save(db, admin, changes[name], settings)[1], name))
     if "timeout" in changes:
         _store(db, admin, TIMEOUT_KEY, changes["timeout"])
     if "idle_timeout" in changes:
@@ -188,6 +240,7 @@ def update_limits(
     after = limits_state(db, settings)
     old, new = _snapshot(before), _snapshot(after)
     diff = {key: {"from": old[key][0], "to": new[key][0]} for key in new if old[key][1] != new[key][1]}
+    diff.update(group_diff)
     if diff:
         audit.record(
             db, action=AuditAction.RUN_LIMITS_UPDATE, ctx=ctx, actor_id=admin.id, target_type="run_limits",

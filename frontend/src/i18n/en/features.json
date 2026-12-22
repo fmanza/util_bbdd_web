@@ -127,7 +127,7 @@
       "sessions": {
         "manage": {
           "label": "Manage sessions",
-          "hint": "See the active sessions and close them."
+          "hint": "See the active sessions and close them, and change the session and password policy."
         }
       },
       "audit": {
@@ -163,7 +163,7 @@
       "runs": {
         "admin": {
           "label": "Administer runs",
-          "hint": "See the runs of every project, delete them and change their time limits."
+          "hint": "See the runs of every project, delete them and change their limits (time, capacity, memory and explorer)."
         }
       },
       "connections": {
@@ -253,7 +253,8 @@
           "transfer": "Transfer of projects and connections"
         },
         "session": {
-          "revoke": "Session revoked"
+          "revoke": "Session revoked",
+          "policy_update": "Session policy changed"
         },
         "connection": {
           "create": "Connection created",
@@ -280,7 +281,7 @@
           "create": "Run launched",
           "cancel": "Run cancelled",
           "purge": "Run purged",
-          "limits_update": "Time limits changed"
+          "limits_update": "Run limits changed"
         },
         "sql": {
           "execute": "Free SQL"
@@ -363,6 +364,25 @@
       "skippedDump_one": "{{count}} data dump with unrestored constraints: not deleted.",
       "skippedDump_other": "{{count}} data dumps with unrestored constraints: not deleted.",
       "close": "Close"
+    },
+    "sessionPolicy": {
+      "title": "Session and password policy",
+      "intro": "Each setting starts from its UBW_* variable and applies without a restart: inactivity to every session, the maximum duration to the sessions started afterwards and the minimum length to new or changed passwords.",
+      "fields": {
+        "session_idle_minutes": "Sign-out after inactivity",
+        "session_absolute_hours": "Maximum session duration",
+        "login_max_attempts": "Attempts before locking",
+        "login_lockout_minutes": "Lockout duration",
+        "password_min_length": "Minimum password length"
+      },
+      "help": {
+        "session_idle_minutes": "A session without activity for this long is closed.",
+        "session_absolute_hours": "Since signing in, even with activity.",
+        "login_max_attempts": "Consecutive failed attempts that lock the account (3 to 20).",
+        "login_lockout_minutes": "How long the account stays locked.",
+        "password_min_length": "At least 12 characters (ASVS); existing passwords are not affected."
+      },
+      "saved": "Saved: applies without a restart."
     }
   },
   "engines": {
@@ -1942,7 +1962,7 @@
   },
   "storage": {
     "title": "Storage",
-    "intro": "Storage quota per user, retention of runs and files, and bulk load limits. Each setting starts from its UBW_* variable and applies without restarting: quota and limits immediately, and retention on the worker's next pass (every hour) or with “Apply now”.",
+    "intro": "Storage quota per user, retention of runs and files, and bulk load and template limits. Each setting starts from its UBW_* variable and applies without restarting: quota and limits immediately, and retention on the worker's next pass (every hour) or with “Apply now”.",
     "settingsTitle": "Quota and retention",
     "fields": {
       "user_quota_mb": "Quota per user (MB)",
@@ -1953,7 +1973,9 @@
       "quota_purge_target_pct": "Purge target",
       "upload_max_mb": "Maximum file size (MB)",
       "upload_max_uncompressed_mb": "Uncompressed file size (MB)",
-      "bulk_max_rows": "Maximum rows per file"
+      "bulk_max_rows": "Maximum rows per file",
+      "template_max_mb": "Maximum template size (MB)",
+      "templates_per_scope": "Templates per catalogue"
     },
     "help": {
       "user_quota_mb": "Space for each user's runs and files; 0 = unlimited.",
@@ -1964,7 +1986,9 @@
       "quota_purge_target_pct": "Percentage of the quota the purge brings usage down to.",
       "upload_max_mb": "Up to 2048 MB. A file counts towards the user's quota. With 50 MB, a CSV with 1,000,000 rows does not usually fit; as .csv.gz or Parquet, it does.",
       "upload_max_uncompressed_mb": "Stops .xlsx, .csv.gz and Parquet files that take up much more space when uncompressed or read; also applies to templates.",
-      "bulk_max_rows": "A file with more rows cannot be previewed or loaded."
+      "bulk_max_rows": "A file with more rows cannot be previewed or loaded.",
+      "template_max_mb": "Word or Excel document templates; up to 200 MB.",
+      "templates_per_scope": "At most in the global catalogue and in each project."
     },
     "uploadsTitle": "File uploads",
     "uploadsIntro": "Limits for bulk load CSV, .csv.gz, Excel and Parquet files. A large CSV (compressed or not) or Parquet file is read and loaded in blocks; an Excel file or a bulk load with a parallel plan is read whole into memory. Behind a reverse proxy, its request size limit (client_max_body_size in nginx) must be at least this; see the deployment guide.",
@@ -2009,7 +2033,10 @@
       "purgeTitle": "Automatic purge enabled",
       "purgeBody": "When you reach your quota, your oldest finished runs are purged until usage drops to {{pct}} %. Never those from the last hour or those used by a running run."
     },
-    "resetLabel": "Reset {{field}}"
+    "resetLabel": "Reset {{field}}",
+    "templatesTitle": "Document templates",
+    "templatesIntro": "Limits of the Word and Excel templates uploaded to the global catalogue or to a project.",
+    "templatesSaved": "Limits saved: they apply to the next templates."
   },
   "table": {
     "sortBy": "Sort by {{column}}",
@@ -2017,16 +2044,32 @@
     "noMatches": "Nothing matches the search."
   },
   "runLimits": {
-    "title": "Run time limits",
-    "intro": "How long each run may last before it is stopped. Changes apply without a restart: to running jobs on the worker’s next pass and to new ones when they are launched. When a run is stopped, the files generated until then are kept.",
+    "title": "Run limits",
+    "intro": "How long each run may last, how many run at once, how much memory they may use and the explorer limits. Each limit starts from its UBW_* variable and changes apply without a restart: to running runs on the worker's next pass and to new ones when launched. When a run is stopped, the files generated until then are kept.",
     "generalTitle": "General limits",
     "fields": {
       "timeout": "General maximum time",
-      "idle_timeout": "Stop when idle"
+      "idle_timeout": "Stop when idle",
+      "worker_concurrency": "Simultaneous runs",
+      "max_queued_per_user": "Runs per user",
+      "graph_workers": "Drawing processes per graph",
+      "job_memory_limit_mb": "Maximum memory per run",
+      "query_timeout_seconds": "Maximum query time",
+      "query_max_rows": "Maximum rows of a query",
+      "metadata_timeout_seconds": "Maximum metadata read time",
+      "connection_test_timeout": "Maximum connection test time"
     },
     "help": {
       "timeout": "For operations without a limit of their own. Default: {{value}} ({{env}}).",
-      "idle_timeout": "Stops {{operations}} after this long without progress; 0 = off. Default: {{value}} ({{env}})."
+      "idle_timeout": "Stops {{operations}} after this long without progress; 0 = off. Default: {{value}} ({{env}}).",
+      "worker_concurrency": "Runs that execute at once; the rest wait in the queue. Each one is a process with its own memory: raise it with care. Lowering it does not stop the ones already running.",
+      "max_queued_per_user": "Queued or running at once per user; above it, launching answers \"too many runs\".",
+      "graph_workers": "Simultaneous dot processes when drawing the relationship graphs and the documentation diagrams.",
+      "job_memory_limit_mb": "A run that goes over this memory (with its drawing processes) is stopped; 0 = no limit; otherwise at least 256 MB. It is measured every second: the container memory limit (UBW_WORKER_MEM_LIMIT) is still the final one.",
+      "query_timeout_seconds": "Named queries and free SQL in the explorer.",
+      "query_max_rows": "Rows an explorer query returns at most (the user can ask for fewer).",
+      "metadata_timeout_seconds": "Reading schemas, the snapshot and the DDL in the explorer.",
+      "connection_test_timeout": "Connection test and the pre-check of the runs."
     },
     "off": "off",
     "operationsTitle": "Per operation",
@@ -2045,7 +2088,13 @@
     "resetLabel": "Reset {{field}}",
     "willReset": "Will go back to the default when saved",
     "saved": "Saved: applies without a restart.",
-    "actions": "Actions"
+    "actions": "Actions",
+    "capacityTitle": "Capacity",
+    "capacityIntro": "How many runs execute at once and how many resources each one uses.",
+    "memoryUnsupported": "This server cannot measure the memory of the runs (it needs Linux): the memory limit does not apply.",
+    "memoryTotal": "With {{concurrency}} simultaneous runs, together they may reach {{total}} MB: the worker container memory limit (UBW_WORKER_MEM_LIMIT) should be higher.",
+    "explorerTitle": "Explorer and connections",
+    "explorerIntro": "Limits of the queries and reads done on the spot from the explorer and when testing connections."
   },
   "results": {
     "masterDetail": {
@@ -2087,5 +2136,11 @@
       "write": "Write",
       "bulk": "Load"
     }
+  },
+  "adminSettings": {
+    "defaultHint": "Default: {{value}} ({{env}}).",
+    "reset": "Reset",
+    "resetLabel": "Reset {{field}}",
+    "willReset": "Will go back to the default when saved."
   }
 }

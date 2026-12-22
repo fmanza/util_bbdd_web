@@ -19,8 +19,8 @@ from app.core.config import get_settings
 from app.core.logging import JsonFormatter
 from app.db.models import Artifact, ProjectConnection, Run, utcnow
 from app.db.session import new_session
+from app.domain.admin_settings import effective
 from app.domain.runs.operations import get_operation
-from app.domain.storage.settings import effective_settings
 from app.i18n import DEFAULT_LANG, Msg
 from app.integrations.util_bbdd import library_version
 from app.jobs.context import JobContext, JobError
@@ -209,7 +209,7 @@ def run_job(run_id: str) -> None:
             operation=run.operation,
             params=dict(run.params),
             run_dir=directory,
-            settings=effective_settings(db, settings),  # límites administrables (ADR-012), p. ej. bulk_max_rows
+            settings=effective(db, settings),  # ajustes administrables (ADR-012, ADR-018), p. ej. bulk_max_rows
         )
     ensure_layout(directory)
     _configure_child_logging(directory / RUN_LOG, settings.log_level)

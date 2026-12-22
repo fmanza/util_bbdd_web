@@ -1,4 +1,5 @@
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -19,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatLimit } from '../../components/format';
 import { useOperations } from '../runs/useRuns';
+import { SettingNumberField, type SettingSpec } from './SettingNumberField';
 import { type OperationLimit, type RunLimits, useRunLimits, useUpdateRunLimits } from './useRunLimits';
 
 /** Rangos en minutos (los mismos que valida la API en segundos): de 1 min a 7 días; inactividad hasta 24 h. */
@@ -26,12 +28,31 @@ const TIMEOUT_MAX_MIN = 7 * 24 * 60;
 const IDLE_MAX_MIN = 24 * 60;
 
 type General = 'timeout' | 'idle_timeout';
-/** Cambios pendientes en segundos: un valor nuevo o `null` (volver al valor por defecto). */
+type CapacityKey = keyof RunLimits['capacity'];
+type ExplorerKey = keyof RunLimits['explorer'];
+/** Cambios pendientes (tiempos en segundos): un valor nuevo o `null` (volver al valor por defecto). */
 interface Draft {
   timeout?: number | null;
   idle_timeout?: number | null;
   operations: Record<string, number | null>;
+  capacity: Partial<Record<CapacityKey, number | null>>;
+  explorer: Partial<Record<ExplorerKey, number | null>>;
 }
+const EMPTY: Draft = { operations: {}, capacity: {}, explorer: {} };
+
+/** Capacidad (ADR-018); rangos de la web, más estrechos que los de las variables donde protegen la memoria. */
+const CAPACITY: SettingSpec<CapacityKey>[] = [
+  { key: 'worker_concurrency', env: 'UBW_WORKER_CONCURRENCY', min: 1, max: 16 },
+  { key: 'max_queued_per_user', env: 'UBW_MAX_QUEUED_PER_USER', min: 1, max: 1000 },
+  { key: 'graph_workers', env: 'UBW_GRAPH_WORKERS', min: 1, max: 16 },
+  { key: 'job_memory_limit_mb', env: 'UBW_JOB_MEMORY_LIMIT_MB', min: 0, max: 262_144, suffix: ' MB' },
+];
+const EXPLORER: SettingSpec<ExplorerKey>[] = [
+  { key: 'query_timeout_seconds', env: 'UBW_QUERY_TIMEOUT_SECONDS', min: 1, max: 600, suffix: ' s' },
+  { key: 'query_max_rows', env: 'UBW_QUERY_MAX_ROWS', min: 1, max: 10_000 },
+  { key: 'metadata_timeout_seconds', env: 'UBW_METADATA_TIMEOUT_SECONDS', min: 1, max: 1800, suffix: ' s' },
+  { key: 'connection_test_timeout', env: 'UBW_CONNECTION_TEST_TIMEOUT', min: 1, max: 120, suffix: ' s' },
+];
 
 const toMinutes = (seconds: number) => Math.max(0, Math.round(seconds / 60));
 
@@ -53,13 +74,15 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
   const { t } = useTranslation();
   const update = useUpdateRunLimits();
   const operations = useOperations();
-  const [draft, setDraft] = useState<Draft>({ operations: {} });
+  const [draft, setDraft] = useState<Draft>(EMPTY);
   const [saved, setSaved] = useState(false);
   const titles = new Map((operations.data ?? []).map((op) => [op.name, op.title]));
   const dirty =
     draft.timeout !== undefined ||
     draft.idle_timeout !== undefined ||
-    Object.keys(draft.operations).length > 0;
+    Object.keys(draft.operations).length > 0 ||
+    Object.keys(draft.capacity).length > 0 ||
+    Object.keys(draft.explorer).length > 0;
 
   const generalValue = (key: General) => {
     const pending = draft[key];
@@ -95,10 +118,12 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
         ...(draft.timeout !== undefined ? { timeout: draft.timeout } : {}),
         ...(draft.idle_timeout !== undefined ? { idle_timeout: draft.idle_timeout } : {}),
         ...(Object.keys(draft.operations).length > 0 ? { operations: draft.operations } : {}),
+        ...(Object.keys(draft.capacity).length > 0 ? { capacity: draft.capacity } : {}),
+        ...(Object.keys(draft.explorer).length > 0 ? { explorer: draft.explorer } : {}),
       },
       {
         onSuccess: () => {
-          setDraft({ operations: {} });
+          setDraft(EMPTY);
           setSaved(true);
         },
       },
@@ -110,6 +135,11 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
     .filter((op) => op.idle_timeout)
     .map((op) => titles.get(op.name) ?? op.name)
     .join(', ');
+  const capacityValue = (key: CapacityKey) => {
+    const pending = draft.capacity[key];
+    return pending === undefined ? limits.capacity[key].value : (pending ?? limits.capacity[key].default);
+  };
+  const memoryMb = capacityValue('job_memory_limit_mb');
 
   return (
     <Stack>
@@ -241,13 +271,66 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
         </Table.ScrollContainer>
       </SettingsCard>
 
+      <SettingsCard title={t('runLimits.capacityTitle')}>
+        <Text size="sm" c="dimmed">
+          {t('runLimits.capacityIntro')}
+        </Text>
+        {!limits.memory_supported && <Alert color="yellow">{t('runLimits.memoryUnsupported')}</Alert>}
+        <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          {CAPACITY.map((spec) => (
+            <SettingNumberField
+              key={spec.key}
+              label={t(`runLimits.fields.${spec.key}`)}
+              help={t(`runLimits.help.${spec.key}`)}
+              setting={limits.capacity[spec.key]}
+              pending={draft.capacity[spec.key]}
+              onChange={(next) => change({ capacity: { ...draft.capacity, [spec.key]: next } })}
+              env={spec.env}
+              min={spec.min}
+              max={spec.max}
+              suffix={spec.suffix}
+            />
+          ))}
+        </SimpleGrid>
+        {memoryMb > 0 && (
+          <Text size="sm" c="dimmed">
+            {t('runLimits.memoryTotal', {
+              concurrency: capacityValue('worker_concurrency'),
+              total: memoryMb * capacityValue('worker_concurrency'),
+            })}
+          </Text>
+        )}
+      </SettingsCard>
+
+      <SettingsCard title={t('runLimits.explorerTitle')}>
+        <Text size="sm" c="dimmed">
+          {t('runLimits.explorerIntro')}
+        </Text>
+        <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          {EXPLORER.map((spec) => (
+            <SettingNumberField
+              key={spec.key}
+              label={t(`runLimits.fields.${spec.key}`)}
+              help={t(`runLimits.help.${spec.key}`)}
+              setting={limits.explorer[spec.key]}
+              pending={draft.explorer[spec.key]}
+              onChange={(next) => change({ explorer: { ...draft.explorer, [spec.key]: next } })}
+              env={spec.env}
+              min={spec.min}
+              max={spec.max}
+              suffix={spec.suffix}
+            />
+          ))}
+        </SimpleGrid>
+      </SettingsCard>
+
       <Group justify="flex-end">
         {saved && (
           <Text size="sm" c="dimmed" role="status">
             {t('runLimits.saved')}
           </Text>
         )}
-        <Button variant="default" disabled={!dirty} onClick={() => setDraft({ operations: {} })}>
+        <Button variant="default" disabled={!dirty} onClick={() => setDraft(EMPTY)}>
           {t('common.cancel')}
         </Button>
         <Button disabled={!dirty} loading={update.isPending} onClick={save}>
@@ -258,7 +341,8 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
   );
 }
 
-/** Administración › Límites de las ejecuciones (permiso `runs.admin`, ADR-017). */
+/** Administración › Límites de las ejecuciones (permiso `runs.admin`): tiempo (ADR-017), capacidad y explorador
+ * (ADR-018). */
 export function RunLimitsPage() {
   const { t } = useTranslation();
   const limits = useRunLimits();

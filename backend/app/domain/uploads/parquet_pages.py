@@ -9,10 +9,21 @@ pyarrow 26.0.1). Por eso la suma de esos tamaños es un tope de lo que se descom
 Las cabeceras son Thrift *compact*: aquí hay un lector mínimo que toma los campos 1 a 3 de ``PageHeader`` (tipo,
 tamaño descomprimido y comprimido) y salta los demás. Ante cualquier cosa que no entienda, :class:`PageHeaderError`:
 el fichero se rechaza, nunca se acepta a ciegas.
+
+El lector tiene que ver lo mismo que el de pyarrow (Thrift C++), o la suma no acota nada
+(``.ai/sessions/2026-12-22-correcciones-auditoria``):
+
+- Thrift C++ solo asigna un campo si llega con su tipo (``i32``) y salta el resto: aquí los campos 1 a 3 tienen que
+  ser ``i32`` y aparecer una vez; si no, la cabecera es ilegible (S-5: un segundo campo 2 ``i64`` pequeño escondía una
+  página de 50 MB).
+- Con un ``created_by`` de parquet-mr anterior a 1.2.9 (o sin versión legible), pyarrow lee hasta 100 bytes tras cada
+  fragmento de columna (PARQUET-816), donde cabe una página que este recorrido no vería: esos ficheros se rechazan
+  (:func:`pads_chunks`, S-7).
 """
 
 from __future__ import annotations
 
+import re
 from typing import Any, BinaryIO, Final
 
 #: Tamaño máximo de una cabecera de página (el de pyarrow por defecto).
@@ -26,6 +37,12 @@ _MAX_DEPTH: Final = 32
 # Tipos de Thrift compact.
 _STOP, _TRUE, _FALSE, _BYTE, _I16, _I32, _I64, _DOUBLE, _BINARY, _LIST, _SET, _MAP, _STRUCT = range(13)
 _INTS: Final = frozenset({_I16, _I32, _I64})
+#: Campos de ``PageHeader`` que se leen: ``type``, ``uncompressed_page_size`` y ``compressed_page_size``, todos ``i32``.
+_SIZE_FIELDS: Final = frozenset({1, 2, 3})
+#: Versión de parquet-mr a partir de la que pyarrow no añade relleno tras cada fragmento (``PARQUET_816_FIXED_VERSION``).
+_PARQUET_816_FIXED: Final = (1, 2, 9)
+#: ``X.Y.Z`` seguido de fin, espacio, ``-`` o ``(``; cualquier otra cosa se trata como versión ilegible.
+_VERSION: Final = re.compile(r"\s*(\d+)\.(\d+)\.(\d+)(?=$|[\s(-])")
 
 
 class PageHeaderError(ValueError):
@@ -127,7 +144,9 @@ def _struct(data: bytes, pos: int, depth: int, ints: dict[int, int] | None) -> i
         else:
             raw, pos = _varint(data, pos)
             field = _zigzag(raw)
-        if ints is not None and kind in _INTS:
+        if ints is not None and field in _SIZE_FIELDS:
+            if kind != _I32 or field in ints:  # Thrift C++ saltaría el de otro tipo: no se puede leer lo mismo que él
+                raise PageHeaderError(f"campo {field} de la cabecera de página repetido o con otro tipo")
             raw, pos = _varint(data, pos)
             ints[field] = _zigzag(raw)
         else:
@@ -168,6 +187,24 @@ def _header_at(handle: BinaryIO, pos: int, end: int) -> tuple[int, int, int]:
             if len(data) < window or window >= MAX_HEADER_BYTES:
                 raise PageHeaderError("cabecera de página truncada o demasiado grande") from None
             window *= 4
+
+
+def pads_chunks(created_by: str | None) -> bool:
+    """Si pyarrow leería hasta 100 bytes tras cada fragmento de columna (PARQUET-816, ficheros de parquet-mr < 1.2.9).
+
+    pyarrow lo hace si la aplicación de ``created_by`` es ``parquet-mr`` y su versión es anterior a 1.2.9 o no se puede
+    leer (medido con pyarrow 26.0.1: ``parquet-mr``, ``parquet-mr version abc`` y ``parquet-mr version 1.2`` lo
+    activan). Aquí se es más estricto: cualquier ``created_by`` que contenga ``parquet-mr`` (sin distinguir mayúsculas)
+    sin una versión ``X.Y.Z`` ≥ 1.2.9 justo tras la primera palabra ``version``.
+    """
+    text = (created_by or "").lower()
+    if "parquet-mr" not in text:
+        return False
+    _, found, rest = text.partition("version")
+    match = _VERSION.match(rest) if found else None
+    if match is None:
+        return True
+    return tuple(int(part) for part in match.groups()) < _PARQUET_816_FIXED
 
 
 def _chunk_range(column: Any, size: int) -> tuple[int, int]:
@@ -215,4 +252,11 @@ def declared_uncompressed(handle: BinaryIO, size: int, metadata: Any, limit: int
     return total
 
 
-__all__ = ["MAX_HEADER_BYTES", "MAX_PAGES", "PageHeaderError", "declared_uncompressed", "read_page_header"]
+__all__ = [
+    "MAX_HEADER_BYTES",
+    "MAX_PAGES",
+    "PageHeaderError",
+    "declared_uncompressed",
+    "pads_chunks",
+    "read_page_header",
+]

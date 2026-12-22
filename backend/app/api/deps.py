@@ -13,6 +13,7 @@ from app.core.errors import AppError
 from app.core.security import session_csrf_token, tokens_match
 from app.db.models import User, UserSession
 from app.db.session import get_session
+from app.domain.admin_settings import effective
 from app.domain.identity.audit import RequestContext
 from app.domain.identity.permissions import Permission
 from app.domain.identity.sessions import resolve_session
@@ -34,7 +35,18 @@ def csrf_cookie(settings: Settings) -> str:
 
 
 DbSession = Annotated[Session, Depends(get_session)]
-SettingsDep = Annotated[Settings, Depends(get_settings)]
+#: Ajustes de las variables ``UBW_*`` sin los cambios de los admins: solo para las pantallas que administran esos
+#: cambios (necesitan el valor por defecto) y para lo que no depende de ellos (nombres de cookie, CSRF).
+RawSettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+def effective_settings_dep(db: DbSession, settings: RawSettingsDep) -> Settings:
+    """Ajustes con los cambios de los admins (ADR-018); FastAPI los calcula una vez por petición."""
+    return effective(db, settings)
+
+
+#: Ajustes efectivos: los de las variables con los cambios que los admins hicieron desde la web.
+SettingsDep = Annotated[Settings, Depends(effective_settings_dep)]
 
 
 def request_context(request: Request) -> RequestContext:
@@ -118,7 +130,7 @@ StorageManager = Annotated[User, Depends(require_permission("storage.manage"))]
 RunsAdmin = Annotated[User, Depends(require_permission("runs.admin"))]
 
 
-def csrf_protect(request: Request, settings: SettingsDep) -> None:
+def csrf_protect(request: Request, settings: RawSettingsDep) -> None:
     """Doble envío firmado en métodos no seguros.
 
     La cabecera ``X-CSRF-Token`` debe coincidir con la cookie ``ubw_csrf``; con sesión, además, con

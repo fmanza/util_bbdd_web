@@ -3,6 +3,10 @@
 Con ``forkserver``, un servidor importa una vez los módulos de ``preload`` y hace ``fork`` de sí mismo para cada hijo:
 el hijo arranca con ellos ya importados. El servidor es único por proceso y su precarga la fija quien lo arranca primero.
 Donde no hay ``forkserver`` (Windows) se usa ``spawn``.
+
+En la API lo arranca ``isolated.configure`` con ``ISOLATED_PRELOAD``: otra parte del proceso de la API que pida
+``forkserver`` se queda con esa precarga, aunque pase otra. Lo que necesite precargado lo pasa ``main.py`` en
+``extra_preload`` (como la validación de Parquet de la subida, ``PARQUET_CHECK_PRELOAD``).
 """
 
 from __future__ import annotations

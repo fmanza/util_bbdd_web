@@ -1,4 +1,5 @@
-"""Ajustes de almacenamiento administrables (ADR-012): cuota, retención, purga por cuota y límites de la carga.
+"""Ajustes de almacenamiento administrables (ADR-012): cuota, retención, purga por cuota, límites de la carga y de las
+plantillas (ADR-018).
 
 El valor por defecto de cada ajuste es su variable ``UBW_*``; un admin puede sobrescribirlo desde la web y se guarda en
 ``app_settings``. Los ajustes **efectivos** son una copia de ``Settings`` con esas filas aplicadas: quien antes recibía
@@ -33,6 +34,8 @@ TargetPct = Annotated[int, Field(ge=10, le=95, description="Porcentaje de la cuo
 UploadMb = Annotated[int, Field(ge=1, le=2048, description="MB por fichero subido para la carga")]
 UncompressedMb = Annotated[int, Field(ge=1, le=8192, description="MB descomprimidos de un .xlsx, .csv.gz o Parquet")]
 BulkRows = Annotated[int, Field(ge=1, le=50_000_000, description="Filas de un fichero de carga")]
+TemplateMb = Annotated[int, Field(ge=1, le=200, description="MB de una plantilla de documento Word o Excel")]
+TemplatesPerScope = Annotated[int, Field(ge=1, le=500, description="Plantillas del catálogo global y de cada proyecto")]
 QuotaSource = Literal["global", "user", "unlimited"]
 
 
@@ -50,6 +53,8 @@ class StorageValues(BaseModel):
     upload_max_mb: UploadMb
     upload_max_uncompressed_mb: UncompressedMb
     bulk_max_rows: BulkRows
+    template_max_mb: TemplateMb
+    templates_per_scope: TemplatesPerScope
 
 
 STORAGE_KEYS: Final[tuple[str, ...]] = tuple(StorageValues.model_fields)
@@ -63,6 +68,8 @@ _ADAPTERS: Final[dict[str, TypeAdapter[Any]]] = {
     "upload_max_mb": TypeAdapter(UploadMb),
     "upload_max_uncompressed_mb": TypeAdapter(UncompressedMb),
     "bulk_max_rows": TypeAdapter(BulkRows),
+    "template_max_mb": TypeAdapter(TemplateMb),
+    "templates_per_scope": TypeAdapter(TemplatesPerScope),
 }
 
 

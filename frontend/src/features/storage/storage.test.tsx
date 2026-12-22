@@ -19,6 +19,8 @@ const SETTINGS: StorageSettings = {
   upload_max_mb: { value: 50, default: 50, overridden: false },
   upload_max_uncompressed_mb: { value: 300, default: 300, overridden: false },
   bulk_max_rows: { value: 1_000_000, default: 1_000_000, overridden: false },
+  template_max_mb: { value: 10, default: 10, overridden: false },
+  templates_per_scope: { value: 20, default: 20, overridden: false },
 };
 
 const ANA_USAGE: Usage = {
@@ -134,6 +136,23 @@ describe('Administración → Almacenamiento', () => {
     expect(callsTo(fetchMock, 'POST', `${URL}/preview`)).toHaveLength(0);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await within(uploads).findByRole('status')).toHaveTextContent('Límites guardados');
+  });
+
+  it('guarda los límites de las plantillas en su propia tarjeta', async () => {
+    const fetchMock = stubAdmin();
+    const user = userEvent.setup();
+
+    renderRoute('/admin/storage');
+    const templates = await section('Plantillas de documento');
+    expect(within(templates).getByText(/Por defecto: 10 \(UBW_TEMPLATE_MAX_MB\)/)).toBeInTheDocument();
+    const perScope = within(templates).getByRole('textbox', { name: 'Plantillas por catálogo' });
+    await user.clear(perScope);
+    await user.type(perScope, '50');
+    await user.click(within(templates).getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'PATCH', URL)).toHaveLength(1));
+    expect(await callsTo(fetchMock, 'PATCH', URL)[0]?.json()).toEqual({ templates_per_scope: 50 });
+    expect(await within(templates).findByRole('status')).toHaveTextContent('Límites guardados');
   });
 
   it('muestra el error si no se pueden cargar los ajustes', async () => {

@@ -91,6 +91,7 @@ nav = [
       "adr/ADR-015-idioma-de-los-mensajes-de-la-api.md",
       "adr/ADR-016-pantallas-de-resultados.md",
       "adr/ADR-017-limites-de-tiempo-de-los-jobs.md",
+      "adr/ADR-018-ajustes-administrables-y-memoria-por-job.md",
     ] },
     "plan/ROADMAP.md",
     "plan/UTIL_BBDD_GAPS.md",

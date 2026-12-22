@@ -1104,6 +1104,98 @@
         "title": "CapabilitiesOut",
         "type": "object"
       },
+      "CapacityOut": {
+        "description": "Capacidad de las ejecuciones (ADR-018).",
+        "properties": {
+          "graph_workers": {
+            "$ref": "#/components/schemas/LimitOut",
+            "description": "Procesos dot simultáneos de cada grafo o documentación"
+          },
+          "job_memory_limit_mb": {
+            "$ref": "#/components/schemas/LimitOut",
+            "description": "Memoria máxima de un job en MB; 0 = sin tope"
+          },
+          "max_queued_per_user": {
+            "$ref": "#/components/schemas/LimitOut",
+            "description": "Ejecuciones en cola o en curso por usuario"
+          },
+          "worker_concurrency": {
+            "$ref": "#/components/schemas/LimitOut",
+            "description": "Jobs simultáneos del worker (UBW_WORKER_CONCURRENCY)"
+          }
+        },
+        "required": [
+          "worker_concurrency",
+          "max_queued_per_user",
+          "graph_workers",
+          "job_memory_limit_mb"
+        ],
+        "title": "CapacityOut",
+        "type": "object"
+      },
+      "CapacityUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "graph_workers": {
+            "anyOf": [
+              {
+                "description": "Procesos dot simultáneos de cada grafo o documentación",
+                "maximum": 16.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Workers"
+          },
+          "job_memory_limit_mb": {
+            "anyOf": [
+              {
+                "description": "MB por job; 0 = sin tope; si no, al menos 256",
+                "maximum": 262144.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Memory Limit Mb"
+          },
+          "max_queued_per_user": {
+            "anyOf": [
+              {
+                "description": "Ejecuciones en cola o en curso por usuario",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Queued Per User"
+          },
+          "worker_concurrency": {
+            "anyOf": [
+              {
+                "description": "Jobs simultáneos del worker",
+                "maximum": 16.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worker Concurrency"
+          }
+        },
+        "title": "CapacityUpdate",
+        "type": "object"
+      },
       "CheckOut": {
         "properties": {
           "expression": {
@@ -2591,6 +2683,94 @@
         "title": "EngineOut",
         "type": "object"
       },
+      "ExplorerLimitsOut": {
+        "description": "Límites del explorador y de las pruebas de conexión (ADR-018).",
+        "properties": {
+          "connection_test_timeout": {
+            "$ref": "#/components/schemas/FloatLimitOut"
+          },
+          "metadata_timeout_seconds": {
+            "$ref": "#/components/schemas/FloatLimitOut"
+          },
+          "query_max_rows": {
+            "$ref": "#/components/schemas/LimitOut"
+          },
+          "query_timeout_seconds": {
+            "$ref": "#/components/schemas/FloatLimitOut"
+          }
+        },
+        "required": [
+          "query_timeout_seconds",
+          "query_max_rows",
+          "metadata_timeout_seconds",
+          "connection_test_timeout"
+        ],
+        "title": "ExplorerLimitsOut",
+        "type": "object"
+      },
+      "ExplorerLimitsUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_test_timeout": {
+            "anyOf": [
+              {
+                "description": "Segundos de una prueba de conexión",
+                "maximum": 120.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Test Timeout"
+          },
+          "metadata_timeout_seconds": {
+            "anyOf": [
+              {
+                "description": "Segundos de lectura de schemas, snapshot o DDL",
+                "maximum": 1800.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata Timeout Seconds"
+          },
+          "query_max_rows": {
+            "anyOf": [
+              {
+                "description": "Filas máximas que devuelve una query",
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query Max Rows"
+          },
+          "query_timeout_seconds": {
+            "anyOf": [
+              {
+                "description": "Segundos de una query nombrada o de SQL libre",
+                "maximum": 600.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query Timeout Seconds"
+          }
+        },
+        "title": "ExplorerLimitsUpdate",
+        "type": "object"
+      },
       "FallbackChoiceOut": {
         "description": "Valor de number_fallback/numeric_fallback y el tipo que emite el destino (util_bbdd 9.1.0).",
         "properties": {
@@ -2681,6 +2861,32 @@
           "ref_type"
         ],
         "title": "FkMismatchOut",
+        "type": "object"
+      },
+      "FloatLimitOut": {
+        "properties": {
+          "default": {
+            "description": "Valor de la variable UBW_* (el que se usa si no se cambia aquí)",
+            "title": "Default",
+            "type": "number"
+          },
+          "overridden": {
+            "description": "Un admin lo cambió desde la web",
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Valor que se aplica",
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "default",
+          "overridden"
+        ],
+        "title": "FloatLimitOut",
         "type": "object"
       },
       "ForeignKeyDiffOut": {
@@ -4632,6 +4838,32 @@
         "title": "PlanWarningOut",
         "type": "object"
       },
+      "PolicySettingOut": {
+        "properties": {
+          "default": {
+            "description": "Valor de la variable UBW_* (el que se usa si no se cambia aquí)",
+            "title": "Default",
+            "type": "integer"
+          },
+          "overridden": {
+            "description": "Un admin lo cambió desde la web",
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Valor que se aplica",
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "default",
+          "overridden"
+        ],
+        "title": "PolicySettingOut",
+        "type": "object"
+      },
       "PreferencesUpdate": {
         "additionalProperties": false,
         "description": "Preferencias de la propia cuenta: al menos una; un campo desconocido da 422.",
@@ -5838,9 +6070,20 @@
       },
       "RunLimitsOut": {
         "properties": {
+          "capacity": {
+            "$ref": "#/components/schemas/CapacityOut"
+          },
+          "explorer": {
+            "$ref": "#/components/schemas/ExplorerLimitsOut"
+          },
           "idle_timeout": {
             "$ref": "#/components/schemas/LimitOut",
             "description": "Inactividad de las operaciones que avisan objeto a objeto; 0 = no"
+          },
+          "memory_supported": {
+            "description": "El servidor puede medir la memoria de los jobs (Linux con /proc); sin ello el tope no se aplica",
+            "title": "Memory Supported",
+            "type": "boolean"
           },
           "operations": {
             "items": {
@@ -5857,7 +6100,10 @@
         "required": [
           "timeout",
           "idle_timeout",
-          "operations"
+          "operations",
+          "capacity",
+          "explorer",
+          "memory_supported"
         ],
         "title": "RunLimitsOut",
         "type": "object"
@@ -5866,6 +6112,26 @@
         "additionalProperties": false,
         "description": "Un campo que no se envía no cambia; ``null`` vuelve al valor por defecto. En ``operations``, solo cambian las\noperaciones incluidas.",
         "properties": {
+          "capacity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapacityUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explorer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplorerLimitsUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "idle_timeout": {
             "anyOf": [
               {
@@ -6428,6 +6694,117 @@
         "title": "SessionPage",
         "type": "object"
       },
+      "SessionPolicyOut": {
+        "properties": {
+          "login_lockout_minutes": {
+            "$ref": "#/components/schemas/PolicySettingOut",
+            "description": "Minutos de bloqueo temporal"
+          },
+          "login_max_attempts": {
+            "$ref": "#/components/schemas/PolicySettingOut",
+            "description": "Intentos fallidos seguidos que bloquean la cuenta"
+          },
+          "password_min_length": {
+            "$ref": "#/components/schemas/PolicySettingOut",
+            "description": "Longitud mínima de contraseña (para contraseñas nuevas o cambiadas)"
+          },
+          "session_absolute_hours": {
+            "$ref": "#/components/schemas/PolicySettingOut",
+            "description": "Horas máximas de una sesión (se aplica a las sesiones que se inicien después del cambio)"
+          },
+          "session_idle_minutes": {
+            "$ref": "#/components/schemas/PolicySettingOut",
+            "description": "Minutos de inactividad que cierran la sesión"
+          }
+        },
+        "required": [
+          "session_idle_minutes",
+          "session_absolute_hours",
+          "login_max_attempts",
+          "login_lockout_minutes",
+          "password_min_length"
+        ],
+        "title": "SessionPolicyOut",
+        "type": "object"
+      },
+      "SessionPolicyUpdate": {
+        "additionalProperties": false,
+        "description": "Un campo que no se envía no cambia; ``null`` vuelve al valor de su variable ``UBW_*``.",
+        "properties": {
+          "login_lockout_minutes": {
+            "anyOf": [
+              {
+                "description": "Minutos de bloqueo temporal",
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login Lockout Minutes"
+          },
+          "login_max_attempts": {
+            "anyOf": [
+              {
+                "description": "Intentos fallidos seguidos que bloquean la cuenta",
+                "maximum": 20.0,
+                "minimum": 3.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login Max Attempts"
+          },
+          "password_min_length": {
+            "anyOf": [
+              {
+                "description": "Longitud mínima de contraseña (ASVS 2.1.1)",
+                "maximum": 128.0,
+                "minimum": 12.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password Min Length"
+          },
+          "session_absolute_hours": {
+            "anyOf": [
+              {
+                "description": "Horas máximas de una sesión desde que se inicia",
+                "maximum": 720.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Absolute Hours"
+          },
+          "session_idle_minutes": {
+            "anyOf": [
+              {
+                "description": "Minutos de inactividad que cierran la sesión",
+                "maximum": 1440.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Idle Minutes"
+          }
+        },
+        "title": "SessionPolicyUpdate",
+        "type": "object"
+      },
       "SqlCapabilities": {
         "description": "Si el usuario puede usar SQL libre en el proyecto y con qué conexiones.",
         "properties": {
@@ -6517,6 +6894,12 @@
           "run_retention_per_project": {
             "$ref": "#/components/schemas/IntSettingOut"
           },
+          "template_max_mb": {
+            "$ref": "#/components/schemas/IntSettingOut"
+          },
+          "templates_per_scope": {
+            "$ref": "#/components/schemas/IntSettingOut"
+          },
           "upload_max_mb": {
             "$ref": "#/components/schemas/IntSettingOut"
           },
@@ -6539,7 +6922,9 @@
           "quota_purge_target_pct",
           "upload_max_mb",
           "upload_max_uncompressed_mb",
-          "bulk_max_rows"
+          "bulk_max_rows",
+          "template_max_mb",
+          "templates_per_scope"
         ],
         "title": "StorageSettingsOut",
         "type": "object"
@@ -6614,6 +6999,34 @@
               }
             ],
             "title": "Run Retention Per Project"
+          },
+          "template_max_mb": {
+            "anyOf": [
+              {
+                "description": "MB de una plantilla de documento Word o Excel",
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Max Mb"
+          },
+          "templates_per_scope": {
+            "anyOf": [
+              {
+                "description": "Plantillas del catálogo global y de cada proyecto",
+                "maximum": 500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templates Per Scope"
           },
           "upload_max_mb": {
             "anyOf": [
@@ -8538,7 +8951,7 @@
     },
     "/api/v1/admin/run-limits": {
       "get": {
-        "description": "Límite general, de inactividad y de cada operación, con el valor que se aplica y el que se aplicaría sin\ncambiarlo aquí.",
+        "description": "Límites de tiempo (general, de inactividad y de cada operación), capacidad y límites del explorador, con el\nvalor que se aplica y el que se aplicaría sin cambiarlo aquí.",
         "operationId": "get_run_limits_api_v1_admin_run_limits_get",
         "responses": {
           "200": {
@@ -8558,13 +8971,13 @@
             "description": "Sin el permiso o CSRF no válido"
           }
         },
-        "summary": "Límites de tiempo de las ejecuciones",
+        "summary": "Límites de las ejecuciones",
         "tags": [
           "admin"
         ]
       },
       "patch": {
-        "description": "Se aplica sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas.\nQueda en la auditoría (``run.limits_update``).",
+        "description": "Se aplica sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas.\nBajar los jobs simultáneos no detiene los que ya corren. Queda en la auditoría (``run.limits_update``).",
         "operationId": "update_run_limits_api_v1_admin_run_limits_patch",
         "requestBody": {
           "content": {
@@ -8597,7 +9010,7 @@
             "description": "Valor fuera de rango u operación desconocida"
           }
         },
-        "summary": "Cambiar los límites de tiempo de las ejecuciones",
+        "summary": "Cambiar los límites de las ejecuciones",
         "tags": [
           "admin"
         ]
@@ -8814,6 +9227,73 @@
           }
         },
         "summary": "Eliminar una ejecución",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/session-policy": {
+      "get": {
+        "description": "Cada ajuste con el valor que se aplica y el de su variable ``UBW_*``.",
+        "operationId": "get_session_policy_api_v1_admin_session_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o CSRF no válido"
+          }
+        },
+        "summary": "Política de sesión y contraseñas",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Se aplica sin reiniciar. La inactividad, a todas las sesiones; la duración máxima, a las que se inicien después;\nla longitud mínima, a las contraseñas nuevas o cambiadas. Queda en la auditoría (``session.policy_update``).",
+        "operationId": "update_session_policy_api_v1_admin_session_policy_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionPolicyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o CSRF no válido"
+          },
+          "422": {
+            "description": "Valor fuera de rango"
+          }
+        },
+        "summary": "Cambiar la política de sesión y contraseñas",
         "tags": [
           "admin"
         ]

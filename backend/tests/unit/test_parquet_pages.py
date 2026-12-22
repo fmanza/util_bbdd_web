@@ -3,6 +3,11 @@
 Los dos ficheros de ``tests/fixtures/uploads`` salen de la prueba de concepto de esa revisión
 (``scripts/gen_parquet_malo.py``): ``h1_bomba_zstd_50mb`` es una fila con un binario de 50 MB de ceros en una página
 ZSTD (2 KB en disco) cuyo pie declara 24 bytes; ``h6_declara_menos`` es la misma página declarando 1000 bytes.
+
+Los de ``h7`` a ``h9`` salen del AUDIT_CODE de ese commit (``.ai/sessions/2026-12-22-correcciones-auditoria``), con el
+mismo generador: ``h7_campo_repetido_i64`` es ``h1`` con un segundo campo 2 de tipo ``i64`` que dice 10 bytes (S-5);
+``h8_relleno_parquet_mr`` esconde una página de 1 MB en los 100 bytes de relleno que pyarrow lee tras el fragmento
+con un ``created_by`` de parquet-mr 1.2.8 (S-7); ``h9_num_rows_falso`` tiene 1 000 filas y un pie que dice 1 (S-11).
 """
 
 from __future__ import annotations
@@ -18,12 +23,15 @@ import pytest
 from app.domain.uploads import files
 from app.domain.uploads.errors import UploadContentError
 from app.domain.uploads.files import check_content
-from app.domain.uploads.parquet_pages import PageHeaderError, declared_uncompressed, read_page_header
+from app.domain.uploads.parquet_pages import PageHeaderError, declared_uncompressed, pads_chunks, read_page_header
 
 MB = 1024 * 1024
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "uploads"
 BOMB = FIXTURES / "h1_bomba_zstd_50mb.parquet"
 UNDERSTATED = FIXTURES / "h6_declara_menos.parquet"
+DUPLICATED_SIZE = FIXTURES / "h7_campo_repetido_i64.parquet"
+PADDED = FIXTURES / "h8_relleno_parquet_mr.parquet"
+FALSE_NUM_ROWS = FIXTURES / "h9_num_rows_falso.parquet"
 
 
 def _table(rows: int) -> pa.Table:
@@ -192,3 +200,122 @@ def test_a_header_larger_than_the_first_read_is_read_entirely() -> None:
     declared = declared_uncompressed(io.BytesIO(data), len(data), _Metadata(_Column(4, len(header) + 40)), 10**9)
 
     assert declared == 100
+
+
+# ─── AUDIT_CODE de aa64f83 (.ai/sessions/2026-12-22-correcciones-auditoria) ──────────────────────────────────────────
+
+
+@pytest.fixture
+def no_reading(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Falla si la validación llega a leer las columnas: los rechazos de abajo tienen que ser antes."""
+
+    def fail(*_args: object) -> int:
+        raise AssertionError("no debe leer el fichero")
+
+    monkeypatch.setattr(files, "_parquet_decoded_bytes", fail)
+
+
+def _rejected_with(path: Path, key: str, *, max_mb: int = 10, max_rows: int = 1_000_000) -> None:
+    with pytest.raises(UploadContentError) as exc:
+        check_content(path, "parquet", max_uncompressed=max_mb * MB, max_rows=max_rows)
+    assert exc.value.detail is not None and exc.value.detail.key == key
+
+
+_VALID = bytes([0x15, 0x00, 0x15, 0xC8, 0x01, 0x15, 0x50, 0x2C, 0x15, 0x06, 0x00])  # sin el STOP final
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        _VALID + bytes([0x06, 0x04, 0x14, 0x00]),  # campo 2 otra vez, como i64 (10): Thrift C++ lo saltaría
+        _VALID + bytes([0x05, 0x04, 0x14, 0x00]),  # campo 2 otra vez, como i32
+        _VALID + bytes([0x05, 0x06, 0x02, 0x00]),  # campo 3 otra vez
+        bytes([0x15, 0x00, 0x16, 0xC8, 0x01, 0x15, 0x50, 0x00]),  # campo 2 solo como i64
+        bytes([0x14, 0x00, 0x15, 0xC8, 0x01, 0x15, 0x50, 0x00]),  # campo 1 como i16
+    ],
+)
+def test_size_fields_must_be_single_i32(data: bytes) -> None:
+    """S-5: el lector tiene que leer lo mismo que Thrift C++, que solo asigna el campo si llega como ``i32``."""
+    with pytest.raises(PageHeaderError, match="repetido o con otro tipo"):
+        read_page_header(data)
+
+
+@pytest.mark.usefixtures("no_reading")
+def test_a_duplicated_size_field_is_unreadable() -> None:
+    """S-5: ``h1`` con un segundo campo 2 que dice 10 bytes; pyarrow descomprimiría los 50 MB."""
+    assert DUPLICATED_SIZE.stat().st_size < 4096
+    _rejected_with(DUPLICATED_SIZE, "uploads.parquet_unreadable")
+
+
+@pytest.mark.parametrize(
+    ("created_by", "pads"),
+    [
+        ("parquet-mr version 1.2.8 (build abc)", True),
+        ("parquet-mr version 1.2", True),
+        ("parquet-mr", True),
+        ("  parquet-mr version 0.1", True),
+        ("parquet-mr version abc version 1.3.0", True),  # pyarrow lee la versión tras la primera palabra
+        ("Parquet-MR version 1.2.8", True),  # pyarrow no lo rellena; aquí se rechaza igual (más estricto)
+        ("parquet-mr version 1.2.9", False),
+        ("parquet-mr version 1.12.3 (build 123)", False),
+        ("parquet-mr version 1.2.9-SNAPSHOT", False),
+        ("parquet-cpp-arrow version 26.0.1", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_parquet_mr_before_1_2_9_pads_chunks(created_by: str | None, pads: bool) -> None:
+    """S-7: los casos en los que pyarrow 26.0.1 lee el relleno se midieron con ``h8`` cambiando ``created_by``."""
+    assert pads_chunks(created_by) is pads
+
+
+@pytest.mark.usefixtures("no_reading")
+def test_a_page_hidden_in_the_padding_is_unreadable() -> None:
+    """S-7: la suma de las páginas da 5 bytes; pyarrow leería además 1 MB del relleno."""
+    assert _declared(PADDED) < 100
+    _rejected_with(PADDED, "uploads.parquet_unreadable")
+
+
+@pytest.mark.usefixtures("no_reading")
+def test_fixed_width_columns_are_bounded_before_reading(tmp_path: Path) -> None:
+    """S-6: enteros a cero con diccionario/RLE declaran muy poco y se expanden a filas × columnas × 8 bytes al leer."""
+    path = tmp_path / "f.parquet"
+    rows, columns = 10_000, 100
+    pq.write_table(pa.table({f"c{i}": pa.array([0] * rows, pa.int64()) for i in range(columns)}), path)
+    assert path.stat().st_size < 200 * 1024 and _declared(path) < MB
+
+    _rejected_with(path, "uploads.parquet_uncompressed_too_large", max_mb=5)  # leídas: unos 8 MB
+
+
+def test_the_row_limit_uses_the_row_groups() -> None:
+    """S-11: el pie del fichero dice 1 fila; el grupo, que es lo que lee pyarrow, 1 000."""
+    metadata = pq.ParquetFile(FALSE_NUM_ROWS).metadata
+    assert metadata.num_rows == 1 and metadata.row_group(0).num_rows == 1000
+
+    _rejected_with(FALSE_NUM_ROWS, "uploads.too_many_rows", max_rows=100)
+
+
+def test_the_upload_validates_parquet_in_a_subprocess(tmp_path: Path) -> None:
+    """S-8: con ``isolated=True`` la validación corre en un hijo; el rechazo vuelve con su mensaje y parámetros."""
+    with pytest.raises(UploadContentError) as exc:
+        check_content(BOMB, "parquet", max_uncompressed=10 * MB, max_rows=1000, isolated=True)
+    assert exc.value.detail is not None and exc.value.detail.key == "uploads.parquet_uncompressed_too_large"
+    assert exc.value.detail.params == {"max_mb": 10}
+
+    legit = tmp_path / "f.parquet"
+    pq.write_table(_table(1000), legit)
+    check_content(legit, "parquet", max_uncompressed=10 * MB, max_rows=1000, isolated=True)
+
+
+def test_a_validation_child_that_dies_leaves_the_file_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """S-8: si el núcleo mata al hijo (memoria) o no responde a tiempo, la API sigue y el fichero es ilegible."""
+    from app.integrations.util_bbdd import isolated
+
+    def died(*_args: object, **_kwargs: object) -> isolated.TaskResult:
+        return isolated.TaskResult(None, isolated.TaskError("unknown", "ProcessDied"), 5)
+
+    monkeypatch.setattr(isolated, "run_isolated", died)
+
+    with pytest.raises(UploadContentError) as exc:
+        check_content(BOMB, "parquet", max_uncompressed=10 * MB, max_rows=1000, isolated=True)
+    assert exc.value.detail is not None and exc.value.detail.key == "uploads.parquet_unreadable"

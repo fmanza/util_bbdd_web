@@ -209,9 +209,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Límites de tiempo de las ejecuciones
-         * @description Límite general, de inactividad y de cada operación, con el valor que se aplica y el que se aplicaría sin
-         *     cambiarlo aquí.
+         * Límites de las ejecuciones
+         * @description Límites de tiempo (general, de inactividad y de cada operación), capacidad y límites del explorador, con el
+         *     valor que se aplica y el que se aplicaría sin cambiarlo aquí.
          */
         get: operations["get_run_limits_api_v1_admin_run_limits_get"];
         put?: never;
@@ -220,9 +220,9 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambiar los límites de tiempo de las ejecuciones
+         * Cambiar los límites de las ejecuciones
          * @description Se aplica sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas.
-         *     Queda en la auditoría (``run.limits_update``).
+         *     Bajar los jobs simultáneos no detiene los que ya corren. Queda en la auditoría (``run.limits_update``).
          */
         patch: operations["update_run_limits_api_v1_admin_run_limits_patch"];
         trace?: never;
@@ -265,6 +265,31 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/session-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Política de sesión y contraseñas
+         * @description Cada ajuste con el valor que se aplica y el de su variable ``UBW_*``.
+         */
+        get: operations["get_session_policy_api_v1_admin_session_policy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar la política de sesión y contraseñas
+         * @description Se aplica sin reiniciar. La inactividad, a todas las sesiones; la duración máxima, a las que se inicien después;
+         *     la longitud mínima, a las contraseñas nuevas o cambiadas. Queda en la auditoría (``session.policy_update``).
+         */
+        patch: operations["update_session_policy_api_v1_admin_session_policy_patch"];
         trace?: never;
     };
     "/api/v1/admin/storage": {
@@ -2436,6 +2461,31 @@ export interface components {
             /** Readiness */
             readiness: boolean;
         };
+        /**
+         * CapacityOut
+         * @description Capacidad de las ejecuciones (ADR-018).
+         */
+        CapacityOut: {
+            /** @description Procesos dot simultáneos de cada grafo o documentación */
+            graph_workers: components["schemas"]["LimitOut"];
+            /** @description Memoria máxima de un job en MB; 0 = sin tope */
+            job_memory_limit_mb: components["schemas"]["LimitOut"];
+            /** @description Ejecuciones en cola o en curso por usuario */
+            max_queued_per_user: components["schemas"]["LimitOut"];
+            /** @description Jobs simultáneos del worker (UBW_WORKER_CONCURRENCY) */
+            worker_concurrency: components["schemas"]["LimitOut"];
+        };
+        /** CapacityUpdate */
+        CapacityUpdate: {
+            /** Graph Workers */
+            graph_workers?: number | null;
+            /** Job Memory Limit Mb */
+            job_memory_limit_mb?: number | null;
+            /** Max Queued Per User */
+            max_queued_per_user?: number | null;
+            /** Worker Concurrency */
+            worker_concurrency?: number | null;
+        };
         /** CheckOut */
         CheckOut: {
             /** Expression */
@@ -3022,6 +3072,27 @@ export interface components {
             version_range: string;
         };
         /**
+         * ExplorerLimitsOut
+         * @description Límites del explorador y de las pruebas de conexión (ADR-018).
+         */
+        ExplorerLimitsOut: {
+            connection_test_timeout: components["schemas"]["FloatLimitOut"];
+            metadata_timeout_seconds: components["schemas"]["FloatLimitOut"];
+            query_max_rows: components["schemas"]["LimitOut"];
+            query_timeout_seconds: components["schemas"]["FloatLimitOut"];
+        };
+        /** ExplorerLimitsUpdate */
+        ExplorerLimitsUpdate: {
+            /** Connection Test Timeout */
+            connection_test_timeout?: number | null;
+            /** Metadata Timeout Seconds */
+            metadata_timeout_seconds?: number | null;
+            /** Query Max Rows */
+            query_max_rows?: number | null;
+            /** Query Timeout Seconds */
+            query_timeout_seconds?: number | null;
+        };
+        /**
          * FallbackChoiceOut
          * @description Valor de number_fallback/numeric_fallback y el tipo que emite el destino (util_bbdd 9.1.0).
          */
@@ -3072,6 +3143,24 @@ export interface components {
             ref_type: string;
             /** Table */
             table: string;
+        };
+        /** FloatLimitOut */
+        FloatLimitOut: {
+            /**
+             * Default
+             * @description Valor de la variable UBW_* (el que se usa si no se cambia aquí)
+             */
+            default: number;
+            /**
+             * Overridden
+             * @description Un admin lo cambió desde la web
+             */
+            overridden: boolean;
+            /**
+             * Value
+             * @description Valor que se aplica
+             */
+            value: number;
         };
         /** ForeignKeyDiffOut */
         ForeignKeyDiffOut: {
@@ -3990,6 +4079,24 @@ export interface components {
              */
             target_type: string;
         };
+        /** PolicySettingOut */
+        PolicySettingOut: {
+            /**
+             * Default
+             * @description Valor de la variable UBW_* (el que se usa si no se cambia aquí)
+             */
+            default: number;
+            /**
+             * Overridden
+             * @description Un admin lo cambió desde la web
+             */
+            overridden: boolean;
+            /**
+             * Value
+             * @description Valor que se aplica
+             */
+            value: number;
+        };
         /**
          * PreferencesUpdate
          * @description Preferencias de la propia cuenta: al menos una; un campo desconocido da 422.
@@ -4486,8 +4593,15 @@ export interface components {
         };
         /** RunLimitsOut */
         RunLimitsOut: {
+            capacity: components["schemas"]["CapacityOut"];
+            explorer: components["schemas"]["ExplorerLimitsOut"];
             /** @description Inactividad de las operaciones que avisan objeto a objeto; 0 = no */
             idle_timeout: components["schemas"]["LimitOut"];
+            /**
+             * Memory Supported
+             * @description El servidor puede medir la memoria de los jobs (Linux con /proc); sin ello el tope no se aplica
+             */
+            memory_supported: boolean;
             /** Operations */
             operations: components["schemas"]["OperationLimitOut"][];
             /** @description Límite general (operaciones sin límite propio) */
@@ -4499,6 +4613,8 @@ export interface components {
          *     operaciones incluidas.
          */
         RunLimitsUpdate: {
+            capacity?: components["schemas"]["CapacityUpdate"] | null;
+            explorer?: components["schemas"]["ExplorerLimitsUpdate"] | null;
             /** Idle Timeout */
             idle_timeout?: number | null;
             /** Operations */
@@ -4687,6 +4803,35 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** SessionPolicyOut */
+        SessionPolicyOut: {
+            /** @description Minutos de bloqueo temporal */
+            login_lockout_minutes: components["schemas"]["PolicySettingOut"];
+            /** @description Intentos fallidos seguidos que bloquean la cuenta */
+            login_max_attempts: components["schemas"]["PolicySettingOut"];
+            /** @description Longitud mínima de contraseña (para contraseñas nuevas o cambiadas) */
+            password_min_length: components["schemas"]["PolicySettingOut"];
+            /** @description Horas máximas de una sesión (se aplica a las sesiones que se inicien después del cambio) */
+            session_absolute_hours: components["schemas"]["PolicySettingOut"];
+            /** @description Minutos de inactividad que cierran la sesión */
+            session_idle_minutes: components["schemas"]["PolicySettingOut"];
+        };
+        /**
+         * SessionPolicyUpdate
+         * @description Un campo que no se envía no cambia; ``null`` vuelve al valor de su variable ``UBW_*``.
+         */
+        SessionPolicyUpdate: {
+            /** Login Lockout Minutes */
+            login_lockout_minutes?: number | null;
+            /** Login Max Attempts */
+            login_max_attempts?: number | null;
+            /** Password Min Length */
+            password_min_length?: number | null;
+            /** Session Absolute Hours */
+            session_absolute_hours?: number | null;
+            /** Session Idle Minutes */
+            session_idle_minutes?: number | null;
+        };
         /**
          * SqlCapabilities
          * @description Si el usuario puede usar SQL libre en el proyecto y con qué conexiones.
@@ -4721,6 +4866,8 @@ export interface components {
             quota_purge_target_pct: components["schemas"]["IntSettingOut"];
             run_retention_days: components["schemas"]["IntSettingOut"];
             run_retention_per_project: components["schemas"]["IntSettingOut"];
+            template_max_mb: components["schemas"]["IntSettingOut"];
+            templates_per_scope: components["schemas"]["IntSettingOut"];
             upload_max_mb: components["schemas"]["IntSettingOut"];
             upload_max_uncompressed_mb: components["schemas"]["IntSettingOut"];
             upload_retention_days: components["schemas"]["IntSettingOut"];
@@ -4741,6 +4888,10 @@ export interface components {
             run_retention_days?: number | null;
             /** Run Retention Per Project */
             run_retention_per_project?: number | null;
+            /** Template Max Mb */
+            template_max_mb?: number | null;
+            /** Templates Per Scope */
+            templates_per_scope?: number | null;
             /** Upload Max Mb */
             upload_max_mb?: number | null;
             /** Upload Max Uncompressed Mb */
@@ -6127,6 +6278,85 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_session_policy_api_v1_admin_session_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionPolicyOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_session_policy_api_v1_admin_session_policy_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionPolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionPolicyOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Valor fuera de rango */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

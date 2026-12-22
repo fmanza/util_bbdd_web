@@ -44,6 +44,9 @@ class Settings(BaseSettings):
             valor del catálogo y sobre ``job_timeout_seconds`` (ADR-017).
         job_idle_timeout_seconds: Segundos sin progreso tras los que se detiene una operación que avisa objeto a
             objeto (el grafo de relaciones); ``0`` lo desactiva (ADR-017).
+        job_memory_limit_mb: Memoria máxima (MB, RSS del job y de sus procesos hijos) tras la que el worker detiene un
+            job; ``0`` sin tope (ADR-018). La mide el worker en cada vuelta: no es un tope duro, el de la memoria del
+            contenedor (``UBW_WORKER_MEM_LIMIT`` en Compose) lo sigue siendo.
         graph_workers: Procesos ``dot`` simultáneos de cada grafo de relaciones de todas las tablas y de los diagramas de
             la documentación (``render_workers`` de util_bbdd; 6.0.0 los usa también en el grafo de todas las tablas).
         max_queued_per_user: Ejecuciones en cola o en curso por usuario (429 al superarlo).
@@ -96,6 +99,7 @@ class Settings(BaseSettings):
     job_timeout_seconds: int = Field(default=3600, ge=1, le=7 * 24 * 3600)
     job_timeout_overrides: dict[str, Annotated[int, Field(ge=1, le=7 * 24 * 3600)]] = Field(default_factory=dict)
     job_idle_timeout_seconds: int = Field(default=1800, ge=0, le=24 * 3600)
+    job_memory_limit_mb: int = Field(default=0, ge=0)
     graph_workers: int = Field(default=2, ge=1, le=16)
     max_queued_per_user: int = Field(default=5, ge=1, le=1000)
     user_quota_mb: int = Field(default=1024, ge=0)

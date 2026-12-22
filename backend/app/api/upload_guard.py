@@ -18,7 +18,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError, problem
 from app.core.middleware import UPLOAD_PATH
 from app.db.session import new_session
-from app.domain.storage.settings import effective_settings
+from app.domain.admin_settings import effective
 from app.i18n import Msg
 
 #: Margen sobre el tamaño máximo para la cabecera ``Content-Length`` (límites del multipart y otros campos).
@@ -72,7 +72,6 @@ class UploadGuard:
 def _check_session(request: Request, settings: Settings, *, bulk: bool) -> int:
     """Valida la sesión (``NotAuthenticatedError`` 401) y devuelve el tamaño máximo de la subida en MB."""
     with new_session() as db:
+        settings = effective(db, settings)  # como ``SettingsDep``: ajustes administrables (ADR-012, ADR-018)
         current_session(request, db, settings)
-        if bulk:
-            return effective_settings(db, settings).upload_max_mb  # administrable (ADR-012)
-        return settings.template_max_mb
+        return settings.upload_max_mb if bulk else settings.template_max_mb

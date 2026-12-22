@@ -5,13 +5,44 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Added
+
+- Más límites administrables desde la web, sin reiniciar (ADR-018). La variable `UBW_*` sigue siendo el valor por
+  defecto y la web puede tener un rango más estrecho:
+  - *Límites de las ejecuciones* (`runs.admin`), nuevas secciones **Capacidad** (ejecuciones simultáneas, de 1 a 16;
+    ejecuciones por usuario; procesos `dot` por grafo; memoria máxima por ejecución) y **Explorador y conexiones**
+    (tiempo y filas de una consulta, lectura de metadatos, prueba de conexión).
+  - *Almacenamiento* (`storage.manage`): tamaño máximo de una plantilla y plantillas por catálogo.
+  - *Sesiones* (`sessions.manage`): política de sesión y contraseñas (inactividad, duración máxima, intentos, bloqueo y
+    longitud mínima, que desde la web no baja de 12). Se audita como `session.policy_update`.
+- Memoria máxima por ejecución (`UBW_JOB_MEMORY_LIMIT_MB`, `0` = sin tope por defecto). El worker mide cada segundo,
+  en `/proc`, la memoria de cada job y de sus procesos hijos y detiene el que pasa del tope (`job_memory_limit`; los
+  ficheros generados se conservan). El log del worker registra el pico de cada job («Memoria del job»,
+  `peak_rss_mb`). No sustituye a `UBW_WORKER_MEM_LIMIT`, que sigue siendo el tope duro del contenedor.
+- API: `GET`/`PATCH /api/v1/admin/session-policy`; `/api/v1/admin/run-limits` añade `capacity`, `explorer` y
+  `memory_supported`; `/api/v1/admin/storage` añade `template_max_mb` y `templates_per_scope`.
+
+### Changed
+
+- Todos los routers de la API reciben los ajustes con los cambios de los admins (`SettingsDep`); antes solo los de
+  almacenamiento y tiempos. El administrador creado con `app.cli create-admin` cumple la longitud mínima fijada en la
+  web.
+- Inglés: «Run time limits» pasa a «Run limits».
+
 ### Security
 
 - Carga bulk, Parquet: un fichero de 20 KB con una página ZSTD de 600 MB de ceros y un pie que declaraba 24 bytes
   llevaba la validación de la subida, en la API, a 1,9 GB (o mataba el contenedor). El pie lo escribe quien hace el
   fichero; ahora, antes de descomprimir nada, se suma el tamaño que declara cada cabecera de página (que pyarrow sí
   hace cumplir) y se rechaza si pasa del tamaño descomprimido máximo. Se rechazan también los ficheros con más de
-  1 000 000 de páginas o con cabeceras que no se pueden leer. Ningún Parquet legítimo cambia de resultado.
+  1 000 000 de páginas o con cabeceras que no se pueden leer.
+- Carga bulk, Parquet: lo anterior no bastaba (auditoría de código independiente). Se cierran tres formas de pasar el
+  tamaño descomprimido máximo y una de pasar el límite de filas: cabeceras de página con un campo de tamaño repetido o
+  de otro tipo (se rechazan), columnas de enteros u otros tipos de ancho fijo que ocupan poco en disco y mucho al leer
+  (su tamaño se calcula antes de leer), ficheros de parquet-mr anteriores a 1.2.9, en los que pyarrow lee bytes de
+  más tras cada columna (se rechazan), y un número de filas del pie que no cuadra con el de los grupos (se usa el
+  mayor). Además, la subida valida el Parquet en un subproceso: si algo se escapara, muere ese proceso y no la API.
+  Ningún Parquet legítimo cambia de resultado, salvo los de parquet-mr ≤ 1.2.8 (2013).
 - Docker Compose: `web` tiene un tope de memoria de 2 GB (`UBW_WEB_MEM_LIMIT`): un pico mata y reinicia ese contenedor,
   no otros procesos del servidor. `worker` sigue sin tope salvo que se fije `UBW_WORKER_MEM_LIMIT`.
 

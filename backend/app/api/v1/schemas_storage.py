@@ -13,6 +13,8 @@ from app.domain.storage.settings import (
     RetentionDays,
     RunsPerProject,
     TargetPct,
+    TemplateMb,
+    TemplatesPerScope,
     UncompressedMb,
     UploadDays,
     UploadMb,
@@ -41,6 +43,8 @@ class StorageSettingsOut(BaseModel):
     upload_max_mb: IntSettingOut
     upload_max_uncompressed_mb: IntSettingOut
     bulk_max_rows: IntSettingOut
+    template_max_mb: IntSettingOut
+    templates_per_scope: IntSettingOut
 
 
 class StorageUpdate(BaseModel):
@@ -57,6 +61,8 @@ class StorageUpdate(BaseModel):
     upload_max_mb: UploadMb | None = None
     upload_max_uncompressed_mb: UncompressedMb | None = None
     bulk_max_rows: BulkRows | None = None
+    template_max_mb: TemplateMb | None = None
+    templates_per_scope: TemplatesPerScope | None = None
 
     def changes(self) -> dict[str, Any]:
         """Solo los campos enviados (``None`` incluido)."""

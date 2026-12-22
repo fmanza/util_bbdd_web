@@ -451,6 +451,39 @@ describe('SessionsPage', () => {
     await screen.findByText('Sesiones activas');
     expect(callsTo(fetchMock, 'DELETE', '/api/v1/sessions/7')).toHaveLength(1);
   });
+
+  it('cambia la política de sesión y contraseñas', async () => {
+    const policy = {
+      session_idle_minutes: { value: 60, default: 60, overridden: false },
+      session_absolute_hours: { value: 12, default: 12, overridden: false },
+      login_max_attempts: { value: 5, default: 5, overridden: false },
+      login_lockout_minutes: { value: 15, default: 15, overridden: false },
+      password_min_length: { value: 16, default: 12, overridden: true },
+    };
+    const fetchMock = stubApi({
+      ...session(ADMIN),
+      'GET /api/v1/sessions': { body: { items: [], total: 0 } },
+      'GET /api/v1/admin/session-policy': { body: policy },
+      'PATCH /api/v1/admin/session-policy': { body: policy },
+    });
+    const user = userEvent.setup();
+
+    renderRoute('/admin/sessions');
+    const card = await screen.findByRole('region', { name: 'Política de sesión y contraseñas' });
+    expect(await within(card).findByText(/Por defecto: 12 \(UBW_PASSWORD_MIN_LENGTH\)/)).toBeInTheDocument();
+    const idle = within(card).getByRole('textbox', { name: 'Cierre por inactividad' });
+    await user.clear(idle);
+    await user.type(idle, '30');
+    await user.click(within(card).getByRole('button', { name: 'Restablecer Longitud mínima de contraseña' }));
+    await user.click(within(card).getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'PATCH', '/api/v1/admin/session-policy')).toHaveLength(1));
+    expect(await callsTo(fetchMock, 'PATCH', '/api/v1/admin/session-policy')[0]?.json()).toEqual({
+      session_idle_minutes: 30,
+      password_min_length: null,
+    });
+    expect(await within(card).findByRole('status')).toHaveTextContent('Guardado');
+  });
 });
 
 describe('AuditPage', () => {

@@ -127,7 +127,7 @@
       "sessions": {
         "manage": {
           "label": "Gestionar sesiones",
-          "hint": "Ver las sesiones activas y cerrarlas."
+          "hint": "Ver las sesiones activas y cerrarlas, y cambiar la política de sesión y contraseñas."
         }
       },
       "audit": {
@@ -163,7 +163,7 @@
       "runs": {
         "admin": {
           "label": "Administrar ejecuciones",
-          "hint": "Ver las ejecuciones de todos los proyectos, eliminarlas y cambiar sus límites de tiempo."
+          "hint": "Ver las ejecuciones de todos los proyectos, eliminarlas y cambiar sus límites (tiempo, capacidad, memoria y explorador)."
         }
       },
       "connections": {
@@ -253,7 +253,8 @@
           "transfer": "Transferencia de proyectos y conexiones"
         },
         "session": {
-          "revoke": "Sesión revocada"
+          "revoke": "Sesión revocada",
+          "policy_update": "Política de sesión cambiada"
         },
         "connection": {
           "create": "Alta de conexión",
@@ -280,7 +281,7 @@
           "create": "Ejecución lanzada",
           "cancel": "Ejecución cancelada",
           "purge": "Ejecución purgada",
-          "limits_update": "Límites de tiempo cambiados"
+          "limits_update": "Límites de las ejecuciones cambiados"
         },
         "sql": {
           "execute": "SQL libre"
@@ -363,6 +364,25 @@
       "skippedDump_one": "{{count}} volcado con constraints sin restaurar: no se ha borrado.",
       "skippedDump_other": "{{count}} volcados con constraints sin restaurar: no se han borrado.",
       "close": "Cerrar"
+    },
+    "sessionPolicy": {
+      "title": "Política de sesión y contraseñas",
+      "intro": "Cada ajuste parte de su variable UBW_* y se aplica sin reiniciar: la inactividad a todas las sesiones, la duración máxima a las que se inicien después y la longitud mínima a las contraseñas nuevas o cambiadas.",
+      "fields": {
+        "session_idle_minutes": "Cierre por inactividad",
+        "session_absolute_hours": "Duración máxima de una sesión",
+        "login_max_attempts": "Intentos antes de bloquear",
+        "login_lockout_minutes": "Duración del bloqueo",
+        "password_min_length": "Longitud mínima de contraseña"
+      },
+      "help": {
+        "session_idle_minutes": "Una sesión sin actividad durante este tiempo se cierra.",
+        "session_absolute_hours": "Desde que se inicia sesión, aunque haya actividad.",
+        "login_max_attempts": "Intentos fallidos seguidos que bloquean la cuenta (de 3 a 20).",
+        "login_lockout_minutes": "Tiempo que queda bloqueada la cuenta.",
+        "password_min_length": "Al menos 12 caracteres (ASVS); no afecta a las contraseñas que ya existen."
+      },
+      "saved": "Guardado: se aplica sin reiniciar."
     }
   },
   "engines": {
@@ -1942,7 +1962,7 @@
   },
   "storage": {
     "title": "Almacenamiento",
-    "intro": "Cuota de espacio por usuario, retención de ejecuciones y ficheros, y límites de la carga. Cada ajuste parte de su variable UBW_* y se aplica sin reiniciar: la cuota y los límites al momento y la retención en la siguiente pasada del worker (cada hora) o con «Aplicar ahora».",
+    "intro": "Cuota de espacio por usuario, retención de ejecuciones y ficheros, y límites de la carga y de las plantillas. Cada ajuste parte de su variable UBW_* y se aplica sin reiniciar: la cuota y los límites al momento y la retención en la siguiente pasada del worker (cada hora) o con «Aplicar ahora».",
     "settingsTitle": "Cuota y retención",
     "fields": {
       "user_quota_mb": "Cuota por usuario (MB)",
@@ -1953,7 +1973,9 @@
       "quota_purge_target_pct": "Objetivo de la purga",
       "upload_max_mb": "Tamaño máximo de un fichero (MB)",
       "upload_max_uncompressed_mb": "Tamaño descomprimido de un fichero (MB)",
-      "bulk_max_rows": "Filas máximas de un fichero"
+      "bulk_max_rows": "Filas máximas de un fichero",
+      "template_max_mb": "Tamaño máximo de una plantilla (MB)",
+      "templates_per_scope": "Plantillas por catálogo"
     },
     "help": {
       "user_quota_mb": "Espacio de las ejecuciones y ficheros de cada usuario; 0 = sin límite.",
@@ -1964,7 +1986,9 @@
       "quota_purge_target_pct": "Porcentaje de la cuota hasta el que baja la purga.",
       "upload_max_mb": "Hasta 2048 MB. Un fichero cuenta en la cuota del usuario. Con 50 MB, un CSV de 1 000 000 de filas no suele caber; en .csv.gz o Parquet, sí.",
       "upload_max_uncompressed_mb": "Frena los .xlsx, .csv.gz y Parquet que ocupan mucho más al descomprimirlos o leerlos; también vale para las plantillas.",
-      "bulk_max_rows": "Un fichero con más filas no se puede previsualizar ni cargar."
+      "bulk_max_rows": "Un fichero con más filas no se puede previsualizar ni cargar.",
+      "template_max_mb": "Plantillas de documento Word o Excel; hasta 200 MB.",
+      "templates_per_scope": "Como máximo en el catálogo global y en cada proyecto."
     },
     "uploadsTitle": "Carga de ficheros",
     "uploadsIntro": "Límites de los ficheros CSV, .csv.gz, Excel y Parquet de la carga. Un CSV (también comprimido) o un Parquet grandes se leen y se cargan por bloques; un Excel o una carga con plan paralelo se leen enteros en memoria. Con un proxy inverso, su límite de tamaño de petición (client_max_body_size en nginx) tiene que ser al menos este; ver la guía de despliegue.",
@@ -2009,7 +2033,10 @@
       "purgeTitle": "Purga automática activa",
       "purgeBody": "Al llegar a tu cuota se purgan tus ejecuciones terminadas más antiguas hasta bajar al {{pct}} %. Nunca las de la última hora ni las que use una ejecución en curso."
     },
-    "resetLabel": "Restablecer {{field}}"
+    "resetLabel": "Restablecer {{field}}",
+    "templatesTitle": "Plantillas de documento",
+    "templatesIntro": "Límites de las plantillas de Word y Excel que se suben al catálogo global o a un proyecto.",
+    "templatesSaved": "Límites guardados: valen para las siguientes plantillas."
   },
   "table": {
     "sortBy": "Ordenar por {{column}}",
@@ -2018,15 +2045,31 @@
   },
   "runLimits": {
     "title": "Límites de las ejecuciones",
-    "intro": "Cuánto puede durar cada ejecución antes de detenerse. Los cambios se aplican sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas. Al detenerse, los ficheros generados hasta entonces se conservan.",
+    "intro": "Cuánto puede durar cada ejecución, cuántas se ejecutan a la vez, cuánta memoria pueden usar y los límites del explorador. Cada límite parte de su variable UBW_* y los cambios se aplican sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas. Al detenerse una ejecución, los ficheros generados hasta entonces se conservan.",
     "generalTitle": "Límites generales",
     "fields": {
       "timeout": "Tiempo máximo general",
-      "idle_timeout": "Parada por inactividad"
+      "idle_timeout": "Parada por inactividad",
+      "worker_concurrency": "Ejecuciones simultáneas",
+      "max_queued_per_user": "Ejecuciones por usuario",
+      "graph_workers": "Procesos de dibujo por grafo",
+      "job_memory_limit_mb": "Memoria máxima por ejecución",
+      "query_timeout_seconds": "Tiempo máximo de una consulta",
+      "query_max_rows": "Filas máximas de una consulta",
+      "metadata_timeout_seconds": "Tiempo máximo de lectura de metadatos",
+      "connection_test_timeout": "Tiempo máximo de una prueba de conexión"
     },
     "help": {
       "timeout": "Para las operaciones sin límite propio. Por defecto: {{value}} ({{env}}).",
-      "idle_timeout": "Detiene {{operations}} si pasa este tiempo sin avanzar; 0 = desactivada. Por defecto: {{value}} ({{env}})."
+      "idle_timeout": "Detiene {{operations}} si pasa este tiempo sin avanzar; 0 = desactivada. Por defecto: {{value}} ({{env}}).",
+      "worker_concurrency": "Ejecuciones que corren a la vez; las demás esperan en cola. Cada una es un proceso con su memoria: súbelo con cuidado. Bajarlo no detiene las que ya corren.",
+      "max_queued_per_user": "En cola o en curso a la vez por usuario; al superarlo, lanzar responde «demasiadas ejecuciones».",
+      "graph_workers": "Procesos dot simultáneos al dibujar los grafos de relaciones y los diagramas de la documentación.",
+      "job_memory_limit_mb": "Se detiene la ejecución que pase de esta memoria (con sus procesos de dibujo); 0 = sin tope; si no, al menos 256 MB. Se mide cada segundo: el tope de memoria del contenedor (UBW_WORKER_MEM_LIMIT) sigue siendo el definitivo.",
+      "query_timeout_seconds": "Queries nombradas y SQL libre del explorador.",
+      "query_max_rows": "Filas que devuelve como mucho una consulta del explorador (el usuario puede pedir menos).",
+      "metadata_timeout_seconds": "Lectura de schemas, del snapshot y del DDL en el explorador.",
+      "connection_test_timeout": "Prueba de conexión y comprobación previa de las ejecuciones."
     },
     "off": "desactivada",
     "operationsTitle": "Por operación",
@@ -2045,7 +2088,13 @@
     "resetLabel": "Restablecer {{field}}",
     "willReset": "Volverá al valor por defecto al guardar",
     "saved": "Guardado: se aplica sin reiniciar.",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "capacityTitle": "Capacidad",
+    "capacityIntro": "Cuántas ejecuciones corren a la vez y cuántos recursos usa cada una.",
+    "memoryUnsupported": "Este servidor no puede medir la memoria de las ejecuciones (necesita Linux): el tope de memoria no se aplica.",
+    "memoryTotal": "Con {{concurrency}} ejecuciones simultáneas, entre todas pueden llegar a {{total}} MB: el tope de memoria del contenedor del worker (UBW_WORKER_MEM_LIMIT) debería ser mayor.",
+    "explorerTitle": "Explorador y conexiones",
+    "explorerIntro": "Límites de las consultas y lecturas que se hacen al momento desde el explorador y al probar conexiones."
   },
   "results": {
     "masterDetail": {
@@ -2087,5 +2136,11 @@
       "write": "Escribir",
       "bulk": "Cargar"
     }
+  },
+  "adminSettings": {
+    "defaultHint": "Por defecto: {{value}} ({{env}}).",
+    "reset": "Restablecer",
+    "resetLabel": "Restablecer {{field}}",
+    "willReset": "Volverá al valor por defecto al guardar."
   }
 }

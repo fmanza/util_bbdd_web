@@ -327,3 +327,45 @@ o enmienda, versión MINOR y CHANGELOG.
 3. M1 empieza con una sonda: Zensical en la imagen runtime (tamaño y Trivy) y comportamiento de la búsqueda con la
    CSP de ADR-007 (A-4). Si la búsqueda exige relajar el origen opaco, M1 pasa a `NO_GO` y se replantea.
 4. M3 no empieza sin M2 implementada.
+
+### Sonda de M1 (2026-12-22): resultado
+
+Documentación Markdown real generada con util_bbdd 9.3.0 (SQLite, 3 tablas y 1 vista) y construida con
+`zensical==0.1.6` (la de `uv.lock`) en un entorno aislado (`uvx --isolated`, sin tocar `backend/.venv`). El sitio se
+sirvió con la CSP de ADR-007 y se probó con el Chromium de Playwright del frontend, como pestaña y dentro del
+`iframe sandbox` de la SPA. (El panel del navegador integrado de la app bloquea por su cuenta los recursos de un
+documento con `sandbox`, `ERR_BLOCKED_BY_CLIENT`: no sirve para esta prueba.)
+
+| Comprobación | Resultado |
+|---|---|
+| Build | `zensical build --strict` sin incidencias, 0,12 s; sitio de 570 KB en 17 ficheros (tema + `search.json`) |
+| Estilos y navegación con la CSP de ADR-007 | Funcionan (CSS y JS del tema cargan desde `'self'`) |
+| Búsqueda con `connect-src 'none'` (ADR-007) | **No funciona**: la CSP bloquea el `fetch` de `search.json` |
+| Búsqueda con `connect-src 'self'` + `worker-src 'self'` | **No funciona**: el documento tiene origen `null` y el servidor no da `Access-Control-Allow-Origin` (CORS) |
+| Script en línea del tema | Lanza `SecurityError` al leer `localStorage` (sin `allow-same-origin`); el botón de búsqueda no responde |
+| Fuentes de Google | El tema las pide si `font` no es `false`; la CSP las bloquea. Con `mermaid_js_ref` (lo que pasa la web) util_bbdd ya pone `font = false` |
+
+**Conclusión: se cumple la cláusula de la condición 3 → M1 pasa a `NO_GO` tal como está planteada.** Para tener
+búsqueda habría que, como mínimo, permitir `connect-src 'self'` y responder `search.json` con
+`Access-Control-Allow-Origin: null`, que abre la lectura de ese fichero a cualquier documento con origen opaco. Ese es
+justo el relajamiento que ADR-007 evita. Y aun así el script del tema falla con `localStorage`.
+
+Replanteo (decisión nueva D-13):
+
+| Opción | Qué supone |
+|---|---|
+| a) Descartar M1 | El visor Markdown de la SPA ya tiene árbol, buscador y navegación (1.12.0), y el ZIP se publica fuera con `zensical build`. Coste cero |
+| b) Sitio sin búsqueda | Desactivar la búsqueda en el `zensical.toml` del build (PENDIENTE DE VERIFICAR que Zensical 0.1.x lo permite) y aceptar el error de `localStorage` (cosmético si no rompe la navegación; verificar). Aporta poco frente al visor |
+| c) Relajar ADR-007 solo para `search.json` | `connect-src 'self'` + `Access-Control-Allow-Origin: null` en ese fichero; enmienda de ADR-007 y revisión de seguridad. Contradice el motivo de ADR-007 |
+
+Recomendación: **a)**. Se retira del ROADMAP con el motivo.
+
+**D-13 aprobada por el usuario el 2026-12-22: a) M1 descartada.** Orden restante: M6 → M2 → M5 → M3 → M4.
+
+**Hallazgo aparte (no es de M1), PENDIENTE DE VERIFICAR con una ejecución real de la web:** con una conexión SQLite,
+la documentación Markdown escribe la **ruta absoluta del fichero en el servidor** en `docs/index.md` (título),
+`manifest.json`, `catalog.json`, `llms.txt` y `llms-full.txt`. La web pasa a util_bbdd la ruta ya resuelta dentro de
+`UBW_FILES_DIR` (`connections.params.resolve_paths`), así que la verían todos los miembros del proyecto. Es la misma
+clase de exposición que G23 (resuelto en la comparación con etiquetas propias). Si se confirma, sería un hueco nuevo
+(G94): una etiqueta de la base de datos configurable en `DatabaseDocumentation`, como `source_label` en la
+comparación. Hoy la web solo puede cambiar `site_name`.

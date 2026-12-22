@@ -273,3 +273,27 @@ pyarrow 26.0.1).
 - **Defensa en profundidad**: tope de memoria del contenedor `web` en Compose (`UBW_WEB_MEM_LIMIT`, 2 GB; la
   validación de un Parquet legítimo de 1M de filas llega a 435 MB). `worker`, sin tope por defecto hasta medir los
   jobs grandes.
+
+## Enmienda (2026-12-22): lo que la suma de las cabeceras no cubría
+
+El AUDIT_CODE independiente de la enmienda anterior (`.ai/sessions/2026-12-22-security-parquet-paginas/AUDIT_CODE.md`)
+encontró tres formas de pasar el tope y una de pasar el límite de filas, medidas con pyarrow 26.0.1. Remediación en
+`.ai/sessions/2026-12-22-correcciones-auditoria`:
+
+- **Campos de la cabecera con otro tipo (S-5, HIGH)**: el Thrift C++ de pyarrow solo asigna `uncompressed_page_size`
+  si llega como `i32`, y salta el resto. Un segundo campo 2 de tipo `i64` con un valor pequeño engañaba a la suma
+  (declaraba 10 bytes de una página de 50 MB). Ahora los campos 1 a 3 tienen que ser `i32` y aparecer una vez; si no,
+  el Parquet es ilegible.
+- **Expansión de columnas de ancho fijo (S-6, HIGH)**: los enteros con diccionario o RLE declaran muy poco en sus
+  páginas y se expanden a filas × columnas × ancho al leer (485 KB en disco, 541 MB leídos, sin manipular nada). Antes
+  de leer, se calcula lo que ocuparán las columnas de ancho fijo y los índices de los textos (filas × bits por fila) y
+  se rechaza si pasa del tope. Un tipo sin ancho conocido es ilegible.
+- **Relleno PARQUET-816 (S-7, MEDIUM)**: con un `created_by` de parquet-mr anterior a 1.2.9 (o sin versión legible),
+  pyarrow lee hasta 100 bytes tras cada fragmento de columna, donde cabe una página que la suma no veía. Esos ficheros
+  (de 2013 o anteriores) se rechazan como ilegibles.
+- **Filas del pie (S-11, MEDIUM)**: el `num_rows` del fichero lo escribe quien lo hace; pyarrow lee las filas de cada
+  grupo. El límite de filas usa la suma de los grupos (o el pie, si es mayor).
+- **Validación en un subproceso (S-8)**: la subida valida el Parquet con `run_isolated` (con `forkserver` en la API, y
+  `pyarrow` precargado), sin `setrlimit`. Si un fichero encontrara otra forma de pasar los topes, el núcleo mataría al
+  hijo (el proceso más grande del contenedor `web`) y no a la API; un hijo que muere o no responde en 120 s deja el
+  fichero como ilegible.

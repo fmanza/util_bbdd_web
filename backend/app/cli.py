@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging
 from app.db.session import get_engine
+from app.domain.admin_settings import effective
 from app.domain.identity.audit import CLI_CONTEXT
 from app.domain.identity.roles import builtin_role
 from app.domain.identity.users import create_user
@@ -56,7 +57,7 @@ def create_admin(username: str, display_name: str | None, *, password_stdin: boo
                 display_name=display_name or username,
                 password=password,
                 role=builtin_role(db, "admin"),
-                settings=settings,
+                settings=effective(db, settings),  # política de contraseñas administrable (ADR-018)
                 ctx=CLI_CONTEXT,
                 actor_id=None,
             )
