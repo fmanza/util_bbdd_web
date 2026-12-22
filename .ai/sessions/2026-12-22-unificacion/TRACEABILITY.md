@@ -70,9 +70,15 @@
 - **[cierre]**: al cerrar una versión hay que actualizar también la tabla de revisiones de Alembic de
   `docs/guides/deployment.md`; `sync.instructions.md` no la enumera.
 
+- **[backend/programaciones]**: el worker lanza en nombre del dueño; `last_error` lo leen todos los miembros, así que
+  un motivo nuevo se escribe en tercera persona en `schedules.*` (`domain/runs/schedules.py`), no con los textos «tu…».
+- **[i18n/validadores]**: en `app/api` un validador lanza `PydanticCustomError(clave, clave)`; un `ValueError` llega
+  como «Valor no válido». Lo vigila `tests/unit/test_i18n.py`; las acciones de auditoría, `auditActions.test.ts`.
+- **[pruebas/frontend]**: en una máquina con muchos núcleos, Vitest necesita `--maxWorkers=8` o menos.
+
 ## Veredicto final
 Veredicto: GO
 Pendientes al cierre:
-- Ninguno de la 3.6.0: publicada (`v3.6.0`, `72c1b2b`). util_bbdd 9.4.0 queda en `develop` para la versión siguiente.
-- M3 (ejecuciones programadas) y M4 (tokens de API), sin empezar.
+- Ninguno de la 3.6.0: publicada (`v3.6.0`, `72c1b2b`).
+- 3.7.0: M3 (`731241d`) y util_bbdd 9.4.0 (`11f1f23`). M4 (tokens de API), sin empezar.
 - `memory_warning` avisa también en el INSERT paralelo (deuda de `2026-12-22-worker-mem-limit`).
