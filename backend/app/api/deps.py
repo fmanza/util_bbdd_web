@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
+from app.core.ratelimit import RateLimitRules
 from app.core.security import session_csrf_token, tokens_match
 from app.db.models import User, UserSession
 from app.db.session import get_session
@@ -40,9 +41,17 @@ DbSession = Annotated[Session, Depends(get_session)]
 RawSettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
-def effective_settings_dep(db: DbSession, settings: RawSettingsDep) -> Settings:
-    """Ajustes con los cambios de los admins (ADR-018); FastAPI los calcula una vez por petición."""
-    return effective(db, settings)
+def effective_settings_dep(request: Request, db: DbSession, settings: RawSettingsDep) -> Settings:
+    """Ajustes con los cambios de los admins (ADR-018); FastAPI los calcula una vez por petición.
+
+    De paso actualiza las reglas del rate limiting del middleware (``app.state.rate_limit_rules``): así un cambio de los
+    límites de peticiones llega a cada proceso de la API sin otra consulta a ``app_settings``.
+    """
+    current = effective(db, settings)
+    rules: RateLimitRules | None = getattr(request.app.state, "rate_limit_rules", None)
+    if rules is not None:
+        rules.update(current)
+    return current
 
 
 #: Ajustes efectivos: los de las variables con los cambios que los admins hicieron desde la web.

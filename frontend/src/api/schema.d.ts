@@ -201,6 +201,30 @@ export interface paths {
         patch: operations["update_query_api_v1_admin_queries__query_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/rate-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Límites de peticiones
+         * @description Cada límite con el valor que se aplica y el de su variable ``UBW_*``.
+         */
+        get: operations["get_rate_limits_api_v1_admin_rate_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar los límites de peticiones
+         * @description Se aplica sin reiniciar, también a las sesiones abiertas. Queda en la auditoría (``session.rate_limits_update``).
+         */
+        patch: operations["update_rate_limits_api_v1_admin_rate_limits_patch"];
+        trace?: never;
+    };
     "/api/v1/admin/run-limits": {
         parameters: {
             query?: never;
@@ -4280,6 +4304,58 @@ export interface components {
             /** Truncated */
             truncated: boolean;
         };
+        /** RateLimitSettingOut */
+        RateLimitSettingOut: {
+            /**
+             * Default
+             * @description Valor de la variable UBW_* (el que se usa si no se cambia aquí)
+             */
+            default: number;
+            /**
+             * Overridden
+             * @description Un admin lo cambió desde la web
+             */
+            overridden: boolean;
+            /**
+             * Value
+             * @description Valor que se aplica
+             */
+            value: number;
+        };
+        /** RateLimitsOut */
+        RateLimitsOut: {
+            /**
+             * Enabled
+             * @description UBW_RATE_LIMIT_ENABLED: si es false, ningún límite se aplica (no se cambia desde la web)
+             */
+            enabled: boolean;
+            /** @description Peticiones por minuto sin sesión (por IP) */
+            rate_limit_anonymous_per_minute: components["schemas"]["RateLimitSettingOut"];
+            /** @description Peticiones por minuto con sesión (por sesión) */
+            rate_limit_api_per_minute: components["schemas"]["RateLimitSettingOut"];
+            /** @description Inicios de sesión fallidos en 15 minutos antes de responder 429 (por IP) */
+            rate_limit_login_failures: components["schemas"]["RateLimitSettingOut"];
+            /** @description Intentos de inicio de sesión por minuto (por IP) */
+            rate_limit_login_per_minute: components["schemas"]["RateLimitSettingOut"];
+            /** @description Subidas de ficheros por hora (por sesión) */
+            rate_limit_uploads_per_hour: components["schemas"]["RateLimitSettingOut"];
+        };
+        /**
+         * RateLimitsUpdate
+         * @description Un campo que no se envía no cambia; ``null`` vuelve al valor de su variable ``UBW_*``.
+         */
+        RateLimitsUpdate: {
+            /** Rate Limit Anonymous Per Minute */
+            rate_limit_anonymous_per_minute?: number | null;
+            /** Rate Limit Api Per Minute */
+            rate_limit_api_per_minute?: number | null;
+            /** Rate Limit Login Failures */
+            rate_limit_login_failures?: number | null;
+            /** Rate Limit Login Per Minute */
+            rate_limit_login_per_minute?: number | null;
+            /** Rate Limit Uploads Per Hour */
+            rate_limit_uploads_per_hour?: number | null;
+        };
         /**
          * ReadinessCheckOut
          * @description Comprobación del readiness de un motor (``readiness_catalog`` de util_bbdd 8.0.0); textos en el idioma de la
@@ -6085,6 +6161,85 @@ export interface operations {
                 content?: never;
             };
             /** @description Plantilla no válida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_rate_limits_api_v1_admin_rate_limits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateLimitsOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_rate_limits_api_v1_admin_rate_limits_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateLimitsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateLimitsOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso o CSRF no válido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Valor fuera de rango */
             422: {
                 headers: {
                     [name: string]: unknown;

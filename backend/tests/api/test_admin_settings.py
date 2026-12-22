@@ -1,4 +1,5 @@
-"""Ajustes administrables ampliados (ADR-018): capacidad y memoria por job, explorador, plantillas y política de sesión.
+"""Ajustes administrables ampliados (ADR-018): capacidad y memoria por job, explorador, plantillas, política de sesión
+y límites de peticiones.
 
 Cada ajuste parte de su variable ``UBW_*``, se cambia desde la web, se aplica sin reiniciar a quien lo usa y vuelve a la
 variable con ``null``.
@@ -22,6 +23,7 @@ from tests.conftest import USER_PASSWORD
 
 LIMITS = "/api/v1/admin/run-limits"
 POLICY = "/api/v1/admin/session-policy"
+RATE_LIMITS = "/api/v1/admin/rate-limits"
 STORAGE = "/api/v1/admin/storage"
 
 
@@ -166,3 +168,53 @@ def test_idle_timeout_from_the_web_closes_open_sessions(
 def test_settings_permissions(user_client: TestClient) -> None:
     assert user_client.get(POLICY).status_code == 403
     assert user_client.patch(LIMITS, json={"capacity": {"worker_concurrency": 4}}).status_code == 403
+
+
+def test_rate_limits_default_change_reset_and_audit(
+    user_client: TestClient, make_user: Callable[..., User], db: Session, settings: Settings
+) -> None:
+    admin = _admin(user_client, make_user)
+    state = admin.get(RATE_LIMITS).json()
+    assert state["enabled"] is settings.rate_limit_enabled
+    default = settings.rate_limit_login_per_minute
+    assert state["rate_limit_login_per_minute"] == {"value": default, "default": default, "overridden": False}
+
+    changed = admin.patch(RATE_LIMITS, json={"rate_limit_login_per_minute": 10, "rate_limit_uploads_per_hour": 20})
+    assert changed.status_code == 200
+    assert changed.json()["rate_limit_login_per_minute"] == {"value": 10, "default": default, "overridden": True}
+    full = effective(db, settings)
+    assert (full.rate_limit_login_per_minute, full.rate_limit_uploads_per_hour) == (10, 20)
+
+    reset = admin.patch(RATE_LIMITS, json={"rate_limit_login_per_minute": None}).json()
+    assert reset["rate_limit_login_per_minute"]["overridden"] is False
+    entries = db.scalars(select(AuditEntry).where(AuditEntry.action == "session.rate_limits_update")).all()
+    assert entries[0].details["changes"] == {
+        "rate_limit_login_per_minute": {"from": default, "to": 10},
+        "rate_limit_uploads_per_hour": {"from": settings.rate_limit_uploads_per_hour, "to": 20},
+    }
+    assert entries[0].target_type == "rate_limits"
+
+
+def test_rate_limit_ranges_of_the_web(user_client: TestClient, make_user: Callable[..., User]) -> None:
+    admin = _admin(user_client, make_user)
+
+    # Por abajo, para no dejar la SPA en 429; por arriba, para que el login siga frenando la fuerza bruta.
+    assert admin.patch(RATE_LIMITS, json={"rate_limit_api_per_minute": 60}).status_code == 422
+    assert admin.patch(RATE_LIMITS, json={"rate_limit_anonymous_per_minute": 10}).status_code == 422
+    assert admin.patch(RATE_LIMITS, json={"rate_limit_login_per_minute": 61}).status_code == 422
+    assert admin.patch(RATE_LIMITS, json={"rate_limit_login_failures": 51}).status_code == 422
+    assert admin.patch(RATE_LIMITS, json={"rate_limit_uploads_per_hour": 5}).status_code == 422
+    # Desactivar el rate limiting no se hace desde la web.
+    assert admin.patch(RATE_LIMITS, json={"rate_limit_enabled": False}).status_code == 422
+
+
+def test_an_out_of_range_rate_limit_row_is_ignored(db: Session, settings: Settings) -> None:
+    db.add(AppSetting(key="rate_limit_api_per_minute", value=1))
+    db.commit()
+
+    assert effective(db, settings).rate_limit_api_per_minute == settings.rate_limit_api_per_minute
+
+
+def test_rate_limits_need_sessions_manage(user_client: TestClient) -> None:
+    assert user_client.get(RATE_LIMITS).status_code == 403
+    assert user_client.patch(RATE_LIMITS, json={"rate_limit_login_per_minute": 10}).status_code == 403

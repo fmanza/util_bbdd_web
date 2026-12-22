@@ -10,6 +10,7 @@ from app.api.deps import csrf_protect
 from app.api.v1 import (
     admin_allowlist,
     admin_queries,
+    admin_rate_limits,
     admin_run_limits,
     admin_runs,
     admin_session_policy,
@@ -53,3 +54,4 @@ router.include_router(admin_storage.router)
 router.include_router(admin_run_limits.router)
 router.include_router(admin_runs.router)
 router.include_router(admin_session_policy.router)
+router.include_router(admin_rate_limits.router)

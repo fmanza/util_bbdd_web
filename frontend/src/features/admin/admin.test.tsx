@@ -484,6 +484,43 @@ describe('SessionsPage', () => {
     });
     expect(await within(card).findByRole('status')).toHaveTextContent('Guardado');
   });
+
+  it('cambia los límites de peticiones y avisa si el rate limiting está desactivado', async () => {
+    const limits = {
+      enabled: false,
+      rate_limit_api_per_minute: { value: 600, default: 600, overridden: false },
+      rate_limit_anonymous_per_minute: { value: 300, default: 300, overridden: false },
+      rate_limit_login_per_minute: { value: 10, default: 30, overridden: true },
+      rate_limit_login_failures: { value: 10, default: 10, overridden: false },
+      rate_limit_uploads_per_hour: { value: 60, default: 60, overridden: false },
+    };
+    const fetchMock = stubApi({
+      ...session(ADMIN),
+      'GET /api/v1/sessions': { body: { items: [], total: 0 } },
+      'GET /api/v1/admin/rate-limits': { body: limits },
+      'PATCH /api/v1/admin/rate-limits': { body: limits },
+    });
+    const user = userEvent.setup();
+
+    renderRoute('/admin/sessions');
+    const card = await screen.findByRole('region', { name: 'Límites de peticiones' });
+    expect(await within(card).findByText(/UBW_RATE_LIMIT_ENABLED=false/)).toBeInTheDocument();
+    expect(within(card).getByText(/Por defecto: 30 \(UBW_RATE_LIMIT_LOGIN_PER_MINUTE\)/)).toBeInTheDocument();
+    const uploads = within(card).getByRole('textbox', { name: 'Subidas de ficheros por hora' });
+    await user.clear(uploads);
+    await user.type(uploads, '120');
+    await user.click(
+      within(card).getByRole('button', { name: 'Restablecer Intentos de inicio de sesión por minuto' }),
+    );
+    await user.click(within(card).getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'PATCH', '/api/v1/admin/rate-limits')).toHaveLength(1));
+    expect(await callsTo(fetchMock, 'PATCH', '/api/v1/admin/rate-limits')[0]?.json()).toEqual({
+      rate_limit_uploads_per_hour: 120,
+      rate_limit_login_per_minute: null,
+    });
+    expect(await within(card).findByText('Guardado: se aplica sin reiniciar.')).toBeInTheDocument();
+  });
 });
 
 describe('AuditPage', () => {

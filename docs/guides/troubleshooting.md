@@ -42,7 +42,7 @@
 | Comparación: «El schema «x» no existe en el origen/destino» | Nombre mal escrito o de otro motor (en MySQL es la base de datos) | Copia el nombre del explorador |
 | Volcado: `dump_partial` | Una tabla falló o una constraint no se reactivó | Revisa el resultado por tabla |
 | Volcado: «attempt to write a readonly database» (SQLite) | El fichero no es del usuario de la aplicación | Dale permisos de escritura al usuario `app` |
-| 429 «Demasiadas peticiones» | Se superó un límite de `UBW_RATE_LIMIT_*` (por sesión, por IP sin sesión, login o subidas) | Esperar los segundos de `Retry-After`; si afecta a muchos usuarios a la vez, revisar `UBW_FORWARDED_ALLOW_IPS` (sin él todos comparten la IP del proxy) o subir el límite |
+| 429 «Demasiadas peticiones» | Se superó un límite de `UBW_RATE_LIMIT_*` (por sesión, por IP sin sesión, login o subidas) | Esperar los segundos de `Retry-After`; si afecta a muchos usuarios a la vez, revisar `UBW_FORWARDED_ALLOW_IPS` (sin él todos comparten la IP del proxy) o subir el límite (*Administración → Sesiones* o la variable) |
 | Login: 429 aunque la contraseña sea buena | Más de `UBW_RATE_LIMIT_LOGIN_FAILURES` fallos desde esa IP en 15 min | Esperar o reiniciar `web` (los contadores son en memoria) |
 | Tras actualizar a 1.0 todos tienen que volver a entrar | Las cookies pasan a `__Host-ubw_session`/`__Host-ubw_csrf` | Esperado una vez |
 | «Esa contraseña es demasiado común» | Está en la lista de contraseñas comunes (ASVS 2.1.7) | Elegir otra, mejor una frase |

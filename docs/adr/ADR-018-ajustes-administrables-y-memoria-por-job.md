@@ -48,9 +48,9 @@ termina en *segfault* con ficheros legítimos (S-4 de `.ai/sessions/2026-12-22-s
    su pico (`peak_rss_mb`). Sin `/proc` (Windows) no se mide y se avisa una vez; la API lo dice (`memory_supported`).
 5. **Sigue fuera de la web**: los topes de Compose (`UBW_WEB_MEM_LIMIT`, `UBW_WORKER_MEM_LIMIT`, `UBW_PORT`, `UBW_TAG`,
    `UBW_FORWARDED_ALLOW_IPS`), lo que se fija al arrancar (rutas, `UBW_ENVIRONMENT`, `UBW_LOG_LEVEL`, métodos de
-   arranque, `UBW_WORKER_POLL_SECONDS`, `UBW_ORACLE_CLIENT_DIR`, `UBW_MERMAID_JS`), los secretos (regla 5) y el rate
-   limiting (`UBW_RATE_LIMIT_*`: sus reglas viven en el middleware, en la ruta más caliente; recargarlas en caliente
-   queda como posible mejora).
+   arranque, `UBW_WORKER_POLL_SECONDS`, `UBW_ORACLE_CLIENT_DIR`, `UBW_MERMAID_JS`), los secretos (regla 5) y
+   `UBW_RATE_LIMIT_ENABLED` (desactivar una defensa no se hace desde la propia web). Los límites del rate limiting
+   (`UBW_RATE_LIMIT_*`) pasaron a la web en la enmienda de abajo.
 
 ## Consecuencias
 
@@ -65,5 +65,23 @@ termina en *segfault* con ficheros legítimos (S-4 de `.ai/sessions/2026-12-22-s
   evalúa en cada petición y vale también para las abiertas. La longitud mínima vale para contraseñas nuevas o cambiadas.
 - Cada petición con `SettingsDep` lee `app_settings` (cinco consultas por clave primaria sobre decenas de filas, una por
   grupo): unos 0,95 ms medidos en Windows con carga. Si pesara, se puede leer la tabla de una vez para todos los grupos.
-- Los cambios se auditan: `run.limits_update` (con claves `capacity.*` y `explorer.*`), `storage.update` y
-  `session.policy_update`.
+- Los cambios se auditan: `run.limits_update` (con claves `capacity.*` y `explorer.*`), `storage.update`,
+  `session.policy_update` y `session.rate_limits_update`.
+
+## Enmienda 2026-12-22: límites de peticiones (`UBW_RATE_LIMIT_*`)
+
+Sesión `.ai/sessions/2026-12-22-mejoras-opcionales/` (M6; decisiones D-11 y D-12).
+
+- Grupo `RATE_LIMITS` (`domain/ratelimit_settings.py`) con `rate_limit_api_per_minute` (120–6000),
+  `rate_limit_anonymous_per_minute` (60–3000), `rate_limit_login_per_minute` (5–60), `rate_limit_login_failures`
+  (3–50) y `rate_limit_uploads_per_hour` (10–1000). Los mínimos evitan dejar la SPA en 429; los máximos del login
+  mantienen el freno a la fuerza bruta. Permiso `sessions.manage`, en *Administración → Sesiones*;
+  `GET`/`PATCH /api/v1/admin/rate-limits`; auditoría `session.rate_limits_update`.
+- El login lee los límites de los ajustes efectivos, como cualquier ruta. El middleware no puede usar `SettingsDep`:
+  sus reglas viven en `RateLimitRules` (`core/ratelimit.py`), un objeto inmutable que se sustituye de una vez.
+- **Recarga sin consultas propias**: `effective_settings_dep`, que ya lee `app_settings` en cada petición, actualiza
+  `RateLimitRules` si los valores cambiaron; el `PATCH` la actualiza en el acto. Así el cambio llega también a cada
+  proceso de la API (en la siguiente petición que calcule los ajustes), sin recarga periódica en la ruta caliente. El
+  PLAN preveía que solo el `PATCH` recargara las reglas: esto lo cubre y además vale con varios procesos.
+- Hasta la primera petición con `SettingsDep` tras arrancar, el middleware aplica las variables. Un valor guardado
+  fuera de rango se ignora, como en el resto de grupos: no puede dejar la API inaccesible.

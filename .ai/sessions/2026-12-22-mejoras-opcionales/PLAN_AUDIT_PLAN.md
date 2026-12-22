@@ -369,3 +369,45 @@ la documentación Markdown escribe la **ruta absoluta del fichero en el servidor
 clase de exposición que G23 (resuelto en la comparación con etiquetas propias). Si se confirma, sería un hueco nuevo
 (G94): una etiqueta de la base de datos configurable en `DatabaseDocumentation`, como `source_label` en la
 comparación. Hoy la web solo puede cambiar `site_name`.
+
+---
+
+## IMPLEMENT — M6 `RATE_LIMIT_*` administrable (2026-12-22)
+
+Tras el commit de `2026-12-22-ajustes-web` (`5c40a6e`), que trae `SettingGroup` y ADR-018.
+
+| Fichero | Cambio |
+|---|---|
+| `backend/app/domain/ratelimit_settings.py` (nuevo) | Grupo `RATE_LIMITS` con los rangos de D-11; `update_rate_limits` audita `session.rate_limits_update` |
+| `backend/app/core/ratelimit.py` | `RuleSet` (inmutable) y `RateLimitRules` (`current`, `update(settings)` solo si cambian) |
+| `backend/app/core/middleware.py`, `backend/app/main.py` | El middleware lee `rules.current` en cada petición; `app.state.rate_limit_rules` |
+| `backend/app/api/deps.py` | `effective_settings_dep` actualiza las reglas con los ajustes efectivos que ya calcula |
+| `backend/app/domain/admin_settings.py`, `domain/identity/audit.py` | Grupo en `effective`; acción `RATE_LIMITS_UPDATE` |
+| `backend/app/api/v1/admin_rate_limits.py` (nuevo), `api/v1/__init__.py` | `GET`/`PATCH /api/v1/admin/rate-limits` (`sessions.manage`), `enabled` de solo lectura |
+| `openapi/openapi.json`, `frontend/src/api/schema.d.ts` | Contrato y cliente regenerados |
+| `frontend/src/features/admin/RateLimitsCard.tsx` (nuevo), `SessionsPage.tsx`, `useAdmin.ts`, `i18n/{es,en}/features.json` | Tarjeta «Límites de peticiones» en *Sesiones*, aviso si está desactivado, acción de auditoría traducida |
+| Pruebas | `test_admin_settings.py` (+4), `test_hardening.py` (+2, constructor del middleware), `admin.test.tsx` (+1) |
+| Documentación | Enmienda de ADR-018, `deployment.md`, `troubleshooting.md`, ayuda es/en, `CHANGELOG.md`, `.env.example`, `ROADMAP.md` |
+
+Desviaciones del PLAN (justificadas):
+
+- La acción de auditoría es `session.rate_limits_update`, no `rate_limits.update`: así entra en el filtro «Sesiones» de
+  la auditoría y se traduce como `session.policy_update`.
+- `PATCH` en lugar de `PUT`, como el resto de ajustes administrables.
+- La recarga no depende solo del `PATCH`: la hace `effective_settings_dep` en cada petición que ya lee `app_settings`
+  (sin consultas nuevas), así que vale también con varios procesos de la API.
+
+Comprobaciones (2026-12-22, Windows):
+
+| Comando | Resultado | Log |
+|---|---|---|
+| `ruff format --check`, `ruff check`, `mypy`, `export_openapi.py --check` | Sin incidencias (154 ficheros en mypy) | — |
+| `pytest` completo | 1313 passed, 14 skipped, **1 failed** ajeno a M6 (ver abajo) | `build/logs/m6_pytest.txt` |
+| `test_i18n.py`, `test_parquet_pages.py`, `test_upload_formats.py`, `test_upload_guard.py` tras la corrección | 103 passed | — |
+| `npm run format:check`, `lint`, `typecheck`, `test`, `build` | Sin incidencias; 381 tests | `build/logs/m6_vitest.txt` |
+| `zensical build --strict` | Sin incidencias | `build/logs/m6_zensical.txt` |
+
+Fallo ajeno corregido: `test_user_facing_errors_carry_a_msg` marcaba `domain/uploads/files.py:198`
+(`PublicError("invalid_config", …)`, de la sesión `2026-12-22-correcciones-auditoria`, commit `5c40a6e`): el código
+del error es un literal posicional y la prueba lo toma por texto. Se pasa con nombre (`code=`, `msg=`), como el resto
+de llamadas a `PublicError`. Sin cambio de comportamiento.

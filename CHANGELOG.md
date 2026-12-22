@@ -19,7 +19,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   en `/proc`, la memoria de cada job y de sus procesos hijos y detiene el que pasa del tope (`job_memory_limit`; los
   ficheros generados se conservan). El log del worker registra el pico de cada job («Memoria del job»,
   `peak_rss_mb`). No sustituye a `UBW_WORKER_MEM_LIMIT`, que sigue siendo el tope duro del contenedor.
-- API: `GET`/`PATCH /api/v1/admin/session-policy`; `/api/v1/admin/run-limits` añade `capacity`, `explorer` y
+- Límites de peticiones administrables desde la web (*Sesiones*, `sessions.manage`; ADR-018): peticiones por minuto
+  con y sin sesión, intentos y fallos de inicio de sesión y subidas por hora, con rangos que no dejan la aplicación en
+  429 ni abren la fuerza bruta. Se aplican sin reiniciar, también a las sesiones abiertas; `UBW_RATE_LIMIT_ENABLED`
+  sigue siendo solo de la variable. Se audita como `session.rate_limits_update`.
+- API: `GET`/`PATCH /api/v1/admin/rate-limits`; `GET`/`PATCH /api/v1/admin/session-policy`; `/api/v1/admin/run-limits` añade `capacity`, `explorer` y
   `memory_supported`; `/api/v1/admin/storage` añade `template_max_mb` y `templates_per_scope`.
 
 ### Changed

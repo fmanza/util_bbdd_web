@@ -16,7 +16,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import Settings
 from app.core.errors import problem
-from app.core.ratelimit import Limit, SlidingWindowLimiter
+from app.core.ratelimit import RateLimitRules, SlidingWindowLimiter
 from app.core.request_context import REQUEST_ID_HEADER, accept_or_generate, bind_request_id, reset_request_id
 from app.i18n import Msg, bind_lang, negotiate, reset_lang
 
@@ -100,14 +100,20 @@ def _route_template(scope: Scope) -> str:
 class HttpMiddleware:
     """Una sola capa para todo lo transversal de cada petición HTTP."""
 
-    def __init__(self, app: ASGIApp, *, settings: Settings, limiter: SlidingWindowLimiter, metrics: HttpMetrics):
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        settings: Settings,
+        limiter: SlidingWindowLimiter,
+        rules: RateLimitRules,
+        metrics: HttpMetrics,
+    ):
         self.app = app
         self.settings = settings
         self.limiter = limiter
+        self.rules = rules  # límites administrables (ADR-018): se leen en cada petición
         self.metrics = metrics
-        self.api_rule = Limit(settings.rate_limit_api_per_minute, 60)
-        self.anonymous_rule = Limit(settings.rate_limit_anonymous_per_minute, 60)
-        self.upload_rule = Limit(settings.rate_limit_uploads_per_hour, 3600)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -160,14 +166,15 @@ class HttpMiddleware:
     def _rate_limit(self, scope: Scope, headers: Headers, path: str) -> tuple[str, int] | None:
         if not self.settings.rate_limit_enabled or not path.startswith("/api/") or path in _UNLIMITED:
             return None
+        rules = self.rules.current
         cookie = next((v for name in SESSION_COOKIES if (v := _cookie(headers, name))), None)
         if cookie:
             key = "s:" + hashlib.sha256(cookie.encode("utf-8")).hexdigest()[:24]
-            rule, name = self.api_rule, "api"
+            rule, name = rules.api, "api"
         else:
-            key, rule, name = "ip:" + client_ip(scope), self.anonymous_rule, "anonymous"
+            key, rule, name = "ip:" + client_ip(scope), rules.anonymous, "anonymous"
         if scope.get("method") == "POST" and UPLOAD_PATH.match(path):
-            wait = self.limiter.hit("up:" + key, self.upload_rule)
+            wait = self.limiter.hit("up:" + key, rules.uploads)
             if wait is not None:
                 return "uploads", wait
         wait = self.limiter.hit(key, rule)

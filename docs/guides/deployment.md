@@ -283,6 +283,11 @@ Las de anónimas y de inicio de sesión (`UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE`, 
 ([ver arriba](#servidor-interno-con-docker-compose)). Los contadores se reinician al reiniciar `web` y, con varios procesos de la
 API, cada uno lleva su cuenta.
 
+Desde la web (*Administración → Sesiones*, permiso `sessions.manage`) un admin cambia los cinco límites sin reiniciar,
+dentro de un rango propio: API 120–6000/min, sin sesión 60–3000/min, login 5–60/min, fallidos 3–50 y subidas
+10–1000/h ([ADR-018](../adr/ADR-018-ajustes-administrables-y-memoria-por-job.md)). Las variables quedan como valor por
+defecto. `UBW_RATE_LIMIT_ENABLED` solo se cambia en la variable.
+
 ## Logs y métricas
 
 - **Logs**: una línea JSON por evento en la salida estándar (`docker compose logs web worker`). Cada petición a `/api`

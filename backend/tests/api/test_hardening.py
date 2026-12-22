@@ -10,13 +10,14 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 from starlette.datastructures import MutableHeaders
 
 from app.core.config import Settings, get_settings
 from app.core.middleware import API_CSP, MARKDOWN_BRIDGE_SHA256, SPA_CSP, HttpMetrics, HttpMiddleware
-from app.core.ratelimit import SlidingWindowLimiter
+from app.core.ratelimit import Limit, RateLimitRules, SlidingWindowLimiter
 from app.core.ulid import ULID_PATTERN
-from app.db.models import User
+from app.db.models import AppSetting, User
 from app.main import create_app
 from tests.conftest import USER_PASSWORD, do_login
 
@@ -131,7 +132,7 @@ def test_route_specific_csp_is_kept(migrated: Settings) -> None:
     """Las vistas previas y el sitio HTML ponen su CSP (``sandbox``, ADR-007): el middleware no la pisa."""
     middleware = HttpMiddleware(
         lambda *_: None,  # type: ignore[arg-type]
-        settings=migrated, limiter=SlidingWindowLimiter(), metrics=HttpMetrics(),
+        settings=migrated, limiter=SlidingWindowLimiter(), rules=RateLimitRules(migrated), metrics=HttpMetrics(),
     )  # fmt: skip
     out = MutableHeaders(raw=[(b"content-security-policy", b"sandbox; default-src 'none'")])
     middleware._decorate(out, "/api/v1/runs/x/artifacts/1/preview", {"scheme": "https"}, "rid-00000001")
@@ -145,7 +146,7 @@ def test_hsts_only_in_production_over_https(migrated: Settings) -> None:
     production = migrated.model_copy(update={"environment": "production"})
     middleware = HttpMiddleware(
         lambda *_: None,  # type: ignore[arg-type]
-        settings=production, limiter=SlidingWindowLimiter(), metrics=HttpMetrics(),
+        settings=production, limiter=SlidingWindowLimiter(), rules=RateLimitRules(production), metrics=HttpMetrics(),
     )  # fmt: skip
     secure, plain = MutableHeaders(), MutableHeaders()
     middleware._decorate(secure, "/api/health", {"scheme": "https"}, "rid-00000001")
@@ -230,6 +231,39 @@ def test_uploads_have_their_own_limit(app_with: AppFactory, user: User) -> None:
         f"/api/v1/projects/{project}/document-templates", files={"file": ("p.docx", b"PK", "application/octet-stream")}
     )
     assert template.status_code == 429
+
+
+def test_rate_limits_from_the_web_apply_without_restart(app_with: AppFactory, user: User, db: Session) -> None:
+    """ADR-018: los límites que guarda un admin llegan al login y al middleware sin reiniciar la API."""
+    client = app_with(rate_limit_login_per_minute="100", rate_limit_anonymous_per_minute="1000")
+    rules: RateLimitRules = client.app.state.rate_limit_rules  # type: ignore[attr-defined]
+    assert rules.current.anonymous == Limit(1000, 60)
+    db.add_all([
+        AppSetting(key="rate_limit_login_per_minute", value=5),
+        AppSetting(key="rate_limit_anonymous_per_minute", value=60),
+    ])  # fmt: skip
+    db.commit()
+
+    for _ in range(5):
+        do_login(client, user.username, USER_PASSWORD)
+    # La primera petición que calcula los ajustes efectivos actualiza las reglas del middleware.
+    assert rules.current.anonymous == Limit(60, 60)
+    csrf = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"username": user.username, "password": USER_PASSWORD},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert response.status_code == 429
+
+
+def test_rate_limit_rules_are_replaced_only_when_they_change(migrated: Settings) -> None:
+    rules = RateLimitRules(migrated)
+    before = rules.current
+    rules.update(migrated)
+    assert rules.current is before
+    rules.update(migrated.model_copy(update={"rate_limit_uploads_per_hour": 7}))
+    assert rules.current.uploads == Limit(7, 3600) and rules.current.api == before.api
 
 
 def test_rate_limit_can_be_disabled(app_with: AppFactory) -> None:

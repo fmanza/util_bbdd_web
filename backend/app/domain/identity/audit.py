@@ -32,6 +32,7 @@ class AuditAction:
     ROLE_DELETE: Final = "role.delete"
     SESSION_REVOKE: Final = "session.revoke"
     SESSION_POLICY_UPDATE: Final = "session.policy_update"
+    RATE_LIMITS_UPDATE: Final = "session.rate_limits_update"
     CONNECTION_CREATE: Final = "connection.create"
     CONNECTION_UPDATE: Final = "connection.update"
     CONNECTION_DELETE: Final = "connection.delete"

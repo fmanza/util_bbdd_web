@@ -19,7 +19,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import http_title, install_error_handlers, problem
 from app.core.logging import configure_logging
 from app.core.middleware import HttpMetrics, HttpMiddleware
-from app.core.ratelimit import SlidingWindowLimiter
+from app.core.ratelimit import RateLimitRules, SlidingWindowLimiter
 from app.core.security import require_secret_key
 from app.domain.uploads.files import PARQUET_CHECK_PRELOAD
 from app.integrations.util_bbdd import isolated
@@ -62,13 +62,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     install_error_handlers(app)
     limiter = SlidingWindowLimiter()
+    rate_limit_rules = RateLimitRules(settings)  # las variables; los cambios de los admins llegan con SettingsDep
     http_metrics = HttpMetrics()
     app.state.limiter = limiter
+    app.state.rate_limit_rules = rate_limit_rules
     app.state.http_metrics = http_metrics
     metrics.register_collectors(http_metrics.registry)
     # Por dentro de HttpMiddleware: sus 401/413 también llevan request_id, cabeceras, métricas y rate limit.
     app.add_middleware(UploadGuard)
-    app.add_middleware(HttpMiddleware, settings=settings, limiter=limiter, metrics=http_metrics)
+    app.add_middleware(HttpMiddleware, settings=settings, limiter=limiter, rules=rate_limit_rules, metrics=http_metrics)
     app.include_router(metrics.router)
 
     api = APIRouter(prefix="/api")

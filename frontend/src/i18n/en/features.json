@@ -254,7 +254,8 @@
         },
         "session": {
           "revoke": "Session revoked",
-          "policy_update": "Session policy changed"
+          "policy_update": "Session policy changed",
+          "rate_limits_update": "Request limits changed"
         },
         "connection": {
           "create": "Connection created",
@@ -381,6 +382,26 @@
         "login_max_attempts": "Consecutive failed attempts that lock the account (3 to 20).",
         "login_lockout_minutes": "How long the account stays locked.",
         "password_min_length": "At least 12 characters (ASVS); existing passwords are not affected."
+      },
+      "saved": "Saved: applies without a restart."
+    },
+    "rateLimits": {
+      "title": "Request limits",
+      "intro": "They curb API abuse and brute force against sign-in. Each limit starts from its UBW_* variable and applies without a restart, also to open sessions.",
+      "disabled": "Rate limiting is off (UBW_RATE_LIMIT_ENABLED=false): these limits do not apply. It can only be turned on with the variable.",
+      "fields": {
+        "rate_limit_api_per_minute": "Requests per minute with a session",
+        "rate_limit_anonymous_per_minute": "Requests per minute without a session",
+        "rate_limit_login_per_minute": "Sign-in attempts per minute",
+        "rate_limit_login_failures": "Failed sign-ins in 15 minutes",
+        "rate_limit_uploads_per_hour": "File uploads per hour"
+      },
+      "help": {
+        "rate_limit_api_per_minute": "Per session. Every screen makes several requests: no lower than 120.",
+        "rate_limit_anonymous_per_minute": "Per IP, for requests without a session (60 to 3000).",
+        "rate_limit_login_per_minute": "Per IP, successful and failed (5 to 60).",
+        "rate_limit_login_failures": "Per IP; once reached, it answers 429 until 15 minutes pass (3 to 50).",
+        "rate_limit_uploads_per_hour": "Per session: load files and document templates (10 to 1000)."
       },
       "saved": "Saved: applies without a restart."
     }

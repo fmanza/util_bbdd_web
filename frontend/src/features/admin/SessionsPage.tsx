@@ -7,6 +7,7 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatDateTime } from '../../components/format';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
+import { RateLimitsCard } from './RateLimitsCard';
 import { SessionPolicyCard } from './SessionPolicyCard';
 import { type SessionInfo, useRevokeSession, useSessions } from './useAdmin';
 
@@ -108,6 +109,7 @@ export function SessionsPage() {
         />
       )}
       <SessionPolicyCard />
+      <RateLimitsCard />
       <Modal opened={revoking !== null} onClose={close} title={t('admin.sessions.confirmTitle')}>
         {revoking && (
           <Stack>

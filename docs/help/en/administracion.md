@@ -27,6 +27,11 @@ Below, the **session and password policy**: sign-out after inactivity, maximum s
 account is locked, lockout duration and minimum password length (never below 12). Inactivity applies to every session;
 the maximum duration, to sessions started afterwards; the length, to new or changed passwords.
 
+And the **request limits**: requests per minute with and without a session, sign-in attempts per minute, failed
+sign-ins in 15 minutes and file uploads per hour. They apply without a restart, also to open sessions. Each one has a
+minimum so the application does not lock itself out and the sign-in ones a maximum so they still curb brute force. If
+rate limiting is turned off on the server, the card says so.
+
 <a id="destinos"></a>
 
 ## Allowed targets

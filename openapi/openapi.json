@@ -5281,6 +5281,149 @@
         "title": "QueryResultOut",
         "type": "object"
       },
+      "RateLimitSettingOut": {
+        "properties": {
+          "default": {
+            "description": "Valor de la variable UBW_* (el que se usa si no se cambia aquí)",
+            "title": "Default",
+            "type": "integer"
+          },
+          "overridden": {
+            "description": "Un admin lo cambió desde la web",
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Valor que se aplica",
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value",
+          "default",
+          "overridden"
+        ],
+        "title": "RateLimitSettingOut",
+        "type": "object"
+      },
+      "RateLimitsOut": {
+        "properties": {
+          "enabled": {
+            "description": "UBW_RATE_LIMIT_ENABLED: si es false, ningún límite se aplica (no se cambia desde la web)",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "rate_limit_anonymous_per_minute": {
+            "$ref": "#/components/schemas/RateLimitSettingOut",
+            "description": "Peticiones por minuto sin sesión (por IP)"
+          },
+          "rate_limit_api_per_minute": {
+            "$ref": "#/components/schemas/RateLimitSettingOut",
+            "description": "Peticiones por minuto con sesión (por sesión)"
+          },
+          "rate_limit_login_failures": {
+            "$ref": "#/components/schemas/RateLimitSettingOut",
+            "description": "Inicios de sesión fallidos en 15 minutos antes de responder 429 (por IP)"
+          },
+          "rate_limit_login_per_minute": {
+            "$ref": "#/components/schemas/RateLimitSettingOut",
+            "description": "Intentos de inicio de sesión por minuto (por IP)"
+          },
+          "rate_limit_uploads_per_hour": {
+            "$ref": "#/components/schemas/RateLimitSettingOut",
+            "description": "Subidas de ficheros por hora (por sesión)"
+          }
+        },
+        "required": [
+          "enabled",
+          "rate_limit_api_per_minute",
+          "rate_limit_anonymous_per_minute",
+          "rate_limit_login_per_minute",
+          "rate_limit_login_failures",
+          "rate_limit_uploads_per_hour"
+        ],
+        "title": "RateLimitsOut",
+        "type": "object"
+      },
+      "RateLimitsUpdate": {
+        "additionalProperties": false,
+        "description": "Un campo que no se envía no cambia; ``null`` vuelve al valor de su variable ``UBW_*``.",
+        "properties": {
+          "rate_limit_anonymous_per_minute": {
+            "anyOf": [
+              {
+                "description": "Peticiones por minuto sin sesión (por IP)",
+                "maximum": 3000.0,
+                "minimum": 60.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit Anonymous Per Minute"
+          },
+          "rate_limit_api_per_minute": {
+            "anyOf": [
+              {
+                "description": "Peticiones por minuto con sesión (por sesión)",
+                "maximum": 6000.0,
+                "minimum": 120.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit Api Per Minute"
+          },
+          "rate_limit_login_failures": {
+            "anyOf": [
+              {
+                "description": "Inicios de sesión fallidos en 15 minutos (por IP)",
+                "maximum": 50.0,
+                "minimum": 3.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit Login Failures"
+          },
+          "rate_limit_login_per_minute": {
+            "anyOf": [
+              {
+                "description": "Intentos de inicio de sesión por minuto (por IP)",
+                "maximum": 60.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit Login Per Minute"
+          },
+          "rate_limit_uploads_per_hour": {
+            "anyOf": [
+              {
+                "description": "Subidas de ficheros por hora (por sesión)",
+                "maximum": 1000.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit Uploads Per Hour"
+          }
+        },
+        "title": "RateLimitsUpdate",
+        "type": "object"
+      },
       "ReadinessCheckOut": {
         "description": "Comprobación del readiness de un motor (``readiness_catalog`` de util_bbdd 8.0.0); textos en el idioma de la\npetición.",
         "properties": {
@@ -8944,6 +9087,73 @@
           }
         },
         "summary": "Editar query nombrada",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/rate-limits": {
+      "get": {
+        "description": "Cada límite con el valor que se aplica y el de su variable ``UBW_*``.",
+        "operationId": "get_rate_limits_api_v1_admin_rate_limits_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o CSRF no válido"
+          }
+        },
+        "summary": "Límites de peticiones",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Se aplica sin reiniciar, también a las sesiones abiertas. Queda en la auditoría (``session.rate_limits_update``).",
+        "operationId": "update_rate_limits_api_v1_admin_rate_limits_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateLimitsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso o CSRF no válido"
+          },
+          "422": {
+            "description": "Valor fuera de rango"
+          }
+        },
+        "summary": "Cambiar los límites de peticiones",
         "tags": [
           "admin"
         ]

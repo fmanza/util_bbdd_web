@@ -20,6 +20,8 @@ export type UserTransfer = components['schemas']['UserTransfer'];
 export type TransferItem = components['schemas']['TransferItem'];
 export type SessionPolicy = components['schemas']['SessionPolicyOut'];
 export type SessionPolicyUpdate = components['schemas']['SessionPolicyUpdate'];
+export type RateLimits = components['schemas']['RateLimitsOut'];
+export type RateLimitsUpdate = components['schemas']['RateLimitsUpdate'];
 /** Filtros propios de la lista de usuarios (vacío = todos). */
 export interface UserFilters {
   /** Id del rol, como texto (vacío = todos). */
@@ -260,6 +262,26 @@ export function useUpdateSessionPolicy() {
     mutationFn: async (body: SessionPolicyUpdate) =>
       unwrap(await api.PATCH('/api/v1/admin/session-policy', { body })),
     onSuccess: (data) => queryClient.setQueryData(policyKey, data),
+  });
+}
+
+const rateLimitsKey = ['admin', 'rate-limits'] as const;
+
+/** Límites de peticiones administrables (ADR-018). */
+export function useRateLimits() {
+  return useQuery({
+    queryKey: rateLimitsKey,
+    queryFn: async () => unwrap(await api.GET('/api/v1/admin/rate-limits')),
+  });
+}
+
+/** Guarda los límites (`null` = volver a la variable `UBW_*`). */
+export function useUpdateRateLimits() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: RateLimitsUpdate) =>
+      unwrap(await api.PATCH('/api/v1/admin/rate-limits', { body })),
+    onSuccess: (data) => queryClient.setQueryData(rateLimitsKey, data),
   });
 }
 

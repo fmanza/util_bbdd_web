@@ -299,7 +299,7 @@ este orden: `RATE_LIMIT_*` administrable (tras la sesión `2026-12-22-ajustes-we
 - Ejecuciones programadas (cron por proyecto), después de la 1.0.
 - Tokens de API personales para lanzar ejecuciones desde CI.
 - Notificaciones al terminar una ejecución larga.
-- `RATE_LIMIT_*` administrable desde la web.
+- ~~`RATE_LIMIT_*` administrable desde la web.~~ Hecho (M6, ADR-018 enmendado).
 - Migración de `config.db` a PostgreSQL si crece la concurrencia (solo URL de SQLAlchemy + Alembic).
 
 Descartada (2026-12-22, D-13): sitio de la documentación Markdown construido con `zensical build` y servido por URL

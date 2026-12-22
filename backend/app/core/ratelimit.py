@@ -2,6 +2,9 @@
 
 Vale para un único proceso de la API (el ``web`` de Docker Compose es un solo uvicorn). Con varios procesos cada uno
 lleva su cuenta: el límite efectivo se multiplica (documentado en la guía de despliegue).
+
+Los límites se administran desde la web (ADR-018): :class:`RateLimitRules` guarda las reglas del middleware y las
+sustituye cuando cambian los ajustes efectivos.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
+from app.core.config import Settings
 from app.core.errors import AppError
 from app.i18n import Msg
 
@@ -83,3 +87,43 @@ class SlidingWindowLimiter:
         horizon = now - max(window, 3600.0)
         for key in [k for k, v in self._events.items() if not v or v[-1] <= horizon]:
             del self._events[key]
+
+
+@dataclass(frozen=True)
+class RuleSet:
+    """Reglas del middleware: peticiones con sesión, sin sesión y subidas."""
+
+    api: Limit
+    anonymous: Limit
+    uploads: Limit
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> RuleSet:
+        return cls(
+            Limit(settings.rate_limit_api_per_minute, 60),
+            Limit(settings.rate_limit_anonymous_per_minute, 60),
+            Limit(settings.rate_limit_uploads_per_hour, 3600),
+        )
+
+
+class RateLimitRules:
+    """Reglas vigentes del middleware, recargables sin reiniciar (ADR-018).
+
+    Parte de las variables ``UBW_RATE_LIMIT_*``. Cada petición que calcula los ajustes efectivos (``SettingsDep``, que
+    ya lee ``app_settings``) llama a :meth:`update`, así que un cambio de un admin se aplica sin consultas propias en la
+    ruta caliente y también en cada proceso de la API. La sustitución es una sola asignación de un objeto inmutable:
+    una petición en vuelo usa las reglas anteriores o las nuevas, nunca una mezcla.
+    """
+
+    def __init__(self, settings: Settings) -> None:
+        self._current = RuleSet.from_settings(settings)
+
+    @property
+    def current(self) -> RuleSet:
+        return self._current
+
+    def update(self, settings: Settings) -> None:
+        """Aplica los límites de ``settings`` (ajustes efectivos) si cambiaron."""
+        rules = RuleSet.from_settings(settings)
+        if rules != self._current:
+            self._current = rules

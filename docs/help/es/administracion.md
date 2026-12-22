@@ -28,6 +28,11 @@ de bloquear la cuenta, duración del bloqueo y longitud mínima de contraseña (
 para todas las sesiones; la duración máxima, para las que se inicien después; la longitud, para las contraseñas nuevas
 o cambiadas.
 
+Y los **límites de peticiones**: peticiones por minuto con sesión y sin sesión, intentos de inicio de sesión por minuto,
+inicios de sesión fallidos en 15 minutos y subidas de ficheros por hora. Se aplican sin reiniciar, también a las
+sesiones abiertas. Cada uno tiene un mínimo para no bloquear la propia aplicación y, los del inicio de sesión, un
+máximo para seguir frenando la fuerza bruta. Si el rate limiting está desactivado en el servidor, la tarjeta lo avisa.
+
 <a id="destinos"></a>
 
 ## Destinos permitidos
