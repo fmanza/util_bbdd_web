@@ -14,6 +14,9 @@ async function login(page: Page) {
   await expect(page.getByRole('button', { name: /Menú de usuario/ })).toBeVisible();
 }
 
+// La zona del navegador se fija: en UTC (el runner del CI) el campo ya vale «UTC» y escribir lo mismo no filtra la lista.
+test.use({ timezoneId: 'Europe/Madrid' });
+
 /** `HH:MM` en UTC de dentro de uno o dos minutos: siempre quedan al menos 15 s para guardar. */
 function soon(): string {
   return new Date(Date.now() + 75_000).toISOString().slice(11, 16);
