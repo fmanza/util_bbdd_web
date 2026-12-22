@@ -240,6 +240,17 @@ def _raise_for_report(report: ApplyReport) -> None:
                 f"{m['table']}.{m['column']} → {m['ref_table']}.{m['ref_column']}" for m in report.fk_mismatches
             )
             raise JobError("fk_type_mismatch", Msg("jobs.migrate.fk_blocking", pairs=pairs))
+        if report.objects:
+            first = report.objects[0]
+            raise JobError(
+                "object_invalid",
+                Msg(
+                    "jobs.migrate.object_invalid",
+                    count=len(report.objects),
+                    statement=first["statement"],
+                    error=first["error"],
+                ),
+            )
         invalid = [v["view"] for v in report.views if v["valid"] is False]
         if invalid:
             raise JobError("view_invalid", Msg("jobs.migrate.view_invalid", views=", ".join(invalid)))

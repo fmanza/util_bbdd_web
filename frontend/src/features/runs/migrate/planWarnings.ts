@@ -69,6 +69,30 @@ export const groupKey = (g: WarningGroup): string =>
   `${g.severity}|${g.category}|${g.code ?? ''}|${g.message ?? ''}`;
 
 /**
+ * Lo que la migración no puede trasladar igual (util_bbdd 9.7.0): un aviso por tabla y código, con los **elementos**
+ * afectados (índices, columnas, `CHECK`) en `proposals`, no tipos alternativos.
+ */
+export const LOSS_CODES = [
+  'CHECK_SKIPPED',
+  'GENERATED_COLUMN_FLATTENED',
+  'COLLATION_LOST',
+  'IDENTITY_SEED_LOST',
+  'ON_UPDATE_LOST',
+  'DEFAULT_EXPRESSION_SKIPPED',
+  'INDEX_PREDICATE_TRANSLATED',
+  'INDEX_PREDICATE_LOST',
+  'INDEX_METHOD_LOST',
+  'INDEX_PREFIX_LOST',
+  'INDEX_INCLUDE_LOST',
+  'TEXT_KEY_UNSUPPORTED',
+  'TIME_RANGE_REDUCED',
+] as const;
+type LossCode = (typeof LOSS_CODES)[number];
+
+const lossCode = (w: PlanWarning): LossCode | undefined =>
+  w.proposals.length > 0 ? LOSS_CODES.find((code) => code === w.code) : undefined;
+
+/**
  * Texto de un aviso en el idioma de la interfaz: los códigos que la web conoce se traducen con los datos del aviso
  * (W-5 de la ola 16); el resto, el mensaje de util_bbdd tal cual.
  *
@@ -101,10 +125,13 @@ export function warningText(t: TFunction, w: PlanWarning): string {
         : t('migrate.codes.rowSizeManual');
     return `${text} ${hint}`;
   }
+  const loss = lossCode(w);
+  if (loss) return `${t(`migrate.codes.${loss}`)}: ${w.proposals.join('; ')}`;
   return w.message;
 }
 
-/** Si `warningText` ya incluye las alternativas del aviso (no hace falta la línea «Alternativas: …»). */
+/** Si `warningText` ya incluye las `proposals` del aviso (no hace falta la línea «Alternativas: …»). */
 export const textHasProposals = (w: PlanWarning): boolean =>
   (w.code === 'ORACLE_LENGTH_EXCEEDED' && Boolean(w.source_type)) ||
-  (w.code === 'TABLE_ROW_TOO_LARGE' && Boolean(w.table));
+  (w.code === 'TABLE_ROW_TOO_LARGE' && Boolean(w.table)) ||
+  lossCode(w) !== undefined;

@@ -4000,6 +4000,18 @@ export interface components {
              * @enum {string}
              */
             mode: "dry_run" | "apply";
+            /**
+             * Objects
+             * @description Modo seco: tablas, índices y claves que el destino rechaza
+             * @default []
+             */
+            objects: components["schemas"]["RejectedObjectOut"][];
+            /**
+             * Partial
+             * @description Modo seco: no se comprobaron todos los objetos (MySQL, MariaDB y Oracle: solo reglas conocidas)
+             * @default false
+             */
+            partial: boolean;
             /** Statements */
             statements: number;
             /** Statements Hash */
@@ -4932,6 +4944,16 @@ export interface components {
             reason: ("READINESS_STATIC_ONLY" | "READINESS_NO_ENGINE" | "READINESS_NO_CONNECTION" | "READINESS_UNAVAILABLE" | "READINESS_INTERNAL_ERROR") | null;
             /** Supported */
             supported: boolean;
+        };
+        /**
+         * RejectedObjectOut
+         * @description Sentencia del plan que el destino rechaza en el modo seco (util_bbdd 9.7.0).
+         */
+        RejectedObjectOut: {
+            /** Error */
+            error: string;
+            /** Statement */
+            statement: string;
         };
         /**
          * RoleCreate

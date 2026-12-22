@@ -1532,6 +1532,9 @@
       "plan": "Ver el plan",
       "target": "Destino: {{target}}",
       "pending": "El informe estará disponible al terminar.",
+      "objects": "Objetos que el destino rechaza",
+      "dryPartialTitle": "Comprobación parcial",
+      "dryPartial": "No se han podido comprobar todos los objetos del plan en el destino. En MySQL, MariaDB y Oracle solo se revisan las reglas conocidas, porque su DDL no se puede deshacer.",
       "conflictsTitle": "El destino ya tiene objetos del plan",
       "conflicts": "Estas tablas o vistas ya existen en el destino; aplicar fallaría:",
       "views": "Validación de vistas",
@@ -1606,7 +1609,20 @@
       "TYPE_ROW_SIZE_TEXT": "{{source}} pasa a {{target}}: la fila de {{table}} no cabe en MariaDB/MySQL (error 1118). Se pierde la longitud máxima; los datos caben igual.",
       "TABLE_ROW_TOO_LARGE": "La fila de {{table}} no cabe en MariaDB/MySQL: CREATE TABLE fallará con el error 1118.",
       "rowSizeProposal": "Con «Pasar columnas a TEXT/BLOB» pasarían: {{columns}}.",
-      "rowSizeManual": "Pasa columnas a TEXT/BLOB en «Tipo por columna» o quita columnas de índices y claves."
+      "rowSizeManual": "Pasa columnas a TEXT/BLOB en «Tipo por columna» o quita columnas de índices y claves.",
+      "CHECK_SKIPPED": "Restricciones CHECK que no se crean; el destino admitirá valores que el origen rechaza",
+      "GENERATED_COLUMN_FLATTENED": "Columnas calculadas que pasan a columnas normales; el destino no recalcula su valor",
+      "COLLATION_LOST": "Columnas con intercalación propia, que toman la del destino; pueden cambiar el orden, las comparaciones y los duplicados",
+      "IDENTITY_SEED_LOST": "Autoincrementales cuyo inicio o incremento no se conserva en MySQL/MariaDB",
+      "ON_UPDATE_LOST": "Columnas que el origen actualiza sola al modificar la fila; en el destino hace falta un trigger",
+      "DEFAULT_EXPRESSION_SKIPPED": "Valores por defecto sin equivalente en el destino, omitidos",
+      "INDEX_PREDICATE_TRANSLATED": "Índices parciales con la condición reescrita para el destino; revisa mayúsculas y acentos si compara textos",
+      "INDEX_PREDICATE_LOST": "Índices parciales cuya condición no tiene equivalente en el destino",
+      "INDEX_METHOD_LOST": "Índices de un tipo especial que pasan a un índice normal",
+      "INDEX_PREFIX_LOST": "Índices sobre los primeros caracteres de una columna, que pasan a la columna entera",
+      "INDEX_INCLUDE_LOST": "Índices que pierden sus columnas INCLUDE",
+      "TEXT_KEY_UNSUPPORTED": "Claves o índices sobre un tipo que el destino no admite en ellos; su sentencia fallará. Elige un tipo con longitud en «Tipo por columna»",
+      "TIME_RANGE_REDUCED": "TIME de MySQL/MariaDB guarda hasta 838 horas y el destino, solo una hora del día; la carga falla con los valores que no caben"
     }
   },
   "dump": {

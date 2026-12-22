@@ -8,8 +8,8 @@
   ``migration_plan.json``) ya no se aplican (2.2.0).
 - ``MigrationPlan.execute`` aplica sentencia a sentencia con ``commit`` y **no es atómico** (G27): si una falla, las
   anteriores quedan y ``MigrationStatementError`` dice cuál. El modo seco comprueba el destino con ``check_target``
-  (tablas y vistas que ya existen; vistas validadas: transacción deshecha en PostgreSQL/SQL Server, solo sintaxis en
-  el resto) y cuenta las sentencias con ``execute(dry_run=True)``, sin conectar para escribir.
+  (tablas y vistas que ya existen; tablas, índices, claves y vistas creados en una transacción deshecha en
+  PostgreSQL/SQL Server; en el resto, solo reglas conocidas y sintaxis: comprobación parcial, GAPS G98) y cuenta las sentencias con ``execute(dry_run=True)``, sin conectar para escribir.
 - Progreso por sentencia y cancelación **solo entre sentencias** (util_bbdd 4.3.0, G1): ``RunProgress`` como
   ``on_progress`` y su token. Al cancelar, las sentencias ya aplicadas quedan (el DDL no se deshace) y el informe dice
   cuántas (``cancelled``).
@@ -291,6 +291,9 @@ class ApplyReport:
     statements: int
     conflicts: list[str] = field(default_factory=list)
     views: list[dict[str, Any]] = field(default_factory=list)
+    #: Tablas, índices y claves que el destino rechaza, y si no se pudieron comprobar todos (util_bbdd 9.7.0).
+    objects: list[dict[str, str]] = field(default_factory=list)
+    partial: bool = False
     fk_mismatches: list[dict[str, str]] = field(default_factory=list)
     fk_blocking: bool = False
     applied: int = 0
@@ -324,14 +327,21 @@ def restore_plan(data: Any, expected_hash: str) -> Any:
     return plan
 
 
-def _check_target(plan: Any, manager: Any, *, validate_views: bool) -> tuple[list[str], list[dict[str, Any]]]:
-    """Tablas y vistas del plan que ya existen en el destino y, si se pide, la validación de las vistas.
+def _check_target(report: ApplyReport, plan: Any, manager: Any) -> None:
+    """Anota en ``report`` las tablas y vistas del plan que ya existen y, en modo seco, lo que el destino rechaza.
 
     ``check_target`` busca en el ``pg_schema`` del plan con destino PostgreSQL (el script emite ``SET search_path``) y,
     en el resto, en el schema por defecto de la conexión.
     """
-    check = plan.check_target(manager, validate_views=validate_views)
-    return sorted({conflict.name for conflict in check.conflicts}), _view_results(list(check.views))
+    dry_run = report.mode == "dry_run"
+    check = plan.check_target(manager, validate_views=dry_run and bool(plan.views), validate_objects=dry_run)
+    report.conflicts = sorted({conflict.name for conflict in check.conflicts})
+    report.views = _view_results(list(check.views))
+    report.objects = [
+        {"statement": failure.statement, "error": _engine_message(RuntimeError(failure.error)) or ""}
+        for failure in check.objects
+    ]
+    report.partial = check.partial
 
 
 def _view_results(results: list[Any]) -> list[dict[str, Any]]:
@@ -385,9 +395,7 @@ def apply_plan(
         raise FkTypeMismatchError(str(len(report.fk_mismatches)))
     target_type, target_params = target
     with SyncDatabaseManager(target_type, target_params, use_pool=False) as target_manager:
-        report.conflicts, report.views = _check_target(
-            plan, target_manager, validate_views=mode == "dry_run" and bool(plan.views)
-        )
+        _check_target(report, plan, target_manager)
         if mode == "dry_run":
             return report
         if report.conflicts:

@@ -50,6 +50,28 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
             </Alert>
           )}
           <FkMismatches items={report.data.fk_mismatches ?? []} blocking={report.data.fk_blocking ?? false} />
+          {report.data.objects && report.data.objects.length > 0 && (
+            <Table striped withTableBorder aria-label={t('migrate.report.objects')}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>{t('migrate.report.objects')}</Table.Th>
+                  <Table.Th>{t('migrate.report.detail')}</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {report.data.objects.map((o, index) => (
+                  <Table.Tr key={index}>
+                    <Table.Td>
+                      <Text size="sm" ff="monospace">
+                        {o.statement}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>{o.error}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          )}
           {report.data.views && report.data.views.length > 0 && (
             <Table striped withTableBorder aria-label={t('migrate.report.views')}>
               <Table.Thead>
@@ -101,6 +123,11 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
                 <Text size="sm">{report.data.error}</Text>
                 <Text size="sm">{t('migrate.report.partial')}</Text>
               </Stack>
+            </Alert>
+          )}
+          {report.data.partial && (
+            <Alert color="yellow" title={t('migrate.report.dryPartialTitle')}>
+              {t('migrate.report.dryPartial')}
             </Alert>
           )}
           {mode === 'dry_run' && run.status === 'succeeded' && (

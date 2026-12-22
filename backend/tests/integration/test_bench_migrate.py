@@ -146,7 +146,7 @@ def test_view_with_a_table_name_is_a_conflict_and_a_real_partial_failure(
         assert dry.conflicts == [order[-1]]
 
         # Sin la comprobación de conflictos, la última sentencia falla y las anteriores quedan aplicadas (G27).
-        monkeypatch.setattr(migrate, "_check_target", lambda *_, **__: ([], []))
+        monkeypatch.setattr(migrate, "_check_target", lambda *_: None)
         report = _apply(target, plan, "apply", tmp_path / "apply")
         assert report.error is not None and "secreto" not in report.error
         assert report.failed_position == len(plan["statements"])

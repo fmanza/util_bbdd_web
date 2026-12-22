@@ -350,6 +350,30 @@ def test_blocked_or_fk_blocking_plans_never_reach_the_target(tmp_path: Path, mon
     target.get_sqlalchemy_engine.assert_not_called()
 
 
+def test_dry_run_reports_the_objects_the_target_rejects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from util_bbdd.metadata.model import ColumnMeta, PrimaryKeyMeta, TableMeta
+    from util_bbdd.migrate import MigrationPlanner
+
+    source = fake_manager(
+        "postgresql",
+        TableMeta("codigos", None),
+        ColumnMeta("codigos", "codigo", 1, "text", "text", nullable=False),
+        PrimaryKeyMeta("codigos", "codigos_pk", ("codigo",)),
+    )
+    plan = MigrationPlanner(source_engine="postgresql", target_engine="mysql").plan(source, "public")
+    _managers(monkeypatch, mysql=fake_manager("mysql"))
+
+    report = apply_plan(plan, ("mysql", {}), mode="dry_run", outputs_dir=tmp_path)
+
+    assert report.partial and not report.conflicts
+    assert len(report.objects) == 1 and "codigos" in report.objects[0]["statement"]
+    with pytest.raises(JobError) as failed:
+        _raise_for_report(report)
+    assert failed.value.code == "object_invalid"
+    for lang in ("es", "en"):
+        assert "codigos" in failed.value.message.render(lang)
+
+
 def test_dry_run_with_conflicts_or_invalid_views_fails() -> None:
     conflict = ApplyReport(mode="dry_run", statements_hash="h", statements=2, conflicts=["clientes"])
     invalid = ApplyReport(mode="dry_run", statements_hash="h", statements=2, views=[{"view": "v", "valid": False}])

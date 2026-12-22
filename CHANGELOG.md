@@ -5,6 +5,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+3.11.0, pendiente de publicar util_bbdd 9.7.0 (ADR-006).
+
+### Added
+
+- **El modo seco de una migración comprueba todos los objetos**: en PostgreSQL y SQL Server crea tablas, índices y claves
+  en una transacción que se deshace. En MySQL, MariaDB y Oracle revisa las reglas conocidas y avisa de que la comprobación
+  es parcial. Si el destino rechaza algo, termina en `object_invalid` y el informe lo lista.
+- **Avisos de lo que no se puede trasladar igual** (índices parciales, `CHECK`, columnas calculadas, valores por defecto,
+  intercalaciones…): uno por tabla, con la lista de elementos, en español e inglés.
+
+### Changed
+
+- Con util_bbdd 9.7.0, un índice único parcial sin equivalente en el destino no se crea y un valor por defecto sin
+  equivalente se omite, los dos con aviso. Los `CHECK` y las columnas calculadas sencillas se crean.
+- **Vuelve a planificar** si aplicar un plan anterior termina en `plan_changed`.
+- Planificar un schema con muchas vistas tarda menos.
+
+### Fixed
+
+- Con util_bbdd 9.7.0: `NUMBER(p,-s)` de Oracle conserva sus cifras, y `DEFAULT ''` y los valores por defecto con texto
+  fuera de ASCII llegan bien al destino.
+
 3.10.0, pendiente de publicar util_bbdd 9.6.0 (ADR-006).
 
 ### Added

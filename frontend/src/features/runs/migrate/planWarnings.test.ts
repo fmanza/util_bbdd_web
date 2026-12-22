@@ -4,7 +4,13 @@ import { createInstance } from 'i18next';
 
 import enFeatures from '../../../i18n/en/features.json';
 import esFeatures from '../../../i18n/es/features.json';
-import { groupWarnings, MAX_MESSAGES_PER_CATEGORY, textHasProposals, warningText } from './planWarnings';
+import {
+  groupWarnings,
+  LOSS_CODES,
+  MAX_MESSAGES_PER_CATEGORY,
+  textHasProposals,
+  warningText,
+} from './planWarnings';
 import type { PlanWarning } from './useMigrate';
 
 const warning = (table: string, message: string, extra: Partial<PlanWarning> = {}): PlanWarning => ({
@@ -149,6 +155,22 @@ describe('avisos con código', () => {
       'The row of ancha does not fit in MariaDB/MySQL: CREATE TABLE will fail with error 1118. ' +
         'Move columns to TEXT/BLOB in «Type per column» or remove columns from indexes and keys.',
     );
+  });
+
+  it('lo que la migración no traslada lista sus elementos en los dos idiomas (util_bbdd 9.7.0)', () => {
+    for (const code of LOSS_CODES) {
+      const w = warning('t', 'Mensaje de util_bbdd', {
+        column: null,
+        code,
+        proposals: ['ix_a (a)', 'ix_b (b)'],
+      });
+      for (const lang of ['es', 'en']) {
+        const text = warningText(i18n.getFixedT(lang), w);
+        expect(text).toMatch(/: ix_a \(a\); ix_b \(b\)$/);
+        expect(text).not.toContain('migrate.codes');
+      }
+      expect(textHasProposals(w)).toBe(true);
+    }
   });
 
   it('sin tipo origen o con otro código, el mensaje de util_bbdd', () => {

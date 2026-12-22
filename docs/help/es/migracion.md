@@ -80,6 +80,9 @@ columna que referencia.
 - **Resumen**: los avisos agrupados por conversión (o por código, como el de longitud hacia Oracle, que dice el tipo
   que tendría con `MAX_STRING_SIZE=EXTENDED`), con cuántos son, en cuántas tablas y sus alternativas. **Ver**
   abre *Avisos* filtrado por ese grupo.
+- Lo que no se puede trasladar igual (índices parciales, `CHECK`, columnas calculadas, valores por defecto con
+  funciones…) lleva un aviso por tabla con la lista de elementos. Un **índice único parcial** sin equivalente no se
+  crea, y un **valor por defecto** sin equivalente se omite.
 - **Avisos**: tabla con búsqueda, filtros por severidad y categoría y **CSV**.
 - **Tablas**: lista con búsqueda; al elegir una, el tipo de cada columna en origen y destino y sus avisos.
 - **Tipos elegibles** (si los hay): las columnas que admiten otro tipo destino y su selector, para replanificar.
@@ -90,7 +93,8 @@ columna que referencia.
 ## Aplicar en una base de datos destino
 
 1. Elige la conexión destino (del motor del plan y no de solo lectura) y lanza el **modo seco**: comprueba que el
-   destino no tiene esas tablas y valida las vistas, sin dejar cambios.
+   destino no tiene esas tablas y que admite las tablas, los índices, las claves y las vistas, sin dejar cambios. En
+   MySQL, MariaDB y Oracle la **comprobación es parcial**: solo se revisan las reglas conocidas.
 2. Con un modo seco correcto de la última hora, el **propietario** con el permiso *Aplicar DDL* pulsa **Aplicar**,
    confirma y escribe el alias del destino.
 

@@ -491,6 +491,38 @@ describe('informe de la aplicación', () => {
     expect(screen.queryByRole('button', { name: 'Relanzar' })).not.toBeInTheDocument();
   });
 
+  it('el modo seco lista lo que el destino rechaza y avisa si la comprobación es parcial', async () => {
+    stubEventSource();
+    stubApi({
+      ...session(ALLOWED),
+      [`GET /api/v1/runs/${DRY_ID}`]: {
+        body: {
+          ...dryRun(new Date().toISOString(), 'failed'),
+          my_role: 'owner',
+          error_code: 'object_invalid',
+        },
+      },
+      [`GET /api/v1/runs/${DRY_ID}/migration-report`]: {
+        body: {
+          mode: 'dry_run',
+          statements_hash: 'a'.repeat(64),
+          statements: 2,
+          applied: 0,
+          objects: [{ statement: 't: clave primaria (c LONGTEXT)', error: 'mysql no admite ese tipo' }],
+          partial: true,
+        },
+      },
+    });
+
+    renderRoute(`/runs/${DRY_ID}`);
+
+    const table = await screen.findByRole('table', { name: 'Objetos que el destino rechaza' });
+    expect(within(table).getByText('t: clave primaria (c LONGTEXT)')).toBeInTheDocument();
+    expect(within(table).getByText('mysql no admite ese tipo')).toBeInTheDocument();
+    expect(screen.getByText('Comprobación parcial')).toBeInTheDocument();
+    expect(screen.queryByText('Modo seco correcto')).not.toBeInTheDocument();
+  });
+
   it('dice cuántas sentencias quedaron aplicadas al cancelar', async () => {
     stubEventSource();
     stubApi({

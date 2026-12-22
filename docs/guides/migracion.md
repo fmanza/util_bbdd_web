@@ -35,7 +35,9 @@ El plan **no escribe en ninguna base de datos**. Su detalle muestra:
   **Ver** filtra por él. `ORACLE_LENGTH_EXCEEDED` (util_bbdd 9.2.0: texto o binario que no cabe en línea en Oracle) se
   muestra traducido, con el tipo emitido y, si lo hay en `proposals`, el que tendría con `MAX_STRING_SIZE=EXTENDED`.
   Desde la 3.5.0 también se traducen `TYPE_ROW_SIZE_TEXT` y `TABLE_ROW_TOO_LARGE` (util_bbdd 9.3.0, fila de
-  MariaDB/MySQL que no cabe); los bytes de la fila y el límite siguen en el mensaje de util_bbdd, en `plan.json`;
+  MariaDB/MySQL que no cabe); los bytes de la fila y el límite siguen en el mensaje de util_bbdd, en `plan.json`.
+  Desde la 3.11.0 (util_bbdd 9.7.0) también avisa de lo que la migración no puede trasladar igual, una vez por tabla y
+  con la lista de elementos: [Elementos que cambian](#elementos-que-cambian);
 - **Avisos**: tabla paginada (25 por página) con búsqueda por objeto, categoría o mensaje, filtros por severidad y
   categoría, orden por columna y **CSV** de lo filtrado o de todo. `ERROR` impide aplicar; `WARNING` e `INFO` informan
   (tipos aproximados, nombres acortados, autoincrementales…);
@@ -64,6 +66,22 @@ inexistente u omitida), el aviso `FK_TYPE_UNRESOLVED` es `ERROR` e impide aplica
 versión 1.3.0 pueden tener FK entre tipos distintos: el plan lo avisa y, con destino MariaDB o MySQL, que siempre
 rechazan esas FK, **no se puede aplicar** hasta volver a planificar.
 
+### Elementos que cambian
+
+Desde la 3.11.0 (util_bbdd 9.7.0). Lo que el destino admite se traduce; lo demás lleva un aviso, que no impide aplicar:
+
+| Elemento | Qué hace el plan |
+|---|---|
+| Índice parcial (`WHERE`) | Se traduce entre PostgreSQL y SQL Server si la condición es sencilla. Si no, un índice **único no se crea** (queda comentado en el script) y uno normal cubre toda la tabla |
+| `CHECK` y columnas calculadas | Se crean si la expresión es sencilla. Si no, el `CHECK` no se crea y la columna pasa a ser normal |
+| Valores por defecto | UUID nuevo y hora UTC usan la función del destino. Los que no tienen equivalente se **omiten** |
+| Autoincrementales | Conservan inicio e incremento; en MySQL y MariaDB, solo el inicio |
+| Índices `DESC` e `INCLUDE` | `DESC`, siempre; `INCLUDE`, en PostgreSQL y SQL Server |
+| `FULLTEXT`, `GIN`, prefijos `c(10)`… | Índice normal sobre la columna entera |
+| Intercalación de una columna | Toma la del destino |
+
+Tabla completa y códigos: guía de migración DDL de util_bbdd.
+
 ## 2. Modo seco
 
 Requisitos (si no se cumplen, el panel *Aplicar en una base de datos destino* explica por qué):
@@ -80,7 +98,10 @@ Elige la conexión destino y pulsa **Modo seco**. Sin dejar cambios, comprueba q
 - el destino **no tiene ya** tablas o vistas con los nombres de las tablas o vistas del plan;
 - las **vistas** se pueden crear (en PostgreSQL y SQL Server, creándolas en una transacción que se deshace; en el
   resto, comprobando la sintaxis);
-- no hay FK entre tipos distintos que el destino rechace.
+- no hay FK entre tipos distintos que el destino rechace;
+- desde la 3.11.0, el destino admite las **tablas, índices y claves**. En PostgreSQL y SQL Server se crean todos en una
+  transacción que se deshace. En MySQL, MariaDB y Oracle el DDL no se puede deshacer: solo se revisan las reglas
+  conocidas (tipos largos en claves e índices, tamaño de la fila) y el informe muestra **Comprobación parcial**.
 
 ## 3. Aplicar
 
@@ -112,6 +133,7 @@ tablas.
 | `target_conflict` | El destino ya tiene tablas o vistas con esos nombres | Bórralas o usa otro schema/BD destino |
 | `fk_type_mismatch` | FK entre tipos distintos con destino MariaDB/MySQL (planes anteriores a la 1.3.0) | Planifica de nuevo |
 | `view_invalid` | Una vista no se puede crear en el destino | Revisa su SQL (o usa *Copiar sin cambios*) |
+| `object_invalid` | El destino rechaza una tabla, un índice o una clave; el informe los lista | Suele ser un texto largo en una clave: elige un tipo con longitud en **Tipos elegibles** y replanifica |
 | `apply_partial` | Falló una sentencia al aplicar | Lee el informe; deshaz lo aplicado o corrige y aplica lo que falta a mano |
 | `invalid_params` «Ninguna tabla ni vista … casa con el filtro» | Los patrones no dejan nada del schema | Usa **Probar patrones** antes de lanzar |
 | `TABLE_ROW_TOO_LARGE` en el plan, error 1118 al aplicar | La fila de la tabla no cabe en MariaDB/MySQL. Es `ERROR` si supera los 65535 bytes, aunque se haya elegido `warn`; si solo supera la página de InnoDB, `warn` lo deja en `WARNING` | Planifica con *Filas que no caben* = `fit`, pasa columnas a `TEXT`/`BLOB` en *Tipo por columna* o quita columnas de índices y claves |

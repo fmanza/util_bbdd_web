@@ -80,6 +80,9 @@ type of the column it references.
 - **Summary**: the warnings grouped by conversion (or by code, like the length one towards Oracle, which says the type
   it would have with `MAX_STRING_SIZE=EXTENDED`), with how many there are, in how many tables and their alternatives.
   **View** opens *Warnings* filtered by that group.
+- What cannot be carried over as is (partial indexes, `CHECK`, computed columns, default values with functions…) has one
+  warning per table with the list of elements. A **unique partial index** with no equivalent is not created, and a
+  **default value** with no equivalent is omitted.
 - **Warnings**: table with search, filters by severity and category, and **CSV**.
 - **Tables**: list with search; choosing one shows each column's type in source and target and its warnings.
 - **Selectable types** (if any): the columns that accept another target type and their selector, to replan.
@@ -90,7 +93,8 @@ type of the column it references.
 ## Apply to a target database
 
 1. Choose the target connection (of the plan's engine and not read-only) and launch the **dry run**: it checks that
-   the target does not have those tables and validates the views, leaving no changes.
+   the target does not have those tables and that it accepts the tables, indexes, keys and views, leaving no changes.
+   In MySQL, MariaDB and Oracle the **check is partial**: only the known rules are checked.
 2. With a successful dry run from the last hour, the **owner** with the *Apply DDL* permission presses **Apply**,
    confirms and types the target alias.
 

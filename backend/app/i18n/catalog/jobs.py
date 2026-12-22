@@ -126,6 +126,9 @@ ES: Final[dict[str, str]] = {
     "jobs.migrate.fk_type_mismatch": "El plan tiene claves foráneas entre tipos distintos.",
     "jobs.migrate.target_conflict": "El destino ya tiene tablas o vistas del plan: {tables}.",
     "jobs.migrate.fk_blocking": "Claves foráneas entre tipos distintos (el destino las rechazará): {pairs}.",
+    "jobs.migrate.object_invalid": (
+        "El destino rechaza {count} sentencia(s) del plan. La primera: {statement} — {error}"
+    ),
     "jobs.migrate.view_invalid": "Vistas que no se pueden crear en el destino: {views}.",
     "jobs.migrate.cancelled": (
         "Cancelada entre sentencias: quedaron aplicadas {applied} de {statements} en el destino."
@@ -291,6 +294,9 @@ EN: Final[dict[str, str]] = {
     "jobs.migrate.fk_type_mismatch": "The plan has foreign keys between different types.",
     "jobs.migrate.target_conflict": "The target already has tables or views from the plan: {tables}.",
     "jobs.migrate.fk_blocking": "Foreign keys between different types (the target will reject them): {pairs}.",
+    "jobs.migrate.object_invalid": (
+        "The target rejects {count} statement(s) of the plan. The first one: {statement} — {error}"
+    ),
     "jobs.migrate.view_invalid": "Views that cannot be created in the target: {views}.",
     "jobs.migrate.cancelled": "Cancelled between statements: {applied} of {statements} were applied to the target.",
     "jobs.migrate.apply_partial": "Statement {position}/{statements} failed; {applied} were applied. Engine: {error}",

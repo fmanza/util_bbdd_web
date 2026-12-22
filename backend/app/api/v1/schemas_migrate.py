@@ -119,6 +119,13 @@ class ViewValidationOut(_Plan):
     error: str | None = None
 
 
+class RejectedObjectOut(_Plan):
+    """Sentencia del plan que el destino rechaza en el modo seco (util_bbdd 9.7.0)."""
+
+    statement: str
+    error: str
+
+
 class MigrationReportOut(_Plan):
     """Resultado de ``migrate_apply`` (modo seco o aplicación)."""
 
@@ -127,6 +134,13 @@ class MigrationReportOut(_Plan):
     statements: int
     conflicts: list[str] = []
     views: list[ViewValidationOut] = []
+    objects: list[RejectedObjectOut] = Field(
+        default=[], description="Modo seco: tablas, índices y claves que el destino rechaza"
+    )
+    partial: bool = Field(
+        default=False,
+        description="Modo seco: no se comprobaron todos los objetos (MySQL, MariaDB y Oracle: solo reglas conocidas)",
+    )
     fk_mismatches: list[FkMismatchOut] = []
     fk_blocking: bool = False
     applied: int = 0

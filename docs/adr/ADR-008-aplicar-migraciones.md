@@ -106,3 +106,12 @@ alias del proyecto sigue contando, por si la conexión cambia mientras se escrib
 - El 409 dice que puede ser de otro proyecto, nunca de cuál.
 - Se comparan parámetros, sin conectar: una IP y su nombre, o dos nombres DNS del mismo servidor, cuentan como destinos
   distintos. En MySQL y MariaDB cuenta la base de la conexión, no el schema elegido al lanzar.
+
+## Enmienda (2026-12-23): el modo seco comprueba todos los objetos (3.11.0)
+
+El modo seco solo validaba las vistas: un índice o una clave que el destino rechaza se descubría al aplicar, con las
+sentencias anteriores ya aplicadas. Ahora pide `check_target(validate_objects=True)` (util_bbdd 9.7.0).
+
+- PostgreSQL y SQL Server: se crea todo en una transacción que se deshace. Un rechazo termina en `object_invalid`.
+- MySQL, MariaDB y Oracle: su DDL no se puede deshacer, así que solo se revisan las reglas conocidas. El informe lleva
+  `partial` y la pantalla lo avisa, pero **permite aplicar**.

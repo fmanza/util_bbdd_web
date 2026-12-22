@@ -3952,6 +3952,21 @@
             "title": "Mode",
             "type": "string"
           },
+          "objects": {
+            "default": [],
+            "description": "Modo seco: tablas, índices y claves que el destino rechaza",
+            "items": {
+              "$ref": "#/components/schemas/RejectedObjectOut"
+            },
+            "title": "Objects",
+            "type": "array"
+          },
+          "partial": {
+            "default": false,
+            "description": "Modo seco: no se comprobaron todos los objetos (MySQL, MariaDB y Oracle: solo reglas conocidas)",
+            "title": "Partial",
+            "type": "boolean"
+          },
           "statements": {
             "title": "Statements",
             "type": "integer"
@@ -6142,6 +6157,25 @@
           "error"
         ],
         "title": "ReadinessOut",
+        "type": "object"
+      },
+      "RejectedObjectOut": {
+        "description": "Sentencia del plan que el destino rechaza en el modo seco (util_bbdd 9.7.0).",
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement",
+          "error"
+        ],
+        "title": "RejectedObjectOut",
         "type": "object"
       },
       "RoleCreate": {
