@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
-3.9.0, pendiente de publicar util_bbdd 9.5.0 (ADR-006: la web solo fija versiones publicadas).
+## [3.9.0] - 2026-12-23
 
 ### Added
 
@@ -22,12 +22,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **Una sola escritura a la vez por base de datos**, también entre proyectos y conexiones distintas (motor, servidor,
   puerto y base). Antes se comparaba el alias dentro del proyecto. El aviso no dice de qué proyecto es la otra.
 - El contador de la clave primaria solo avanza tras una carga.
+- util_bbdd 9.5.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
 
 ### Fixed
 
 - **«Copia en el servidor» del volcado, desactivada**: con origen y destino en bases distintas copiaba el destino sobre
   sí mismo y, con vaciado previo, lo dejaba sin filas. La API la rechaza y el formulario no la ofrece.
 - La vista previa de una carga fallaba si un valor no era un número en una columna numérica.
+
+### Security
+
+- `es-toolkit` 1.53.2 (dependencia de `mermaid`) por GHSA-mc5p-3gj7-h877. `mermaid` no usa la función afectada.
 
 ## [3.8.1] - 2026-12-22
 
