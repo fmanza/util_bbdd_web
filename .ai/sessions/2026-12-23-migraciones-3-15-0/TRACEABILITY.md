@@ -34,4 +34,4 @@ Veredicto: GO
 - Revisión de seguridad de crear y borrar: un hallazgo, corregido (borrar solo en la base donde se enseñó la lista).
 
 Pendientes al cierre:
-- Publicar, con autorización expresa.
+- Ninguno. Publicación de la 3.15.0 autorizada el 2026-12-23.
