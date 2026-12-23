@@ -27,7 +27,8 @@
 - **[E2E en local]**: `npm run build` compila también `e2e/`; una spec temporal con errores de tipos rompe la imagen.
 - **[tests]**: con un proceso por núcleo (32), los formularios de lanzar rozan el límite de 5 s de Vitest y a veces lo
   superan. Ya pasaba en la 3.14.0 (1 fallo en 4 pasadas); con las pruebas de listados, más (7 en 4). Aisladas tardan
-  1 s en las dos versiones. Con `--maxWorkers=8` pasa entera.
+  1 s en las dos versiones. Resuelto con `testTimeout` de 15 s y `asyncUtilTimeout` de 10 s: 10 pasadas seguidas en
+  verde. Si vuelve a fallar una espera, no es la carga: busca un fallo real.
 - **[migración]**: `fk_mismatches` solo sale de planes guardados con util_bbdd anterior a 4.3.0. V7, V8 (FK) y V9 se
   comprobaron con un plan real PostgreSQL → MySQL de 60 tablas; las FK, alterando un plan guardado.
 
