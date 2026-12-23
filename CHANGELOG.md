@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
-3.13.0, pendiente de publicar util_bbdd 9.9.0 (ADR-006).
+## [3.13.0] - 2026-12-23
 
 ### Added
 
@@ -17,6 +17,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **Los documentos incluyen por defecto** restricciones `CHECK`, detalle de los índices, triggers, secuencias y «Qué no
   incluye este documento». También al relanzar una ejecución anterior.
 - El sitio HTML abre antes «Todas las tablas y columnas» en schemas grandes.
+- util_bbdd 9.9.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
 
 ### Fixed
 
