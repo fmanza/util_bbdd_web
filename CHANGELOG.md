@@ -27,7 +27,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Con util_bbdd 9.7.0: `NUMBER(p,-s)` de Oracle conserva sus cifras, y `DEFAULT ''` y los valores por defecto con texto
   fuera de ASCII llegan bien al destino.
 
-3.10.0, pendiente de publicar util_bbdd 9.6.0 (ADR-006).
+## [3.10.0] - 2026-12-23
 
 ### Added
 
@@ -41,13 +41,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - **Una tabla que no se puede vaciar** queda en error y no se carga; antes se cargaba encima de lo que había.
 - Volcar una tabla sobre sí misma, o dos tablas a una sola, se rechaza en la vista previa con su propio mensaje.
+- util_bbdd 9.6.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
 
 ### Fixed
 
 - Con util_bbdd 9.6.0: `json`, `jsonb` e `interval` de PostgreSQL, `sql_variant` de SQL Server y `TIME` de MySQL/MariaDB
   llegan al destino sin perder datos, y las constraints que ya estaban desactivadas o sin validar vuelven a ese estado.
 
-3.9.0, pendiente de publicar util_bbdd 9.5.0 (ADR-006: la web solo fija versiones publicadas).
+## [3.9.0] - 2026-12-23
 
 ### Added
 
@@ -64,12 +65,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **Una sola escritura a la vez por base de datos**, también entre proyectos y conexiones distintas (motor, servidor,
   puerto y base). Antes se comparaba el alias dentro del proyecto. El aviso no dice de qué proyecto es la otra.
 - El contador de la clave primaria solo avanza tras una carga.
+- util_bbdd 9.5.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
 
 ### Fixed
 
 - **«Copia en el servidor» del volcado, desactivada**: con origen y destino en bases distintas copiaba el destino sobre
   sí mismo y, con vaciado previo, lo dejaba sin filas. La API la rechaza y el formulario no la ofrece.
 - La vista previa de una carga fallaba si un valor no era un número en una columna numérica.
+
+### Security
+
+- `es-toolkit` 1.53.2 (dependencia de `mermaid`) por GHSA-mc5p-3gj7-h877. `mermaid` no usa la función afectada.
 
 ## [3.8.1] - 2026-12-22
 
