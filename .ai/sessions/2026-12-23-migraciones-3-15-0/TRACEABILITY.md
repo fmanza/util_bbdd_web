@@ -27,4 +27,11 @@
   como util_bbdd. Para ese usuario `can_create` es `None`, no `False`.
 
 ## Veredicto final
-Veredicto: PENDIENTE
+Veredicto: GO
+- Backend: 1432 pruebas en verde. Frontend: 426. E2E: 26, con fallo, comprobación y borrado en MySQL real.
+- Motores reales: 108 en verde y 5 fallos anteriores a esta versión (`test_bench_explorer.py`, `ddl.value` es un diccionario
+  desde la 3.13.0).
+- Revisión de seguridad de crear y borrar: un hallazgo, corregido (borrar solo en la base donde se enseñó la lista).
+
+Pendientes al cierre:
+- Publicar, con autorización expresa.
