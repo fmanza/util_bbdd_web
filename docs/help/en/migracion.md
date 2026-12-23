@@ -16,10 +16,12 @@ Connection (Oracle, MariaDB, MySQL, SQL Server or PostgreSQL) and schema.
 
 The **target engine** (different from the source) and its options:
 
-- MariaDB/MySQL: *Charset* (`CHARACTER SET`), *Collation* (`COLLATE`), *Storage engine* (`InnoDB` by default) and
-  *INT display width* (the width of `INT` columns when coming from Oracle; 11 by default, 0 = no width).
+- MariaDB/MySQL: *Charset* (`CHARACTER SET`) and *Collation* (`COLLATE`) of the tables; empty = the database's. You can
+  set only one of them. *Storage engine* (`InnoDB` by default) and *INT display width* (the width of `INT` columns when
+  coming from Oracle; 11 by default, 0 = no width).
 - SQL Server: per-column *Collation* (empty = the database's).
-- PostgreSQL: *Target schema* (the script starts with `SET search_path`).
+- PostgreSQL: *Target schema* (the script starts with `SET search_path`) and *Collation* of the text columns (empty =
+  the database's).
 - Oracle: *Auto-increment columns* (sequence and trigger or `IDENTITY`), *VARCHAR2 length* (in characters, like the
   source, or in bytes as up to util_bbdd 9.0) and the target database *MAX_STRING_SIZE* (with `EXTENDED`, 32767, long
   text can be chosen as `VARCHAR2(32767 CHAR)` instead of `CLOB`, and binary goes to `RAW` up to 32767 bytes instead
@@ -92,11 +94,46 @@ type of the column it references.
 
 ## Apply to a target database
 
-1. Choose the target connection (of the plan's engine and not read-only) and launch the **dry run**: it checks that
-   the target does not have those tables and that it accepts the tables, indexes, keys and views, leaving no changes.
-   In MySQL, MariaDB and Oracle the **check is partial**: only the known rules are checked.
-2. With a successful dry run from the last hour, the **owner** with the *Apply DDL* permission presses **Apply**,
-   confirms and types the target alias.
+1. Choose the **target connection** (of the plan's engine and not read-only) and the **database**. The connection's one
+   is selected; in Oracle it is not chosen, because the target is the user. If it does not exist, **Create database…**
+   creates it empty and leaves it selected: it asks for the name, the charset and the collation, with the server's lists.
+2. Launch the **dry run**. It checks, leaving no changes, that the target does not have those tables and that it accepts
+   the tables, indexes, keys and views. In MySQL, MariaDB and Oracle the **check is partial**: only the known rules are
+   checked.
+3. With a successful dry run from the last hour **on that same database**, the **owner** with the *Apply DDL* permission
+   presses **Apply**, chooses what to do if something fails, confirms and types the target: the alias, or
+   `alias/database` if the database is not the connection's.
 
-Statements are applied one by one; if one fails, it stops and the report says which. It is not atomic: what was
-applied stays.
+The dry run also says:
+
+- which charset and collation the tables will get and where they come from, and whether that charset is not Unicode;
+- which keys point to **tables the target does not have**. When applying, **Do not create…** leaves them out and keeps
+  their SQL in `pendientes.sql`, to run it once they exist;
+- which text keys and indexes do not fit with that charset.
+
+<a id="fallos"></a>
+
+### If a statement fails
+
+Statements are applied one by one and it is not atomic. You choose when applying:
+
+| Option | What it does |
+|---|---|
+| **Undo** (selected when opening) | Goes on to the end to list every failure and then drops what that run created |
+| **Continue** | Goes on with the rest and lists every failure. What was created stays |
+| **Stop** | Stops at the first failure. What came before stays |
+
+The report lists each failure with its cause. **Consequence of N** marks those that come from another one: fix that one
+first.
+
+<a id="borrar"></a>
+
+## Drop what was created
+
+A failed or cancelled application that left something in the target offers **Check what would be dropped**. It shows the
+list without touching anything; from it, for one hour, **Drop…** asks you to type the target and drops.
+
+- Only what that run created is dropped. The database is never dropped.
+- A table with rows, one that is no longer as the plan created it or one another table points to **stays**, with its
+  reason.
+- Cancelling an application does not drop anything by itself.

@@ -16,10 +16,12 @@ Conexión (Oracle, MariaDB, MySQL, SQL Server o PostgreSQL) y schema.
 
 El **motor destino** (distinto del origen) y sus opciones:
 
-- MariaDB/MySQL: *Charset* (`CHARACTER SET`), *Collation* (`COLLATE`), *Motor de almacenamiento* (por defecto
-  `InnoDB`) y *Ancho de INT* (el ancho de los `INT` al venir de Oracle; por defecto 11, 0 = sin ancho).
+- MariaDB/MySQL: *Charset* (`CHARACTER SET`) y *Collation* (`COLLATE`) de las tablas; vacíos = los de la base de datos.
+  Se puede indicar solo uno. *Motor de almacenamiento* (por defecto `InnoDB`) y *Ancho de INT* (el ancho de los `INT` al
+  venir de Oracle; por defecto 11, 0 = sin ancho).
 - SQL Server: *Collation* por columna (vacío = la de la base de datos).
-- PostgreSQL: *Schema destino* (el script empieza con `SET search_path`).
+- PostgreSQL: *Schema destino* (el script empieza con `SET search_path`) y *Collation* de las columnas de texto (vacío =
+  la de la base de datos).
 - Oracle: *Autoincrementales* (secuencia y trigger o `IDENTITY`), *Longitud de VARCHAR2* (en caracteres, como el
   origen, o en bytes como hasta util_bbdd 9.0) y *MAX_STRING_SIZE* de la base de datos destino (con `EXTENDED`, 32767,
   el texto largo puede elegirse como `VARCHAR2(32767 CHAR)` en lugar de `CLOB`, y el binario va a `RAW` hasta 32767
@@ -92,10 +94,44 @@ columna que referencia.
 
 ## Aplicar en una base de datos destino
 
-1. Elige la conexión destino (del motor del plan y no de solo lectura) y lanza el **modo seco**: comprueba que el
-   destino no tiene esas tablas y que admite las tablas, los índices, las claves y las vistas, sin dejar cambios. En
-   MySQL, MariaDB y Oracle la **comprobación es parcial**: solo se revisan las reglas conocidas.
-2. Con un modo seco correcto de la última hora, el **propietario** con el permiso *Aplicar DDL* pulsa **Aplicar**,
-   confirma y escribe el alias del destino.
+1. Elige la **conexión destino** (del motor del plan y no de solo lectura) y la **base de datos**. Sale la de la
+   conexión; en Oracle no se elige, porque el destino es el usuario. Si no existe, **Crear base de datos…** la crea vacía
+   y la deja elegida: pide el nombre, el charset y la collation, con las listas del servidor.
+2. Lanza el **modo seco**. Comprueba, sin dejar cambios, que el destino no tiene esas tablas y que admite las tablas, los
+   índices, las claves y las vistas. En MySQL, MariaDB y Oracle la **comprobación es parcial**: solo se revisan las reglas
+   conocidas.
+3. Con un modo seco correcto de la última hora **sobre esa misma base**, el **propietario** con el permiso *Aplicar DDL*
+   pulsa **Aplicar**, elige qué hacer si algo falla, confirma y escribe el destino: el alias, o `alias/base` si la base
+   no es la de la conexión.
 
-Las sentencias se aplican una a una; si una falla, se para y el informe dice cuál. No es atómico: lo aplicado queda.
+El modo seco también dice:
+
+- qué charset y collation llevarán las tablas y de dónde salen, y si ese charset no es Unicode;
+- qué claves apuntan a **tablas que el destino no tiene**. Al aplicar, **No crear…** las deja fuera y guarda su SQL en
+  `pendientes.sql`, para lanzarlo cuando existan;
+- qué claves e índices de texto no caben con ese charset.
+
+<a id="fallos"></a>
+
+### Si falla una sentencia
+
+Las sentencias se aplican una a una y no es atómico. Se elige al aplicar:
+
+| Opción | Qué hace |
+|---|---|
+| **Deshacer** (elegida al abrir) | Sigue hasta el final para listar todos los fallos y después borra lo que creó esa ejecución |
+| **Continuar** | Sigue con las demás y lista todos los fallos. Lo creado queda |
+| **Parar** | Se detiene en el primer fallo. Lo anterior queda |
+
+El informe lista cada fallo con su causa. **Consecuencia de la N** marca los que vienen de otro: arregla primero ese.
+
+<a id="borrar"></a>
+
+## Borrar lo creado
+
+Una aplicación fallida o cancelada que dejó algo en el destino ofrece **Comprobar qué se borraría**. Enseña la lista sin
+tocar nada; desde ella, durante una hora, **Borrar…** pide escribir el destino y borra.
+
+- Solo se borra lo que creó esa ejecución. La base de datos no se borra nunca.
+- **Se queda**, con su motivo, una tabla con filas, una que ya no es como la creó el plan o una a la que apunta otra tabla.
+- Cancelar una aplicación no borra nada por su cuenta.

@@ -80,3 +80,4 @@
 | [2026-12-22-mejoras-opcionales](2026-12-22-mejoras-opcionales/PLAN_AUDIT_PLAN.md) | new_feature | Mejoras opcionales del ROADMAP: M1 descartada; M6 límites de peticiones (`94b4454`), M2 ejecuciones guardadas (`2bbe9e1`) y M5 notificaciones (`4e01963`) → 3.6.0; M3 ejecuciones programadas (`731241d`) → 3.7.0; M4 tokens de API (`46ea0c0`) → 3.8.0 |
 | [2026-12-22-unificacion](2026-12-22-unificacion/TRACEABILITY.md) | audit_code + version_closure | Coordinación de las sesiones del día, AUDIT_CODE de M5 con F-1/F-2 corregidos (`2869c17`) y cierre de la 3.6.0, la 3.7.0, la 3.8.0 y la 3.8.1 |
 | [2026-12-23-lectura-consistente](2026-12-23-lectura-consistente/TRACEABILITY.md) | new_feature | Volcado con lectura consistente del origen (util_bbdd 9.10.0) → 3.14.0 |
+| [2026-12-23-migraciones-3-15-0](2026-12-23-migraciones-3-15-0/TRACEABILITY.md) | new_feature | Migración: base de destino, crearla, deshacer y borrar lo creado (util_bbdd 10.0.0) → 3.15.0 |

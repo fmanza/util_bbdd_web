@@ -20,6 +20,7 @@ otra base de datos* de la lista de operaciones):
 | Filtro de tablas | Desde la 1.19.0: **Incluir** y **Excluir** (patrones) y **Probar patrones**, como en la [documentación](documentacion.md#filtro-de-tablas); se aplica a tablas y vistas, no a rutinas |
 | Tipos de datos | Desde la 2.8.0: un selector por cada tipo origen con varias traducciones posibles en el par de motores (las alternativas salen de `GET /api/v1/engines/migration/type-choices`); vacío = el tipo por defecto. Se guarda en el parámetro `type_overrides`, vale para todas las columnas de ese tipo y cada columna cambiada lleva el aviso `TYPE_OVERRIDDEN` (`INFO`). Desde la 3.3.0 (util_bbdd 9.1.0) cada alternativa trae su versión mínima del destino (`min_version`) y su conversión de valores (`value_adapters`); con *Versión del destino* (`target_version`) la API solo devuelve las que esa versión tiene |
 | Opciones de 3.3.0 | Con util_bbdd 9.1.0: *Versión del destino* (`target_version`), *NUMERIC sin precisión* de PostgreSQL (`numeric_fallback`), `NUMERIC` también en *NUMBER sin precisión*, y en destino Oracle *Longitud de VARCHAR2* (`oracle_length_semantics`: `CHAR` por defecto, `BYTE` como hasta 9.0) y *MAX_STRING_SIZE* (`oracle_max_string_size`: 4000 o 32767). **Cambio**: hacia Oracle el texto va ahora a `VARCHAR2(n CHAR)`; con `BYTE` se vuelve a `VARCHAR2(n)` |
+| Charset y collation | Desde la 3.15.0 (util_bbdd 10.0.0), **vacío = los de la base de datos** de destino, en todos los motores. **Cambio**: en MariaDB y MySQL vacío era `utf8mb4`; también cambia al relanzar un plan anterior. Se puede indicar solo el charset (la collation es la que el servidor tenga por defecto para él) o solo la collation. En PostgreSQL, *Collation* (`pg_collation`) se aplica a las columnas de texto. Los campos ofrecen valores habituales y admiten otros: el modo seco comprueba que existan |
 | Tipo por columna | Desde la 3.3.0 (util_bbdd 9.1.0, `column_overrides`): `TABLA.COLUMNA=TIPO` (o `ESQUEMA.TABLA.COLUMNA=TIPO`) separados por «;», con las alternativas del tipo origen de esa columna; gana a *Tipos de datos*. La clave se busca tal cual y, si no casa, sin distinguir mayúsculas. No admite una FK hacia otra tabla del plan (toma el tipo de la referenciada) |
 | Longitudes hacia Oracle | Desde la 3.3.1 (util_bbdd 9.1.1): `NVARCHAR` de más de 2000 caracteres, `NCHAR` de más de 1000 y `CHAR` de más de 2000 (y `CHARACTER`/`BIT` de PostgreSQL) ya no generan un tipo que Oracle rechaza (ORA-00910): pasan a `NVARCHAR2`, `VARCHAR2(n CHAR)`, `NCLOB` o `CLOB` según quepan, con un aviso `WARNING`. **Vuelve a planificar** los planes hacia Oracle con esas columnas hechos con una versión anterior: su DDL fallaba al aplicarse |
 | Tipos con util_bbdd 9.2.0 | Desde la 3.4.0. Cada alternativa dice su versión mínima y si la carga convierte los valores, también en **Tipos elegibles** (`value_adapters`). *NUMBER sin precisión* y *NUMERIC sin precisión* muestran el tipo que emite el destino (`GET /api/v1/engines/migration/fallback-choices?target=`: con MariaDB, `NUMERIC → DECIMAL(65,30)`). Hacia Oracle, `type-choices` recibe `oracle_max_string_size`: con `4000` no ofrece `VARCHAR2(32767 CHAR)` y con `32767` no ofrece las claves de texto desbordado; una elección que deja de valer al cambiar motor, versión o *MAX_STRING_SIZE* se quita con un aviso visible. Alternativas con longitud por columna: `NVARCHAR(>2000)`/`NCHAR(>2000)` de SQL Server a `VARCHAR2(n CHAR)` (en lugar de `NCLOB`, `TYPE_CHOICE_INLINE_TEXT_MAY_NOT_FIT`) y `ENUM` de MariaDB/MySQL a texto del valor más largo con `CHECK (columna IN (...))` (`TYPE_CHOICE_ENUM_CHECK`; `VARCHAR2(n CHAR) CHECK`, `VARCHAR(n) CHECK` o `NVARCHAR(n) CHECK`). El valor se envía tal cual, con `n`; la etiqueta explica qué es. Hacia Oracle el binario va a `RAW` hasta 2000 bytes con `STANDARD` y hasta 32767 con `EXTENDED` (antes `RAW(n)` sin límite para el `BINARY` de SQL Server) |
@@ -56,7 +57,7 @@ resaltada en *Artefactos*.
 
 **Filtro de tablas** (1.19.0, util_bbdd 5.9.0): el plan lleva solo las tablas y vistas que casan con los patrones.
 Una FK de una tabla del plan hacia una tabla que queda fuera se añade al final del script (aviso `FK_OUTSIDE_FILTER`):
-esa tabla **debe existir ya en el destino**. El detalle del plan muestra los patrones y la **frontera**, las tablas de
+esa tabla **debe existir ya en el destino**; si no, desde la 3.15.0 se puede [aplicar sin esa clave](#claves-a-tablas-que-faltan). El detalle del plan muestra los patrones y la **frontera**, las tablas de
 fuera unidas por FK a las del plan. Una vista del plan que lea una tabla de fuera falla en el modo seco si esa tabla no
 existe en el destino. Si no casa ninguna tabla ni vista, el plan termina con `invalid_params`.
 
@@ -90,7 +91,7 @@ Requisitos (si no se cumplen, el panel *Aplicar en una base de datos destino* ex
 - ser **propietario** del proyecto;
 - una conexión del proyecto del motor destino que **no** sea de solo lectura.
 
-Elige la conexión destino y pulsa **Modo seco**. Sin dejar cambios, comprueba que:
+Elige la conexión destino, la **base de datos** y pulsa **Modo seco**. Sin dejar cambios, comprueba que:
 
 - el plan que se aplicará es **exactamente el revisado**: desde la versión 1.3.0 se guarda completo y se aplica sin
   volver a leer el origen (los planes anteriores se vuelven a planificar y, si el origen cambió, hay que planificar
@@ -101,28 +102,87 @@ Elige la conexión destino y pulsa **Modo seco**. Sin dejar cambios, comprueba q
 - no hay FK entre tipos distintos que el destino rechace;
 - desde la 3.11.0, el destino admite las **tablas, índices y claves**. En PostgreSQL y SQL Server se crean todos en una
   transacción que se deshace. En MySQL, MariaDB y Oracle el DDL no se puede deshacer: solo se revisan las reglas
-  conocidas (tipos largos en claves e índices, tamaño de la fila) y el informe muestra **Comprobación parcial**.
+  conocidas (tipos largos en claves e índices, tamaño de la fila) y el informe muestra **Comprobación parcial**;
+- desde la 3.15.0, existen el **charset y la collation** que llevarán las tablas y caben en ellos las claves de texto. El
+  informe dice cuáles son y de dónde salen, y avisa si el charset no es Unicode;
+- desde la 3.15.0, existen las **tablas a las que apuntan las claves** del plan. Que falten no impide aplicar.
+
+### Base de datos de destino
+
+Desde la 3.15.0, con MariaDB, MySQL, PostgreSQL y SQL Server, el desplegable **Base de datos** lista las del servidor. Sale
+la de la conexión; las del sistema no aparecen. Si la lista no se puede leer, se escribe a mano. En Oracle no se elige: el
+destino es el usuario de la conexión.
+
+El modo seco vale solo para la base en la que se hizo. Si la conexión pasa a apuntar a otra, o si cambian el charset o la
+collation de la base, hay que repetirlo (`target_changed`).
+
+**Crear base de datos…** la crea vacía y la deja elegida. La pueden crear los mismos que aplican, si el usuario de la
+conexión tiene permiso en el servidor. Propone el charset y la collation del plan; si no fija ninguno, `utf8mb4` en MariaDB
+y MySQL, `UTF8` en PostgreSQL y la collation del servidor. En SQL Server el charset va dentro de la collation (las `_UTF8`
+guardan UTF-8). La creación queda en la auditoría (`database.create`), también si el servidor la rechaza.
+
+### Claves a tablas que faltan
+
+El modo seco lista las claves que apuntan a una tabla o columna que el destino no tiene, con el schema del origen. En
+MariaDB, MySQL y SQL Server avisa también si el tipo o la collation no coinciden. Al aplicar, **No crear…** (marcada) las
+deja fuera y guarda su SQL en `outputs/sql/pendientes.sql`. Sin marcar, esas sentencias fallan.
 
 ## 3. Aplicar
 
-Con un modo seco **correcto de la última hora** sobre esa conexión, **Aplicar…** abre la confirmación: marca que
-entiendes que **no es atómico** y escribe el alias de la conexión destino.
+Con un modo seco **correcto de la última hora** sobre esa conexión y esa base, **Aplicar…** abre la confirmación: elige
+qué hacer si falla una sentencia, marca que entiendes que **no es atómico** y escribe el destino (el alias, o
+`alias/base` si la base no es la de la conexión).
 
-> Las sentencias se aplican una a una. Si una falla, **las anteriores quedan aplicadas** y hay que deshacerlas a mano.
-> El informe dice qué sentencia falló, cuántas se aplicaron y el mensaje del motor.
+| Si falla una sentencia | `on_error` | Qué hace |
+|---|---|---|
+| Deshacer (elegida en la pantalla) | `undo` | Sigue con las demás, lista todos los fallos y después borra lo que creó esa ejecución |
+| Continuar | `continue` | Sigue con las demás y lista todos los fallos. Lo creado queda |
+| Parar (por defecto en la API) | `stop` | Se detiene. Lo anterior queda |
+
+Con algún fallo la ejecución termina **fallida** en los tres casos. El informe lista cada sentencia que falló con el mensaje
+del motor y, en MariaDB y MySQL, la causa que el servidor guarda aparte (`SHOW WARNINGS`). Las que fallan porque falló otra
+llevan **Consecuencia de la N**. Si no falla nada, o si se cancela, **Deshacer** no borra nada.
 
 El detalle de la aplicación tiene el informe y el rastro de auditoría (`outputs/audit/migracion.jsonl`: una línea por
 sentencia con su duración y resultado). Las aplicaciones no se relanzan: para repetir, lanza un modo seco nuevo
-desde el plan. No se puede aplicar dos veces a la vez sobre el mismo destino.
+desde el plan. No se puede escribir dos veces a la vez en la misma base, tampoco desde un volcado o una carga.
 
 Mientras se aplica, el detalle muestra el avance por sentencia («Sentencias: 3 de 12 (CREATE TABLE …)»). Una
 aplicación **en curso se puede cancelar, pero solo entre sentencias**: tras confirmarlo, termina la sentencia en
-curso y se detiene antes de la siguiente. Las ya aplicadas **quedan en el destino** (el DDL no se deshace) y el
-informe dice cuántas. La web nunca corta una sentencia a medias; solo el tiempo máximo de las ejecuciones
+curso y se detiene antes de la siguiente. Las ya aplicadas **quedan en el destino** y el informe dice cuántas; después
+se puede [borrar lo creado](#4-borrar-lo-creado). La web nunca corta una sentencia a medias; solo el tiempo máximo de las ejecuciones
 (`UBW_JOB_TIMEOUT_SECONDS`) detiene el proceso igualmente: lo aplicado hasta entonces está en `migracion.jsonl`.
 
 Con destino PostgreSQL y **Schema destino**, los conflictos se buscan en ese schema, que es donde el script crea las
 tablas.
+
+## 4. Borrar lo creado
+
+Desde la 3.15.0, una aplicación **fallida o cancelada** que dejó algo en el destino ofrece **Comprobar qué se borraría**.
+También las anteriores a la 3.15.0 y las que murieron sin escribir el informe: entonces lo aplicado se lee de
+`migracion.jsonl`. Hacen falta el permiso «Aplicar DDL», ser propietario y que la conexión no sea de solo lectura.
+
+1. La comprobación (`migrate_undo` en modo seco) lista lo que se borraría y lo que se queda, sin tocar nada.
+2. Desde ella, durante una hora, **Borrar…** pide escribir el destino y borra. Antes de cada tabla se vuelve a mirar que
+   siga vacía.
+
+Reglas, iguales que en **Deshacer**:
+
+- solo se borra lo que creó esa ejecución: vistas, tablas y, en Oracle, secuencias. Nunca con `CASCADE`;
+- la base de datos **no se borra nunca**, aunque se creara desde aquí;
+- lo que se queda lleva su motivo:
+
+| Motivo | Significa |
+|---|---|
+| `has_rows` | La tabla tiene filas |
+| `changed` | Sus columnas ya no son las del plan: alguien la cambió o la recreó |
+| `referenced` | Otra tabla que no se borra apunta a ella |
+| `missing` | Ya no existe |
+| `table_not_created` | Un índice o una clave sobre una tabla que no creó esta ejecución |
+| `in_use`, `unsupported`, `error` | La usa algo que se queda, no se sabe deshacer o el motor no dejó borrarla |
+
+No se ofrece borrar una aplicación si **otra posterior** creó las mismas tablas en esa base, ni si la conexión ya apunta a
+otra (en las anteriores a la 3.15.0, si se asoció al proyecto después).
 
 ## Errores frecuentes
 
@@ -134,7 +194,12 @@ tablas.
 | `fk_type_mismatch` | FK entre tipos distintos con destino MariaDB/MySQL (planes anteriores a la 1.3.0) | Planifica de nuevo |
 | `view_invalid` | Una vista no se puede crear en el destino | Revisa su SQL (o usa *Copiar sin cambios*) |
 | `object_invalid` | El destino rechaza una tabla, un índice o una clave; el informe los lista | Suele ser un texto largo en una clave: elige un tipo con longitud en **Tipos elegibles** y replanifica |
-| `apply_partial` | Falló una sentencia al aplicar | Lee el informe; deshaz lo aplicado o corrige y aplica lo que falta a mano |
+| `apply_partial` | Falló alguna sentencia al aplicar | Lee la causa en el informe. Usa [Borrar lo creado](#4-borrar-lo-creado), corrige y vuelve a aplicar |
+| `apply_undone` | Falló alguna sentencia con **Deshacer** | El informe dice qué falló, qué se borró y qué se quedó |
+| `target_changed` | La conexión, la base, su charset o su collation ya no son los del modo seco | Repite el modo seco |
+| `collation_missing` | El servidor no tiene ese charset o esa collation, o no van juntos | Planifica con valores que tenga |
+| `key_too_long` | Una clave de texto no cabe con ese charset (3 072 bytes en InnoDB) | Acorta la columna, usa otro charset o elige otro tipo |
+| `undo_failed` | No se pudo borrar todo | El informe dice qué queda y por qué |
 | `invalid_params` «Ninguna tabla ni vista … casa con el filtro» | Los patrones no dejan nada del schema | Usa **Probar patrones** antes de lanzar |
 | `TABLE_ROW_TOO_LARGE` en el plan, error 1118 al aplicar | La fila de la tabla no cabe en MariaDB/MySQL. Es `ERROR` si supera los 65535 bytes, aunque se haya elegido `warn`; si solo supera la página de InnoDB, `warn` lo deja en `WARNING` | Planifica con *Filas que no caben* = `fit`, pasa columnas a `TEXT`/`BLOB` en *Tipo por columna* o quita columnas de índices y claves |
 | `invalid_params` «Tipo por columna: …» | La columna no existe (o hay varias con ese nombre), es una FK hacia otra tabla del plan o el tipo no es una alternativa suya | Elige el tipo desde **Tipos elegibles** del plan |
