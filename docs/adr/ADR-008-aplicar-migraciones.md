@@ -115,3 +115,35 @@ sentencias anteriores ya aplicadas. Ahora pide `check_target(validate_objects=Tr
 - PostgreSQL y SQL Server: se crea todo en una transacción que se deshace. Un rechazo termina en `object_invalid`.
 - MySQL, MariaDB y Oracle: su DDL no se puede deshacer, así que solo se revisan las reglas conocidas. El informe lleva
   `partial` y la pantalla lo avisa, pero **permite aplicar**.
+
+## Enmienda (2026-12-23): base de destino, deshacer y borrar lo creado (3.15.0)
+
+Una migración real falló al final por dos claves a tablas que no estaban en el destino: quedaron 67 sentencias aplicadas y
+hubo que borrarlas a mano. Usa util_bbdd 10.0.0.
+
+**Base de destino.** `migrate_apply` admite `target_database` (no en Oracle). El modo seco guarda la huella del destino en su
+informe y solo vale para ella; la huella de «una sola escritura» usa la base elegida y, en un volcado o una carga hacia MySQL
+o MariaDB, el schema elegido, que allí es la base. Se confirma con `alias` o `alias/base`. Si cambian la base, el charset o la
+collation entre el modo seco y la aplicación, no se escribe nada (`target_changed`).
+
+**Crear la base.** `POST /projects/{id}/connections/{alias}/databases`, con los permisos de aplicar. Nombre limitado a
+`[A-Za-z0-9_$-]`; la sentencia la forma util_bbdd. Se audita como `database.create`, también si falla. Es la única escritura
+sin modo seco: crea una base vacía y, si existe, no la toca.
+
+**Si falla una sentencia.** `on_error`: `stop` (por defecto en la API), `continue` o `undo` (elegido en la pantalla). `undo`
+llega hasta el final, para listar todos los fallos, y después borra lo creado. No borra si no hubo fallos ni si se canceló.
+
+**Borrar lo creado.** Operación `migrate_undo`, con los mismos controles que aplicar: permiso, propietario, conexión no
+`read_only`, modo seco propio de menos de 60 minutos, destino escrito y una sola escritura por base. Todo se vuelve a
+comprobar en el worker.
+
+- Solo borra lo que creó esa ejecución, según sus posiciones aplicadas. Nunca con `CASCADE` ni la base de datos.
+- Se quedan las tablas con filas, cambiadas o referenciadas, con su motivo.
+- Se rechaza si la conexión ya apunta a otra base o si otra aplicación posterior creó las mismas tablas.
+- Solo se cancela entre objetos.
+
+**Descartado**: borrar al cancelar (quien cancela no ha pedido borrar), `DROP DATABASE` (puede tener más cosas) y usar
+`CASCADE` o desactivar las claves (borraría lo que no es del plan).
+
+Con esto, «deshacerlo es manual» de *Consecuencias* deja de ser cierto. La migración **sigue sin ser atómica**: entre el fallo
+y el borrado, el destino está a medias.

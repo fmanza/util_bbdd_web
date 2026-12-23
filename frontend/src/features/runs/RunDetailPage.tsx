@@ -30,6 +30,7 @@ import { DumpPreviewViewer } from './dump/DumpPreviewViewer';
 import { DumpResultView } from './dump/DumpResultView';
 import { MigrationReportView } from './migrate/MigrationReportView';
 import { PlanViewer } from './migrate/PlanViewer';
+import { UndoReportView } from './migrate/UndoView';
 import { useScreenHelp } from '../../help/helpContext';
 import { operationTopic } from '../../help/helpMap';
 import { RunOutputs } from './RunOutputs';
@@ -46,10 +47,17 @@ import {
 } from './useRuns';
 
 /** Operaciones que no se relanzan (la API responde 409): aplicar una migración exige un modo seco nuevo. */
-const NOT_RELAUNCHABLE = new Set(['migrate_apply', 'dump_apply', 'bulk_apply', 'dump_restore']);
+const NOT_RELAUNCHABLE = new Set([
+  'migrate_apply',
+  'migrate_undo',
+  'dump_apply',
+  'bulk_apply',
+  'dump_restore',
+]);
 /** Escrituras que en curso paran entre pasos (sentencias, lotes): se confirma antes (ADR-008/009/010). */
-const CANCEL_BETWEEN_STEPS: Record<string, 'migrate' | 'dump' | 'bulk'> = {
+const CANCEL_BETWEEN_STEPS: Record<string, 'migrate' | 'undo' | 'dump' | 'bulk'> = {
   migrate_apply: 'migrate',
+  migrate_undo: 'undo',
   dump_apply: 'dump',
   bulk_apply: 'bulk',
 };
@@ -60,6 +68,12 @@ const CANCEL_TEXTS = {
     body: 'runs.cancelApplyBody',
     keep: 'runs.keepRunning',
     stop: 'runs.cancelApply',
+  },
+  undo: {
+    title: 'runs.cancelUndoTitle',
+    body: 'runs.cancelUndoBody',
+    keep: 'runs.keepUndoing',
+    stop: 'runs.cancelUndo',
   },
   dump: {
     title: 'runs.cancelDumpTitle',
@@ -105,7 +119,7 @@ export function RunDetailPage() {
   const active = isActive(run.status);
   // Aplicar una migración, volcar o cargar datos se cancela solo entre pasos: se confirma antes.
   const stepKind =
-    run.status === 'running' && (run.operation !== 'migrate_apply' || run.params['mode'] === 'apply')
+    run.status === 'running' && (!run.operation.startsWith('migrate_') || run.params['mode'] === 'apply')
       ? CANCEL_BETWEEN_STEPS[run.operation]
       : undefined;
   const cancelTexts = CANCEL_TEXTS[stepKind ?? 'migrate'];
@@ -260,6 +274,7 @@ export function RunDetailPage() {
 
       {run.operation === 'migrate_plan' && run.status === 'succeeded' && <PlanViewer run={run} />}
       {run.operation === 'migrate_apply' && <MigrationReportView run={run} />}
+      {run.operation === 'migrate_undo' && <UndoReportView run={run} />}
       {run.operation === 'dump_preview' && run.status === 'succeeded' && <DumpPreviewViewer run={run} />}
       {run.operation === 'dump_apply' && <DumpResultView run={run} />}
       {run.operation === 'bulk_preview' && run.status === 'succeeded' && <BulkPreviewViewer run={run} />}

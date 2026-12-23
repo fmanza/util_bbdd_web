@@ -63,7 +63,67 @@ async function waitStatus(page: Page, status: string, from: string) {
   await expect(page.getByText(status, { exact: true }).first()).toBeVisible({ timeout: 120_000 });
 }
 
-test('planificar, modo seco y aplicar una migración PostgreSQL → MySQL', async ({ page }) => {
+/** Lanza un plan PostgreSQL → MySQL desde el proyecto y devuelve su URL; `include` filtra las tablas. */
+async function launchPlan(page: Page, projectUrl: string, include?: string): Promise<string> {
+  await page.goto(projectUrl);
+  await page.getByRole('tab', { name: 'Ejecuciones', exact: true }).click();
+  await page.getByRole('button', { name: 'Lanzar ejecución' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('radio', { name: 'Plan de migración DDL', exact: true }).click();
+  await dialog.getByRole('combobox', { name: 'Conexión origen' }).selectOption('origen');
+  await dialog.getByRole('textbox', { name: /^Schema origen/ }).fill('public');
+  await dialog.getByRole('combobox', { name: 'Motor destino' }).selectOption('mysql');
+  if (include) await dialog.getByLabel(/^Incluir \(patrones\)/).fill(include);
+  await dialog.getByRole('button', { name: 'Lanzar' }).click();
+  await waitStatus(page, 'Correcta', projectUrl);
+  return page.url();
+}
+
+/** 3.15.0: una clave a una tabla que falta hace fallar la aplicación; lo creado se comprueba, se confirma y se borra. */
+async function failAndDrop(page: Page, projectUrl: string) {
+  const planUrl = await launchPlan(page, projectUrl, 'ubw_e2e_pedido');
+  await page.getByRole('combobox', { name: 'Conexión destino' }).selectOption('destino');
+  await expect(page.getByRole('combobox', { name: 'Base de datos' })).toContainText(
+    'bench (la de la conexión)',
+  );
+  await page.getByRole('button', { name: 'Modo seco' }).click();
+  await waitStatus(page, 'Correcta', planUrl);
+  await expect(page.getByRole('table', { name: 'Claves a tablas que faltan' })).toContainText(
+    'ubw_e2e_cliente',
+  );
+  await expect(page.getByText(/^Las tablas llevarán utf8mb4 .*de la base de datos\.$/)).toBeVisible();
+
+  await page.goto(planUrl);
+  await page.getByRole('combobox', { name: 'Conexión destino' }).selectOption('destino');
+  await page.getByRole('button', { name: 'Aplicar…' }).click();
+  const confirm = page.getByRole('dialog');
+  await expect(confirm.getByRole('radio', { name: 'Deshacer' })).toBeChecked();
+  await confirm.getByRole('radio', { name: 'Continuar' }).check();
+  await confirm.getByRole('checkbox', { name: /^No crear la clave/ }).uncheck();
+  await confirm.getByRole('checkbox', { name: /Entiendo que no es atómico/ }).check();
+  await confirm.getByRole('textbox', { name: 'Escribe «destino» para confirmar' }).fill('destino');
+  await confirm.getByRole('button', { name: 'Aplicar ahora' }).click();
+  await waitStatus(page, 'Fallida', planUrl);
+  await expect(page.getByRole('table', { name: 'Sentencias que fallaron' })).toContainText('ubw_e2e_cliente');
+
+  const applyUrl = page.url();
+  await page.getByRole('button', { name: 'Comprobar qué se borraría' }).click();
+  await waitStatus(page, 'Correcta', applyUrl);
+  await expect(page.getByRole('table', { name: 'Objetos creados por la migración' })).toContainText(
+    'Se borraría',
+  );
+  const checkUrl = page.url();
+  await page.getByRole('button', { name: 'Borrar 1 objeto…' }).click();
+  const drop = page.getByRole('dialog');
+  await drop.getByRole('textbox').fill('destino');
+  await drop.getByRole('button', { name: 'Borrar ahora' }).click();
+  await waitStatus(page, 'Correcta', checkUrl);
+  await expect(page.getByText('Borrados: 1. Se quedan: 0.')).toBeVisible();
+}
+
+test('planificar, modo seco, fallar, borrar lo creado y aplicar una migración PostgreSQL → MySQL', async ({
+  page,
+}) => {
   // Crea tablas en un destino compartido del bench: la copia de --repeat-each chocaría con la primera.
   test.skip(test.info().repeatEachIndex > 0, 'Escribe en un destino compartido');
   test.setTimeout(300_000);
@@ -91,17 +151,10 @@ test('planificar, modo seco y aplicar una migración PostgreSQL → MySQL', asyn
   await associate(page, pg, 'postgresql', 'origen');
   await associate(page, my, 'mysql', 'destino');
 
+  await failAndDrop(page, projectUrl);
+
   // Plan.
-  await page.getByRole('tab', { name: 'Ejecuciones', exact: true }).click();
-  await page.getByRole('button', { name: 'Lanzar ejecución' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('radio', { name: 'Plan de migración DDL', exact: true }).click();
-  await dialog.getByRole('combobox', { name: 'Conexión origen' }).selectOption('origen');
-  await dialog.getByRole('textbox', { name: /^Schema origen/ }).fill('public');
-  await dialog.getByRole('combobox', { name: 'Motor destino' }).selectOption('mysql');
-  await dialog.getByRole('button', { name: 'Lanzar' }).click();
-  await waitStatus(page, 'Correcta', projectUrl);
-  const planUrl = page.url();
+  const planUrl = await launchPlan(page, projectUrl);
   await expect(page.getByText('postgresql (public) → mysql')).toBeVisible();
   await page.getByRole('tab', { name: /^Tablas/ }).click();
   await expect(page.getByRole('button', { name: /ubw_e2e_pedido/ })).toBeVisible();

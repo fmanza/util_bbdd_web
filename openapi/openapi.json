@@ -1914,6 +1914,121 @@
         "title": "CsrfToken",
         "type": "object"
       },
+      "DatabaseCollationOut": {
+        "properties": {
+          "charset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Charset al que pertenece; null = vale para cualquiera o no se separa",
+            "title": "Charset"
+          },
+          "default": {
+            "description": "La que usa el servidor para ese charset si no se indica otra",
+            "title": "Default",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "charset",
+          "default"
+        ],
+        "title": "DatabaseCollationOut",
+        "type": "object"
+      },
+      "DatabaseCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "charset": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vacío = el del servidor",
+            "title": "Charset"
+          },
+          "collation": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vacío = la del servidor",
+            "title": "Collation"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z_][A-Za-z0-9_$-]*$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DatabaseCreateIn",
+        "type": "object"
+      },
+      "DatabaseCreatedOut": {
+        "properties": {
+          "charset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El que ha quedado, leído del servidor; null en SQL Server",
+            "title": "Charset"
+          },
+          "collation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collation"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "charset",
+          "collation"
+        ],
+        "title": "DatabaseCreatedOut",
+        "type": "object"
+      },
       "DatabaseInfo": {
         "properties": {
           "charset": {
@@ -1951,6 +2066,69 @@
           }
         },
         "title": "DatabaseInfo",
+        "type": "object"
+      },
+      "DatabaseOptionsOut": {
+        "description": "Con qué se puede crear una base de datos en el servidor.",
+        "properties": {
+          "can_create": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Si el usuario de la conexión puede crear bases; null = no se sabe",
+            "title": "Can Create"
+          },
+          "charsets": {
+            "description": "Vacío en SQL Server: lo fija la collation",
+            "items": {
+              "type": "string"
+            },
+            "title": "Charsets",
+            "type": "array"
+          },
+          "collations": {
+            "items": {
+              "$ref": "#/components/schemas/DatabaseCollationOut"
+            },
+            "title": "Collations",
+            "type": "array"
+          },
+          "default_charset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Charset"
+          },
+          "default_collation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Collation"
+          }
+        },
+        "required": [
+          "can_create",
+          "charsets",
+          "collations",
+          "default_charset",
+          "default_collation"
+        ],
+        "title": "DatabaseOptionsOut",
         "type": "object"
       },
       "DdlOut": {
@@ -3498,6 +3676,44 @@
         "title": "IntSettingOut",
         "type": "object"
       },
+      "KeptObjectOut": {
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "has_rows",
+              "changed",
+              "referenced",
+              "missing",
+              "table_not_created",
+              "in_use",
+              "unsupported",
+              "error"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "reason"
+        ],
+        "title": "KeptObjectOut",
+        "type": "object"
+      },
       "KeyOut": {
         "properties": {
           "columns": {
@@ -3568,6 +3784,53 @@
           "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "LongKeyOut": {
+        "description": "Clave o índice que pasa del límite de InnoDB con el charset de las tablas (util_bbdd 10.0.0).",
+        "properties": {
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "effect": {
+            "enum": [
+              "rejected",
+              "truncated",
+              "hash"
+            ],
+            "title": "Effect",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "key",
+          "size",
+          "limit",
+          "effect"
+        ],
+        "title": "LongKeyOut",
         "type": "object"
       },
       "MarkdownPageOut": {
@@ -4001,6 +4264,18 @@
             "title": "Cancelled",
             "type": "boolean"
           },
+          "confirm_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Texto que se escribe para confirmar que se aplica aquí",
+            "title": "Confirm Text"
+          },
           "conflicts": {
             "default": [],
             "items": {
@@ -4008,6 +4283,18 @@
             },
             "title": "Conflicts",
             "type": "array"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Base de datos del destino, leída de él",
+            "title": "Database"
           },
           "error": {
             "anyOf": [
@@ -4043,6 +4330,15 @@
             ],
             "title": "Failed Statement"
           },
+          "failures": {
+            "default": [],
+            "description": "Desde la 3.15.0; antes, solo la primera",
+            "items": {
+              "$ref": "#/components/schemas/StatementFailureOut"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
           "fk_blocking": {
             "default": false,
             "title": "Fk Blocking",
@@ -4054,6 +4350,24 @@
               "$ref": "#/components/schemas/FkMismatchOut"
             },
             "title": "Fk Mismatches",
+            "type": "array"
+          },
+          "long_keys": {
+            "default": [],
+            "description": "Modo seco: claves más largas de lo que cabe",
+            "items": {
+              "$ref": "#/components/schemas/LongKeyOut"
+            },
+            "title": "Long Keys",
+            "type": "array"
+          },
+          "missing_references": {
+            "default": [],
+            "description": "Claves a tablas que faltan: se crean sin ellas con skip_missing_references",
+            "items": {
+              "$ref": "#/components/schemas/MissingReferenceOut"
+            },
+            "title": "Missing References",
             "type": "array"
           },
           "mode": {
@@ -4073,11 +4387,41 @@
             "title": "Objects",
             "type": "array"
           },
+          "on_error": {
+            "default": "stop",
+            "enum": [
+              "stop",
+              "continue",
+              "undo"
+            ],
+            "title": "On Error",
+            "type": "string"
+          },
           "partial": {
             "default": false,
             "description": "Modo seco: no se comprobaron todos los objetos (MySQL, MariaDB y Oracle: solo reglas conocidas)",
             "title": "Partial",
             "type": "boolean"
+          },
+          "schema_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Name"
+          },
+          "skipped": {
+            "default": [],
+            "description": "Claves no creadas (pendientes.sql)",
+            "items": {
+              "$ref": "#/components/schemas/SkippedStatementOut"
+            },
+            "title": "Skipped",
+            "type": "array"
           },
           "statements": {
             "title": "Statements",
@@ -4086,6 +4430,28 @@
           "statements_hash": {
             "title": "Statements Hash",
             "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextSettingsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Modo seco: charset y collation de las tablas"
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UndoOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Con on_error=undo y algún fallo: lo borrado"
           },
           "views": {
             "default": [],
@@ -4102,6 +4468,167 @@
           "statements"
         ],
         "title": "MigrationReportOut",
+        "type": "object"
+      },
+      "MigrationUndoOut": {
+        "description": "Resultado de ``migrate_undo``.",
+        "properties": {
+          "apply_run": {
+            "title": "Apply Run",
+            "type": "string"
+          },
+          "cancelled": {
+            "default": false,
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "complete": {
+            "default": false,
+            "description": "No queda nada de lo creado",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "confirm_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Texto que se escribe para confirmar el borrado",
+            "title": "Confirm Text"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database"
+          },
+          "dry_run": {
+            "description": "Solo se miró: no se borró nada",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Error del motor que interrumpió el borrado",
+            "title": "Error"
+          },
+          "kept": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/KeptObjectOut"
+            },
+            "title": "Kept",
+            "type": "array"
+          },
+          "schema_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Name"
+          },
+          "undone": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UndoneObjectOut"
+            },
+            "title": "Undone",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dry_run",
+          "apply_run"
+        ],
+        "title": "MigrationUndoOut",
+        "type": "object"
+      },
+      "MissingReferenceOut": {
+        "description": "Clave foránea que el destino no puede crear porque falta lo que referencia (util_bbdd 10.0.0).",
+        "properties": {
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "constraint": {
+            "title": "Constraint",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "table",
+              "column",
+              "type",
+              "collation"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "ref_columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Ref Columns",
+            "type": "array"
+          },
+          "ref_schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Schema de la tabla referenciada en el origen",
+            "title": "Ref Schema"
+          },
+          "ref_table": {
+            "title": "Ref Table",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "constraint",
+          "ref_table",
+          "reason"
+        ],
+        "title": "MissingReferenceOut",
         "type": "object"
       },
       "MyStorageOut": {
@@ -7841,6 +8368,28 @@
         "title": "SessionPolicyUpdate",
         "type": "object"
       },
+      "SkippedStatementOut": {
+        "properties": {
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/MissingReferenceOut"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "statement",
+          "reference"
+        ],
+        "title": "SkippedStatementOut",
+        "type": "object"
+      },
       "SqlCapabilities": {
         "description": "Si el usuario puede usar SQL libre en el proyecto y con qué conexiones.",
         "properties": {
@@ -7911,6 +8460,53 @@
           "read_only_transaction"
         ],
         "title": "SqlConnection",
+        "type": "object"
+      },
+      "StatementFailureOut": {
+        "properties": {
+          "caused_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Posición del fallo del que viene este",
+            "title": "Caused By"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Causa que el servidor guarda aparte (MariaDB y MySQL)",
+            "title": "Detail"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "statement",
+          "error"
+        ],
+        "title": "StatementFailureOut",
         "type": "object"
       },
       "StorageSettingsOut": {
@@ -8331,6 +8927,38 @@
         "title": "TableItem",
         "type": "object"
       },
+      "TargetDatabaseOut": {
+        "properties": {
+          "can_create": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Si se pueden crear tablas en ella; null = no se sabe",
+            "title": "Can Create"
+          },
+          "current": {
+            "description": "La de la conexión",
+            "title": "Current",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "current",
+          "can_create"
+        ],
+        "title": "TargetDatabaseOut",
+        "type": "object"
+      },
       "TemplateOut": {
         "description": "Plantilla Word o Excel, o mapa de trazabilidad (sin la ruta en el servidor).",
         "properties": {
@@ -8462,6 +9090,103 @@
           }
         },
         "title": "TemplateUpdate",
+        "type": "object"
+      },
+      "TextSettingsOut": {
+        "description": "Charset y collation que tendrán las tablas en el destino y de dónde salen (util_bbdd 10.0.0).",
+        "properties": {
+          "charset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charset"
+          },
+          "charset_origin": {
+            "enum": [
+              "plan",
+              "server",
+              "database"
+            ],
+            "title": "Charset Origin",
+            "type": "string"
+          },
+          "collation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collation"
+          },
+          "collation_origin": {
+            "enum": [
+              "plan",
+              "server",
+              "database"
+            ],
+            "title": "Collation Origin",
+            "type": "string"
+          },
+          "database_charset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Charset"
+          },
+          "database_collation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Collation"
+          },
+          "exists": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "false = el servidor no los tiene o no van juntos",
+            "title": "Exists"
+          },
+          "unicode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "false = hay caracteres Unicode que no caben",
+            "title": "Unicode"
+          }
+        },
+        "required": [
+          "charset_origin",
+          "collation_origin"
+        ],
+        "title": "TextSettingsOut",
         "type": "object"
       },
       "TokenCreate": {
@@ -8798,6 +9523,100 @@
           "reason"
         ],
         "title": "TypeChoiceOut",
+        "type": "object"
+      },
+      "UndoOut": {
+        "description": "Qué se borró de lo que creó una aplicación y qué se quedó, con su motivo (util_bbdd 10.0.0).",
+        "properties": {
+          "cancelled": {
+            "default": false,
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "complete": {
+            "default": false,
+            "description": "No queda nada de lo creado",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database"
+          },
+          "dry_run": {
+            "description": "Solo se miró: no se borró nada",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Error del motor que interrumpió el borrado",
+            "title": "Error"
+          },
+          "kept": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/KeptObjectOut"
+            },
+            "title": "Kept",
+            "type": "array"
+          },
+          "schema_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Name"
+          },
+          "undone": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UndoneObjectOut"
+            },
+            "title": "Undone",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dry_run"
+        ],
+        "title": "UndoOut",
+        "type": "object"
+      },
+      "UndoneObjectOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "UndoneObjectOut",
         "type": "object"
       },
       "UploadInfoOut": {
@@ -9581,7 +10400,7 @@
   },
   "info": {
     "title": "util_bbdd_web",
-    "version": "3.14.0"
+    "version": "3.15.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -13564,6 +14383,213 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/connections/{alias}/databases": {
+      "get": {
+        "description": "Bases que ve la conexión, sin las del sistema (MariaDB, MySQL, PostgreSQL y SQL Server).",
+        "operationId": "list_target_databases_api_v1_projects__project_id__connections__alias__databases_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "alias",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9_-]{1,32}$",
+              "title": "Alias",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TargetDatabaseOut"
+                  },
+                  "title": "Response List Target Databases Api V1 Projects  Project Id  Connections  Alias  Databases Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin permiso para aplicar migraciones o conexión de solo lectura"
+          },
+          "404": {
+            "description": "El proyecto o la conexión no existen, o no eres miembro"
+          },
+          "422": {
+            "description": "En ese motor no se elige la base de datos"
+          },
+          "429": {
+            "description": "Demasiadas consultas en curso"
+          },
+          "502": {
+            "description": "No se pudo consultar el servidor (código saneado)"
+          },
+          "504": {
+            "description": "El servidor no respondió a tiempo"
+          }
+        },
+        "summary": "Bases de datos del servidor destino",
+        "tags": [
+          "runs"
+        ]
+      },
+      "post": {
+        "description": "Crea la base en el servidor de la conexión y queda en la auditoría. Una que ya existe no se toca.",
+        "operationId": "create_target_database_api_v1_projects__project_id__connections__alias__databases_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "alias",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9_-]{1,32}$",
+              "title": "Alias",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatabaseCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin permiso en la aplicación o en el servidor, conexión de solo lectura o CSRF"
+          },
+          "404": {
+            "description": "El proyecto o la conexión no existen, o no eres miembro"
+          },
+          "409": {
+            "description": "La base de datos ya existe"
+          },
+          "422": {
+            "description": "Nombre, charset, collation o motor no válidos"
+          },
+          "429": {
+            "description": "Demasiadas consultas en curso"
+          },
+          "502": {
+            "description": "El servidor no la creó o no se pudo llegar a él"
+          },
+          "504": {
+            "description": "El servidor no respondió a tiempo: puede haberla creado"
+          }
+        },
+        "summary": "Crear una base de datos vacía",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/connections/{alias}/databases/options": {
+      "get": {
+        "description": "Si el usuario de la conexión puede crear bases, y los charsets y collations del servidor.",
+        "operationId": "get_database_options_api_v1_projects__project_id__connections__alias__databases_options_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "alias",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9_-]{1,32}$",
+              "title": "Alias",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin permiso para aplicar migraciones o conexión de solo lectura"
+          },
+          "404": {
+            "description": "El proyecto o la conexión no existen, o no eres miembro"
+          },
+          "422": {
+            "description": "En ese motor no se elige la base de datos"
+          },
+          "429": {
+            "description": "Demasiadas consultas en curso"
+          },
+          "502": {
+            "description": "No se pudo consultar el servidor (código saneado)"
+          },
+          "504": {
+            "description": "El servidor no respondió a tiempo"
+          }
+        },
+        "summary": "Con qué se puede crear una base de datos",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/connections/{alias}/sql": {
       "post": {
         "description": "Consulta de lectura sobre una conexión ``read_only`` del proyecto, con límite de filas y timeout. Se audita.",
@@ -16549,7 +17575,7 @@
     },
     "/api/v1/runs/{run_id}/migration-report": {
       "get": {
-        "description": "Conflictos, validación de vistas y sentencias aplicadas de una ``migrate_apply`` (también si falló).",
+        "description": "Conflictos, claves a tablas que faltan, sentencias aplicadas y fallidas de una ``migrate_apply`` (también si\nfalló).",
         "operationId": "get_migration_report_api_v1_runs__run_id__migration_report_get",
         "parameters": [
           {
@@ -16758,6 +17784,55 @@
           }
         },
         "summary": "Sitio HTML generado (URL firmada)",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/undo-report": {
+      "get": {
+        "description": "Objetos que borró (o borraría) una ``migrate_undo`` y los que se quedan, con su motivo.",
+        "operationId": "get_undo_report_api_v1_runs__run_id__undo_report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationUndoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "404": {
+            "description": "No existe o no eres miembro del proyecto"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Informe de borrar lo creado por una migración",
         "tags": [
           "runs"
         ]

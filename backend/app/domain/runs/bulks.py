@@ -139,7 +139,7 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
         raise params_error("accept_non_atomic", Msg("runs.bulk.accept_non_atomic"))
     if preview_run.params.get("disable_indexes") and not params.get("accept_index_ddl"):
         raise params_error("accept_index_ddl", Msg("runs.bulk.accept_index_ddl"))
-    check_no_write(db, link, settings, Msg("runs.write_in_progress"))
+    check_no_write(db, link, settings, Msg("runs.write_in_progress"), schema=preview_run.params.get("target_schema"))
 
 
 def plan_atomic(preview: dict[str, Any]) -> bool:

@@ -110,6 +110,7 @@ ISOLATED_PRELOAD: Final = (
     "app.integrations.util_bbdd.probe",
     "app.integrations.util_bbdd.metadata",
     "app.integrations.util_bbdd.sql",
+    "app.integrations.util_bbdd.databases",
 )
 
 _lock = threading.Lock()

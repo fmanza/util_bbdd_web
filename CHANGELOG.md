@@ -26,6 +26,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - En móvil, una tabla dentro de un aviso ya no lo ensancha: antes se cortaban el texto y las páginas.
 
+## [3.15.0] - 2026-12-23
+
+### Added
+
+- **Migración: elegir la base de datos de destino**, no solo la conexión (MariaDB, MySQL, PostgreSQL y SQL Server), y
+  **crearla** desde la propia pantalla con su charset y su collation.
+- **Migración: qué hacer si falla una sentencia**: deshacer (elegido en la pantalla), continuar o parar. El informe lista
+  todos los fallos con su causa y marca los que son consecuencia de otro.
+- **Borrar lo creado** por una migración fallida o cancelada, también de versiones anteriores: enseña la lista, pide
+  confirmación y no borra tablas con filas, cambiadas o referenciadas.
+- **Claves a tablas que el destino no tiene**: el modo seco las lista y se puede aplicar sin ellas; su SQL queda en
+  `pendientes.sql`.
+- **Modo seco**: dice qué charset y collation llevarán las tablas y avisa de los que no existen, no son Unicode o no dejan
+  sitio a una clave.
+- *Collation* de las columnas de texto con destino PostgreSQL.
+- API: `GET` y `POST /projects/{id}/connections/{alias}/databases`, `GET …/databases/options`, `GET /runs/{id}/undo-report`,
+  operación `migrate_undo` y parámetros `target_database`, `on_error` y `skip_missing_references` de `migrate_apply`.
+
+### Changed
+
+- **Con destino MariaDB o MySQL, el charset vacío ya no es `utf8mb4`**: las tablas toman el charset y la collation de la base
+  de datos. También al relanzar un plan anterior. Para seguir como antes, escribe `utf8mb4` en *Charset*.
+- **Repite el modo seco** después de actualizar: los hechos con una versión anterior no sirven para aplicar.
+- Una sola escritura por base real: en MySQL y MariaDB, un volcado o una carga hacia otro schema cuenta como esa base.
+- util_bbdd 10.0.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
+
 ## [3.14.0] - 2026-12-23
 
 ### Added

@@ -6,6 +6,15 @@ import { isApiError } from '../../../api/client';
 import { ErrorAlert } from '../../../components/ErrorAlert';
 import { isActive, type RunDetail } from '../useRuns';
 import { FkMismatches } from './PlanViewer';
+import {
+  Failures,
+  LongKeys,
+  MissingReferences,
+  SkippedKeys,
+  TextSettings,
+  UndoObjects,
+} from './ReportChecks';
+import { UndoLauncher } from './UndoView';
 import { useMigrationReport } from './useMigrate';
 import { ResultSection } from '../results/ResultSection';
 import { operationTopic } from '../../../help/helpMap';
@@ -17,6 +26,12 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
   const report = useMigrationReport(run.id, finished);
   const mode = String(run.params['mode']);
   const planId = String(run.params['plan_run']);
+  // Sin informe (murió antes de escribirlo) también se ofrece borrar: la API mira qué llegó a crear.
+  const noReport = report.isError && isApiError(report.error, 404);
+  const canUndo =
+    mode === 'apply' &&
+    (run.status === 'failed' || run.status === 'cancelled') &&
+    (noReport || (report.data !== undefined && report.data.applied > 0 && !report.data.undo?.complete));
 
   return (
     <ResultSection
@@ -29,14 +44,18 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
         </Anchor>
       }
     >
-      <Text size="sm">{t('migrate.report.target', { target: String(run.params['target_connection']) })}</Text>
+      <Text size="sm">
+        {t('migrate.report.target', {
+          target: report.data?.confirm_text ?? String(run.params['target_connection']),
+        })}
+      </Text>
       {!finished && (
         <Text size="sm" c="dimmed">
           {t('migrate.report.pending')}
         </Text>
       )}
       {report.isPending && finished && <Loader size="sm" aria-label={t('common.loading')} />}
-      {report.isError && !isApiError(report.error, 404) && <ErrorAlert error={report.error} />}
+      {report.isError && !noReport && <ErrorAlert error={report.error} />}
       {report.data && (
         <Stack>
           {report.data.conflicts && report.data.conflicts.length > 0 && (
@@ -49,6 +68,9 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
               </List>
             </Alert>
           )}
+          {report.data.text && <TextSettings text={report.data.text} />}
+          {mode === 'dry_run' && <MissingReferences items={report.data.missing_references} />}
+          <LongKeys items={report.data.long_keys} />
           <FkMismatches items={report.data.fk_mismatches ?? []} blocking={report.data.fk_blocking ?? false} />
           {report.data.objects && report.data.objects.length > 0 && (
             <Table striped withTableBorder aria-label={t('migrate.report.objects')}>
@@ -109,7 +131,7 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
               })}
             </Alert>
           )}
-          {report.data.error && (
+          {report.data.failures.length === 0 && report.data.error && (
             <Alert
               color="red"
               title={t('migrate.report.failedTitle', { n: report.data.failed_position ?? '?' })}
@@ -125,6 +147,16 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
               </Stack>
             </Alert>
           )}
+          <Failures items={report.data.failures} />
+          <SkippedKeys items={report.data.skipped} />
+          {report.data.undo && (
+            <Alert
+              color={report.data.undo.complete ? 'green' : 'orange'}
+              title={t(`migrate.report.undo.${report.data.undo.complete ? 'complete' : 'partial'}`)}
+            >
+              <UndoObjects report={report.data.undo} />
+            </Alert>
+          )}
           {report.data.partial && (
             <Alert color="yellow" title={t('migrate.report.dryPartialTitle')}>
               {t('migrate.report.dryPartial')}
@@ -137,6 +169,7 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
           )}
         </Stack>
       )}
+      {canUndo && <UndoLauncher run={run} />}
     </ResultSection>
   );
 }

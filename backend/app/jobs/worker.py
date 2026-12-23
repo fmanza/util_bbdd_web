@@ -65,7 +65,7 @@ COOPERATIVE_CANCEL_GRACE: Final = 60.0
 #: Operaciones que solo paran por sí mismas: al cancelarlas el worker **nunca** termina el subproceso (cortaría una
 #: sentencia DDL o un lote a medias y, en un volcado, dejaría constraints desactivadas); solo el ``job_timeout`` y el
 #: tope de memoria por job lo hacen (ADR-008, ADR-009, ADR-010, ADR-018), con la restauración de ``_restore_after``.
-CANCEL_BETWEEN_STEPS_ONLY: Final = frozenset({"migrate_apply", "dump_apply", "bulk_apply"})
+CANCEL_BETWEEN_STEPS_ONLY: Final = frozenset({"migrate_apply", "migrate_undo", "dump_apply", "bulk_apply"})
 #: Módulos que el servidor ``forkserver`` importa una sola vez (W-12, ADR-002); con ellos llegan util_bbdd, pandas y
 #: SQLAlchemy. Medido el 2026-12-21: cada job arranca en 0,05-0,08 s en vez de 2,5 s, y su memoria propia (PSS) baja de
 #: 160 a 70 MB. Importarlos no debe abrir conexiones ni hilos: el servidor hace ``fork`` de sí mismo para cada job

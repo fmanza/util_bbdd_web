@@ -73,6 +73,7 @@ export const OPERATION_HELP: Readonly<Record<string, string>> = {
   compare: 'comparacion',
   migrate_plan: 'migracion',
   migrate_apply: 'migracion',
+  migrate_undo: 'migracion',
   dump_preview: 'volcado',
   dump_apply: 'volcado',
   dump_restore: 'volcado',
@@ -84,6 +85,7 @@ export const OPERATION_HELP: Readonly<Record<string, string>> = {
 const RESULT_ANCHOR: Readonly<Record<string, string>> = {
   noop: 'detalle',
   migrate_apply: 'aplicar',
+  migrate_undo: 'borrar',
   dump_apply: 'volcar',
   dump_restore: 'volcar',
   bulk_apply: 'cargar',

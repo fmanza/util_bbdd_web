@@ -77,8 +77,10 @@ class JobContext:
         with new_session() as db:
             return bool(db.scalar(select(Run.cancel_requested).where(Run.id == self.run_id)))
 
-    def connection_params(self, alias: str) -> tuple[str, dict[str, Any]]:
+    def connection_params(self, alias: str, database: str | None = None) -> tuple[str, dict[str, Any]]:
         """``(db_type, conn_params)`` de la conexión del proyecto con ``alias``: secreto descifrado y allowlist aplicada.
+
+        ``database``: otra base del mismo servidor, en lugar de la de la conexión.
 
         Raises:
             JobError: Alias desconocido o destino no utilizable (código saneado).
@@ -99,7 +101,7 @@ class JobContext:
         if prepared.conn_params is None:
             code = prepared.error_code or "unknown"
             raise JobError(code, ERROR_MESSAGES.get(code, ERROR_MESSAGES["unknown"]))
-        return db_type, prepared.conn_params
+        return db_type, prepared.conn_params if database is None else {**prepared.conn_params, "database": database}
 
     def test_connection(self, alias: str) -> tuple[str, str | None]:
         """Prueba la conexión del proyecto con ``alias`` (allowlist incluida).

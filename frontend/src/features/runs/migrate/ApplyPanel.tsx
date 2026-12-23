@@ -1,17 +1,4 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Checkbox,
-  Group,
-  Modal,
-  NativeSelect,
-  Stack,
-  Table,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { Anchor, Button, Group, NativeSelect, Stack, Table, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -22,56 +9,26 @@ import { can, useMe } from '../../auth/useAuth';
 import { useProjectConnections } from '../../projects/useProjects';
 import { RunStatusBadge } from '../RunStatusBadge';
 import { type RunDetail, useLaunchRun } from '../useRuns';
-import { type MigrationPlan, usableDryRun, usePlanApplications } from './useMigrate';
+import { type ApplyChoices, ConfirmApply } from './ConfirmApply';
+import { DATABASE_ENGINES, type PlanText } from './databaseText';
+import { TargetDatabase } from './TargetDatabase';
+import { type MigrationPlan, usableDryRun, useMigrationReport, usePlanApplications } from './useMigrate';
 
-function ConfirmApply({
-  alias,
-  opened,
-  pending,
-  error,
-  onClose,
-  onConfirm,
-}: {
-  alias: string;
-  opened: boolean;
-  pending: boolean;
-  error: unknown;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  const { t } = useTranslation();
-  const [understood, setUnderstood] = useState(false);
-  const [typed, setTyped] = useState('');
-  const ready = understood && typed === alias;
-  return (
-    <Modal opened={opened} onClose={onClose} title={t('migrate.apply.confirmTitle')}>
-      <Stack>
-        {error !== null && <ErrorAlert error={error} />}
-        <Alert color="red" title={t('migrate.apply.notAtomicTitle')}>
-          {t('migrate.apply.notAtomic', { alias })}
-        </Alert>
-        <Checkbox
-          label={t('migrate.apply.understand')}
-          checked={understood}
-          onChange={(event) => setUnderstood(event.currentTarget.checked)}
-        />
-        <TextInput
-          label={t('migrate.apply.typeAlias', { alias })}
-          value={typed}
-          onChange={(event) => setTyped(event.currentTarget.value)}
-          autoComplete="off"
-        />
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button color="red" disabled={!ready} loading={pending} onClick={onConfirm}>
-            {t('migrate.apply.submit')}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
-  );
+/** Conexión y, si no es la suya, base de una aplicación o un modo seco. */
+function targetName(run: Pick<RunDetail, 'params'>): string {
+  const database = run.params['target_database'];
+  const alias = String(run.params['target_connection']);
+  return typeof database === 'string' && database ? `${alias}/${database}` : alias;
+}
+
+const text = (value: unknown) => (typeof value === 'string' && value ? value : null);
+
+/** Charset y collation que el plan fija para las tablas del destino (parámetros con los que se generó). */
+function planText(params: RunDetail['params']): PlanText {
+  return {
+    charset: text(params['charset']),
+    collation: text(params['collation'] ?? params['sql_server_collation'] ?? params['pg_collation']),
+  };
 }
 
 /**
@@ -86,6 +43,7 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
   const applications = usePlanApplications(run.project_id, run.id);
   const launch = useLaunchRun(run.project_id);
   const [target, setTarget] = useState('');
+  const [database, setDatabase] = useState('');
   const [confirming, setConfirming] = useState(false);
 
   const allowed = can(me, 'ddl.apply') && run.my_role === 'owner';
@@ -93,9 +51,12 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
   const eligible = (connections.data ?? []).filter((c) => c.db_type === plan.target_engine && !c.read_only);
   // Referencia de «ahora»: la última consulta del historial (se refresca sola; la API comprueba la hora real).
   const now = applications.dataUpdatedAt;
-  const dryRun = (applications.data ?? []).find((a) => target && usableDryRun(a, target, now));
+  const dryRun = (applications.data ?? []).find((a) => target && usableDryRun(a, target, database, now));
+  // El informe del modo seco dice qué texto confirma ese destino y qué claves apuntan a tablas que no están.
+  const report = useMigrationReport(dryRun?.id ?? '', dryRun !== undefined);
+  const confirmText = report.data?.confirm_text ?? (database ? `${target}/${database}` : target);
 
-  const submit = (mode: 'dry_run' | 'apply') =>
+  const submit = (mode: 'dry_run' | 'apply', choices?: ApplyChoices) =>
     launch.mutate(
       {
         operation: 'migrate_apply',
@@ -103,7 +64,15 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
           plan_run: run.id,
           target_connection: target,
           mode,
-          ...(mode === 'apply' ? { dry_run_run: dryRun?.id ?? null, confirm: target } : {}),
+          ...(database ? { target_database: database } : {}),
+          ...(choices
+            ? {
+                dry_run_run: dryRun?.id ?? null,
+                confirm: confirmText,
+                on_error: choices.onError,
+                skip_missing_references: choices.skipMissing,
+              }
+            : {}),
         },
       },
       { onSuccess: (created) => void navigate(`/runs/${created.id}`) },
@@ -130,12 +99,26 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
           <NativeSelect
             label={t('migrate.apply.target')}
             value={target}
-            onChange={(event) => setTarget(event.currentTarget.value)}
+            onChange={(event) => {
+              setTarget(event.currentTarget.value);
+              setDatabase('');
+            }}
             data={[
               { value: '', label: t('migrate.apply.chooseTarget') },
               ...eligible.map((c) => ({ value: c.alias, label: `${c.alias} · ${c.connection_name}` })),
             ]}
           />
+          {target && DATABASE_ENGINES.includes(plan.target_engine) && (
+            <TargetDatabase
+              key={target}
+              projectId={run.project_id}
+              alias={target}
+              engine={plan.target_engine}
+              value={database}
+              onChange={setDatabase}
+              planText={planText(run.params)}
+            />
+          )}
           <Text size="sm" c="dimmed">
             {t('migrate.apply.steps')}
           </Text>
@@ -148,7 +131,7 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
             >
               {t('migrate.apply.dryRun')}
             </Button>
-            <Button color="red" disabled={!dryRun} onClick={() => setConfirming(true)}>
+            <Button color="red" disabled={!dryRun || report.isPending} onClick={() => setConfirming(true)}>
               {t('migrate.apply.open')}
             </Button>
           </Group>
@@ -158,8 +141,9 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
             </Text>
           )}
           <ConfirmApply
-            key={target}
-            alias={target}
+            key={dryRun?.id ?? 'none'}
+            confirmText={confirmText}
+            missing={report.data?.missing_references.length ?? 0}
             opened={confirming}
             pending={launch.isPending}
             error={confirming && launch.isError ? launch.error : null}
@@ -167,7 +151,7 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
               setConfirming(false);
               launch.reset();
             }}
-            onConfirm={() => submit('apply')}
+            onConfirm={(choices) => submit('apply', choices)}
           />
         </Stack>
       )}
@@ -189,7 +173,7 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
                     {t(`migrate.apply.modes.${String(a.params['mode'])}`)}
                   </Anchor>
                 </Table.Td>
-                <Table.Td>{String(a.params['target_connection'])}</Table.Td>
+                <Table.Td>{targetName(a)}</Table.Td>
                 <Table.Td>{formatDateTime(a.created_at)}</Table.Td>
                 <Table.Td>
                   <RunStatusBadge status={a.status} />

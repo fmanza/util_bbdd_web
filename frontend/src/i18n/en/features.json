@@ -332,6 +332,9 @@
           "create": "API token created",
           "revoke": "API token revoked",
           "revoke_all": "A user's API tokens revoked"
+        },
+        "database": {
+          "create": "Database created"
         }
       },
       "search": "Search by action, actor, target or IP"
@@ -823,7 +826,8 @@
         "table_include": "Include (patterns)",
         "table_exclude": "Exclude (patterns)",
         "type_overrides": "Data types",
-        "column_overrides": "Type per column"
+        "column_overrides": "Type per column",
+        "pg_collation": "Collation"
       },
       "dump_preview": {
         "source_connection": "Source connection",
@@ -896,7 +900,16 @@
         "target_connection": "Target connection",
         "mode": "Mode",
         "dry_run_run": "Previous dry run",
-        "confirm": "Confirmation (typed alias)"
+        "confirm": "Confirmation (target typed)",
+        "target_database": "Database (if not the connection's)",
+        "on_error": "If a statement fails",
+        "skip_missing_references": "Do not create keys to missing tables"
+      },
+      "migrate_undo": {
+        "apply_run": "Application",
+        "mode": "Mode",
+        "dry_run_run": "Previous check",
+        "confirm": "Confirmation (target typed)"
       }
     },
     "filterSummary": {
@@ -1161,7 +1174,10 @@
       "update": "Update",
       "delete": "Delete",
       "dry_run": "Dry run",
-      "apply": "Apply"
+      "apply": "Apply",
+      "stop": "Stop",
+      "continue": "Continue",
+      "undo": "Undo"
     },
     "outputs": {
       "openSite": "Open in a new tab",
@@ -1219,7 +1235,7 @@
       "graphPage": "Page {{page}} of {{total}}"
     },
     "cancelApplyTitle": "Cancel the application",
-    "cancelApplyBody": "The application will stop before the next statement. Statements already applied remain in the target (DDL is not rolled back) and the report will say how many.",
+    "cancelApplyBody": "The application will stop before the next statement. Statements already applied remain in the target and the report will say how many; afterwards you can drop what was created.",
     "cancelApply": "Cancel between statements",
     "keepRunning": "Keep applying",
     "cancelDumpTitle": "Cancel the data dump",
@@ -1302,7 +1318,11 @@
       "columnLength": "{{type}} · n = column length",
       "enumCheck": "{{type}} · n = longest value; only accepts the ENUM values"
     },
-    "scheduledBy": "Launched by schedule"
+    "scheduledBy": "Launched by schedule",
+    "cancelUndoTitle": "Cancel the drop",
+    "cancelUndoBody": "The drop will stop before the next object. What has already been dropped does not come back, and the report will say what remains.",
+    "cancelUndo": "Cancel between objects",
+    "keepUndoing": "Keep dropping"
   },
   "explorer": {
     "open": "Explore",
@@ -1555,13 +1575,13 @@
       "noTargets": "The project has no {{engine}} connections that are not read-only.",
       "target": "Target connection",
       "chooseTarget": "Choose the connection…",
-      "steps": "Dry run first: it checks that exactly the reviewed plan will be applied, that the target does not already have those tables or views, and validates the views, without leaving any changes. With a successful dry run from the last hour, you can apply.",
+      "steps": "Dry run first: it checks that exactly the reviewed plan will be applied, that the target does not already have those tables or views, which missing tables its keys point to, and which charset and collation the tables will get, without leaving any changes. With a successful dry run from the last hour on that same database, you can apply.",
       "dryRun": "Dry run",
       "open": "Apply…",
-      "needsDryRun": "Launch a successful dry run on this connection to be able to apply.",
+      "needsDryRun": "Launch a successful dry run on this connection and database to be able to apply.",
       "confirmTitle": "Apply the migration",
       "notAtomicTitle": "Not atomic",
-      "notAtomic": "Statements are applied one by one in “{{alias}}”. If one fails, the previous ones remain applied and will have to be undone manually.",
+      "notAtomic": "Statements are applied one by one in “{{alias}}” and the engine does not roll them back by itself. Choose what to do if one fails.",
       "understand": "I understand it is not atomic and I have reviewed the plan",
       "typeAlias": "Type “{{alias}}” to confirm",
       "submit": "Apply now",
@@ -1570,7 +1590,25 @@
       "modes": {
         "dry_run": "Dry run",
         "apply": "Application"
-      }
+      },
+      "onError": "If a statement fails",
+      "onErrorOptions": {
+        "undo": {
+          "label": "Undo",
+          "hint": "Goes on to the end to list every failure and then drops what this run created. It does not drop tables with rows or changed ones."
+        },
+        "continue": {
+          "label": "Continue",
+          "hint": "Goes on with the rest and lists every failure at the end. What was created remains."
+        },
+        "stop": {
+          "label": "Stop",
+          "hint": "Stops at the first failure. What came before remains."
+        }
+      },
+      "skipMissing_one": "Do not create the key that points to a missing table",
+      "skipMissing_other": "Do not create the {{count}} keys that point to missing tables",
+      "skipMissingHint": "Their SQL is kept in “pendientes.sql” to run it once they exist. If unticked, those statements will fail."
     },
     "report": {
       "title": {
@@ -1600,7 +1638,59 @@
       "cancelledTitle": "Cancelled between statements",
       "cancelled": "{{applied}} of {{total}} statements were applied before cancelling; they remain in the target.",
       "dryOkTitle": "Dry run succeeded",
-      "dryOk": "It can be applied from the plan during the next hour."
+      "dryOk": "It can be applied from the plan during the next hour.",
+      "text": {
+        "plan": "The tables will get {{text}}, set in the plan.",
+        "database": "The tables will get {{text}}, from the database.",
+        "server": "The tables will get {{text}}, which the server sets for what the plan chose.",
+        "missingTitle": "The server does not have that charset or collation",
+        "missing": "They do not exist or do not go together: the tables would not be created. Generate another plan with values the server has.",
+        "notUnicodeTitle": "The charset is not Unicode",
+        "notUnicode": "When loading the data, characters it does not have (for example emojis or other alphabets) will be rejected."
+      },
+      "missing": {
+        "title_one": "{{count}} foreign key points to something the target does not have",
+        "title_other": "{{count}} foreign keys point to something the target does not have",
+        "body": "The plan does not create those tables. Create them first, or leave “Do not create…” ticked when applying and their SQL will be kept in “pendientes.sql”.",
+        "label": "Keys to missing tables",
+        "key": "Key",
+        "references": "References (in the source)",
+        "reason": "Reason",
+        "reasons": {
+          "table": "The table does not exist in the target",
+          "column": "A column is missing",
+          "type": "The type is different",
+          "collation": "The charset or collation is different"
+        }
+      },
+      "longKeys": {
+        "title": "Keys or indexes too long with that charset",
+        "rejected": "{{key}} ({{columns}}): {{size}} bytes, the maximum is {{limit}}. The target rejects it.",
+        "truncated": "{{key}} ({{columns}}): {{size}} bytes, the maximum is {{limit}}. The target indexes only the beginning.",
+        "hash": "{{key}} ({{columns}}): {{size}} bytes, the maximum is {{limit}}. The target creates it with a hash."
+      },
+      "failures": {
+        "title_one": "{{count}} statement failed",
+        "title_other": "{{count}} statements failed",
+        "label": "Failed statements",
+        "position": "No.",
+        "statement": "Statement",
+        "error": "Error",
+        "cause": "Cause: {{detail}}",
+        "causedBy": "Consequence of {{n}}",
+        "search": "Search in the statement or the error",
+        "none": "No failure matches this filter."
+      },
+      "skipped": {
+        "title_one": "{{count}} key not created",
+        "title_other": "{{count}} keys not created",
+        "label": "Keys not created",
+        "body": "They point to tables the target does not have. Their SQL is in “pendientes.sql”, in Artifacts: run it once they exist."
+      },
+      "undo": {
+        "complete": "Everything created was dropped",
+        "partial": "Not everything created could be dropped"
+      }
     },
     "downloadScript": "Download SQL script",
     "summary": {
@@ -1669,6 +1759,86 @@
       "INDEX_INCLUDE_LOST": "Indexes that lose their INCLUDE columns",
       "TEXT_KEY_UNSUPPORTED": "Keys or indexes on a type the target does not accept in them; their statement will fail. Choose a type with a length in “Type per column”",
       "TIME_RANGE_REDUCED": "MySQL/MariaDB TIME holds up to 838 hours and the target only a time of day; the load fails with values that do not fit"
+    },
+    "database": {
+      "label": "Database",
+      "connection": "{{name}} (the connection's)",
+      "connectionUnknown": "The connection's",
+      "unreadable": "The list could not be read: type the name. Empty = the connection's.",
+      "noCreate": "{{name}} (no permission to create tables)",
+      "noCreateHint": "The connection's user cannot create tables in this database: applying will fail.",
+      "create": "Create database…",
+      "createTitle": "Create a database in “{{alias}}”",
+      "createdTitle": "Database “{{name}}” created",
+      "created": "It is empty, with {{text}}. Now launch the dry run on it.",
+      "deniedTitle": "No permission on the server",
+      "denied": "The connection's user cannot create databases. Ask whoever manages the server.",
+      "name": "Name",
+      "nameHint": "Unaccented letters, numbers, “_”, “$” and “-”; it cannot start with a number.",
+      "nameInvalid": "Invalid name.",
+      "charset": "Charset",
+      "encoding": "Encoding",
+      "collation": "Collation",
+      "collationHint": "Type to search. Empty = whatever the server sets.",
+      "noCollation": "No collation matches.",
+      "differs": "The plan creates the tables with {{plan}} and the database would be {{database}}: the tables will get the plan's.",
+      "createHint": "It is created empty and selected as the target. If an application is undone later, the database is not dropped.",
+      "submit": "Create"
+    },
+    "undo": {
+      "title": {
+        "dry_run": "What would be dropped",
+        "apply": "Drop of what was created"
+      },
+      "applyRun": "View the application",
+      "offerTitle": "Drop what was created",
+      "offer": "Part of the migration remained in the target. First it checks what can be dropped, without touching anything; then you confirm. Only what this run created is dropped, and never a table with rows.",
+      "open": "Check what would be dropped",
+      "noPermission": "To drop what was created you need the “Apply DDL” permission in your role.",
+      "ownerOnly": "Only the project owner can drop what was created.",
+      "object": "Object",
+      "kind": "Type",
+      "result": "Result",
+      "reason": "Reason",
+      "objects": "Objects created by the migration",
+      "search": "Search object or reason",
+      "noneInFilter": "No object matches this filter.",
+      "willDrop": "Would be dropped",
+      "dropped": "Dropped",
+      "kept": "Stays",
+      "countsDry": "Would be dropped: {{undone}}. Staying: {{kept}}.",
+      "counts": "Dropped: {{undone}}. Staying: {{kept}}.",
+      "nothing": "There is nothing that can be dropped.",
+      "kinds": {
+        "table": "Table",
+        "view": "View",
+        "sequence": "Sequence",
+        "index": "Index",
+        "foreign_key": "Foreign key",
+        "trigger": "Trigger",
+        "comment": "Comment",
+        "statement": "Statement"
+      },
+      "reasons": {
+        "has_rows": "It has rows",
+        "changed": "It is no longer as the plan created it",
+        "referenced": "Another table points to it",
+        "missing": "It no longer exists",
+        "table_not_created": "Its table was not created by this run",
+        "in_use": "It is in use",
+        "unsupported": "There is no known way to undo it",
+        "error": "The engine did not allow dropping it"
+      },
+      "drop_one": "Drop {{count}} object…",
+      "drop_other": "Drop {{count}} objects…",
+      "validFor": "Valid during the next hour.",
+      "confirmTitle": "Drop what was created",
+      "confirmBody_one": "{{count}} object will be dropped from “{{target}}”. It cannot be undone. Before dropping, it checks again that the tables are still empty.",
+      "confirmBody_other": "{{count}} objects will be dropped from “{{target}}”. It cannot be undone. Before dropping, it checks again that the tables are still empty.",
+      "submit": "Drop now",
+      "cancelledTitle": "Cancelled",
+      "cancelled": "It was cancelled halfway: whatever is not on the list is still in the target.",
+      "errorTitle": "The drop was interrupted"
     }
   },
   "dump": {

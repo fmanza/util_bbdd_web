@@ -14,6 +14,7 @@ import { stubEventSource } from '../../../test/eventSource';
 import {
   FINISHED,
   MIGRATION_PLAN,
+  MIGRATION_REPORT,
   MYSQL_READ_ONLY,
   MYSQL_TARGET,
   NOOP,
@@ -63,6 +64,10 @@ function stubPlan({
     [`GET /api/v1/runs/${DRY_ID}`]: {
       body: { ...dryRun(new Date().toISOString()), status: 'queued', finished_at: null, my_role: 'owner' },
     },
+    'GET /api/v1/projects/5/connections/destino/databases': {
+      body: [{ name: 'tienda', current: true, can_create: true }],
+    },
+    [`GET /api/v1/runs/${DRY_ID}/migration-report`]: { body: MIGRATION_REPORT },
     ...extra,
   });
 }
@@ -379,6 +384,8 @@ describe('aplicar un plan', () => {
         mode: 'apply',
         dry_run_run: DRY_ID,
         confirm: 'destino',
+        on_error: 'undo',
+        skip_missing_references: false,
       },
     });
   });
@@ -469,6 +476,7 @@ describe('informe de la aplicación', () => {
       },
       [`GET /api/v1/runs/${DRY_ID}/migration-report`]: {
         body: {
+          ...MIGRATION_REPORT,
           mode: 'apply',
           statements_hash: 'a'.repeat(64),
           statements: 2,
@@ -504,6 +512,7 @@ describe('informe de la aplicación', () => {
       },
       [`GET /api/v1/runs/${DRY_ID}/migration-report`]: {
         body: {
+          ...MIGRATION_REPORT,
           mode: 'dry_run',
           statements_hash: 'a'.repeat(64),
           statements: 2,
@@ -538,7 +547,7 @@ describe('informe de la aplicación', () => {
         },
       },
       [`GET /api/v1/runs/${DRY_ID}/migration-report`]: {
-        body: { mode: 'apply', statements_hash: 'a'.repeat(64), statements: 2, applied: 1, cancelled: true },
+        body: { ...MIGRATION_REPORT, mode: 'apply', applied: 1, cancelled: true },
       },
     });
 

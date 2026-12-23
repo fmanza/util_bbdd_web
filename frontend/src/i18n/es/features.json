@@ -332,6 +332,9 @@
           "create": "Token de API creado",
           "revoke": "Token de API revocado",
           "revoke_all": "Tokens de API de un usuario revocados"
+        },
+        "database": {
+          "create": "Alta de base de datos"
         }
       },
       "search": "Buscar por acción, actor, objetivo o IP"
@@ -823,7 +826,8 @@
         "table_include": "Incluir (patrones)",
         "table_exclude": "Excluir (patrones)",
         "type_overrides": "Tipos de datos",
-        "column_overrides": "Tipo por columna"
+        "column_overrides": "Tipo por columna",
+        "pg_collation": "Collation"
       },
       "dump_preview": {
         "source_connection": "Conexión origen",
@@ -896,7 +900,16 @@
         "target_connection": "Conexión destino",
         "mode": "Modo",
         "dry_run_run": "Modo seco previo",
-        "confirm": "Confirmación (alias escrito)"
+        "confirm": "Confirmación (destino escrito)",
+        "target_database": "Base de datos (si no es la de la conexión)",
+        "on_error": "Si falla una sentencia",
+        "skip_missing_references": "No crear las claves a tablas que faltan"
+      },
+      "migrate_undo": {
+        "apply_run": "Aplicación",
+        "mode": "Modo",
+        "dry_run_run": "Comprobación previa",
+        "confirm": "Confirmación (destino escrito)"
       }
     },
     "filterSummary": {
@@ -1161,7 +1174,10 @@
       "update": "Actualizar",
       "delete": "Borrar",
       "dry_run": "Modo seco",
-      "apply": "Aplicar"
+      "apply": "Aplicar",
+      "stop": "Parar",
+      "continue": "Continuar",
+      "undo": "Deshacer"
     },
     "outputs": {
       "openSite": "Abrir en pestaña nueva",
@@ -1219,7 +1235,7 @@
       "graphPage": "Página {{page}} de {{total}}"
     },
     "cancelApplyTitle": "Cancelar la aplicación",
-    "cancelApplyBody": "La aplicación se detendrá antes de la siguiente sentencia. Las sentencias ya aplicadas quedan en el destino (el DDL no se deshace) y el informe dirá cuántas.",
+    "cancelApplyBody": "La aplicación se detendrá antes de la siguiente sentencia. Las sentencias ya aplicadas quedan en el destino y el informe dirá cuántas; después podrás borrar lo creado.",
     "cancelApply": "Cancelar entre sentencias",
     "keepRunning": "Seguir aplicando",
     "cancelDumpTitle": "Cancelar el volcado",
@@ -1302,7 +1318,11 @@
       "columnLength": "{{type}} · n = longitud de la columna",
       "enumCheck": "{{type}} · n = valor más largo; solo admite los valores del ENUM"
     },
-    "scheduledBy": "Lanzada por la programación"
+    "scheduledBy": "Lanzada por la programación",
+    "cancelUndoTitle": "Cancelar el borrado",
+    "cancelUndoBody": "El borrado se detendrá antes del siguiente objeto. Lo que ya se haya borrado no vuelve y el informe dirá qué queda.",
+    "cancelUndo": "Cancelar entre objetos",
+    "keepUndoing": "Seguir borrando"
   },
   "explorer": {
     "open": "Explorar",
@@ -1555,13 +1575,13 @@
       "noTargets": "El proyecto no tiene conexiones {{engine}} que no sean de solo lectura.",
       "target": "Conexión destino",
       "chooseTarget": "Elige la conexión…",
-      "steps": "Primero el modo seco: comprueba que se aplicará exactamente el plan revisado, que el destino no tiene ya esas tablas o vistas y valida las vistas, sin dejar cambios. Con un modo seco correcto de la última hora se puede aplicar.",
+      "steps": "Primero el modo seco: comprueba que se aplicará exactamente el plan revisado, que el destino no tiene ya esas tablas o vistas, a qué tablas que faltan apuntan sus claves y qué charset y collation llevarán, sin dejar cambios. Con un modo seco correcto de la última hora sobre esa misma base se puede aplicar.",
       "dryRun": "Modo seco",
       "open": "Aplicar…",
-      "needsDryRun": "Lanza un modo seco correcto sobre esta conexión para poder aplicar.",
+      "needsDryRun": "Lanza un modo seco correcto sobre esta conexión y base para poder aplicar.",
       "confirmTitle": "Aplicar la migración",
       "notAtomicTitle": "No es atómico",
-      "notAtomic": "Las sentencias se aplican una a una en «{{alias}}». Si una falla, las anteriores quedan aplicadas y habrá que deshacerlas a mano.",
+      "notAtomic": "Las sentencias se aplican una a una en «{{alias}}» y el motor no las deshace por su cuenta. Elige qué se hace si alguna falla.",
       "understand": "Entiendo que no es atómico y he revisado el plan",
       "typeAlias": "Escribe «{{alias}}» para confirmar",
       "submit": "Aplicar ahora",
@@ -1570,7 +1590,25 @@
       "modes": {
         "dry_run": "Modo seco",
         "apply": "Aplicación"
-      }
+      },
+      "onError": "Si falla una sentencia",
+      "onErrorOptions": {
+        "undo": {
+          "label": "Deshacer",
+          "hint": "Sigue hasta el final para listar todos los fallos y después borra lo que creó esta ejecución. No borra tablas con filas ni cambiadas."
+        },
+        "continue": {
+          "label": "Continuar",
+          "hint": "Sigue con las demás y al final lista todos los fallos. Lo creado queda."
+        },
+        "stop": {
+          "label": "Parar",
+          "hint": "Se detiene en el primer fallo. Lo anterior queda."
+        }
+      },
+      "skipMissing_one": "No crear la clave que apunta a una tabla que falta",
+      "skipMissing_other": "No crear las {{count}} claves que apuntan a tablas que faltan",
+      "skipMissingHint": "Su SQL queda en «pendientes.sql» para lanzarlo cuando existan. Si no se marca, esas sentencias fallarán."
     },
     "report": {
       "title": {
@@ -1600,7 +1638,59 @@
       "cancelledTitle": "Cancelada entre sentencias",
       "cancelled": "Se aplicaron {{applied}} de {{total}} sentencias antes de cancelar; quedan en el destino.",
       "dryOkTitle": "Modo seco correcto",
-      "dryOk": "Se puede aplicar desde el plan durante la próxima hora."
+      "dryOk": "Se puede aplicar desde el plan durante la próxima hora.",
+      "text": {
+        "plan": "Las tablas llevarán {{text}}, fijado en el plan.",
+        "database": "Las tablas llevarán {{text}}, de la base de datos.",
+        "server": "Las tablas llevarán {{text}}, lo que pone el servidor para lo elegido en el plan.",
+        "missingTitle": "El servidor no tiene ese charset o esa collation",
+        "missing": "No existen o no van juntos: las tablas no se crearían. Genera otro plan con valores que el servidor tenga.",
+        "notUnicodeTitle": "El charset no es Unicode",
+        "notUnicode": "Al cargar los datos se rechazarán los caracteres que no existan en él (por ejemplo, emojis u otros alfabetos)."
+      },
+      "missing": {
+        "title_one": "{{count}} clave foránea apunta a algo que el destino no tiene",
+        "title_other": "{{count}} claves foráneas apuntan a algo que el destino no tiene",
+        "body": "El plan no crea esas tablas. Créalas antes, o al aplicar deja marcado «No crear…» y su SQL quedará en «pendientes.sql».",
+        "label": "Claves a tablas que faltan",
+        "key": "Clave",
+        "references": "Referencia (en el origen)",
+        "reason": "Motivo",
+        "reasons": {
+          "table": "La tabla no existe en el destino",
+          "column": "Falta una columna",
+          "type": "El tipo es distinto",
+          "collation": "El charset o la collation son distintos"
+        }
+      },
+      "longKeys": {
+        "title": "Claves o índices demasiado largos con ese charset",
+        "rejected": "{{key}} ({{columns}}): {{size}} bytes, el máximo es {{limit}}. El destino la rechaza.",
+        "truncated": "{{key}} ({{columns}}): {{size}} bytes, el máximo es {{limit}}. El destino indexa solo el principio.",
+        "hash": "{{key}} ({{columns}}): {{size}} bytes, el máximo es {{limit}}. El destino la crea con un hash."
+      },
+      "failures": {
+        "title_one": "Falló {{count}} sentencia",
+        "title_other": "Fallaron {{count}} sentencias",
+        "label": "Sentencias que fallaron",
+        "position": "N.º",
+        "statement": "Sentencia",
+        "error": "Error",
+        "cause": "Causa: {{detail}}",
+        "causedBy": "Consecuencia de la {{n}}",
+        "search": "Buscar en la sentencia o el error",
+        "none": "Ningún fallo con este filtro."
+      },
+      "skipped": {
+        "title_one": "{{count}} clave sin crear",
+        "title_other": "{{count}} claves sin crear",
+        "label": "Claves sin crear",
+        "body": "Apuntan a tablas que el destino no tiene. Su SQL está en «pendientes.sql», en Artefactos: lánzalo cuando existan."
+      },
+      "undo": {
+        "complete": "Se borró todo lo creado",
+        "partial": "No se pudo borrar todo lo creado"
+      }
     },
     "downloadScript": "Descargar script SQL",
     "summary": {
@@ -1669,6 +1759,86 @@
       "INDEX_INCLUDE_LOST": "Índices que pierden sus columnas INCLUDE",
       "TEXT_KEY_UNSUPPORTED": "Claves o índices sobre un tipo que el destino no admite en ellos; su sentencia fallará. Elige un tipo con longitud en «Tipo por columna»",
       "TIME_RANGE_REDUCED": "TIME de MySQL/MariaDB guarda hasta 838 horas y el destino, solo una hora del día; la carga falla con los valores que no caben"
+    },
+    "database": {
+      "label": "Base de datos",
+      "connection": "{{name}} (la de la conexión)",
+      "connectionUnknown": "La de la conexión",
+      "unreadable": "No se ha podido leer la lista: escribe el nombre. Vacío = la de la conexión.",
+      "noCreate": "{{name}} (sin permiso para crear tablas)",
+      "noCreateHint": "El usuario de la conexión no puede crear tablas en esta base: aplicar fallará.",
+      "create": "Crear base de datos…",
+      "createTitle": "Crear una base de datos en «{{alias}}»",
+      "createdTitle": "Base de datos «{{name}}» creada",
+      "created": "Está vacía, con {{text}}. Ahora lanza el modo seco sobre ella.",
+      "deniedTitle": "Sin permiso en el servidor",
+      "denied": "El usuario de la conexión no puede crear bases de datos. Pídela a quien administre el servidor.",
+      "name": "Nombre",
+      "nameHint": "Letras sin acentos, números, «_», «$» y «-»; no empieza por número.",
+      "nameInvalid": "Nombre no válido.",
+      "charset": "Charset",
+      "encoding": "Codificación",
+      "collation": "Collation",
+      "collationHint": "Escribe para buscar. Vacía = la que ponga el servidor.",
+      "noCollation": "Ninguna collation coincide.",
+      "differs": "El plan crea las tablas con {{plan}} y la base sería {{database}}: las tablas llevarán lo del plan.",
+      "createHint": "Se crea vacía y queda elegida como destino. Si después se deshace una aplicación, la base no se borra.",
+      "submit": "Crear"
+    },
+    "undo": {
+      "title": {
+        "dry_run": "Qué se borraría",
+        "apply": "Borrado de lo creado"
+      },
+      "applyRun": "Ver la aplicación",
+      "offerTitle": "Borrar lo creado",
+      "offer": "Parte de la migración quedó en el destino. Primero se comprueba qué se puede borrar, sin tocar nada; después se confirma. Solo se borra lo que creó esta ejecución y nunca una tabla con filas.",
+      "open": "Comprobar qué se borraría",
+      "noPermission": "Para borrar lo creado necesitas el permiso «Aplicar DDL» en tu rol.",
+      "ownerOnly": "Solo el propietario del proyecto puede borrar lo creado.",
+      "object": "Objeto",
+      "kind": "Tipo",
+      "result": "Resultado",
+      "reason": "Motivo",
+      "objects": "Objetos creados por la migración",
+      "search": "Buscar objeto o motivo",
+      "noneInFilter": "Ningún objeto con este filtro.",
+      "willDrop": "Se borraría",
+      "dropped": "Borrado",
+      "kept": "Se queda",
+      "countsDry": "Se borrarían: {{undone}}. Se quedan: {{kept}}.",
+      "counts": "Borrados: {{undone}}. Se quedan: {{kept}}.",
+      "nothing": "No hay nada que se pueda borrar.",
+      "kinds": {
+        "table": "Tabla",
+        "view": "Vista",
+        "sequence": "Secuencia",
+        "index": "Índice",
+        "foreign_key": "Clave foránea",
+        "trigger": "Trigger",
+        "comment": "Comentario",
+        "statement": "Sentencia"
+      },
+      "reasons": {
+        "has_rows": "Tiene filas",
+        "changed": "Ya no es como la creó el plan",
+        "referenced": "Otra tabla apunta a ella",
+        "missing": "Ya no existe",
+        "table_not_created": "Su tabla no la creó esta ejecución",
+        "in_use": "Está en uso",
+        "unsupported": "No se sabe deshacer",
+        "error": "El motor no dejó borrarlo"
+      },
+      "drop_one": "Borrar {{count}} objeto…",
+      "drop_other": "Borrar {{count}} objetos…",
+      "validFor": "Vale durante la próxima hora.",
+      "confirmTitle": "Borrar lo creado",
+      "confirmBody_one": "Se borrará {{count}} objeto de «{{target}}». No se puede deshacer. Antes de borrar se vuelve a mirar que las tablas sigan vacías.",
+      "confirmBody_other": "Se borrarán {{count}} objetos de «{{target}}». No se puede deshacer. Antes de borrar se vuelve a mirar que las tablas sigan vacías.",
+      "submit": "Borrar ahora",
+      "cancelledTitle": "Cancelado",
+      "cancelled": "Se canceló a mitad: lo que no sale en la lista sigue en el destino.",
+      "errorTitle": "El borrado se interrumpió"
     }
   },
   "dump": {

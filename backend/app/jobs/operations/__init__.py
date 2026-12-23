@@ -14,6 +14,7 @@ IMPLEMENTATIONS: dict[str, Callable[[JobContext], None]] = {
     "compare": compare.run,
     "migrate_plan": migrate.run_plan,
     "migrate_apply": migrate.run_apply,
+    "migrate_undo": migrate.run_undo,
     "dump_preview": dump.run_preview,
     "dump_apply": dump.run_apply,
     "dump_restore": dump.run_restore,

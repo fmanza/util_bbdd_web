@@ -32,7 +32,7 @@ class CachedSnapshot:
     size_bytes: int
 
 
-def _conn_params(db: Session, connection: Connection, settings: Settings) -> dict[str, Any]:
+def connection_params(db: Session, connection: Connection, settings: Settings) -> dict[str, Any]:
     prepared = prepare_connection(db, connection, settings)
     db.commit()  # cierra la transacción de lectura antes de una espera larga
     if prepared.conn_params is None:
@@ -40,7 +40,7 @@ def _conn_params(db: Session, connection: Connection, settings: Settings) -> dic
     return prepared.conn_params
 
 
-def _value(result: TaskResult) -> Any:
+def task_value(result: TaskResult) -> Any:
     if result.error is not None:
         if result.error.code == "timeout":
             raise DatabaseTimeoutError(reason="timeout")
@@ -49,10 +49,10 @@ def _value(result: TaskResult) -> Any:
 
 
 def list_schemas(db: Session, connection: Connection, settings: Settings) -> dict[str, Any]:
-    params = _conn_params(db, connection, settings)
+    params = connection_params(db, connection, settings)
     with probe_slot():
         return dict(
-            _value(metadata.list_schemas(connection.db_type, params, timeout=settings.metadata_timeout_seconds))
+            task_value(metadata.list_schemas(connection.db_type, params, timeout=settings.metadata_timeout_seconds))
         )
 
 
@@ -71,9 +71,9 @@ def get_snapshot(
         cached = _load(db, connection.id, schema)
         if cached is not None:
             return cached
-    params = _conn_params(db, connection, settings)
+    params = connection_params(db, connection, settings)
     with probe_slot():
-        data = _value(
+        data = task_value(
             metadata.read_snapshot(connection.db_type, params, schema, timeout=settings.metadata_timeout_seconds)
         )
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -154,9 +154,9 @@ def object_ddl(
     db: Session, connection: Connection, schema: str, kind: ObjectKind, name: str, settings: Settings
 ) -> dict[str, Any]:
     """``ddl`` y ``origin`` de un objeto; ``origin`` es ``None`` en vistas y rutinas."""
-    params = _conn_params(db, connection, settings)
+    params = connection_params(db, connection, settings)
     with probe_slot():
-        value: dict[str, Any] = _value(
+        value: dict[str, Any] = task_value(
             metadata.read_ddl(connection.db_type, params, schema, kind, name, timeout=settings.metadata_timeout_seconds)
         )
     return value

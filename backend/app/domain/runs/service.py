@@ -310,8 +310,8 @@ def enqueue(
             "project_id": project.id, "operation": spec.name, "relaunched_from": relaunched_from,
             **({"preset_id": preset_id} if preset_id is not None else {}),
             **({"schedule_id": schedule_id} if schedule_id is not None else {}),
-            **({"migration": {k: clean.get(k) for k in ("mode", "plan_run", "target_connection", "dry_run_run")}}
-               if spec.name == "migrate_apply" else {}),
+            **({"migration": {k: clean.get(k) for k in _MIGRATION_AUDIT}} if spec.name == "migrate_apply" else {}),
+            **({"migration_undo": _undo_audit(db, clean)} if spec.name == "migrate_undo" else {}),
             **({"dump": _dump_audit(db, clean)} if spec.name == "dump_apply" else {}),
             **({"dump_restore": {"dump_run": clean["dump_run"], "target_connection": clean["confirm"]}}
                if spec.name == "dump_restore" else {}),
@@ -333,6 +333,8 @@ def _check_operation(
         migrations.check_plan(db, membership, params)
     elif operation == "migrate_apply":
         migrations.check_apply(db, user, membership, params, settings)
+    elif operation == "migrate_undo":
+        migrations.check_undo(db, user, membership, params, settings)
     elif operation == "dump_apply":
         dumps.check_apply(db, user, membership, params, settings)
     elif operation == "dump_restore":
@@ -344,6 +346,20 @@ def _check_operation(
     elif operation == "documentation":
         check_run_templates(db, membership.project, params)
         documentations.check_launch(db, membership.project, params, settings)
+
+
+_MIGRATION_AUDIT: Final = (
+    "mode", "plan_run", "target_connection", "target_database", "dry_run_run", "on_error", "skip_missing_references",
+)  # fmt: skip
+
+
+def _undo_audit(db: Session, params: dict[str, Any]) -> dict[str, Any]:
+    """Qué aplicación se borra y dónde, para ``audit_log`` (el destino vive en ella)."""
+    applied = db.get(Run, params["apply_run"])
+    shown = ("target_connection", "target_database")
+    return {k: params.get(k) for k in ("mode", "apply_run", "dry_run_run")} | {
+        k: applied.params.get(k) for k in shown if applied
+    }
 
 
 def _dump_audit(db: Session, params: dict[str, Any]) -> dict[str, Any]:
