@@ -39,4 +39,4 @@
 ## Veredicto final
 Veredicto: GO
 Pendientes al cierre:
-- Versión y publicación (3.16.0), sin hacer.
+- Ninguno. Publicación de la 3.16.0 autorizada el 2026-12-24.
