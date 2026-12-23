@@ -17,9 +17,9 @@
 | Libro | Tiempo | Pico de memoria | Generarlo siempre |
 |---|---|---|---|
 | Plan (medido en util_bbdd) | 2,2 s | +100 MB | Aprobado |
-| Vista previa del volcado | 0,3 s | +2 MB | Pendiente de confirmar |
-| Modo seco, peor caso: 600 conflictos y 600 claves largas | 2,0 a 2,7 s | +79 MB | Pendiente de confirmar |
-| Aplicar con «Deshacer», peor caso: 600 fallos y 600 tablas borradas | 2,1 a 3,0 s | +79 MB | Pendiente de confirmar |
+| Vista previa del volcado | 0,3 s | +2 MB | Aprobado |
+| Modo seco, peor caso: 600 conflictos y 600 claves largas | 2,0 a 2,7 s | +79 MB | Aprobado |
+| Aplicar con «Deshacer», peor caso: 600 fallos y 600 tablas borradas | 2,1 a 3,0 s | +79 MB | Aprobado |
 
 Los de la web, con otras tareas en el equipo (51 % de CPU). Sin conflictos ni fallos, el libro del destino solo lleva el resumen
 y cabeceras.
