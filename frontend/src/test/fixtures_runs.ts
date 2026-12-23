@@ -1,5 +1,5 @@
 import type { Project } from '../features/projects/useProjects';
-import type { MigrationPlan } from '../features/runs/migrate/useMigrate';
+import type { MigrationPlan, MigrationReport } from '../features/runs/migrate/useMigrate';
 import type { Operation, Run, RunDetail } from '../features/runs/useRuns';
 
 export const PROJECT: Project = {
@@ -374,6 +374,26 @@ export const MIGRATION_PLAN: MigrationPlan = {
   frontier: [],
   type_overrides: {},
   column_overrides: {},
+};
+
+/** Informe de `migrate_apply` sin nada que contar (la API manda siempre todas las listas). */
+export const MIGRATION_REPORT: MigrationReport = {
+  mode: 'dry_run',
+  statements_hash: 'a'.repeat(64),
+  statements: 2,
+  applied: 0,
+  cancelled: false,
+  conflicts: [],
+  failures: [],
+  fk_blocking: false,
+  fk_mismatches: [],
+  long_keys: [],
+  missing_references: [],
+  objects: [],
+  on_error: 'stop',
+  partial: false,
+  skipped: [],
+  views: [],
 };
 
 export const MYSQL_TARGET = {

@@ -268,6 +268,30 @@ export const SHOWN_WHEN: Readonly<
   dump_preview: { max_rejects: { param: 'on_error', value: 'isolate' } },
 };
 
+/**
+ * Valores habituales de los campos de texto que admiten cualquier otro (3.15.0): se ofrecen al escribir y el modo seco
+ * comprueba en el servidor que existan.
+ */
+export const SUGGESTIONS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  migrate_plan: {
+    charset: ['utf8mb4', 'latin1'],
+    collation: [
+      'utf8mb4_unicode_ci',
+      'utf8mb4_general_ci',
+      'utf8mb4_spanish_ci',
+      'utf8mb4_bin',
+      'latin1_swedish_ci',
+      'latin1_spanish_ci',
+    ],
+    sql_server_collation: [
+      'Modern_Spanish_CI_AS',
+      'SQL_Latin1_General_CP1_CI_AS',
+      'Latin1_General_100_CI_AS_SC_UTF8',
+    ],
+    pg_collation: ['C', 'es_ES.utf8', 'en_US.utf8'],
+  },
+};
+
 /** Grupos de `migrate_plan` que solo aplican a un motor destino: se ocultan para los demás. */
 export const ENGINE_GROUPS: Readonly<Record<string, readonly string[]>> = {
   mysql: ['mariadb', 'mysql'],

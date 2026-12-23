@@ -1,4 +1,5 @@
 import {
+  Autocomplete,
   Box,
   Button,
   Group,
@@ -43,6 +44,7 @@ import {
   type ResolvedItem,
   resolveCards,
   SHOWN_WHEN,
+  SUGGESTIONS,
 } from './launchLayout';
 import { cardTopic } from '../../../help/helpMap';
 
@@ -411,6 +413,22 @@ export function LaunchForm({
                   };
                 }),
               ]);
+            }
+            const suggestions = SUGGESTIONS[operation.name]?.[param.name];
+            if (suggestions) {
+              return (
+                <Autocomplete
+                  ref={field.ref}
+                  label={label}
+                  description={param.description}
+                  data={[...suggestions]}
+                  disabled={disabled}
+                  value={typeof field.value === 'string' ? field.value : ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  error={error}
+                />
+              );
             }
             const numeric = param.type === 'integer' || param.type === 'float';
             return (
