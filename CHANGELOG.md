@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
-3.10.0, pendiente de publicar util_bbdd 9.6.0 (ADR-006).
+## [3.10.0] - 2026-12-23
 
 ### Added
 
@@ -19,6 +19,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - **Una tabla que no se puede vaciar** queda en error y no se carga; antes se cargaba encima de lo que había.
 - Volcar una tabla sobre sí misma, o dos tablas a una sola, se rechaza en la vista previa con su propio mensaje.
+- util_bbdd 9.6.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
 
 ### Fixed
 
