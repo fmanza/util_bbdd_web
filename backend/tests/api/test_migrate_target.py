@@ -185,6 +185,11 @@ def seed_undo_check(
     db: Session, settings: Settings, project: Project, user: User, apply_run: str, **overrides: Any
 ) -> str:
     params = {"apply_run": apply_run, "mode": "dry_run", "dry_run_run": None, "confirm": None}
+    if "files" not in overrides:
+        applied = db.get(Run, apply_run)
+        assert applied is not None
+        target = target_fingerprint(db, settings, project, database=applied.params.get("target_database"))
+        overrides["files"] = {"outputs/plan/report.json": json.dumps({"dry_run": True, "target_fingerprint": target})}
     return seed_run(
         db, settings, project_id=int(str(project["id"])), user_id=user.id, operation="migrate_undo", params=params,
         **overrides,
@@ -284,6 +289,36 @@ def test_undo_is_refused_if_the_connection_goes_elsewhere(
     response = undo(user_client, project, applied)
 
     assert response.status_code == 422 and response.json()["code"] == "runs.migrate.undo_other_target"
+
+
+def test_undo_only_drops_where_the_list_was_shown(
+    user_client: TestClient, project: Project, db: Session, settings: Settings, allowed: User
+) -> None:
+    """Sin huella en la aplicación (anterior a la 3.15.0), la de la comprobación evita borrar en otra base."""
+    from app.domain.runs.operations import MigrateUndoParams
+    from app.jobs.operations.migrate import _recheck_undo
+
+    old_report = report_file(None, mode="apply", applied=1)
+    applied = seed_apply(db, settings, project, allowed, seed_plan(db, settings, project, allowed), files=old_report)
+    checked = seed_undo_check(db, settings, project, allowed, applied)
+    connection = db.scalars(select(Connection).where(Connection.name == "destino-mysql")).one()
+    connection.params = {**connection.params, "database": "otra"}
+    db.commit()
+
+    response = undo(user_client, project, applied, mode="apply", confirm="destino", dry_run_run=checked)
+    assert response.status_code == 422 and response.json()["code"] == "runs.migrate.undo_dry_run_required"
+
+    run_id = seed_undo_check(db, settings, project, allowed, applied, status="running")
+    run = db.get(Run, run_id)
+    assert run is not None
+    ctx = JobContext(
+        run_id=run_id, project_id=int(str(project["id"])), operation="migrate_undo", params=dict(run.params),
+        run_dir=run_dir(settings.workspace_dir, str(run.workspace_path)), settings=settings,
+    )  # fmt: skip
+    params = MigrateUndoParams(apply_run=applied, mode="apply", confirm="destino", dry_run_run=checked)
+    with pytest.raises(JobError) as info:
+        _recheck_undo(ctx, params)
+    assert info.value.code == "target_changed"
 
 
 def test_undo_works_with_runs_before_3_15_unless_the_connection_is_newer(

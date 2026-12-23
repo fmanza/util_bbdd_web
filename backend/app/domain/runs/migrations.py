@@ -279,7 +279,10 @@ def check_undo(db: Session, user: User, membership: Membership, params: dict[str
         raise RunStateError(Msg("runs.migrate.undo_nothing"))
     _check_not_superseded(db, applied, plan, fingerprint(link, settings, database), settings)
     if params["mode"] == "apply":
-        _check_undo_dry_run(db, membership, params)
+        dry = _check_undo_dry_run(db, membership, params)
+        # sin huella en la aplicación, ``same_target`` no la compara: se borra solo donde se enseñó la lista
+        if (load_report(db, dry, settings) or {}).get("target_fingerprint") != fingerprint(link, settings, database):
+            raise params_error("dry_run_run", Msg("runs.migrate.undo_dry_run_required"))
         _check_confirm(params, confirm_text(link, settings, database))
     check_no_write(db, link, settings, Msg("runs.migrate.write_in_progress"), database=database)
 
@@ -339,7 +342,7 @@ def _check_not_superseded(db: Session, applied: Run, plan: dict[str, Any], targe
             raise RunStateError(Msg("runs.migrate.undo_superseded"))
 
 
-def _check_undo_dry_run(db: Session, membership: Membership, params: dict[str, Any]) -> None:
+def _check_undo_dry_run(db: Session, membership: Membership, params: dict[str, Any]) -> Run:
     dry = db.get(Run, params["dry_run_run"]) if params.get("dry_run_run") else None
     if (
         dry is None
@@ -352,3 +355,4 @@ def _check_undo_dry_run(db: Session, membership: Membership, params: dict[str, A
         raise params_error("dry_run_run", Msg("runs.migrate.undo_dry_run_required"))
     if _too_old(dry):
         raise params_error("dry_run_run", Msg("runs.migrate.undo_dry_run_expired"))
+    return dry

@@ -198,6 +198,11 @@ def _recheck_undo(ctx: JobContext, params: MigrateUndoParams) -> tuple[_Target, 
         )  # fmt: skip
         if not same_target(applied, previous, get_project_connection(db, run.project, alias), ctx.settings):
             raise JobError("target_changed", Msg("jobs.migrate.target_changed"))
+        if params.mode == "apply":  # se borra solo donde se enseñó la lista
+            dry = db.get(Run, params.dry_run_run) if params.dry_run_run else None
+            shown = load_report(db, dry, ctx.settings) if dry is not None else None
+            if (shown or {}).get("target_fingerprint") != target.fingerprint:
+                raise JobError("target_changed", Msg("jobs.migrate.target_changed"))
         return target, load_applied_positions(db, applied, ctx.settings)
 
 
