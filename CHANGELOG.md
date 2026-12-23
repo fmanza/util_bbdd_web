@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
-3.11.0, pendiente de publicar util_bbdd 9.7.0 (ADR-006).
+## [3.11.0] - 2026-12-23
 
 ### Added
 
@@ -21,6 +21,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   equivalente se omite, los dos con aviso. Los `CHECK` y las columnas calculadas sencillas se crean.
 - **Vuelve a planificar** si aplicar un plan anterior termina en `plan_changed`.
 - Planificar un schema con muchas vistas tarda menos.
+- util_bbdd 9.7.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
 
 ### Fixed
 
