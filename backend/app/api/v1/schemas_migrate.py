@@ -3,9 +3,14 @@ creado, y bases de datos del servidor destino."""
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+#: ``False`` es un aviso: la ejecución no cambia de resultado por el Excel.
+EXCEL_DESCRIPTION: Final = (
+    "Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)"
+)
 
 
 class _Plan(BaseModel):
@@ -111,6 +116,7 @@ class MigrationPlanOut(_Plan):
     column_overrides: dict[str, str] = Field(
         default={}, description="Tipo destino elegido por columna, TABLA.COLUMNA (util_bbdd 9.1.0); vacío = ninguno"
     )
+    excel: bool | None = Field(default=None, description=EXCEL_DESCRIPTION)
 
 
 class ViewValidationOut(_Plan):
@@ -213,6 +219,7 @@ class MigrationUndoOut(UndoOut):
 
     apply_run: str
     confirm_text: str | None = Field(default=None, description="Texto que se escribe para confirmar el borrado")
+    excel: bool | None = Field(default=None, description=EXCEL_DESCRIPTION)
 
 
 class MigrationReportOut(_Plan):
@@ -249,6 +256,7 @@ class MigrationReportOut(_Plan):
     failed_statement: str | None = None
     error: str | None = Field(default=None, description="Mensaje del motor recortado")
     cancelled: bool = Field(default=False, description="Cancelada entre dos sentencias: las aplicadas quedan")
+    excel: bool | None = Field(default=None, description=EXCEL_DESCRIPTION)
 
 
 # --- bases de datos del servidor destino -------------------------------------------------------------------------

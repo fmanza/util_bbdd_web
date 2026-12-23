@@ -373,9 +373,9 @@ def test_cancelled_documentation_stops_by_itself(
 # --- idioma de salida (util_bbdd 5.10.0) --------------------------------------------------------------------------
 
 
-def test_locale_is_an_output_option_of_documentation_compare_and_dump(user_client: TestClient) -> None:
+def test_locale_is_an_output_option_of_every_operation_with_documents(user_client: TestClient) -> None:
     operations = {o["name"]: o for o in user_client.get("/api/v1/operations").json()}
-    for name in ("documentation", "compare", "dump_preview"):
+    for name in ("documentation", "compare", "dump_preview", "migrate_plan"):
         locale = {p["name"]: p for p in operations[name]["params"]}["locale"]
         assert (locale["group"], locale["default"], locale["options"]) == ("output", "es", ["es", "en"]), name
 

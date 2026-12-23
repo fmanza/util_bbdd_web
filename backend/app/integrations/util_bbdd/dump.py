@@ -33,6 +33,7 @@ from typing import Any, Final, Literal
 
 from app.integrations.util_bbdd.compare import resolve_schema
 from app.integrations.util_bbdd.engine import sync_engine
+from app.integrations.util_bbdd.excel_reports import write_dump_preview_report
 from app.integrations.util_bbdd.progress import RunProgress, is_cancellation
 from app.integrations.util_bbdd.sql import MAX_ENGINE_MESSAGE
 from app.integrations.util_bbdd.table_filter import build_table_filter, filter_summary
@@ -235,14 +236,21 @@ def _source_tables(inspector: Any, schema: str | None, wanted: tuple[str, ...]) 
     return sorted({by_lower[t.lower()] for t in wanted})
 
 
-def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, counts: bool = True) -> dict[str, Any]:
+def build_preview(
+    source: Endpoint,
+    target: Endpoint,
+    options: DumpOptions,
+    *,
+    counts: bool = True,
+    outputs_dir: Path | None = None,
+) -> dict[str, Any]:
     """Vista previa (modo seco, solo lectura): orden por FK, ciclos, filas, columnas y avisos por tabla.
 
     Con ``options.row_count="estimate"`` las filas salen de las estadísticas del catálogo
     (``util_bbdd.metadata.estimate_row_counts``, 9.1.0) y solo se cuentan las tablas sin ellas; cada tabla dice en
     ``source_rows_estimated``/``target_rows_estimated`` si su número es estimado. Con ``counts=False`` no cuenta filas (``source_rows`` y ``target_rows`` quedan en ``None``): lo usa ``run_dump``,
     que solo necesita la huella, y se ahorra un ``COUNT(*)`` por tabla en cada lado (W-01). La huella no depende de
-    las filas.
+    las filas. Con ``outputs_dir`` escribe además el Excel en ``options.locale`` y dice en ``excel`` si se pudo.
 
     Raises:
         UnknownTablesError: Alguna tabla pedida no existe en el origen.
@@ -331,6 +339,10 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
     fingerprint: str = plan.fingerprint()
     data["fingerprint"] = fingerprint
     data["structure_hash"] = structure_hash(fingerprint, src_schema, dst_schema)
+    if outputs_dir is not None:
+        data["excel"] = write_dump_preview_report(
+            plan, outputs_dir, options.locale, source_rows=source_rows, target_rows=target_rows
+        )
     return data
 
 

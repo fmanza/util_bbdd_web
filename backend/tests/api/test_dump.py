@@ -11,10 +11,12 @@ import sqlite3
 import zipfile
 from collections.abc import Callable
 from datetime import timedelta
+from io import BytesIO
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -668,6 +670,49 @@ def test_restore_job_and_automatic_restore(
     written = json.loads((ctx.run_dir / job.RESTORE_PATH).read_text(encoding="utf-8"))
     assert written["pending"] is False and not journal.exists()
     assert user_client.get(f"/api/v1/runs/{dump.id}/dump-constraints").json()["pending"] is False
+
+
+def test_preview_book_can_be_downloaded_and_has_no_row_data(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,  # noqa: F811
+    db: Session,
+) -> None:
+    run_id = preview(user_client, project, worker, db, locale="en")
+
+    body = user_client.get(f"/api/v1/runs/{run_id}/dump-preview").json()
+    books = [a for a in user_client.get(f"/api/v1/runs/{run_id}").json()["artifacts"] if a["kind"] == "excel"]
+    assert body["excel"] is True and [a["path"] for a in books] == ["outputs/excel/vista_previa_volcado.xlsx"]
+    response = user_client.get(f"/api/v1/runs/{run_id}/artifacts/{books[0]['id']}")
+    assert response.status_code == 200, response.text
+    sheets = {ws.title: list(ws.iter_rows(values_only=True)) for ws in load_workbook(BytesIO(response.content))}
+    order = sheets["Load order"]
+    source, rows = order[0].index("Source Table"), order[0].index("Source Rows")
+    assert [row[source] for row in order[1:]] == body["load_order"]
+    assert [row[rows] for row in order[1:]] == [t["source_rows"] for t in body["tables"]]
+    assert "secreto" not in str(sheets) and "tablas" not in str(sheets["Warnings"])
+
+
+def test_preview_survives_without_its_book(
+    user_client: TestClient, project: dict[str, object], db: Session, settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:  # fmt: skip
+    import util_bbdd.dump
+    from util_bbdd.dump import DumpReportError
+
+    from app.integrations.util_bbdd.dump import DumpOptions, Endpoint, build_preview
+
+    def broken(*_: object, **__: object) -> None:
+        raise DumpReportError("disco lleno", output_path=settings.workspace_dir)
+
+    monkeypatch.setattr(util_bbdd.dump, "write_dump_plan_excel", broken)
+    source, target = (
+        Endpoint("sqlite", {"database": str(settings.files_dir / f"{n}.db")}, None) for n in ("origen", "destino")
+    )
+
+    data = build_preview(source, target, DumpOptions(), outputs_dir=settings.workspace_dir / "x")
+
+    assert data["excel"] is False and data["load_order"]
 
 
 def test_dump_report_in_english(

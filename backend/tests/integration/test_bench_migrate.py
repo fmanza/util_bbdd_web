@@ -7,13 +7,16 @@ Comprueba el hash ante cambios del origen, los conflictos (tablas y vistas) y un
 from __future__ import annotations
 
 import json
+import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from openpyxl import load_workbook
 
 from app.integrations.util_bbdd import migrate_target
+from app.integrations.util_bbdd.excel_reports import PLAN_REPORT, TARGET_REPORT, TargetObjects, write_target_report
 from app.integrations.util_bbdd.migrate import PlannerOptions, create_plan, restore_plan
 from app.integrations.util_bbdd.migrate_target import TargetConflictError, apply_plan
 from tests.integration.test_bench_engines import PASSWORD
@@ -73,6 +76,23 @@ def _apply(target: str, plan: dict[str, Any], mode: Any, out: Path) -> migrate_t
     return apply_plan(restored, (target, _params(target)), mode=mode, outputs_dir=out)
 
 
+def book_sheets(path: Path) -> list[str]:
+    """Hojas del libro (3.17.0), que se abre y no lleva la contraseña del bench."""
+    with zipfile.ZipFile(path) as archive:
+        assert not any(PASSWORD.encode() in archive.read(name) for name in archive.namelist())
+    book = load_workbook(path, read_only=True)
+    try:
+        return list(book.sheetnames)
+    finally:
+        book.close()
+
+
+def target_sheets(raw: TargetObjects, out: Path) -> list[str]:
+    """Libro del destino, como lo escribe el job al acabar."""
+    assert write_target_report(raw, out, "es") is True
+    return book_sheets(out / "excel" / TARGET_REPORT)
+
+
 @pytest.mark.parametrize(("source", "target"), PAIRS)
 def test_plan_dry_run_apply_and_conflicts(source: str, target: str, source_tables: None, tmp_path: Path) -> None:
     _prepare(source, target)
@@ -80,9 +100,12 @@ def test_plan_dry_run_apply_and_conflicts(source: str, target: str, source_table
         plan = _plan(source, target, tmp_path / "plan")
         assert plan["error_count"] == 0, plan["warnings"]
         assert {t["name"].lower() for t in plan["tables"]} == {PARENT, CHILD}
+        assert plan["excel"] is True
+        assert {"Resumen", "Tablas", "Columnas"} <= set(book_sheets(tmp_path / "plan" / "excel" / PLAN_REPORT))
 
         dry = _apply(target, plan, "dry_run", tmp_path / "dry")
         assert dry.conflicts == [] and dry.applied == 0
+        assert "Conflictos" in target_sheets(dry.raw, tmp_path / "dry")
 
         done = _apply(target, plan, "apply", tmp_path / "apply")
         assert done.error is None and done.applied == done.statements == len(plan["statements"])
@@ -91,8 +114,9 @@ def test_plan_dry_run_apply_and_conflicts(source: str, target: str, source_table
 
         again = _apply(target, plan, "dry_run", tmp_path / "again")
         assert {c.lower() for c in again.conflicts} == {PARENT, CHILD}
-        with pytest.raises(TargetConflictError):
+        with pytest.raises(TargetConflictError) as blocked:
             _apply(target, plan, "apply", tmp_path / "blocked")
+        assert "Conflictos" in target_sheets(blocked.value.raw, tmp_path / "blocked")
     finally:
         _drop(target)
         _drop(source)

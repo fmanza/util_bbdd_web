@@ -3381,6 +3381,11 @@ export interface components {
             constraints_managed: boolean;
             /** Cycles */
             cycles: string[][];
+            /**
+             * Excel
+             * @description Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)
+             */
+            excel?: boolean | null;
             /** @description Patrones con que se eligieron las tablas */
             filter?: components["schemas"]["TableFilterOut"] | null;
             /** Load Order */
@@ -4130,6 +4135,11 @@ export interface components {
             };
             /** Error Count */
             error_count: number;
+            /**
+             * Excel
+             * @description Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)
+             */
+            excel?: boolean | null;
             /** @description Filtro de tablas y vistas; null = todo el schema */
             filter?: components["schemas"]["TableFilterOut"] | null;
             /**
@@ -4228,6 +4238,11 @@ export interface components {
              * @description Mensaje del motor recortado
              */
             error?: string | null;
+            /**
+             * Excel
+             * @description Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)
+             */
+            excel?: boolean | null;
             /** Failed Position */
             failed_position?: number | null;
             /** Failed Statement */
@@ -4340,6 +4355,11 @@ export interface components {
              * @description Error del motor que interrumpió el borrado
              */
             error?: string | null;
+            /**
+             * Excel
+             * @description Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)
+             */
+            excel?: boolean | null;
             /**
              * Kept
              * @default []

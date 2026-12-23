@@ -23,7 +23,7 @@ from app.integrations.util_bbdd.migrate_target import (
 from tests.integration.test_bench_engines import PASSWORD
 from tests.integration.test_bench_explorer import CHILD, PARENT, SCHEMAS, _ddl, _execute
 from tests.integration.test_bench_explorer import _params as _bench_params
-from tests.integration.test_bench_migrate import _drop
+from tests.integration.test_bench_migrate import _drop, target_sheets
 
 pytestmark = pytest.mark.integration
 
@@ -110,6 +110,7 @@ def test_create_choose_fail_undo_and_apply_again(pair: tuple[str, str, str | Non
     failed = run("failed", mode="apply", on_error="undo", expected=expected)
     assert failed.failures and failed.applied > 0 and failed.undo is not None
     assert failed.undo["complete"], failed.undo
+    assert {"Sentencias con error", "Objetos borrados"} <= set(target_sheets(failed.raw, tmp_path / "failed"))
     assert _tables(target, DATABASE) == set()
     if target in {"mysql", "mariadb"}:
         assert any(word in str(failed.failures[0]) for word in ("Referenced table", "Failed to open the referenced"))
@@ -118,6 +119,7 @@ def test_create_choose_fail_undo_and_apply_again(pair: tuple[str, str, str | Non
     assert stopped.error is not None and _tables(target, DATABASE) == {CHILD}
     preview = undo_plan(plan, chosen, stopped.applied_positions, dry_run=True, outputs_dir=tmp_path, expected=expected)
     assert [item["name"].lower() for item in preview.undone] == [CHILD] and preview.complete
+    assert "Objetos que se borrarían" in target_sheets(preview.raw, tmp_path / "preview")
     assert _tables(target, DATABASE) == {CHILD}
     _server(target, f"INSERT INTO {CHILD} VALUES (1, NULL)", DATABASE)
     kept = undo_plan(plan, chosen, stopped.applied_positions, dry_run=False, outputs_dir=tmp_path, expected=expected)

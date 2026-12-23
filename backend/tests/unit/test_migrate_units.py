@@ -78,6 +78,7 @@ def test_plan_form_options_match_the_integration() -> None:
         "source_connection",
         "source_schema",
         "target_engine",
+        "locale",  # solo del Excel (3.17.0)
     }
 
     assert fields == set(PlannerOptions.__dataclass_fields__)

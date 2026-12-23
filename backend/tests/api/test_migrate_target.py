@@ -395,6 +395,24 @@ def test_worker_undo_recheck_recovers_the_positions_from_the_audit_file(
     assert info.value.code == "forbidden"
 
 
+def test_book_language_comes_from_the_plan_and_old_reports_have_no_book(
+    user_client: TestClient, project: Project, db: Session, settings: Settings, allowed: User
+) -> None:
+    plan_id = seed_plan(db, settings, project, allowed)
+    old = seed_dry_run(db, settings, project, allowed, plan_id)
+    failed = seed_dry_run(db, settings, project, allowed, plan_id, files=report_file("x", excel=False))
+
+    assert base._recheck(db, settings, project, old).locale == "es", "un plan anterior a la 3.17.0"
+    plan = db.get(Run, plan_id)
+    assert plan is not None
+    plan.params = {**plan.params, "locale": "en"}
+    db.commit()
+    assert base._recheck(db, settings, project, old).locale == "en"
+    assert user_client.get(f"/api/v1/runs/{plan_id}/plan").json()["excel"] is None
+    assert user_client.get(f"/api/v1/runs/{old}/migration-report").json()["excel"] is None
+    assert user_client.get(f"/api/v1/runs/{failed}/migration-report").json()["excel"] is False
+
+
 def test_reports_carry_the_confirmation_text(
     user_client: TestClient, project: Project, db: Session, settings: Settings, allowed: User
 ) -> None:

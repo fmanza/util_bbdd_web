@@ -13,8 +13,10 @@ from pathlib import Path
 import pytest
 
 from app.integrations.util_bbdd.dump import DumpOptions, Endpoint, build_preview, restore_constraints, run_dump
+from app.integrations.util_bbdd.excel_reports import DUMP_PREVIEW_REPORT
 from tests.integration.test_bench_engines import PASSWORD
 from tests.integration.test_bench_explorer import CHILD, PARENT, SCHEMAS, _ddl, _execute, _ident, _params
+from tests.integration.test_bench_migrate import book_sheets
 
 pytestmark = pytest.mark.integration
 
@@ -68,10 +70,12 @@ def test_preview_and_full_dump(pair: tuple[str, str], tmp_path: Path) -> None:
     source, target = _endpoints(*pair)
     options = DumpOptions(tables=(PARENT, CHILD), truncate_target=True)
 
-    preview = build_preview(source, target, options)
+    preview = build_preview(source, target, options, outputs_dir=tmp_path / "preview")
     result = run_dump(source, target, options=options, expected_structure=preview["structure_hash"],
                       outputs_dir=tmp_path / "out", work_dir=tmp_path / "work")  # fmt: skip
 
+    assert preview["excel"] is True
+    assert "Orden de carga" in book_sheets(tmp_path / "preview" / "excel" / DUMP_PREVIEW_REPORT)
     assert [t.lower() for t in preview["load_order"]] == [PARENT, CHILD]
     assert result["load_order"] == preview["load_order"]
     assert {t["status"] for t in result["tables"]} == {"success"}, result["tables"]

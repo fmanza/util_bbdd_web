@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from app.integrations.util_bbdd.excel_reports import TargetObjects
 from app.integrations.util_bbdd.migrate import plan_to_dict
 from app.integrations.util_bbdd.sql import _engine_message
 
@@ -45,9 +46,10 @@ class FkTypeMismatchError(RuntimeError):
 class TargetConflictError(RuntimeError):
     """El destino ya tiene tablas que el plan crearía."""
 
-    def __init__(self, tables: list[str]) -> None:
+    def __init__(self, tables: list[str], raw: TargetObjects | None = None) -> None:
         super().__init__(", ".join(tables))
         self.tables = tables
+        self.raw = raw or TargetObjects()
 
 
 class TargetChangedError(RuntimeError):
@@ -110,6 +112,12 @@ class ApplyReport:
     cancelled: bool = False
     #: Con ``on_error="undo"`` y algún fallo: lo que se borró y lo que se conservó.
     undo: dict[str, Any] | None = None
+    #: Si se pudo escribir el Excel; ``None``: no hay.
+    excel: bool | None = None
+
+    def __post_init__(self) -> None:
+        #: Lo que devolvió util_bbdd, para el Excel; no es un campo: no va a ``report.json``.
+        self.raw = TargetObjects()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -129,6 +137,11 @@ class UndoReport:
     cancelled: bool = False
     #: El borrado se interrumpió por un error del motor.
     error: str | None = None
+    #: Como en :class:`ApplyReport`.
+    excel: bool | None = None
+
+    def __post_init__(self) -> None:
+        self.raw = TargetObjects()
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -192,6 +205,7 @@ def _check_target(report: ApplyReport, plan: Any, manager: Any) -> None:
     """
     dry_run = report.mode == "dry_run"
     check = plan.check_target(manager, validate_views=dry_run and bool(plan.views), validate_objects=dry_run)
+    report.raw.check = check
     report.schema = check.schema
     report.conflicts = sorted({conflict.name for conflict in check.conflicts})
     report.views = [
@@ -260,7 +274,7 @@ def apply_plan(
             return report
         report.database = _check_expected(manager, str(report.schema), expected or DryRunTarget())
         if report.conflicts:
-            raise TargetConflictError(report.conflicts)
+            raise TargetConflictError(report.conflicts, report.raw)
         _execute(report, plan, manager, outputs_dir, progress, skip_missing_references)
         if on_error == "undo" and report.failures and progress is not None and progress.token.is_cancelled():
             report.cancelled = True  # se pidió con la última sentencia: cancelar no borra nada
@@ -268,6 +282,7 @@ def apply_plan(
             undone = _undo(plan, manager, report.applied_positions, outputs_dir, progress, dry_run=False)
             undone.database, undone.schema = report.database, report.schema
             report.undo = undone.to_dict()
+            report.raw.undo = undone.raw.undo
             report.cancelled = undone.cancelled
     return report
 
@@ -299,6 +314,7 @@ def _execute(
 
 def _record_result(report: ApplyReport, result: Any, outputs_dir: Path) -> None:
     """Aplicadas, fallidas y omitidas de ``ExecutionResult``, y el script de las omitidas."""
+    report.raw.result = result
     report.applied = result.applied
     report.applied_positions = list(result.applied_positions)
     report.failures = [
@@ -382,6 +398,7 @@ def _undo(
             report.error = _engine_message(exc.__cause__ or exc)
             return report
     if result is not None:
+        report.raw.undo = result
         report.undone = [{"kind": item.kind, "name": item.name} for item in result.undone]
         report.kept = [
             {"kind": k.kind, "name": k.name, "reason": k.reason, "detail": _message(k.detail) or ""}

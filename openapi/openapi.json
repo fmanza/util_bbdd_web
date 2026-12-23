@@ -2536,6 +2536,18 @@
             "title": "Cycles",
             "type": "array"
           },
+          "excel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)",
+            "title": "Excel"
+          },
           "filter": {
             "anyOf": [
               {
@@ -4130,6 +4142,18 @@
             "title": "Error Count",
             "type": "integer"
           },
+          "excel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)",
+            "title": "Excel"
+          },
           "filter": {
             "anyOf": [
               {
@@ -4307,6 +4331,18 @@
             ],
             "description": "Mensaje del motor recortado",
             "title": "Error"
+          },
+          "excel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)",
+            "title": "Excel"
           },
           "failed_position": {
             "anyOf": [
@@ -4527,6 +4563,18 @@
             ],
             "description": "Error del motor que interrumpió el borrado",
             "title": "Error"
+          },
+          "excel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Se generó el libro Excel; null = no lleva (también en las ejecuciones anteriores a la 3.17.0)",
+            "title": "Excel"
           },
           "kept": {
             "default": [],

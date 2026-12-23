@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.v1.schemas_migrate import TableFilterOut
+from app.api.v1.schemas_migrate import EXCEL_DESCRIPTION, TableFilterOut
 
 
 class _Dump(BaseModel):
@@ -61,6 +61,7 @@ class DumpPreviewOut(_Dump):
     warnings: list[DumpPlanWarningOut] = Field(
         default_factory=list, description="Avisos del plan de util_bbdd (desde la 3.3.0; vacío en las anteriores)"
     )
+    excel: bool | None = Field(default=None, description=EXCEL_DESCRIPTION)
 
 
 class DumpTableResultOut(_Dump):

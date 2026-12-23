@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -30,6 +30,7 @@ from app.domain.runs.operations import (
 )
 from app.domain.runs.targets import fingerprint
 from app.i18n import Msg
+from app.integrations.util_bbdd.excel_reports import ReportLocale, write_target_report
 from app.integrations.util_bbdd.isolated import classify
 from app.integrations.util_bbdd.migrate import (
     PlanChangedError,
@@ -52,6 +53,7 @@ from app.integrations.util_bbdd.migrate_target import (
 from app.integrations.util_bbdd.progress import RunProgress
 from app.jobs.context import JobContext, JobError
 from app.jobs.operations.documentation import library_msg
+from app.workspace.layout import write_json_atomic
 
 #: Códigos de util_bbdd 6.0.0 (G58) de un par de motores que ``MigrationPlanner`` no admite.
 _UNSUPPORTED_CODES = frozenset(
@@ -142,6 +144,7 @@ def run_plan(ctx: JobContext) -> None:
             target_engine=params.target_engine,
             options=_options(params),
             outputs_dir=ctx.run_dir / "outputs",
+            locale=params.locale,
         )
     except Exception as exc:  # frontera de util_bbdd: el log solo lleva el tipo
         ctx.logger.error("Plan fallido", extra={"exc_type": type(exc).__name__})
@@ -165,6 +168,8 @@ class _Target:
     fingerprint: str
     #: Informe del que depende la ejecución: el modo seco (al aplicar) o la aplicación (al borrar).
     previous: dict[str, Any]
+    #: Idioma del Excel: el que se eligió al planificar (los planes anteriores a la 3.17.0, en español).
+    locale: ReportLocale = "es"
 
 
 def _recheck(ctx: JobContext, params: MigrateApplyParams) -> _Target:
@@ -241,14 +246,18 @@ def _recheck_target(
         raise JobError("forbidden", Msg("jobs.target_read_only"))
     if link.connection.db_type != plan.get("target_engine"):
         raise JobError("invalid_params", Msg("jobs.target_engine_changed", engine=plan.get("target_engine")))
-    return _Target(plan, stored, alias, database, fingerprint(link, ctx.settings, database), previous)
+    locale: ReportLocale = "en" if plan_run.params.get("locale") == "en" else "es"
+    return _Target(plan, stored, alias, database, fingerprint(link, ctx.settings, database), previous, locale)
 
 
 def _write_report(ctx: JobContext, report: ApplyReport | UndoReport, target: _Target) -> None:
+    """``report.json`` y después su Excel: si el proceso muere al escribirlo, lo aplicado ya consta."""
     path = ctx.run_dir / REPORT_PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = {**report.to_dict(), "target_fingerprint": target.fingerprint}
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_json_atomic(path, {**report.to_dict(), "target_fingerprint": target.fingerprint})
+    report.excel = write_target_report(report.raw, ctx.run_dir / "outputs", target.locale)
+    if report.excel is not None:
+        with suppress(OSError):  # disco lleno: queda el informe anterior, que solo no dice nada del Excel
+            write_json_atomic(path, {**report.to_dict(), "target_fingerprint": target.fingerprint})
 
 
 #: Texto de cada fase de util_bbdd en el progreso del run.
@@ -309,6 +318,7 @@ def run_apply(ctx: JobContext) -> None:
         )
     except TargetConflictError as exc:
         conflict = ApplyReport(params.mode, target.plan["statements_hash"], 0, conflicts=exc.tables)
+        conflict.raw = exc.raw
         _write_report(ctx, conflict, target)
         raise JobError("target_conflict", Msg("jobs.migrate.target_conflict", tables=", ".join(exc.tables))) from None
     _write_report(ctx, report, target)

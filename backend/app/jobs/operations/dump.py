@@ -119,7 +119,7 @@ def run_preview(ctx: JobContext) -> None:
     source, target = _endpoints(ctx, params)
     ctx.progress("running", "Analizando tablas, orden de carga y filas")
     try:
-        preview = build_preview(source, target, _options(params))
+        preview = build_preview(source, target, _options(params), outputs_dir=ctx.run_dir / "outputs")
     except Exception as exc:  # frontera de util_bbdd/SQLAlchemy: el log solo lleva el tipo
         ctx.logger.error("Vista previa fallida", extra={"exc_type": type(exc).__name__})
         raise _job_error(exc) from None

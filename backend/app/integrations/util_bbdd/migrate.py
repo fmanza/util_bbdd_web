@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from app.integrations.util_bbdd.excel_reports import ReportLocale, write_plan_report
 from app.integrations.util_bbdd.table_filter import build_table_filter, filter_summary
 
 PLAN_FORMAT: Final = 1
@@ -230,8 +231,12 @@ def create_plan(
     target_engine: str,
     options: PlannerOptions,
     outputs_dir: Path,
+    locale: ReportLocale = "es",
 ) -> dict[str, Any]:
-    """Planifica y guarda ``outputs/plan/plan.json``, ``outputs/plan/migration_plan.json`` y el script SQL.
+    """Planifica y guarda ``outputs/plan/plan.json``, ``outputs/plan/migration_plan.json``, el script SQL y el Excel.
+
+    Args:
+        locale: Idioma del Excel. ``plan.json`` dice en ``excel`` si se pudo escribir.
 
     Returns:
         Resumen: tablas, vistas, rutinas, avisos por severidad, hash y rutas de los ficheros.
@@ -244,12 +249,18 @@ def create_plan(
         statements = list(plan.emit_statements())
         ddl = plan.emit_ddl()
     data = plan_to_dict(plan, statements)
-    (outputs_dir / "plan").mkdir(parents=True, exist_ok=True)
-    (outputs_dir / "plan" / PLAN_FILE).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    data["excel"] = True
+    plan_path = outputs_dir / "plan" / PLAN_FILE
+    plan_path.parent.mkdir(parents=True, exist_ok=True)
+    plan_path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     (outputs_dir / "plan" / UTIL_BBDD_PLAN_FILE).write_text(json.dumps(plan.to_dict(), ensure_ascii=False), "utf-8")
     sql_path = outputs_dir / "sql" / f"migracion_{target_engine}.sql"
     sql_path.parent.mkdir(parents=True, exist_ok=True)
     sql_path.write_text(ddl, encoding="utf-8")
+    # El Excel, lo último: lo que hace falta para aplicar el plan ya está escrito.
+    if not write_plan_report(plan, outputs_dir, locale):
+        data["excel"] = False
+        plan_path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     return {
         "tables": len(data["tables"]),
         "views": len(data["views"]),
@@ -258,6 +269,7 @@ def create_plan(
         "errors": data["error_count"],
         "warnings": data["warning_count"],
         "statements_hash": data["statements_hash"],
+        "excel": data["excel"],
     }
 
 
