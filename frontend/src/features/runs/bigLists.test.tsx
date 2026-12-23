@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ADMIN, session, stubApi } from '../../test/api';
 import { expectReachable, MAX_PAINTED, names, painted, SIZES } from '../../test/bigLists';
@@ -9,12 +9,14 @@ import {
   EVOLUTION,
   FINISHED,
   MIGRATION_PLAN,
+  MIGRATION_REPORT,
   OLD_COMPARE_ID,
   PLAN_RUN,
   RUN_ID,
   SCHEMA_DIFF,
 } from '../../test/fixtures_runs';
 import { renderRoute, renderWithProviders } from '../../test/render';
+import type { MigrationReport, UndoReport } from './migrate/useMigrate';
 import { PatternPreview } from './PatternPreview';
 
 // Pantallas de resultados con muchos elementos (ADR-016, regla 2): ninguna pinta más de 100 ni esconde el resto.
@@ -61,6 +63,56 @@ const RESULT = {
   completed_tables: [],
 };
 const DUMP_PARAMS = { preview_run: '01JPREVPREVPREVPREVPREVPRE', confirm: 'destino' };
+
+const reference = (table: string) => ({
+  table,
+  constraint: 'fk',
+  columns: ['id'],
+  ref_schema: null,
+  ref_table: 'fuera',
+  ref_columns: ['id'],
+  reason: 'table' as const,
+  detail: '',
+});
+const UNDO: UndoReport = {
+  dry_run: true,
+  complete: false,
+  cancelled: false,
+  error: null,
+  undone: [],
+  kept: [],
+};
+
+/** Informe de una migración con esa lista; `mode` decide si es el modo seco o la aplicación. */
+const reportScreen = (
+  search: string,
+  report: (items: string[]) => Partial<MigrationReport>,
+  mode: 'dry_run' | 'apply' = 'dry_run',
+): Screen => ({
+  open: async (items) => {
+    const main = await openRun(
+      { operation: 'migrate_apply', params: { plan_run: 'p', target_connection: 'destino', mode } },
+      { [api('migration-report')]: { ...MIGRATION_REPORT, mode, partial: true, ...report(items) } },
+    );
+    await screen.findByText('Comprobación parcial');
+    return main;
+  },
+  search,
+});
+
+/** Lo que `migrate_undo` borraría o deja. */
+const undoScreen = (key: 'undone' | 'kept'): Screen => ({
+  open: async (items) => {
+    const objects = items.map((name) => ({ kind: 'table', name, reason: 'has_rows', detail: '' }));
+    const main = await openRun(
+      { operation: 'migrate_undo', params: { apply_run: 'a', mode: 'dry_run' } },
+      { [api('undo-report')]: { ...UNDO, [key]: objects } },
+    );
+    await screen.findByText(/^Se borrarían/);
+    return main;
+  },
+  search: 'Buscar objeto o motivo',
+});
 
 interface Screen {
   /** Abre la pantalla con esos nombres y devuelve su raíz cuando ya se ve. */
@@ -294,6 +346,50 @@ const SCREENS: Record<string, Screen> = {
     search: 'Buscar nombre',
     button: /^Ver los/,
   },
+  'objetos que ya existen en el destino (V4)': reportScreen('Buscar objeto', (items) => ({
+    conflicts: items,
+  })),
+  'objetos que el destino rechaza (V4)': reportScreen('Buscar sentencia o error', (items) => ({
+    objects: items.map((name) => ({ statement: `CREATE TABLE ${name}`, error: 'no se puede' })),
+  })),
+  'validación de vistas (V4)': reportScreen('Buscar vista', (items) => ({
+    views: items.map((view) => ({ view, valid: false, error: 'no se puede', method: 'explain' })),
+  })),
+  'claves a tablas que faltan (V4)': reportScreen('Buscar clave', (items) => ({
+    missing_references: items.map(reference),
+  })),
+  'claves sin crear (V4)': reportScreen(
+    'Buscar clave',
+    (items) => ({
+      skipped: items.map((name, position) => ({ position, statement: 'x', reference: reference(name) })),
+    }),
+    'apply',
+  ),
+  'claves demasiado largas (V4)': reportScreen('Buscar clave', (items) => ({
+    long_keys: items.map((table) => ({
+      table,
+      key: 'uk',
+      columns: ['nombre'],
+      size: 4000,
+      limit: 3072,
+      effect: 'rejected',
+    })),
+  })),
+  'sentencias que fallaron (3.15.0)': reportScreen(
+    'Buscar en la sentencia o el error',
+    (items) => ({
+      failures: items.map((name, i) => ({
+        position: i + 1,
+        statement: `CREATE TABLE ${name}`,
+        error: 'ya existe',
+        detail: null,
+        caused_by: null,
+      })),
+    }),
+    'apply',
+  ),
+  'objetos que se borrarían (3.15.0)': undoScreen('undone'),
+  'objetos que se quedan (3.15.0)': undoScreen('kept'),
   'artefactos (V10)': {
     open: async (items) => {
       const main = await openRun(
@@ -326,6 +422,37 @@ describe.each(Object.entries(SCREENS))('%s', (_, { open, search, button }) => {
     expect(painted(root)).toBeLessThanOrEqual(MAX_PAINTED);
     const last = names(n).at(-1);
     if (last) await expectReachable(root, last, { search, ...(button ? { open: button } : {}) });
+  });
+});
+
+describe('CSV del informe de migración (V4)', () => {
+  it('los fallos llevan la sentencia entera, la causa y de cuál son consecuencia', async () => {
+    const blobs: Blob[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => {
+          blobs.push(blob);
+          return 'blob:x';
+        },
+        revokeObjectURL: () => undefined,
+      }),
+    );
+    const statement = `CREATE TABLE a (${names(40).join(' INT, ')} INT)`;
+    const main = await openRun(
+      { operation: 'migrate_apply', params: { plan_run: 'p', target_connection: 'destino', mode: 'apply' } },
+      {
+        [api('migration-report')]: {
+          ...MIGRATION_REPORT,
+          mode: 'apply',
+          failures: [{ position: 3, statement, error: '1005', detail: 'errno 150', caused_by: 2 }],
+        },
+      },
+    );
+    fireEvent.click(await within(main).findByRole('button', { name: 'CSV de todo (1)' }));
+    const text = await blobs[0]?.text();
+    expect(text).toContain('N.º;Sentencia;Error;Causa;Consecuencia de');
+    expect(text).toContain(`${statement};1005;errno 150;2`);
   });
 });
 

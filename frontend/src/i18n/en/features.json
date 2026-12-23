@@ -1667,7 +1667,16 @@
         "title": "Keys or indexes too long with that charset",
         "rejected": "{{key}} ({{columns}}): {{size}} bytes, the maximum is {{limit}}. The target rejects it.",
         "truncated": "{{key}} ({{columns}}): {{size}} bytes, the maximum is {{limit}}. The target indexes only the beginning.",
-        "hash": "{{key}} ({{columns}}): {{size}} bytes, the maximum is {{limit}}. The target creates it with a hash."
+        "hash": "{{key}} ({{columns}}): {{size}} bytes, the maximum is {{limit}}. The target creates it with a hash.",
+        "columns": "Columns",
+        "size": "Bytes",
+        "limit": "Maximum",
+        "effect": "In the target",
+        "effects": {
+          "rejected": "Rejects it",
+          "truncated": "Indexes only the beginning",
+          "hash": "Creates it with a hash"
+        }
       },
       "failures": {
         "title_one": "{{count}} statement failed",
@@ -1679,7 +1688,9 @@
         "cause": "Cause: {{detail}}",
         "causedBy": "Consequence of {{n}}",
         "search": "Search in the statement or the error",
-        "none": "No failure matches this filter."
+        "none": "No failure matches this filter.",
+        "causeHeader": "Cause",
+        "causedByHeader": "Consequence of"
       },
       "skipped": {
         "title_one": "{{count}} key not created",
@@ -1690,7 +1701,12 @@
       "undo": {
         "complete": "Everything created was dropped",
         "partial": "Not everything created could be dropped"
-      }
+      },
+      "object": "Object",
+      "searchObject": "Search object",
+      "searchStatement": "Search statement or error",
+      "searchView": "Search view",
+      "searchKey": "Search key"
     },
     "downloadScript": "Download SQL script",
     "summary": {

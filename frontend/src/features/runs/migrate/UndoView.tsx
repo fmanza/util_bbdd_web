@@ -90,7 +90,7 @@ export function UndoReportView({ run }: { run: RunDetail }) {
           {report.data.confirm_text && (
             <Text size="sm">{t('migrate.report.target', { target: report.data.confirm_text })}</Text>
           )}
-          <UndoObjects report={report.data} />
+          <UndoObjects report={report.data} runId={run.id} />
           {ready && report.data.undone.length === 0 && (
             <Text size="sm" c="dimmed">
               {t('migrate.undo.nothing')}

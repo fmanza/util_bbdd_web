@@ -1667,7 +1667,16 @@
         "title": "Claves o índices demasiado largos con ese charset",
         "rejected": "{{key}} ({{columns}}): {{size}} bytes, el máximo es {{limit}}. El destino la rechaza.",
         "truncated": "{{key}} ({{columns}}): {{size}} bytes, el máximo es {{limit}}. El destino indexa solo el principio.",
-        "hash": "{{key}} ({{columns}}): {{size}} bytes, el máximo es {{limit}}. El destino la crea con un hash."
+        "hash": "{{key}} ({{columns}}): {{size}} bytes, el máximo es {{limit}}. El destino la crea con un hash.",
+        "columns": "Columnas",
+        "size": "Bytes",
+        "limit": "Máximo",
+        "effect": "En el destino",
+        "effects": {
+          "rejected": "La rechaza",
+          "truncated": "Indexa solo el principio",
+          "hash": "La crea con un hash"
+        }
       },
       "failures": {
         "title_one": "Falló {{count}} sentencia",
@@ -1679,7 +1688,9 @@
         "cause": "Causa: {{detail}}",
         "causedBy": "Consecuencia de la {{n}}",
         "search": "Buscar en la sentencia o el error",
-        "none": "Ningún fallo con este filtro."
+        "none": "Ningún fallo con este filtro.",
+        "causeHeader": "Causa",
+        "causedByHeader": "Consecuencia de"
       },
       "skipped": {
         "title_one": "{{count}} clave sin crear",
@@ -1690,7 +1701,12 @@
       "undo": {
         "complete": "Se borró todo lo creado",
         "partial": "No se pudo borrar todo lo creado"
-      }
+      },
+      "object": "Objeto",
+      "searchObject": "Buscar objeto",
+      "searchStatement": "Buscar sentencia o error",
+      "searchView": "Buscar vista",
+      "searchKey": "Buscar clave"
     },
     "downloadScript": "Descargar script SQL",
     "summary": {
