@@ -5,6 +5,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.14.0] - 2026-12-23
+
+### Added
+
+- **Volcado con lectura consistente**: la opción «Lectura del origen» copia todas las tablas tal como estaban en un mismo
+  momento, aunque otra aplicación escriba durante el volcado. Desactivada por defecto. La vista previa avisa de sus
+  límites y falla, sin escribir nada, si el origen no la permite; el resultado confirma que se aplicó (G102).
+
+### Changed
+
+- util_bbdd 9.10.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
+
 ## [3.13.1] - 2026-12-23
 
 ### Fixed
