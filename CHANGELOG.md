@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
-3.12.0, pendiente de publicar util_bbdd 9.8.0 (ADR-006).
+## [3.12.0] - 2026-12-23
 
 ### Added
 
@@ -19,6 +19,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   aparecen como nuevas.
 - Entre motores distintos, los tipos equivalentes ya no salen como diferencia.
 - Origen y destino se leen a la vez.
+- util_bbdd 9.8.0 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
 
 ### Fixed
 
