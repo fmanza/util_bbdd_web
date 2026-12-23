@@ -1,17 +1,9 @@
-import {
-  Group,
-  Pagination,
-  Stack,
-  Table,
-  Text,
-  TextInput,
-  UnstyledButton,
-  VisuallyHidden,
-} from '@mantine/core';
+import { Group, Stack, Table, Text, TextInput, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ListPagination } from './ListPagination';
 import { type Column, PAGE_SIZE, type SortState, clientRows, nextSort } from './tableState';
 
 const SEARCH_DELAY_MS = 300;
@@ -198,7 +190,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         <Text size="xs" c="dimmed" aria-live="polite">
           {total > 0 ? t('table.range', { first, last, total }) : ''}
         </Text>
-        {total > PAGE_SIZE && <Pagination total={pages} value={page} onChange={onPage} size="sm" />}
+        <ListPagination pages={pages} page={page} onPage={onPage} />
       </Group>
     </Stack>
   );

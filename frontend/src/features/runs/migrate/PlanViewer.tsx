@@ -2,7 +2,9 @@ import { Alert, Loader, Stack, Table, Tabs, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { SHORT_LIST } from '../../../components/tableState';
 import { DownloadButton } from '../results/DownloadBar';
 import { isMigrationScript } from '../results/promotedArtifacts';
 import { ResultSection } from '../results/ResultSection';
@@ -21,6 +23,10 @@ import {
 import { type FkMismatch, usePlan } from './useMigrate';
 import { operationTopic } from '../../../help/helpMap';
 
+const fkKey = (m: FkMismatch) => `${m.table}.${m.column}.${m.foreign_key}`;
+const fkColumn = (m: FkMismatch) => `${m.table}.${m.column} (${m.column_type})`;
+const fkReference = (m: FkMismatch) => `${m.ref_table}.${m.ref_column} (${m.ref_type})`;
+
 export function FkMismatches({ items, blocking }: { items: FkMismatch[]; blocking: boolean }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
@@ -31,21 +37,47 @@ export function FkMismatches({ items, blocking }: { items: FkMismatch[]; blockin
     >
       <Stack gap="xs">
         <Text size="sm">{t(blocking ? 'migrate.fk.blocking' : 'migrate.fk.warning')}</Text>
-        <Table withTableBorder aria-label={t('migrate.fk.title')}>
-          <Table.Tbody>
-            {items.map((m) => (
-              <Table.Tr key={`${m.table}.${m.column}.${m.foreign_key}`}>
-                <Table.Td>
-                  {m.table}.{m.column} ({m.column_type})
-                </Table.Td>
-                <Table.Td>→</Table.Td>
-                <Table.Td>
-                  {m.ref_table}.{m.ref_column} ({m.ref_type})
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+        {items.length > SHORT_LIST ? (
+          <DataTable
+            mode="client"
+            rows={items}
+            rowKey={fkKey}
+            columns={[
+              {
+                key: 'column',
+                header: t('migrate.column'),
+                rowHeader: true,
+                sortable: true,
+                searchable: true,
+                value: fkColumn,
+                cell: fkColumn,
+              },
+              {
+                key: 'reference',
+                header: t('migrate.fk.reference'),
+                sortable: true,
+                searchable: true,
+                value: fkReference,
+                cell: fkReference,
+              },
+            ]}
+            label={t('migrate.fk.title')}
+            searchLabel={t('migrate.fk.search')}
+            empty={t('table.noMatches')}
+          />
+        ) : (
+          <Table withTableBorder aria-label={t('migrate.fk.title')}>
+            <Table.Tbody>
+              {items.map((m) => (
+                <Table.Tr key={fkKey(m)}>
+                  <Table.Td>{fkColumn(m)}</Table.Td>
+                  <Table.Td>→</Table.Td>
+                  <Table.Td>{fkReference(m)}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
       </Stack>
     </Alert>
   );

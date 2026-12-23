@@ -1,9 +1,11 @@
-import { Alert, Button, Group, NativeSelect, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Group, NativeSelect, Stack, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
+import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import type { Column } from '../../../components/tableState';
 import { useTypeChoices } from '../../engines/useEngines';
 import { canRole } from '../../projects/useProjects';
 import { type RunDetail, useLaunchRun } from '../useRuns';
@@ -15,8 +17,8 @@ function sameChoices(a: Record<string, string>, b: Record<string, string>): bool
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 }
 
-/** Filas que se pintan a la vez: con más, se filtra (un schema grande puede tener miles de columnas elegibles). */
-const SHOWN = 100;
+type ColumnWarning = NonNullable<MigrationPlan['warnings']>[number];
+const warningKey = (w: ColumnWarning) => columnKey(w.table, w.column);
 
 /**
  * «Tipos elegibles» del plan (util_bbdd 9.1.0, `column_overrides`): las columnas con aviso `TYPE_CHOICE_AVAILABLE`, un
@@ -52,7 +54,6 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
     return { matched, kept };
   }, [columns, plan.column_overrides]);
   const [chosen, setChosen] = useState<Record<string, string>>(initial.matched);
-  const [query, setQuery] = useState('');
 
   if (columns.length === 0) {
     return (
@@ -61,12 +62,64 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
       </Text>
     );
   }
-  const needle = query.trim().toLowerCase();
-  const filtered = needle
-    ? columns.filter((w) =>
-        `${columnKey(w.table, w.column)} ${w.source_type ?? ''}`.toLowerCase().includes(needle),
-      )
-    : columns;
+  const choiceCell = (w: ColumnWarning) => {
+    const key = warningKey(w);
+    const [byDefault, ...alternatives] = w.proposals ?? [];
+    const choice = choiceForProposals(catalog.data, w.proposals);
+    return (
+      <NativeSelect
+        aria-label={t('migrate.columnTypes.choiceFor', { column: key })}
+        size="xs"
+        disabled={!editor}
+        value={chosen[key] ?? ''}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          setChosen((current) => {
+            const next = Object.fromEntries(Object.entries(current).filter(([k]) => k !== key));
+            return value ? { ...next, [key]: value } : next;
+          });
+        }}
+        data={[
+          { value: '', label: t('migrate.columnTypes.unchosen') },
+          ...(byDefault
+            ? [{ value: byDefault, label: t('migrate.columnTypes.byDefault', { type: byDefault }) }]
+            : []),
+          ...alternatives.map((type, index) => ({
+            value: type,
+            label: alternativeLabel(t, type, choice?.min_version?.[index], choice?.value_adapters?.[index]),
+          })),
+        ]}
+      />
+    );
+  };
+  // Las elecciones viven aquí (`chosen`), no en la tabla: pasar de página o buscar no las pierde.
+  const tableColumns: Column<ColumnWarning>[] = [
+    {
+      key: 'column',
+      header: t('migrate.column'),
+      rowHeader: true,
+      sortable: true,
+      searchable: true,
+      value: warningKey,
+      cell: warningKey,
+    },
+    {
+      key: 'source',
+      header: t('migrate.sourceType'),
+      sortable: true,
+      searchable: true,
+      value: (w) => w.source_type,
+      cell: (w) => w.source_type,
+    },
+    {
+      key: 'target',
+      header: t('migrate.columnTypes.planType'),
+      sortable: true,
+      value: (w) => w.target_type,
+      cell: (w) => w.target_type,
+    },
+    { key: 'choice', header: t('migrate.columnTypes.choice'), cell: choiceCell },
+  ];
   const changed = !sameChoices(chosen, initial.matched);
   const replan = () => {
     const overrides = formatOverrides({ ...initial.kept, ...chosen });
@@ -79,76 +132,15 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
   return (
     <Stack gap="sm">
       <Text size="sm">{t('migrate.columnTypes.intro', { count: columns.length })}</Text>
-      <TextInput
-        label={t('migrate.columnTypes.search')}
-        value={query}
-        onChange={(event) => setQuery(event.currentTarget.value)}
-        maw={360}
+      <DataTable
+        mode="client"
+        rows={columns}
+        rowKey={warningKey}
+        columns={tableColumns}
+        label={t('migrate.columnTypes.title')}
+        searchLabel={t('migrate.columnTypes.search')}
+        empty={t('table.noMatches')}
       />
-      <Table withTableBorder striped aria-label={t('migrate.columnTypes.title')}>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{t('migrate.column')}</Table.Th>
-            <Table.Th>{t('migrate.sourceType')}</Table.Th>
-            <Table.Th>{t('migrate.columnTypes.planType')}</Table.Th>
-            <Table.Th>{t('migrate.columnTypes.choice')}</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {filtered.slice(0, SHOWN).map((w) => {
-            const key = columnKey(w.table, w.column);
-            const [byDefault, ...alternatives] = w.proposals ?? [];
-            const choice = choiceForProposals(catalog.data, w.proposals);
-            return (
-              <Table.Tr key={key}>
-                <Table.Td>{key}</Table.Td>
-                <Table.Td>{w.source_type}</Table.Td>
-                <Table.Td>{w.target_type}</Table.Td>
-                <Table.Td>
-                  <NativeSelect
-                    aria-label={t('migrate.columnTypes.choiceFor', { column: key })}
-                    size="xs"
-                    disabled={!editor}
-                    value={chosen[key] ?? ''}
-                    onChange={(event) => {
-                      const value = event.currentTarget.value;
-                      setChosen((current) => {
-                        const next = Object.fromEntries(Object.entries(current).filter(([k]) => k !== key));
-                        return value ? { ...next, [key]: value } : next;
-                      });
-                    }}
-                    data={[
-                      { value: '', label: t('migrate.columnTypes.unchosen') },
-                      ...(byDefault
-                        ? [
-                            {
-                              value: byDefault,
-                              label: t('migrate.columnTypes.byDefault', { type: byDefault }),
-                            },
-                          ]
-                        : []),
-                      ...alternatives.map((type, index) => ({
-                        value: type,
-                        label: alternativeLabel(
-                          t,
-                          type,
-                          choice?.min_version?.[index],
-                          choice?.value_adapters?.[index],
-                        ),
-                      })),
-                    ]}
-                  />
-                </Table.Td>
-              </Table.Tr>
-            );
-          })}
-        </Table.Tbody>
-      </Table>
-      {filtered.length > SHOWN && (
-        <Text size="sm" c="dimmed">
-          {t('migrate.columnTypes.more', { count: filtered.length - SHOWN })}
-        </Text>
-      )}
       {editor ? (
         <Group>
           <Button onClick={replan} disabled={!changed} loading={launch.isPending}>

@@ -904,7 +904,8 @@
       "include": "Include:",
       "exclude": "Exclude:",
       "frontier_one": "Boundary ({{count}} outside table linked by FK; it must already exist in the target):",
-      "frontier_other": "Boundary ({{count}} outside tables linked by FK; they must already exist in the target):"
+      "frontier_other": "Boundary ({{count}} outside tables linked by FK; they must already exist in the target):",
+      "frontierList": "Boundary tables"
     },
     "patterns": {
       "try": "Try patterns",
@@ -940,9 +941,7 @@
       "nothing_relationship_graph": "No table matches the patterns: the graph would fail.",
       "documented_relationship_graph": "With a graph",
       "leftOut_one": "Outside the filter ({{count}})",
-      "leftOut_other": "Outside the filter ({{count}})",
-      "more_one": "and {{count}} more",
-      "more_other": "and {{count}} more"
+      "leftOut_other": "Outside the filter ({{count}})"
     },
     "launch": {
       "open": "Launch run",
@@ -1030,7 +1029,8 @@
         "migrationScript_other": "{{count}} migration scripts: download them in “Migration plan”.",
         "dumpReport_one": "{{count}} data dump report: download it in “Data dump result”.",
         "dumpReport_other": "{{count}} data dump reports: download them in “Data dump result”."
-      }
+      },
+      "search": "Search artefact"
     },
     "groups": {
       "formats": "Formats",
@@ -1246,13 +1246,11 @@
         "traceability": "Traceability",
         "changes": "Changes"
       },
-      "letters": "Initial letter",
       "pages": "Pages",
       "sectionIndex": "Section index",
       "letterIndex": "Index · {{letter}}",
       "results_one": "{{count}} page found",
       "results_other": "{{count}} pages found",
-      "resultsCapped": "Showing {{shown}} of {{count}} pages: refine the search.",
       "back": "Previous page",
       "forward": "Next page",
       "download": "Download page",
@@ -1371,7 +1369,11 @@
       "rows_one": "{{count}} row · {{ms}} ms",
       "rows_other": "{{count}} rows · {{ms}} ms",
       "truncated": "Result truncated to {{count}} rows: there are more. Adjust the query or the limit.",
-      "noColumns": "The query returns no columns."
+      "noColumns": "The query returns no columns.",
+      "label": "Query result",
+      "search": "Search the result",
+      "empty": "The query returns no rows.",
+      "textLimit": "Text longer than 2,000 characters arrives cut and ends in “…”, in the CSV too."
     },
     "sql": {
       "intro": "Read queries (SELECT, WITH, UNION) on the project's “Read-only” connections. They are recorded in the audit log.",
@@ -1386,7 +1388,12 @@
       }
     },
     "copyDdl": "Copy DDL",
-    "copied": "Copied"
+    "copied": "Copied",
+    "lists": {
+      "table": "Tables",
+      "view": "Views",
+      "routine": "Routines"
+    }
   },
   "diff": {
     "title": "Schema differences",
@@ -1465,7 +1472,10 @@
       "kind": "Type",
       "object": "Object",
       "differentTitle": "Different source or target",
-      "different": "The two comparisons do not have the same source and target: the evolution may not be meaningful."
+      "different": "The two comparisons do not have the same source and target: the evolution may not be meaningful.",
+      "change": "Change",
+      "table": "Evolution of the differences",
+      "search": "Search object"
     },
     "lists": {
       "tables": "Tables",
@@ -1487,7 +1497,9 @@
         "DEFINITION_UNAVAILABLE": "{{object}}: neither side provides its definition.",
         "ROUTINES_UNAVAILABLE": "Routines: the engine does not list them or they could not be read.",
         "unknown": "{{code}} {{object}} {{detail}}"
-      }
+      },
+      "reason": "Reason",
+      "search": "Search item"
     }
   },
   "migrate": {
@@ -1531,7 +1543,9 @@
       "title": "Foreign keys between different types",
       "blockingTitle": "Foreign keys the target will reject",
       "warning": "util_bbdd has given these columns different types from the ones they reference. The target may reject the FK when applying.",
-      "blocking": "MariaDB and MySQL reject an FK between different types: the plan cannot be applied. Plan again: since version 1.3.0 each FK gets the type of the column it references."
+      "blocking": "MariaDB and MySQL reject an FK between different types: the plan cannot be applied. Plan again: since version 1.3.0 each FK gets the type of the column it references.",
+      "reference": "References",
+      "search": "Search foreign key"
     },
     "apply": {
       "title": "Apply to a target database",
@@ -1628,8 +1642,6 @@
       "choiceFor": "Target type of {{column}}",
       "unchosen": "Not chosen",
       "byDefault": "{{type}} (default)",
-      "more_one": "And {{count}} more column: filter to see it.",
-      "more_other": "And {{count}} more columns: filter to see them.",
       "replan": "Replan",
       "replanHint": "Launches another plan with the same parameters and these types; this one does not change.",
       "readOnly": "Replanning with other types requires the editor role in the project.",
@@ -1773,7 +1785,10 @@
         "error": "With errors",
         "rejected": "With rejects",
         "difference": "Do not add up"
-      }
+      },
+      "constraint": "Constraint",
+      "searchConstraint": "Search constraint",
+      "completedTables": "Loaded tables"
     },
     "restore": {
       "title": "Unrestored constraints",
@@ -1785,13 +1800,13 @@
       "open": "Restore constraints…",
       "confirmTitle": "Restore constraints",
       "confirmBody": "The constraints that the data dump left disabled in “{{alias}}” will be re-enabled. If some rows violate them, those constraints will stay disabled and the result will say which.",
-      "submit": "Restore now"
+      "submit": "Restore now",
+      "object": "Object"
     },
     "planWarnings": {
       "title": "Types and data",
       "consistentRead": "Consistent read",
       "outsideChildren": "Emptying affects tables that are not dumped",
-      "more": "And {{count}} more warnings.",
       "codes": {
         "TRUNCATE_OUTSIDE_CHILDREN": "Child tables left out",
         "CONSISTENT_READ_SERIALIZED": "Not in parallel",
@@ -1804,7 +1819,12 @@
         "GENERATED_TARGET_COLUMNS": "Computed in the target",
         "NO_COMMON_COLUMNS": "No common columns",
         "SQLITE_SOURCE": "SQLite source"
-      }
+      },
+      "kind": "Warning",
+      "message": "Detail",
+      "search": "Search warning",
+      "allKinds_one": "All ({{count}})",
+      "allKinds_other": "All ({{count}})"
     }
   },
   "bulk": {
@@ -2312,9 +2332,7 @@
   "results": {
     "masterDetail": {
       "count": "{{shown}} of {{total}}",
-      "noMatches": "Nothing matches the search.",
-      "previous": "Previous page",
-      "next": "Next page"
+      "noMatches": "Nothing matches the search."
     },
     "csv": {
       "filtered_one": "CSV of the filtered rows ({{count}})",
@@ -2332,6 +2350,12 @@
       "open": "Open in a new tab",
       "openLabel": "Open {{name}} in a new tab",
       "frame": "Image {{name}}"
+    },
+    "names": {
+      "search": "Search name",
+      "show_one": "Show the name",
+      "show_other": "Show all {{count}} names",
+      "hide": "Hide the list"
     }
   },
   "readiness": {
@@ -2400,5 +2424,12 @@
     "searchMine": "Search tokens",
     "password": "Your password",
     "passwordHelp": "To check it is you: a token outlives your session."
+  },
+  "lists": {
+    "letters": "First letter",
+    "allLetters": "All",
+    "otherLetters": "Other",
+    "previous": "Previous page of the list",
+    "next": "Next page of the list"
   }
 }

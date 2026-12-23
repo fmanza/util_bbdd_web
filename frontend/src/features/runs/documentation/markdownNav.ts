@@ -131,12 +131,6 @@ export function objectName(page: Page): string {
   return isObject && at > 0 ? page.title.slice(at + 2) : page.title;
 }
 
-/** Letra inicial (mayúscula) de una página de objeto; `#` si no empieza por una letra o un número. */
-export function initialOf(page: Page): string {
-  const first = objectName(page).charAt(0).toUpperCase();
-  return /[\p{L}\p{N}]/u.test(first) ? first : '#';
-}
-
 export type LinkTarget =
   | { type: 'page'; path: string; hash: string }
   | { type: 'download'; artifact: Artifact }

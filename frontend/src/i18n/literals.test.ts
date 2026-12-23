@@ -16,7 +16,7 @@ const SOURCES = import.meta.glob<string>(
 
 /** Términos técnicos o ejemplos de código que no se traducen, por fichero. */
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
-  '/src/components/ResultTable.tsx': ['NULL'],
+  '/src/features/explorer/ResultTable.tsx': ['NULL'],
   '/src/features/explorer/ObjectDetail.tsx': ['DDL', 'PK', 'ON DELETE'],
   '/src/features/runs/ArtifactBrowser.tsx': ['SHA-256'],
   '/src/features/runs/PatternPreview.tsx': ['[ABC]', '[!ABC]', 'MVG_*', 'MVG_*, COB_*', '*_BAK, TMP_*'],

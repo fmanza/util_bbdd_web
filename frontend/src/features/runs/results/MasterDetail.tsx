@@ -1,6 +1,10 @@
-import { Card, Grid, NavLink, Pagination, Stack, Text, TextInput } from '@mantine/core';
+import { Card, Grid, NavLink, Stack, Text, TextInput } from '@mantine/core';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { LetterBar } from '../../../components/LetterBar';
+import { groupByLetter, LETTER_THRESHOLD } from '../../../components/letters';
+import { ListPagination } from '../../../components/ListPagination';
 
 interface MasterDetailProps<T> {
   items: readonly T[];
@@ -16,6 +20,12 @@ interface MasterDetailProps<T> {
   searchLabel: string;
   /** Filtros propios encima de la lista (estado, severidad…); filtran `items` desde fuera. */
   filters?: ReactNode;
+  /** Botones por letra con más de {@link LETTER_THRESHOLD} elementos: solo si `itemLabel` es un nombre. */
+  letters?: boolean;
+  /** Elemento abierto mientras no se elige otro (por defecto, el primero de la página). */
+  initialKey?: string | undefined;
+  /** Texto debajo de la lista. */
+  footer?: ReactNode;
   pageSize?: number;
 }
 
@@ -34,17 +44,34 @@ export function MasterDetail<T>({
   listLabel,
   searchLabel,
   filters,
+  letters: withLetters = false,
+  initialKey,
+  footer,
   pageSize = 20,
 }: MasterDetailProps<T>) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [wantedLetter, setWantedLetter] = useState<string | null>(null);
+  const [chosenKey, setChosenKey] = useState<string | null>(null);
+  const selectedKey = chosenKey ?? initialKey;
 
-  const matches = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return needle ? items.filter((item) => itemLabel(item).toLowerCase().includes(needle)) : items;
-  }, [items, itemLabel, query]);
+  const needle = query.trim().toLowerCase();
+  // Como en `NameList`: al buscar no hay letras.
+  const groups = useMemo(
+    () =>
+      withLetters && !needle && items.length > LETTER_THRESHOLD
+        ? groupByLetter(items, itemLabel)
+        : new Map<string, T[]>(),
+    [withLetters, needle, items, itemLabel],
+  );
+  const letters = [...groups.keys()];
+  const letter = wantedLetter !== null && groups.has(wantedLetter) ? wantedLetter : null;
+  const found = useMemo(
+    () => (needle ? items.filter((item) => itemLabel(item).toLowerCase().includes(needle)) : items),
+    [items, itemLabel, needle],
+  );
+  const matches = (letter === null ? undefined : groups.get(letter)) ?? found;
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const current = Math.min(page, pages);
   const shown = matches.slice((current - 1) * pageSize, current * pageSize);
@@ -63,6 +90,17 @@ export function MasterDetail<T>({
             }}
           />
           {filters}
+          {letters.length > 0 && (
+            <LetterBar
+              all
+              letters={letters}
+              active={letter}
+              onSelect={(next) => {
+                setWantedLetter(next);
+                setPage(1);
+              }}
+            />
+          )}
           <Text size="xs" c="dimmed" aria-live="polite">
             {t('results.masterDetail.count', { shown: matches.length, total: items.length })}
           </Text>
@@ -80,7 +118,7 @@ export function MasterDetail<T>({
                     label={itemLabel(item)}
                     description={itemDescription?.(item)}
                     rightSection={itemBadges?.(item)}
-                    onClick={() => setSelectedKey(key)}
+                    onClick={() => setChosenKey(key)}
                   />
                 </div>
               );
@@ -91,21 +129,8 @@ export function MasterDetail<T>({
               {t('results.masterDetail.noMatches')}
             </Text>
           )}
-          {pages > 1 && (
-            <Pagination
-              total={pages}
-              value={current}
-              onChange={setPage}
-              size="sm"
-              getControlProps={(control) =>
-                control === 'previous'
-                  ? { 'aria-label': t('results.masterDetail.previous') }
-                  : control === 'next'
-                    ? { 'aria-label': t('results.masterDetail.next') }
-                    : {}
-              }
-            />
-          )}
+          <ListPagination pages={pages} page={current} onPage={setPage} />
+          {footer}
         </Stack>
       </Grid.Col>
       <Grid.Col span={{ base: 12, md: 8 }}>

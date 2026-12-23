@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { isApiError } from '../../api/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
-import { ResultTable } from '../../components/ResultTable';
+import { ResultTable } from './ResultTable';
 import { useConnectionQueries, useRunNamedQuery } from './useExplorer';
 
 /** Queries nombradas del motor de la conexión: parámetros (solo identificadores o números) y resultados. */

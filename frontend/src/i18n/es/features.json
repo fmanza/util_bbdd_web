@@ -904,7 +904,8 @@
       "include": "Incluir:",
       "exclude": "Excluir:",
       "frontier_one": "Frontera ({{count}} tabla de fuera unida por FK; debe existir ya en el destino):",
-      "frontier_other": "Frontera ({{count}} tablas de fuera unidas por FK; deben existir ya en el destino):"
+      "frontier_other": "Frontera ({{count}} tablas de fuera unidas por FK; deben existir ya en el destino):",
+      "frontierList": "Tablas de frontera"
     },
     "patterns": {
       "try": "Probar patrones",
@@ -940,9 +941,7 @@
       "nothing_relationship_graph": "Ninguna tabla casa con los patrones: el grafo fallaría.",
       "documented_relationship_graph": "Con grafo",
       "leftOut_one": "Fuera del filtro ({{count}})",
-      "leftOut_other": "Fuera del filtro ({{count}})",
-      "more_one": "y {{count}} más",
-      "more_other": "y {{count}} más"
+      "leftOut_other": "Fuera del filtro ({{count}})"
     },
     "launch": {
       "open": "Lanzar ejecución",
@@ -1030,7 +1029,8 @@
         "migrationScript_other": "{{count}} scripts de la migración: descárgalos en «Plan de migración».",
         "dumpReport_one": "{{count}} informe del volcado: descárgalo en «Resultado del volcado».",
         "dumpReport_other": "{{count}} informes del volcado: descárgalos en «Resultado del volcado»."
-      }
+      },
+      "search": "Buscar artefacto"
     },
     "groups": {
       "formats": "Formatos",
@@ -1246,13 +1246,11 @@
         "traceability": "Trazabilidad",
         "changes": "Cambios"
       },
-      "letters": "Letra inicial",
       "pages": "Páginas",
       "sectionIndex": "Índice de la sección",
       "letterIndex": "Índice · {{letter}}",
       "results_one": "{{count}} página encontrada",
       "results_other": "{{count}} páginas encontradas",
-      "resultsCapped": "Se muestran {{shown}} de {{count}} páginas: afina la búsqueda.",
       "back": "Página anterior",
       "forward": "Página siguiente",
       "download": "Descargar página",
@@ -1371,7 +1369,11 @@
       "rows_one": "{{count}} fila · {{ms}} ms",
       "rows_other": "{{count}} filas · {{ms}} ms",
       "truncated": "Resultado recortado a {{count}} filas: hay más. Ajusta la consulta o el límite.",
-      "noColumns": "La consulta no devuelve columnas."
+      "noColumns": "La consulta no devuelve columnas.",
+      "label": "Resultado de la consulta",
+      "search": "Buscar en el resultado",
+      "empty": "La consulta no devuelve filas.",
+      "textLimit": "Los textos de más de 2.000 caracteres llegan cortados y terminan en «…», también en el CSV."
     },
     "sql": {
       "intro": "Consultas de lectura (SELECT, WITH, UNION) sobre conexiones «Solo lectura» del proyecto. Se registran en la auditoría.",
@@ -1386,7 +1388,12 @@
       }
     },
     "copyDdl": "Copiar DDL",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "lists": {
+      "table": "Tablas",
+      "view": "Vistas",
+      "routine": "Rutinas"
+    }
   },
   "diff": {
     "title": "Diferencias de esquema",
@@ -1465,7 +1472,10 @@
       "kind": "Tipo",
       "object": "Objeto",
       "differentTitle": "Origen o destino distintos",
-      "different": "Las dos comparaciones no tienen el mismo origen y destino: la evolución puede no tener sentido."
+      "different": "Las dos comparaciones no tienen el mismo origen y destino: la evolución puede no tener sentido.",
+      "change": "Cambio",
+      "table": "Evolución de las diferencias",
+      "search": "Buscar objeto"
     },
     "lists": {
       "tables": "Tablas",
@@ -1487,7 +1497,9 @@
         "DEFINITION_UNAVAILABLE": "{{object}}: ninguno de los dos lados da su definición.",
         "ROUTINES_UNAVAILABLE": "Rutinas: el motor no las lista o no se han podido leer.",
         "unknown": "{{code}} {{object}} {{detail}}"
-      }
+      },
+      "reason": "Motivo",
+      "search": "Buscar elemento"
     }
   },
   "migrate": {
@@ -1531,7 +1543,9 @@
       "title": "Claves foráneas entre tipos distintos",
       "blockingTitle": "Claves foráneas que el destino rechazará",
       "warning": "util_bbdd ha dado tipos distintos a estas columnas y a las que referencian. El destino puede rechazar la FK al aplicar.",
-      "blocking": "MariaDB y MySQL rechazan una FK entre tipos distintos: el plan no se puede aplicar. Vuelve a planificar: desde la versión 1.3.0 cada FK recibe el tipo de la columna que referencia."
+      "blocking": "MariaDB y MySQL rechazan una FK entre tipos distintos: el plan no se puede aplicar. Vuelve a planificar: desde la versión 1.3.0 cada FK recibe el tipo de la columna que referencia.",
+      "reference": "Referencia a",
+      "search": "Buscar clave foránea"
     },
     "apply": {
       "title": "Aplicar en una base de datos destino",
@@ -1628,8 +1642,6 @@
       "choiceFor": "Tipo destino de {{column}}",
       "unchosen": "Sin elegir",
       "byDefault": "{{type}} (por defecto)",
-      "more_one": "Y {{count}} columna más: filtra para verla.",
-      "more_other": "Y {{count}} columnas más: filtra para verlas.",
       "replan": "Replanificar",
       "replanHint": "Lanza otro plan con los mismos parámetros y estos tipos; este no cambia.",
       "readOnly": "Para replanificar con otros tipos hace falta el rol editor en el proyecto.",
@@ -1773,7 +1785,10 @@
         "error": "Con error",
         "rejected": "Con rechazos",
         "difference": "No cuadran"
-      }
+      },
+      "constraint": "Constraint",
+      "searchConstraint": "Buscar constraint",
+      "completedTables": "Tablas cargadas"
     },
     "restore": {
       "title": "Constraints sin restaurar",
@@ -1785,13 +1800,13 @@
       "open": "Restaurar constraints…",
       "confirmTitle": "Restaurar constraints",
       "confirmBody": "Se reactivarán en «{{alias}}» las constraints que el volcado dejó desactivadas. Si hay filas que no las cumplen, esas constraints seguirán desactivadas y el resultado dirá cuáles.",
-      "submit": "Restaurar ahora"
+      "submit": "Restaurar ahora",
+      "object": "Objeto"
     },
     "planWarnings": {
       "title": "Tipos y datos",
       "consistentRead": "Lectura consistente",
       "outsideChildren": "El vaciado afecta a tablas que no se vuelcan",
-      "more": "Y {{count}} avisos más.",
       "codes": {
         "TRUNCATE_OUTSIDE_CHILDREN": "Tablas hijas fuera",
         "CONSISTENT_READ_SERIALIZED": "Sin paralelo",
@@ -1804,7 +1819,12 @@
         "GENERATED_TARGET_COLUMNS": "Calculadas en el destino",
         "NO_COMMON_COLUMNS": "Sin columnas comunes",
         "SQLITE_SOURCE": "Origen SQLite"
-      }
+      },
+      "kind": "Aviso",
+      "message": "Detalle",
+      "search": "Buscar aviso",
+      "allKinds_one": "Todos ({{count}})",
+      "allKinds_other": "Todos ({{count}})"
     }
   },
   "bulk": {
@@ -2312,9 +2332,7 @@
   "results": {
     "masterDetail": {
       "count": "{{shown}} de {{total}}",
-      "noMatches": "Nada coincide con la búsqueda.",
-      "previous": "Página anterior",
-      "next": "Página siguiente"
+      "noMatches": "Nada coincide con la búsqueda."
     },
     "csv": {
       "filtered_one": "CSV de lo filtrado ({{count}})",
@@ -2332,6 +2350,12 @@
       "open": "Abrir en pestaña nueva",
       "openLabel": "Abrir {{name}} en pestaña nueva",
       "frame": "Imagen {{name}}"
+    },
+    "names": {
+      "search": "Buscar nombre",
+      "show_one": "Ver el nombre",
+      "show_other": "Ver los {{count}} nombres",
+      "hide": "Ocultar la lista"
     }
   },
   "readiness": {
@@ -2400,5 +2424,12 @@
     "searchMine": "Buscar tokens",
     "password": "Tu contraseña",
     "passwordHelp": "Para comprobar que eres tú: un token dura más que tu sesión."
+  },
+  "lists": {
+    "letters": "Letra inicial",
+    "allLetters": "Todas",
+    "otherLetters": "Otros",
+    "previous": "Página anterior de la lista",
+    "next": "Página siguiente de la lista"
   }
 }

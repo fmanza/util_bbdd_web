@@ -133,7 +133,7 @@ describe('vista previa del volcado', () => {
     expect(screen.getByText(/≈ 1208 filas en origen \(estimadas\)/)).toBeInTheDocument();
   });
 
-  it('agrupa los avisos de tipos del plan y resume los que pasan de diez (W-B5)', async () => {
+  it('agrupa los avisos de tipos del plan y, con más de diez, los filtra por tipo y los descarga (W-B5)', async () => {
     const narrowing = {
       code: 'TYPE_NARROWING',
       table: 'clientes',
@@ -153,14 +153,20 @@ describe('vista previa del volcado', () => {
       },
     });
 
+    const user = userEvent.setup();
     renderRoute(`/runs/${PREVIEW_ID}`);
 
     const alert = (await screen.findByText('Tipos y datos')).closest('[role="alert"]') as HTMLElement;
-    expect(within(alert).getByText('Puede no caber')).toBeInTheDocument();
-    expect(within(alert).getByText(/clientes: nombre: VARCHAR\(200\) en VARCHAR\(50\)/)).toBeInTheDocument();
-    // Un código sin traducir se muestra tal cual.
-    expect(within(alert).getAllByText('NUEVO_CODIGO')).toHaveLength(9);
-    expect(within(alert).getByText('Y 2 avisos más.')).toBeInTheDocument();
+    const table = within(alert).getByRole('table', { name: 'Tipos y datos' });
+    expect(within(table).getByText('Puede no caber')).toBeInTheDocument();
+    expect(within(table).getByText('nombre: VARCHAR(200) en VARCHAR(50)')).toBeInTheDocument();
+    // Un código sin traducir se muestra tal cual, y se ven los once.
+    expect(within(table).getAllByText('NUEVO_CODIGO')).toHaveLength(11);
+    expect(within(table).getByText('aviso 10')).toBeInTheDocument();
+    await user.selectOptions(within(alert).getByRole('combobox', { name: 'Aviso' }), 'TYPE_NARROWING');
+    expect(within(table).queryByText('NUEVO_CODIGO')).not.toBeInTheDocument();
+    expect(within(alert).getByRole('button', { name: 'CSV de lo filtrado (1)' })).toBeInTheDocument();
+    expect(within(alert).getByRole('button', { name: 'CSV de todo (12)' })).toBeInTheDocument();
   });
 
   it('separa las tablas hijas que quedan fuera del vaciado de los avisos de tipos', async () => {

@@ -5,10 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { useSchemaTree, useSchemas } from '../explorer/useExplorer';
 import type { ProjectConnection } from '../projects/useProjects';
+import { ExpandableNames } from './results/ExpandableNames';
 import { buildFilter, matches } from './tablePatterns';
-
-/** Nombres que se listan de cada grupo (el resto se cuenta). */
-const SHOWN = 30;
 
 interface Props {
   /** Operación del formulario: los textos que cambian (qué se hace con lo que casa) usan su contexto de i18next. */
@@ -20,17 +18,6 @@ interface Props {
   schema: string | undefined;
   include: string | undefined;
   exclude: string | undefined;
-}
-
-function Names({ names }: { names: string[] }) {
-  const { t } = useTranslation();
-  if (names.length === 0) return null;
-  return (
-    <Text size="xs" style={{ wordBreak: 'break-word' }}>
-      {names.slice(0, SHOWN).join(', ')}
-      {names.length > SHOWN && ` ${t('runs.patterns.more', { count: names.length - SHOWN })}`}
-    </Text>
-  );
 }
 
 /**
@@ -115,8 +102,8 @@ export function PatternPreview({
       {requested && error && <ErrorAlert error={error} />}
       {requested && tree.data && (
         <Alert variant="light" color="blue" title={t('runs.patterns.resultTitle', { schema: target ?? '' })}>
-          <Stack gap={4} aria-live="polite">
-            <Text size="sm">
+          <Stack gap={4}>
+            <Text size="sm" aria-live="polite">
               {t('runs.patterns.result', {
                 ...context,
                 tables: keptTables.length,
@@ -135,7 +122,11 @@ export function PatternPreview({
                 <Text size="xs" fw={500}>
                   {t('runs.patterns.documented', context)}
                 </Text>
-                <Names names={[...keptTables, ...keptViews]} />
+                <ExpandableNames
+                  names={[...keptTables, ...keptViews]}
+                  label={t('runs.patterns.documented', context)}
+                  size="xs"
+                />
               </>
             )}
             {leftOut.length > 0 && (
@@ -143,7 +134,11 @@ export function PatternPreview({
                 <Text size="xs" fw={500}>
                   {t('runs.patterns.leftOut', { count: leftOut.length })}
                 </Text>
-                <Names names={leftOut} />
+                <ExpandableNames
+                  names={leftOut}
+                  label={t('runs.patterns.leftOut', { count: leftOut.length })}
+                  size="xs"
+                />
               </>
             )}
           </Stack>

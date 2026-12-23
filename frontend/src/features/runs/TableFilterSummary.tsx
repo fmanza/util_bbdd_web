@@ -1,12 +1,10 @@
-import { Alert, Code, Group, Text } from '@mantine/core';
+import { Alert, Box, Code, Group, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import type { components } from '../../api/schema';
+import { ExpandableNames } from './results/ExpandableNames';
 
 type TableFilter = components['schemas']['TableFilterOut'];
-
-/** Nombres de la frontera que se listan (el resto se cuenta). */
-const SHOWN = 30;
 
 function Patterns({ label, patterns }: { label: string; patterns: string[] | undefined }) {
   if (!patterns?.length) return null;
@@ -38,10 +36,13 @@ export function TableFilterSummary({
       <Patterns label={t('runs.filterSummary.include')} patterns={filter.include} />
       <Patterns label={t('runs.filterSummary.exclude')} patterns={filter.exclude} />
       {frontier.length > 0 && (
-        <Text size="sm" mt={4} style={{ wordBreak: 'break-word' }}>
-          {t('runs.filterSummary.frontier', { count: frontier.length })} {frontier.slice(0, SHOWN).join(', ')}
-          {frontier.length > SHOWN && ` ${t('runs.patterns.more', { count: frontier.length - SHOWN })}`}
-        </Text>
+        <Box mt={4}>
+          <ExpandableNames
+            names={frontier}
+            label={t('runs.filterSummary.frontierList')}
+            intro={t('runs.filterSummary.frontier', { count: frontier.length })}
+          />
+        </Box>
       )}
     </Alert>
   );
