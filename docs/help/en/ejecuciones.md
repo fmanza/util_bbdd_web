@@ -80,7 +80,7 @@ zone they choose. The table shows the next and the last one.
 
 The list shows the files with their type and size, and the preview of the chosen one: SQL and JSON with highlighting
 and **Copy**, Markdown formatted, images and HTML in an isolated frame. What is already shown in a results section
-(Word and Excel reports, graph images, the plan script, the dump report) is not repeated: it says how many there are
+(Word and Excel reports, graph images, the plan script) is not repeated: it says how many there are
 and where. `run.json` summarises the run and `run.log` is its log.
 
 <a id="limites"></a>

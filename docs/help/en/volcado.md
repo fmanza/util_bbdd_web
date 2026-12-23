@@ -28,7 +28,7 @@ Connection and schema they are written to (it cannot be read-only to dump).
 
 **Empty the target before loading** (otherwise rows are **added** and keys may be duplicated), sync the primary key
 sequences, what to do with rows the target rejects (fail the table or **set them aside** in `rechazos.csv`) and the
-language of the Excel report. When setting them aside, **Maximum rejects per table** appears: how many rows a table
+language of the Excel reports. When setting them aside, **Maximum rejects per table** appears: how many rows a table
 can set aside before its load fails; empty = no limit.
 
 **Source read** decides whether the tables are copied as they were at a single point in time:
@@ -86,6 +86,9 @@ empty strings into Oracle (10 are shown; the rest as "And N more warnings"). If 
 **Emptying affects tables that are not dumped** names the child tables left out: in MariaDB and MySQL their rows become
 orphans; in the other engines emptying may fail. With a consistent read, the **Consistent read** warning says whether
 parallelism is lost and which tables are left out; the result confirms that it was applied.
+
+**Preview (Excel)** downloads a workbook with the summary, the load order, the warnings and the columns with no match.
+The warnings sheet has all of them, including those the screen summarises. It contains no row data.
 
 <a id="volcar"></a>
 

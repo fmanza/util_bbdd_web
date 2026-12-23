@@ -41,6 +41,8 @@ rewriting, with a warning. *NUMBER without precision*: the target type for Oracl
 *NUMERIC without precision*, the one for PostgreSQL `NUMERIC` columns without precision. `NUMERIC` in both is the
 widest exact decimal of the target.
 
+*Excel language*: that of the plan's workbook and of the ones that come after it (dry run, application and drop).
+
 <a id="filter"></a>
 
 ## Table filter
@@ -90,6 +92,10 @@ type of the column it references.
 - **Selectable types** (if any): the columns that accept another target type and their selector, to replan.
 - **Script**: the full script, also downloadable with **Download SQL script**.
 
+**Plan (Excel)**, in the header, downloads the plan as a workbook with filters: summary, tables, columns, warnings, views
+and routines. It has every warning and does not include the script. If the workbook could not be generated, the screen
+says so and the plan is still valid. Plans from before 3.17.0 do not have it.
+
 <a id="aplicar"></a>
 
 ## Apply to a target database
@@ -110,6 +116,9 @@ The dry run also says:
 - which keys point to **tables the target does not have**. When applying, **Do not create…** leaves them out and keeps
   their SQL in `pendientes.sql`, to run it once they exist;
 - which text keys and indexes do not fit with that charset.
+
+**Check (Excel)** downloads what the dry run found, and **Result (Excel)**, what happened when applying. Both are also
+available if the run fails or is cancelled, as long as there is something to tell.
 
 <a id="fallos"></a>
 
@@ -137,3 +146,4 @@ list without touching anything; from it, for one hour, **Drop…** asks you to t
 - A table with rows, one that is no longer as the plan created it or one another table points to **stays**, with its
   reason.
 - Cancelling an application does not drop anything by itself.
+- **Report (Excel)** downloads the list of what is dropped and what stays, with its reason.

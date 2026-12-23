@@ -28,7 +28,7 @@ Conexión y schema donde se escriben (no puede ser de solo lectura para volcar).
 
 **Vaciar el destino antes de cargar** (si no, las filas se **añaden** y pueden duplicarse claves), ajustar las
 secuencias de las claves primarias, qué hacer con las filas que el destino no admite (fallar la tabla o
-**apartarlas** a `rechazos.csv`) y el idioma del informe Excel. Al apartarlas aparece **Rechazos máximos por tabla**:
+**apartarlas** a `rechazos.csv`) y el idioma de los informes Excel. Al apartarlas aparece **Rechazos máximos por tabla**:
 cuántas filas puede apartar una tabla antes de que su carga falle; vacío = sin límite.
 
 **Lectura del origen** decide si las tablas se copian tal como estaban en un mismo momento:
@@ -86,6 +86,9 @@ y cadenas vacías hacia Oracle (se muestran 10; el resto, como «Y N avisos más
 vaciado afecta a tablas que no se vuelcan** nombra las tablas hijas que quedan fuera: en MariaDB y MySQL sus filas
 quedan huérfanas; en los demás motores el vaciado puede fallar. Con la lectura consistente, el aviso **Lectura
 consistente** dice si se pierde el paralelo y qué tablas quedan fuera; el resultado confirma que se aplicó.
+
+**Vista previa (Excel)** descarga un libro con el resumen, el orden de carga, los avisos y las columnas sin
+correspondencia. La hoja de avisos los lleva todos, también los que la pantalla resume. No lleva datos de las filas.
 
 <a id="volcar"></a>
 

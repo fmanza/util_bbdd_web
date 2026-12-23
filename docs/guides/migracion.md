@@ -83,6 +83,25 @@ Desde la 3.11.0 (util_bbdd 9.7.0). Lo que el destino admite se traduce; lo demá
 
 Tabla completa y códigos: guía de migración DDL de util_bbdd.
 
+### Informes Excel
+
+Desde la 3.17.0 (util_bbdd 10.0.0), cada paso guarda un libro en `outputs/excel/` y lo ofrece en la cabecera de su
+resultado:
+
+| Paso | Botón | Fichero | Hojas |
+|---|---|---|---|
+| Plan | **Plan (Excel)** | `plan_migracion.xlsx` | Resumen, tablas, columnas, avisos, vistas y rutinas |
+| Modo seco | **Comprobación (Excel)** | `resultado_migracion.xlsx` | Resumen, conflictos, objetos rechazados, vistas y claves |
+| Aplicar | **Resultado (Excel)** | `resultado_migracion.xlsx` | Resumen, sentencias con error, claves omitidas y, si se deshizo, lo borrado |
+| Borrar lo creado | **Informe (Excel)** | `resultado_migracion.xlsx` | Resumen, lo que se borra y lo que se queda |
+
+- El idioma se elige al planificar (*Idioma de los Excel*, `locale`); los demás pasos usan el de su plan. Con un plan
+  anterior a la 3.17.0 salen en español.
+- También se guarda si la ejecución falla, se cancela o se deshace, siempre que haya algo que contar.
+- Si el libro no se puede escribir, la ejecución no cambia: queda un aviso en `run.log`, `excel` vale `false` en la API y
+  la pantalla lo dice. Las ejecuciones anteriores a la 3.17.0 no lo tienen.
+- No llevan el script ni contraseñas.
+
 ## 2. Modo seco
 
 Requisitos (si no se cumplen, el panel *Aplicar en una base de datos destino* explica por qué):

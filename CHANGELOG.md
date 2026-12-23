@@ -20,6 +20,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - *Collation* de las columnas de texto con destino PostgreSQL.
 - API: `GET` y `POST /projects/{id}/connections/{alias}/databases`, `GET …/databases/options`, `GET /runs/{id}/undo-report`,
   operación `migrate_undo` y parámetros `target_database`, `on_error` y `skip_missing_references` de `migrate_apply`.
+- **Informes Excel** del plan de migración, del modo seco, de la aplicación, de «borrar lo creado» y de la vista previa del
+  volcado, con su botón en la cabecera del resultado. Si el libro no se puede escribir, la ejecución no cambia.
+- *Idioma de los Excel* en el plan de migración (`locale`); los pasos siguientes usan el de su plan. API: campo `excel` en
+  los informes del plan, de la migración y de la vista previa del volcado.
 
 ### Changed
 

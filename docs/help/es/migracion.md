@@ -41,6 +41,8 @@ servidor puede (tiene `sqlglot`) y, si no, lo copia tal cual; *Reescribir (exige
 aviso. *NUMBER sin precisión*: el tipo destino para los `NUMBER` de Oracle sin precisión; *NUMERIC sin precisión*, el
 de los `NUMERIC` de PostgreSQL sin precisión. `NUMERIC` en los dos es el decimal exacto más amplio del destino.
 
+*Idioma de los Excel*: el del libro del plan y el de los que salgan después de él (modo seco, aplicación y borrado).
+
 <a id="filter"></a>
 
 ## Filtro de tablas
@@ -90,6 +92,10 @@ columna que referencia.
 - **Tipos elegibles** (si los hay): las columnas que admiten otro tipo destino y su selector, para replanificar.
 - **Script**: el script completo, que también se descarga con **Descargar script SQL**.
 
+**Plan (Excel)**, en la cabecera, descarga el plan en un libro con filtros: resumen, tablas, columnas, avisos, vistas y
+rutinas. Lleva todos los avisos y no lleva el script. Si el libro no se pudo generar, la pantalla lo dice y el plan vale
+igual. Los planes anteriores a la 3.17.0 no lo tienen.
+
 <a id="aplicar"></a>
 
 ## Aplicar en una base de datos destino
@@ -110,6 +116,9 @@ El modo seco también dice:
 - qué claves apuntan a **tablas que el destino no tiene**. Al aplicar, **No crear…** las deja fuera y guarda su SQL en
   `pendientes.sql`, para lanzarlo cuando existan;
 - qué claves e índices de texto no caben con ese charset.
+
+**Comprobación (Excel)** descarga lo que encontró el modo seco, y **Resultado (Excel)**, lo que pasó al aplicar. Los dos
+salen también si la ejecución falla o se cancela, siempre que haya algo que contar.
 
 <a id="fallos"></a>
 
@@ -135,3 +144,4 @@ tocar nada; desde ella, durante una hora, **Borrar…** pide escribir el destino
 - Solo se borra lo que creó esa ejecución. La base de datos no se borra nunca.
 - **Se queda**, con su motivo, una tabla con filas, una que ya no es como la creó el plan o una a la que apunta otra tabla.
 - Cancelar una aplicación no borra nada por su cuenta.
+- **Informe (Excel)** descarga la lista de lo que se borra y de lo que se queda, con su motivo.

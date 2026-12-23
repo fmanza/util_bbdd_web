@@ -34,10 +34,13 @@ Cabecera (acciones) → Estado → Metadatos → ▸ Configuración → ▾ Resu
 3. **Artefactos promovidos** (`results/promotedArtifacts.ts`, único punto): lo que se ve o se descarga en una sección
    sale del navegador de artefactos, que dice cuántos hay y en qué sección. Hoy: sitio HTML y Markdown de la
    documentación; Word y Excel de la documentación y la comparación; imágenes de los grafos; script
-   `migracion_<motor>.sql` del plan; `volcado.xlsx` del volcado.
+   `migracion_<motor>.sql` del plan; `volcado.xlsx` del volcado; desde la 3.17.0, los libros de `outputs/excel/` del
+   plan, del modo seco, de la aplicación, de «borrar lo creado» y de la vista previa del volcado.
 4. **Descargas** (`results/DownloadBar.tsx`): el fichero principal de cada operación es el botón **primario** de la
    cabecera de su sección (script del plan, informe del volcado; Word/Excel de la documentación cuando hay uno solo);
-   ZIP por tipo con `GET /runs/{id}/archive?format=` (formatos de la documentación y `graphs`).
+   ZIP por tipo con `GET /runs/{id}/archive?format=` (formatos de la documentación y `graphs`). El libro Excel de un
+   resultado se ofrece con `results/ExcelBook.tsx` (3.17.0); si no se pudo escribir, la sección lo dice y el resultado
+   no cambia.
 5. **Código** (`results/CodeView.tsx`): todo fichero o fragmento de código se muestra con `CodeView`/`HighlightedCode`:
    resaltado SQL o JSON con `highlight.js` (JSON cubre JSON Lines, `run.json` y `run.log`, que es JSON), «Copiar» en
    texto plano y sin resaltar por encima de `MAX_HIGHLIGHT_CHARS`. El JSON se sangra; JSON Lines se explica.

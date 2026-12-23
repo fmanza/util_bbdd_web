@@ -108,7 +108,8 @@ queda en el destino, salvo en una carga sin plan paralelo, que va en una sola tr
   resto en texto) y **Copiar** los copia sin colores. Un fichero sin vista previa o demasiado grande para ella remite
   a descargarlo. Lo que ya se ve o se descarga en una sección de resultados no se lista (se cuenta y se dice dónde):
   el sitio HTML y el Markdown de la documentación, Word y Excel de la documentación y la comparación, las imágenes de
-  los grafos, el script del plan de migración y el informe del volcado. Cada fichero se puede **descargar**, y
+  los grafos, el script del plan de migración y los libros Excel de la migración y del volcado (desde la 3.17.0, también
+  el de su vista previa). Cada fichero se puede **descargar**, y
   **Descargar ZIP** baja la ejecución completa.
 - Los **resultados** de cada operación van en secciones plegables con el mismo aspecto: título (un clic las pliega),
   resumen y botones de descarga siempre visibles. Con varias secciones, las secundarias empiezan plegadas.

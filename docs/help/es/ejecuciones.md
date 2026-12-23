@@ -78,7 +78,7 @@ y en la zona horaria que elija. La tabla muestra la próxima y la última.
 
 La lista enseña los ficheros con su tipo y tamaño, y la vista previa del elegido: SQL y JSON con resaltado y
 **Copiar**, Markdown con formato, imágenes y HTML en un marco aislado. Lo que ya se ve en una sección de resultados
-(informes Word y Excel, imágenes de grafos, el script del plan, el informe del volcado) no se repite: se dice cuántos
+(informes Word y Excel, imágenes de grafos, el script del plan) no se repite: se dice cuántos
 hay y dónde. `run.json` resume la ejecución y `run.log` es su registro.
 
 <a id="limites"></a>
