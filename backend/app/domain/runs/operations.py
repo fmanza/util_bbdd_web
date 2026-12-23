@@ -380,6 +380,8 @@ class CompareParams(BaseModel):
 
 RUN_ID_PATTERN = r"^[0-9A-HJKMNP-TV-Z]{26}$"
 _CHARSET_PATTERN = r"^[A-Za-z0-9_]{1,64}$"
+#: Collation de PostgreSQL: ``es_ES.utf8``, ``C``, ``es-x-icu``, ``ca_ES@valencia``.
+PG_COLLATION_PATTERN = r"^[A-Za-z][A-Za-z0-9_.@-]{0,62}$"
 MigrationEngine = Literal["mariadb", "mysql", "sqlserver", "postgresql", "oracle"]
 
 
@@ -479,8 +481,19 @@ class MigratePlanParams(BaseModel):
         "Tipo destino para NUMERIC/DECIMAL de PostgreSQL sin precisión (origen PostgreSQL); NUMERIC es el decimal "
         "exacto más amplio del destino.",
     )
-    charset: str | None = _group("mysql", None, "CHARACTER SET (destino MariaDB/MySQL).", pattern=_CHARSET_PATTERN)
-    collation: str | None = _group("mysql", None, "COLLATE (destino MariaDB/MySQL).", pattern=_CHARSET_PATTERN)
+    charset: str | None = _group(
+        "mysql",
+        None,
+        "CHARACTER SET de las tablas (destino MariaDB/MySQL); vacío = el de la base de datos (hasta la 3.14.0, utf8mb4).",
+        pattern=_CHARSET_PATTERN,
+    )
+    collation: str | None = _group(
+        "mysql",
+        None,
+        "COLLATE de las tablas (destino MariaDB/MySQL); vacío = la de la base de datos o, si se indica el charset, la "
+        "que el servidor tiene por defecto para él.",
+        pattern=_CHARSET_PATTERN,
+    )
     storage_engine: str = _group(
         "mysql", "InnoDB", "Motor de almacenamiento (destino MariaDB/MySQL).", pattern=r"^[A-Za-z]{1,32}$"
     )
@@ -496,6 +509,13 @@ class MigratePlanParams(BaseModel):
     )
     pg_schema: str | None = _group(
         "postgresql", None, "Schema destino (destino PostgreSQL; emite SET search_path).", pattern=OBJECT_NAME_PATTERN
+    )
+    pg_collation: str | None = _group(
+        "postgresql",
+        None,
+        "COLLATE de las columnas de texto (destino PostgreSQL), como está en pg_collation (es_ES.utf8, C); vacío = la "
+        "de la base de datos.",
+        pattern=PG_COLLATION_PATTERN,
     )
     oracle_identity_mode: Literal["sequence_trigger", "identity"] = _group(
         "oracle", "sequence_trigger", "Autoincrementales en destino Oracle: secuencia + trigger o IDENTITY."
@@ -550,17 +570,54 @@ class MigratePlanParams(BaseModel):
 class MigrateApplyParams(BaseModel):
     """Modo seco o aplicación de un plan ``migrate_plan`` en una conexión destino (ADR-008).
 
-    ``apply`` exige un ``dry_run_run`` correcto reciente del mismo plan y destino y ``confirm`` igual al alias.
+    ``apply`` exige un ``dry_run_run`` correcto reciente del mismo plan, conexión y base, y ``confirm``.
     """
 
     plan_run: str = Field(pattern=RUN_ID_PATTERN, description="Ejecución migrate_plan que se aplica.")
     target_connection: str = _connection("Conexión destino (no de solo lectura, del motor del plan).")
+    target_database: str | None = Field(
+        default=None,
+        pattern=OBJECT_NAME_PATTERN,
+        description="Base de datos destino en el servidor de la conexión (MariaDB, MySQL, PostgreSQL y SQL Server); "
+        "vacío = la de la conexión.",
+    )
     mode: Literal["dry_run", "apply"] = Field(default="dry_run", description="Modo seco (sin cambios) o aplicar.")
     dry_run_run: str | None = Field(
         default=None, pattern=RUN_ID_PATTERN, description="Modo seco correcto previo (obligatorio para aplicar)."
     )
+    on_error: Literal["stop", "continue", "undo"] = Field(
+        default="stop",
+        description="Si falla una sentencia al aplicar: parar, continuar con las demás, o continuar y al final borrar "
+        "lo que creó esta ejecución (undo).",
+    )
+    skip_missing_references: bool = Field(
+        default=False,
+        description="No crear las claves foráneas a tablas que faltan en el destino; quedan en pendientes.sql.",
+    )
     confirm: str | None = Field(
-        default=None, max_length=64, description="Alias de la conexión destino escrito a mano (para aplicar)."
+        default=None,
+        max_length=200,
+        description="Escrito a mano para aplicar: el alias de la conexión o, si se eligió otra base, alias/base.",
+    )
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class MigrateUndoParams(BaseModel):
+    """Borrar lo que creó una ``migrate_apply`` fallida o cancelada (ADR-008), en la misma conexión y base.
+
+    ``dry_run`` solo mira qué se borraría; ``apply`` exige uno correcto y reciente de la misma aplicación y ``confirm``.
+    """
+
+    apply_run: str = Field(pattern=RUN_ID_PATTERN, description="Aplicación migrate_apply cuyo resultado se borra.")
+    mode: Literal["dry_run", "apply"] = Field(default="dry_run", description="Ver qué se borraría o borrarlo.")
+    dry_run_run: str | None = Field(
+        default=None, pattern=RUN_ID_PATTERN, description="Comprobación previa correcta (obligatoria para borrar)."
+    )
+    confirm: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Escrito a mano para borrar: el alias de la conexión o, si se eligió otra base, alias/base.",
     )
 
     model_config = ConfigDict(extra="forbid")
@@ -956,6 +1013,13 @@ OPERATIONS: dict[str, OperationSpec] = {
         title="Aplicar migración DDL",
         description="Modo seco o aplicación de un plan de migración en una conexión destino.",
         model=MigrateApplyParams,
+        form=False,
+    ),
+    "migrate_undo": OperationSpec(
+        name="migrate_undo",
+        title="Borrar lo creado por una migración",
+        description="Borra del destino las tablas, vistas y secuencias que creó una aplicación fallida o cancelada.",
+        model=MigrateUndoParams,
         form=False,
     ),
     "dump_preview": OperationSpec(

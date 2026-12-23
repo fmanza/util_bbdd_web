@@ -159,6 +159,35 @@ ES: Final[dict[str, str]] = {
     "jobs.migrate.apply_partial": (
         "Falló la sentencia {position}/{statements}; quedaron aplicadas {applied}. Motor: {error}"
     ),
+    "jobs.migrate.apply_failures": (
+        "Fallaron {failed} de {statements} sentencias; quedaron aplicadas {applied}. La primera: {error}"
+    ),
+    "jobs.migrate.apply_undone": (
+        "Fallaron {failed} de {statements} sentencias y se borró todo lo creado. La primera: {error}"
+    ),
+    "jobs.migrate.apply_undone_partly": (
+        "Fallaron {failed} de {statements} sentencias. Se borraron {undone} objetos creados y se quedan {kept}: mira "
+        "el motivo en el informe. La primera: {error}"
+    ),
+    "jobs.migrate.apply_undo_cancelled": (
+        "Fallaron {failed} de {statements} sentencias y se canceló al borrar lo creado: se borraron {undone} objetos."
+    ),
+    "jobs.migrate.apply_undo_failed": (
+        "Fallaron {failed} de {statements} sentencias; quedaron aplicadas {applied} y no se pudo borrar lo creado: "
+        "{undo_error}"
+    ),
+    "jobs.migrate.undo_cancelled": "Cancelada: se borraron {undone} objetos.",
+    "jobs.migrate.undo_failed": "No se pudo borrar lo creado: {error}",
+    "jobs.migrate.apply_gone": "La aplicación ya no existe.",
+    "jobs.migrate.dry_run_gone": "El modo seco ya no está disponible: repítelo.",
+    "jobs.migrate.target_changed": "El destino ya no es la base de datos comprobada: repite el modo seco.",
+    "jobs.migrate.target_text_changed": (
+        "El charset o la collation de la base de datos cambió desde el modo seco: repítelo."
+    ),
+    "jobs.migrate.collation_missing": "El servidor destino no tiene {names}: vuelve a planificar con otros valores.",
+    "jobs.migrate.key_too_long": (
+        "Claves más largas de lo que admite el destino ({limit} bytes) con el charset de las tablas: {keys}."
+    ),
     # Carga bulk
     "jobs.bulk.upload_gone": "El fichero ya no existe en el proyecto.",
     "jobs.bulk.target_gone": "El proyecto ya no tiene la conexión destino.",
@@ -345,6 +374,35 @@ EN: Final[dict[str, str]] = {
     "jobs.migrate.view_invalid": "Views that cannot be created in the target: {views}.",
     "jobs.migrate.cancelled": "Cancelled between statements: {applied} of {statements} were applied to the target.",
     "jobs.migrate.apply_partial": "Statement {position}/{statements} failed; {applied} were applied. Engine: {error}",
+    "jobs.migrate.apply_failures": (
+        "{failed} of {statements} statements failed; {applied} were applied. The first one: {error}"
+    ),
+    "jobs.migrate.apply_undone": (
+        "{failed} of {statements} statements failed and everything created was dropped. The first one: {error}"
+    ),
+    "jobs.migrate.apply_undone_partly": (
+        "{failed} of {statements} statements failed. {undone} created objects were dropped and {kept} remain: see the "
+        "reason in the report. The first one: {error}"
+    ),
+    "jobs.migrate.apply_undo_cancelled": (
+        "{failed} of {statements} statements failed and dropping what was created was cancelled: {undone} objects were "
+        "dropped."
+    ),
+    "jobs.migrate.apply_undo_failed": (
+        "{failed} of {statements} statements failed; {applied} were applied and could not be dropped: {undo_error}"
+    ),
+    "jobs.migrate.undo_cancelled": "Cancelled: {undone} objects were dropped.",
+    "jobs.migrate.undo_failed": "What was created could not be dropped: {error}",
+    "jobs.migrate.apply_gone": "The apply run no longer exists.",
+    "jobs.migrate.dry_run_gone": "The dry run is no longer available: run it again.",
+    "jobs.migrate.target_changed": "The target is no longer the database that was checked: run the dry run again.",
+    "jobs.migrate.target_text_changed": (
+        "The charset or collation of the database changed since the dry run: run it again."
+    ),
+    "jobs.migrate.collation_missing": "The target server does not have {names}: plan again with other values.",
+    "jobs.migrate.key_too_long": (
+        "Keys longer than the target allows ({limit} bytes) with the charset of the tables: {keys}."
+    ),
     "jobs.bulk.upload_gone": "The file no longer exists in the project.",
     "jobs.bulk.target_gone": "The project no longer has the target connection.",
     "jobs.bulk.structure_changed": "The table or the mapping changed since the preview: run it again.",

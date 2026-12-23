@@ -20,7 +20,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.ulid import new_ulid
-from app.db.models import Artifact, AuditEntry, Run, User, utcnow
+from app.db.models import Artifact, AuditEntry, ProjectConnection, Run, User, utcnow
+from app.domain.runs.targets import fingerprint
 from app.workspace.layout import ensure_layout, run_dir, run_relative_path, scan_artifacts
 from tests.api.test_projects import login_as, new_project
 from tests.conftest import grant
@@ -170,11 +171,35 @@ def seed_plan(
     )  # fmt: skip
 
 
+def target_fingerprint(
+    db: Session, settings: Settings, project: dict[str, object], alias: str = "destino", database: str | None = None
+) -> str:
+    """Huella de la base a la que va la conexión del proyecto, como la guarda el worker en el informe."""
+    link = db.scalars(
+        select(ProjectConnection).where(
+            ProjectConnection.project_id == int(str(project["id"])), ProjectConnection.alias == alias
+        )
+    ).one()
+    return fingerprint(link, settings, database)
+
+
+def report_file(target: str | None, **changes: Any) -> dict[str, str]:
+    """``report.json`` de una ``migrate_apply``; sin ``target``, como los anteriores a la 3.15.0."""
+    report = {"mode": "dry_run", "statements_hash": "a" * 64, "statements": 2, **changes}
+    if target is not None:
+        report["target_fingerprint"] = target
+    return {"outputs/plan/report.json": json.dumps(report)}
+
+
 def seed_dry_run(
     db: Session, settings: Settings, project: dict[str, object], user: User, plan_id: str, **overrides: Any
 ) -> str:
     params = {"plan_run": plan_id, "target_connection": "destino", "mode": "dry_run", "dry_run_run": None,
               "confirm": None, **overrides.pop("params", {})}  # fmt: skip
+    if "files" not in overrides:
+        overrides["files"] = report_file(
+            target_fingerprint(db, settings, project, params["target_connection"], params.get("target_database"))
+        )
     return seed_run(
         db, settings, project_id=int(str(project["id"])), user_id=user.id, operation="migrate_apply",
         params=params, **overrides,
@@ -311,7 +336,7 @@ def test_apply_needs_a_recent_matching_dry_run_and_confirmation(
         assert apply(dry_run_run=dry).status_code == 422, dry
     assert "60 minutos" in apply(dry_run_run=old).text
     unconfirmed = apply(dry_run_run=good, confirm="Destino")
-    assert unconfirmed.status_code == 422 and "alias" in unconfirmed.text
+    assert unconfirmed.status_code == 422 and unconfirmed.json()["code"] == "runs.migrate.confirm_target"
 
     ok = apply(dry_run_run=good)
     assert ok.status_code == 202, ok.text
@@ -422,7 +447,7 @@ def test_plans_before_1_3_0_are_rejected(
     new_plan = seed_plan(db, settings, project, allowed)
     old_plan = seed_plan(db, settings, project, allowed, stored=False)
 
-    assert _recheck(db, settings, project, seed_dry_run(db, settings, project, allowed, new_plan))[2] == STORED_PLAN
+    assert _recheck(db, settings, project, seed_dry_run(db, settings, project, allowed, new_plan)).stored == STORED_PLAN
     with pytest.raises(JobError) as info:
         _recheck(db, settings, project, seed_dry_run(db, settings, project, allowed, old_plan))
     assert info.value.message.key == "jobs.migrate.plan_too_old"
@@ -440,12 +465,12 @@ def test_worker_rechecks_permission_owner_target_and_engine(
     allowed: User,
     make_user: Callable[..., User],
 ) -> None:
-    from app.db.models import Connection, ProjectConnection
+    from app.db.models import Connection
     from app.jobs.context import JobError
 
     plan_id = seed_plan(db, settings, project, allowed)
     run_id = seed_dry_run(db, settings, project, allowed, plan_id, status="running")
-    assert _recheck(db, settings, project, run_id)[1]["statements_hash"] == "a" * 64
+    assert _recheck(db, settings, project, run_id).plan["statements_hash"] == "a" * 64
 
     def code() -> str:
         with pytest.raises(JobError) as info:

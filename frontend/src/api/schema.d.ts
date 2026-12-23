@@ -1215,6 +1215,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/connections/{alias}/databases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bases de datos del servidor destino
+         * @description Bases que ve la conexión, sin las del sistema (MariaDB, MySQL, PostgreSQL y SQL Server).
+         */
+        get: operations["list_target_databases_api_v1_projects__project_id__connections__alias__databases_get"];
+        put?: never;
+        /**
+         * Crear una base de datos vacía
+         * @description Crea la base en el servidor de la conexión y queda en la auditoría. Una que ya existe no se toca.
+         */
+        post: operations["create_target_database_api_v1_projects__project_id__connections__alias__databases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/connections/{alias}/databases/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Con qué se puede crear una base de datos
+         * @description Si el usuario de la conexión puede crear bases, y los charsets y collations del servidor.
+         */
+        get: operations["get_database_options_api_v1_projects__project_id__connections__alias__databases_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/connections/{alias}/sql": {
         parameters: {
             query?: never;
@@ -1989,7 +2033,8 @@ export interface paths {
         };
         /**
          * Informe del modo seco o de la aplicación
-         * @description Conflictos, validación de vistas y sentencias aplicadas de una ``migrate_apply`` (también si falló).
+         * @description Conflictos, claves a tablas que faltan, sentencias aplicadas y fallidas de una ``migrate_apply`` (también si
+         *     falló).
          */
         get: operations["get_migration_report_api_v1_runs__run_id__migration_report_get"];
         put?: never;
@@ -2056,6 +2101,26 @@ export interface paths {
          *     miembro del proyecto. Solo se sirven artefactos registrados de tipo ``html``.
          */
         get: operations["site_file_api_v1_runs__run_id__site__token___path__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/undo-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Informe de borrar lo creado por una migración
+         * @description Objetos que borró (o borraría) una ``migrate_undo`` y los que se quedan, con su motivo.
+         */
+        get: operations["get_undo_report_api_v1_runs__run_id__undo_report_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3063,6 +3128,48 @@ export interface components {
             /** Csrf Token */
             csrf_token: string;
         };
+        /** DatabaseCollationOut */
+        DatabaseCollationOut: {
+            /**
+             * Charset
+             * @description Charset al que pertenece; null = vale para cualquiera o no se separa
+             */
+            charset: string | null;
+            /**
+             * Default
+             * @description La que usa el servidor para ese charset si no se indica otra
+             */
+            default: boolean;
+            /** Name */
+            name: string;
+        };
+        /** DatabaseCreateIn */
+        DatabaseCreateIn: {
+            /**
+             * Charset
+             * @description Vacío = el del servidor
+             */
+            charset?: string | null;
+            /**
+             * Collation
+             * @description Vacío = la del servidor
+             */
+            collation?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** DatabaseCreatedOut */
+        DatabaseCreatedOut: {
+            /**
+             * Charset
+             * @description El que ha quedado, leído del servidor; null en SQL Server
+             */
+            charset: string | null;
+            /** Collation */
+            collation: string | null;
+            /** Name */
+            name: string;
+        };
         /** DatabaseInfo */
         DatabaseInfo: {
             /** Charset */
@@ -3071,6 +3178,28 @@ export interface components {
             collation?: string | null;
             /** Version */
             version?: string | null;
+        };
+        /**
+         * DatabaseOptionsOut
+         * @description Con qué se puede crear una base de datos en el servidor.
+         */
+        DatabaseOptionsOut: {
+            /**
+             * Can Create
+             * @description Si el usuario de la conexión puede crear bases; null = no se sabe
+             */
+            can_create: boolean | null;
+            /**
+             * Charsets
+             * @description Vacío en SQL Server: lo fija la collation
+             */
+            charsets: string[];
+            /** Collations */
+            collations: components["schemas"]["DatabaseCollationOut"][];
+            /** Default Charset */
+            default_charset: string | null;
+            /** Default Collation */
+            default_collation: string | null;
         };
         /** DdlOut */
         DdlOut: {
@@ -3768,6 +3897,23 @@ export interface components {
              */
             value: number;
         };
+        /** KeptObjectOut */
+        KeptObjectOut: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "has_rows" | "changed" | "referenced" | "missing" | "table_not_created" | "in_use" | "unsupported" | "error";
+        };
         /** KeyOut */
         KeyOut: {
             /** Columns */
@@ -3805,6 +3951,30 @@ export interface components {
             password: string;
             /** Username */
             username: string;
+        };
+        /**
+         * LongKeyOut
+         * @description Clave o índice que pasa del límite de InnoDB con el charset de las tablas (util_bbdd 10.0.0).
+         */
+        LongKeyOut: {
+            /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "rejected" | "truncated" | "hash";
+            /** Key */
+            key: string;
+            /** Limit */
+            limit: number;
+            /** Size */
+            size: number;
+            /** Table */
+            table: string;
         };
         /**
          * MarkdownPageOut
@@ -4039,10 +4209,20 @@ export interface components {
              */
             cancelled: boolean;
             /**
+             * Confirm Text
+             * @description Texto que se escribe para confirmar que se aplica aquí
+             */
+            confirm_text?: string | null;
+            /**
              * Conflicts
              * @default []
              */
             conflicts: string[];
+            /**
+             * Database
+             * @description Base de datos del destino, leída de él
+             */
+            database?: string | null;
             /**
              * Error
              * @description Mensaje del motor recortado
@@ -4053,6 +4233,12 @@ export interface components {
             /** Failed Statement */
             failed_statement?: string | null;
             /**
+             * Failures
+             * @description Desde la 3.15.0; antes, solo la primera
+             * @default []
+             */
+            failures: components["schemas"]["StatementFailureOut"][];
+            /**
              * Fk Blocking
              * @default false
              */
@@ -4062,6 +4248,18 @@ export interface components {
              * @default []
              */
             fk_mismatches: components["schemas"]["FkMismatchOut"][];
+            /**
+             * Long Keys
+             * @description Modo seco: claves más largas de lo que cabe
+             * @default []
+             */
+            long_keys: components["schemas"]["LongKeyOut"][];
+            /**
+             * Missing References
+             * @description Claves a tablas que faltan: se crean sin ellas con skip_missing_references
+             * @default []
+             */
+            missing_references: components["schemas"]["MissingReferenceOut"][];
             /**
              * Mode
              * @enum {string}
@@ -4074,20 +4272,123 @@ export interface components {
              */
             objects: components["schemas"]["RejectedObjectOut"][];
             /**
+             * On Error
+             * @default stop
+             * @enum {string}
+             */
+            on_error: "stop" | "continue" | "undo";
+            /**
              * Partial
              * @description Modo seco: no se comprobaron todos los objetos (MySQL, MariaDB y Oracle: solo reglas conocidas)
              * @default false
              */
             partial: boolean;
+            /** Schema Name */
+            schema_name?: string | null;
+            /**
+             * Skipped
+             * @description Claves no creadas (pendientes.sql)
+             * @default []
+             */
+            skipped: components["schemas"]["SkippedStatementOut"][];
             /** Statements */
             statements: number;
             /** Statements Hash */
             statements_hash: string;
+            /** @description Modo seco: charset y collation de las tablas */
+            text?: components["schemas"]["TextSettingsOut"] | null;
+            /** @description Con on_error=undo y algún fallo: lo borrado */
+            undo?: components["schemas"]["UndoOut"] | null;
             /**
              * Views
              * @default []
              */
             views: components["schemas"]["ViewValidationOut"][];
+        };
+        /**
+         * MigrationUndoOut
+         * @description Resultado de ``migrate_undo``.
+         */
+        MigrationUndoOut: {
+            /** Apply Run */
+            apply_run: string;
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+            /**
+             * Complete
+             * @description No queda nada de lo creado
+             * @default false
+             */
+            complete: boolean;
+            /**
+             * Confirm Text
+             * @description Texto que se escribe para confirmar el borrado
+             */
+            confirm_text?: string | null;
+            /** Database */
+            database?: string | null;
+            /**
+             * Dry Run
+             * @description Solo se miró: no se borró nada
+             */
+            dry_run: boolean;
+            /**
+             * Error
+             * @description Error del motor que interrumpió el borrado
+             */
+            error?: string | null;
+            /**
+             * Kept
+             * @default []
+             */
+            kept: components["schemas"]["KeptObjectOut"][];
+            /** Schema Name */
+            schema_name?: string | null;
+            /**
+             * Undone
+             * @default []
+             */
+            undone: components["schemas"]["UndoneObjectOut"][];
+        };
+        /**
+         * MissingReferenceOut
+         * @description Clave foránea que el destino no puede crear porque falta lo que referencia (util_bbdd 10.0.0).
+         */
+        MissingReferenceOut: {
+            /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
+            /** Constraint */
+            constraint: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "table" | "column" | "type" | "collation";
+            /**
+             * Ref Columns
+             * @default []
+             */
+            ref_columns: string[];
+            /**
+             * Ref Schema
+             * @description Schema de la tabla referenciada en el origen
+             */
+            ref_schema?: string | null;
+            /** Ref Table */
+            ref_table: string;
+            /** Table */
+            table: string;
         };
         /**
          * MyStorageOut
@@ -5592,6 +5893,14 @@ export interface components {
             /** Session Idle Minutes */
             session_idle_minutes?: number | null;
         };
+        /** SkippedStatementOut */
+        SkippedStatementOut: {
+            /** Position */
+            position: number;
+            reference: components["schemas"]["MissingReferenceOut"];
+            /** Statement */
+            statement: string;
+        };
         /**
          * SqlCapabilities
          * @description Si el usuario puede usar SQL libre en el proyecto y con qué conexiones.
@@ -5618,6 +5927,25 @@ export interface components {
             read_only_transaction: boolean;
             /** Supported */
             supported: boolean;
+        };
+        /** StatementFailureOut */
+        StatementFailureOut: {
+            /**
+             * Caused By
+             * @description Posición del fallo del que viene este
+             */
+            caused_by?: number | null;
+            /**
+             * Detail
+             * @description Causa que el servidor guarda aparte (MariaDB y MySQL)
+             */
+            detail?: string | null;
+            /** Error */
+            error: string;
+            /** Position */
+            position: number;
+            /** Statement */
+            statement: string;
         };
         /** StorageSettingsOut */
         StorageSettingsOut: {
@@ -5749,6 +6077,21 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** TargetDatabaseOut */
+        TargetDatabaseOut: {
+            /**
+             * Can Create
+             * @description Si se pueden crear tablas en ella; null = no se sabe
+             */
+            can_create: boolean | null;
+            /**
+             * Current
+             * @description La de la conexión
+             */
+            current: boolean;
+            /** Name */
+            name: string;
+        };
         /**
          * TemplateOut
          * @description Plantilla Word o Excel, o mapa de trazabilidad (sin la ruta en el servidor).
@@ -5809,6 +6152,40 @@ export interface components {
              * @description Estilo de tabla; ``null`` explícito vuelve al estilo por defecto
              */
             table_style?: string | null;
+        };
+        /**
+         * TextSettingsOut
+         * @description Charset y collation que tendrán las tablas en el destino y de dónde salen (util_bbdd 10.0.0).
+         */
+        TextSettingsOut: {
+            /** Charset */
+            charset?: string | null;
+            /**
+             * Charset Origin
+             * @enum {string}
+             */
+            charset_origin: "plan" | "server" | "database";
+            /** Collation */
+            collation?: string | null;
+            /**
+             * Collation Origin
+             * @enum {string}
+             */
+            collation_origin: "plan" | "server" | "database";
+            /** Database Charset */
+            database_charset?: string | null;
+            /** Database Collation */
+            database_collation?: string | null;
+            /**
+             * Exists
+             * @description false = el servidor no los tiene o no van juntos
+             */
+            exists?: boolean | null;
+            /**
+             * Unicode
+             * @description false = hay caracteres Unicode que no caben
+             */
+            unicode?: boolean | null;
         };
         /**
          * TokenCreate
@@ -5953,6 +6330,54 @@ export interface components {
              * @description Conversión de valores que hace la carga para cada alternativa, en su orden; null = ninguna (util_bbdd 9.1.0)
              */
             value_adapters?: (string | null)[];
+        };
+        /**
+         * UndoOut
+         * @description Qué se borró de lo que creó una aplicación y qué se quedó, con su motivo (util_bbdd 10.0.0).
+         */
+        UndoOut: {
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+            /**
+             * Complete
+             * @description No queda nada de lo creado
+             * @default false
+             */
+            complete: boolean;
+            /** Database */
+            database?: string | null;
+            /**
+             * Dry Run
+             * @description Solo se miró: no se borró nada
+             */
+            dry_run: boolean;
+            /**
+             * Error
+             * @description Error del motor que interrumpió el borrado
+             */
+            error?: string | null;
+            /**
+             * Kept
+             * @default []
+             */
+            kept: components["schemas"]["KeptObjectOut"][];
+            /** Schema Name */
+            schema_name?: string | null;
+            /**
+             * Undone
+             * @default []
+             */
+            undone: components["schemas"]["UndoneObjectOut"][];
+        };
+        /** UndoneObjectOut */
+        UndoneObjectOut: {
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
         };
         /**
          * UploadInfoOut
@@ -9768,6 +10193,233 @@ export interface operations {
             };
         };
     };
+    list_target_databases_api_v1_projects__project_id__connections__alias__databases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                alias: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetDatabaseOut"][];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso para aplicar migraciones o conexión de solo lectura */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El proyecto o la conexión no existen, o no eres miembro */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description En ese motor no se elige la base de datos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas consultas en curso */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se pudo consultar el servidor (código saneado) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El servidor no respondió a tiempo */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_target_database_api_v1_projects__project_id__connections__alias__databases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                alias: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseCreatedOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso en la aplicación o en el servidor, conexión de solo lectura o CSRF */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El proyecto o la conexión no existen, o no eres miembro */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La base de datos ya existe */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nombre, charset, collation o motor no válidos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas consultas en curso */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El servidor no la creó o no se pudo llegar a él */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El servidor no respondió a tiempo: puede haberla creado */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_database_options_api_v1_projects__project_id__connections__alias__databases_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                alias: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseOptionsOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso para aplicar migraciones o conexión de solo lectura */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El proyecto o la conexión no existen, o no eres miembro */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description En ese motor no se elige la base de datos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiadas consultas en curso */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se pudo consultar el servidor (código saneado) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El servidor no respondió a tiempo */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     run_sql_api_v1_projects__project_id__connections__alias__sql_post: {
         parameters: {
             query?: never;
@@ -12539,6 +13191,51 @@ export interface operations {
                 content?: never;
             };
             /** @description Token no válido o caducado, sin acceso o fichero no registrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_undo_report_api_v1_runs__run_id__undo_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MigrationUndoOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no eres miembro del proyecto */
             404: {
                 headers: {
                     [name: string]: unknown;

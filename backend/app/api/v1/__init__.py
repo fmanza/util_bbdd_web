@@ -29,6 +29,7 @@ from app.api.v1 import (
     runs,
     schedules,
     sessions,
+    target_databases,
     templates,
     tokens,
     uploads,
@@ -46,6 +47,7 @@ router.include_router(connections.router)
 router.include_router(admin_allowlist.router)
 router.include_router(projects.router)
 router.include_router(runs.project_router)
+router.include_router(target_databases.project_router)
 router.include_router(presets.project_router)
 router.include_router(schedules.project_router)
 router.include_router(notifications.router)

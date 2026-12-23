@@ -45,6 +45,7 @@ ALLOWED = {
     "get_diff_evolution": "runs:read",
     "get_plan": "runs:read",
     "get_migration_report": "runs:read",
+    "get_undo_report": "runs:read",
     "get_dump_preview": "runs:read",
     "get_dump_result": "runs:read",
     "get_dump_constraints": "runs:read",

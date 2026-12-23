@@ -13,14 +13,9 @@ from typing import Any
 
 import pytest
 
-from app.integrations.util_bbdd import migrate
-from app.integrations.util_bbdd.migrate import (
-    PlannerOptions,
-    TargetConflictError,
-    apply_plan,
-    create_plan,
-    restore_plan,
-)
+from app.integrations.util_bbdd import migrate_target
+from app.integrations.util_bbdd.migrate import PlannerOptions, create_plan, restore_plan
+from app.integrations.util_bbdd.migrate_target import TargetConflictError, apply_plan
 from tests.integration.test_bench_engines import PASSWORD
 from tests.integration.test_bench_explorer import CHILD, PARENT, SCHEMAS, _ddl, _execute, _params
 
@@ -72,7 +67,7 @@ def _plan(source: str, target: str, out: Path) -> dict[str, Any]:
     return data
 
 
-def _apply(target: str, plan: dict[str, Any], mode: Any, out: Path) -> migrate.ApplyReport:
+def _apply(target: str, plan: dict[str, Any], mode: Any, out: Path) -> migrate_target.ApplyReport:
     """Como el job desde la 1.3.0: el plan revisado se reconstruye (``migration_plan.json``) sin leer el origen."""
     restored = restore_plan(plan["_stored"], plan["statements_hash"])
     return apply_plan(restored, (target, _params(target)), mode=mode, outputs_dir=out)
@@ -146,7 +141,7 @@ def test_view_with_a_table_name_is_a_conflict_and_a_real_partial_failure(
         assert dry.conflicts == [order[-1]]
 
         # Sin la comprobación de conflictos, la última sentencia falla y las anteriores quedan aplicadas (G27).
-        monkeypatch.setattr(migrate, "_check_target", lambda *_: None)
+        monkeypatch.setattr(migrate_target, "_check_target", lambda *_: None)
         report = _apply(target, plan, "apply", tmp_path / "apply")
         assert report.error is not None and "secreto" not in report.error
         assert report.failed_position == len(plan["statements"])
@@ -185,7 +180,7 @@ def test_conflicts_are_checked_in_pg_schema(source_tables: None, tmp_path: Path)
         plan = json.loads((out / "plan" / "plan.json").read_text(encoding="utf-8"))
         plan["_stored"] = json.loads((out / "plan" / "migration_plan.json").read_text(encoding="utf-8"))
 
-        def run(mode: Any, folder: str) -> migrate.ApplyReport:
+        def run(mode: Any, folder: str) -> migrate_target.ApplyReport:
             return _apply(target, plan, mode, tmp_path / folder)
 
         assert [c.lower() for c in run("dry_run", "dry").conflicts] == [PARENT]

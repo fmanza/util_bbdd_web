@@ -6,13 +6,7 @@
   reconstruye el plan revisado con ``from_dict()`` y exige que ``statements_sha256()`` sea el ``statements_hash`` del
   visor: se ejecuta exactamente lo revisado sin volver a leer el origen. Los planes anteriores a la 1.3.0 (sin
   ``migration_plan.json``) ya no se aplican (2.2.0).
-- ``MigrationPlan.execute`` aplica sentencia a sentencia con ``commit`` y **no es atómico** (G27): si una falla, las
-  anteriores quedan y ``MigrationStatementError`` dice cuál. El modo seco comprueba el destino con ``check_target``
-  (tablas y vistas que ya existen; tablas, índices, claves y vistas creados en una transacción deshecha en
-  PostgreSQL/SQL Server; en el resto, solo reglas conocidas y sintaxis: comprobación parcial, GAPS G98) y cuenta las sentencias con ``execute(dry_run=True)``, sin conectar para escribir.
-- Progreso por sentencia y cancelación **solo entre sentencias** (util_bbdd 4.3.0, G1): ``RunProgress`` como
-  ``on_progress`` y su token. Al cancelar, las sentencias ya aplicadas quedan (el DDL no se deshace) y el informe dice
-  cuántas (``cancelled``).
+- Lo que toca el destino (modo seco, aplicar y borrar lo creado) está en :mod:`migrate_target`.
 - Desde util_bbdd 4.3.0 la FK recibe el tipo destino de la columna referenciada (aviso ``FK_TYPE_ALIGNED``) o el plan
   queda bloqueado (``FK_TYPE_UNRESOLVED``, ``ERROR``; G28). ``fk_mismatches`` se mantiene como defensa para los planes
   guardados antes (Oracle ``INT``: PK → ``INT(11)``, FK → ``DOUBLE``) y ante regresiones: el visor avisa y, con
@@ -24,11 +18,10 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Final, Literal
 
-from app.integrations.util_bbdd.sql import _engine_message
 from app.integrations.util_bbdd.table_filter import build_table_filter, filter_summary
 
 PLAN_FORMAT: Final = 1
@@ -41,15 +34,6 @@ ORACLE_IDENTITY_MODES: Final = {"sequence_trigger": "sequence_trigger", "identit
 PLAN_FILE: Final = "plan.json"
 #: ``MigrationPlan.to_dict()`` de util_bbdd (desde la 1.3.0); los planes anteriores no lo tienen.
 UTIL_BBDD_PLAN_FILE: Final = "migration_plan.json"
-AUDIT_FILE: Final = "migracion.jsonl"
-
-
-class PlanBlockedError(ValueError):
-    """El plan tiene avisos de severidad ``ERROR``: util_bbdd no lo ejecuta."""
-
-
-class FkTypeMismatchError(RuntimeError):
-    """FK entre columnas de tipos distintos en un destino que las rechaza (MariaDB/MySQL)."""
 
 
 class PlanChangedError(RuntimeError):
@@ -60,20 +44,14 @@ class PlanOutdatedError(RuntimeError):
     """``migration_plan.json`` no se puede reconstruir: otra versión de util_bbdd emite otro DDL, o está dañado."""
 
 
-class TargetConflictError(RuntimeError):
-    """El destino ya tiene tablas que el plan crearía."""
-
-    def __init__(self, tables: list[str]) -> None:
-        super().__init__(", ".join(tables))
-        self.tables = tables
-
-
 @dataclass(frozen=True)
 class PlannerOptions:
     """Opciones de ``MigrationPlanner`` que expone el formulario (las de MariaDB/MySQL solo aplican a ese destino)."""
 
+    #: Los tres vacíos: las tablas toman los de la base de datos (util_bbdd 10.0.0; antes, ``utf8mb4`` en MariaDB/MySQL)
     charset: str | None = None
     collation: str | None = None
+    pg_collation: str | None = None
     number_fallback: Literal["DOUBLE", "DECIMAL(38,10)", "DECIMAL(18,4)", "NUMERIC"] = "DOUBLE"
     #: util_bbdd 9.1.0: versión del destino, NUMERIC de PostgreSQL sin precisión y texto en destino Oracle
     target_version: str | None = None
@@ -101,6 +79,7 @@ class PlannerOptions:
         values: dict[str, Any] = {
             "charset": self.charset,
             "collation": self.collation,
+            "pg_collation": self.pg_collation,
             "number_fallback": self.number_fallback,
             "engine": self.storage_engine,
             "int_display_width": self.int_display_width,
@@ -282,31 +261,6 @@ def create_plan(
     }
 
 
-@dataclass
-class ApplyReport:
-    """Resultado del modo seco o de la aplicación (``report.json`` del run)."""
-
-    mode: Literal["dry_run", "apply"]
-    statements_hash: str
-    statements: int
-    conflicts: list[str] = field(default_factory=list)
-    views: list[dict[str, Any]] = field(default_factory=list)
-    #: Tablas, índices y claves que el destino rechaza, y si no se pudieron comprobar todos (util_bbdd 9.7.0).
-    objects: list[dict[str, str]] = field(default_factory=list)
-    partial: bool = False
-    fk_mismatches: list[dict[str, str]] = field(default_factory=list)
-    fk_blocking: bool = False
-    applied: int = 0
-    failed_position: int | None = None
-    failed_statement: str | None = None
-    error: str | None = None
-    #: Se canceló entre dos sentencias: ``applied`` quedaron aplicadas.
-    cancelled: bool = False
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
 def restore_plan(data: Any, expected_hash: str) -> Any:
     """``MigrationPlan`` revisado, reconstruido desde ``migration_plan.json`` (sin leer el origen).
 
@@ -325,119 +279,3 @@ def restore_plan(data: Any, expected_hash: str) -> Any:
     if current != expected_hash:
         raise PlanChangedError(current)
     return plan
-
-
-def _check_target(report: ApplyReport, plan: Any, manager: Any) -> None:
-    """Anota en ``report`` las tablas y vistas del plan que ya existen y, en modo seco, lo que el destino rechaza.
-
-    ``check_target`` busca en el ``pg_schema`` del plan con destino PostgreSQL (el script emite ``SET search_path``) y,
-    en el resto, en el schema por defecto de la conexión.
-    """
-    dry_run = report.mode == "dry_run"
-    check = plan.check_target(manager, validate_views=dry_run and bool(plan.views), validate_objects=dry_run)
-    report.conflicts = sorted({conflict.name for conflict in check.conflicts})
-    report.views = _view_results(list(check.views))
-    report.objects = [
-        {"statement": failure.statement, "error": _engine_message(RuntimeError(failure.error)) or ""}
-        for failure in check.objects
-    ]
-    report.partial = check.partial
-
-
-def _view_results(results: list[Any]) -> list[dict[str, Any]]:
-    return [
-        {
-            "view": getattr(r, "view", ""),
-            "valid": getattr(r, "valid", None),
-            "method": getattr(r, "method", ""),
-            "error": _engine_message(RuntimeError(str(r.error))) if getattr(r, "error", None) else None,
-        }
-        for r in results
-    ]
-
-
-def apply_plan(
-    plan: Any,
-    target: tuple[str, dict[str, Any]],
-    *,
-    mode: Literal["dry_run", "apply"],
-    outputs_dir: Path,
-    progress: Any | None = None,
-) -> ApplyReport:
-    """Según ``mode``, comprueba el destino sin cambios (modo seco) o aplica el plan ya verificado.
-
-    ``plan`` sale de ``restore_plan`` (hash ya comprobado). ``progress`` (``RunProgress``, solo al aplicar)
-    recibe un evento por sentencia; si se cancela su token, la aplicación para antes de la siguiente sentencia y el
-    informe vuelve con ``cancelled`` y las aplicadas.
-
-    Raises:
-        PlanBlockedError: El plan tiene avisos ``ERROR``.
-        TargetConflictError: Solo en ``apply``: el destino ya tiene tablas o vistas del plan (en ``dry_run`` se
-            informan).
-        FkTypeMismatchError: Solo en ``apply`` con destino MariaDB/MySQL (en ``dry_run`` se informa).
-    """
-    from util_bbdd import SyncDatabaseManager
-    from util_bbdd.audit import JsonLinesAuditSink
-    from util_bbdd.exceptions import MigrationStatementError, OperationCancelledError
-
-    if plan.error_count:
-        raise PlanBlockedError(str(plan.error_count))
-    statements = list(plan.emit_statements())
-    checked = plan_to_dict(plan, statements)
-    report = ApplyReport(
-        mode=mode,
-        statements_hash=checked["statements_hash"],
-        statements=plan.execute(None, dry_run=True).total,  # las que se envían (sin las de solo comentarios)
-        fk_mismatches=checked["fk_mismatches"],
-        fk_blocking=checked["fk_blocking"],
-    )
-    if mode == "apply" and report.fk_blocking:
-        raise FkTypeMismatchError(str(len(report.fk_mismatches)))
-    target_type, target_params = target
-    with SyncDatabaseManager(target_type, target_params, use_pool=False) as target_manager:
-        _check_target(report, plan, target_manager)
-        if mode == "dry_run":
-            return report
-        if report.conflicts:
-            raise TargetConflictError(report.conflicts)
-        sink = JsonLinesAuditSink(outputs_dir / "audit" / AUDIT_FILE)
-        sent = _SentStatements(progress)
-        try:
-            result = plan.execute(
-                target_manager,
-                audit_sink=sink,
-                on_progress=sent,
-                cancel_token=progress.token if progress is not None else None,
-            )
-        except MigrationStatementError as exc:
-            _record_failure(report, exc)
-        except OperationCancelledError:
-            report.cancelled = True
-            report.applied = sent.count  # con stop_on_error, todas las enviadas se aplicaron
-        else:
-            report.applied = result.applied
-        finally:
-            sink.close()
-    return report
-
-
-class _SentStatements:
-    """``on_progress`` que cuenta las sentencias enviadas (``current`` de la fase ``statements``) y reenvía el evento."""
-
-    def __init__(self, progress: Any | None) -> None:
-        self.count = 0
-        self._progress = progress
-
-    def __call__(self, event: Any) -> None:
-        if event.phase == "statements":
-            self.count = max(self.count, event.current)
-        if self._progress is not None:
-            self._progress(event)
-
-
-def _record_failure(report: ApplyReport, exc: Any) -> None:
-    """Rellena el informe con la sentencia que falló (``MigrationStatementError``) y el mensaje del motor recortado."""
-    report.applied = exc.result.applied if exc.result is not None else max(exc.position - 1, 0)
-    report.failed_position = exc.position
-    report.failed_statement = exc.statement.strip().splitlines()[0][:200] if exc.statement.strip() else None
-    report.error = _engine_message(exc.__cause__ or exc)

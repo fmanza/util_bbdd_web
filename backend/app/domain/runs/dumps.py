@@ -45,6 +45,7 @@ from app.domain.runs.targets import (
     check_writer,
     load_fresh_preview,
     params_error,
+    write_target,
 )
 from app.i18n import Msg
 from app.workspace.layout import run_dir, run_relative_path
@@ -125,7 +126,9 @@ def check_apply(db: Session, user: User, membership: Membership, params: dict[st
     check_confirm(params, alias)
     if preview.get("truncate_target") and params.get("confirm_truncate") != TRUNCATE_WORD:
         raise params_error("confirm_truncate", Msg("runs.dump.confirm_truncate", word=TRUNCATE_WORD))
-    check_no_write(db, link, settings, Msg("runs.dump.write_in_progress"))
+    check_no_write(
+        db, link, settings, Msg("runs.dump.write_in_progress"), schema=preview_run.params.get("target_schema")
+    )
     pending = pending_restore(db, membership.project.id, alias, settings)
     if pending:
         raise RunStateError(Msg("runs.dump.pending_restore", run=pending, alias=alias))
@@ -288,9 +291,13 @@ def check_restore(db: Session, user: User, membership: Membership, params: dict[
         error=DumpForbiddenError,
         owner_only=Msg("runs.dump.restore_owner_only"),
     )
-    link, _ = restore_target(db, membership.project, db.get(Run, params["dump_run"]), settings)
+    dump = db.get(Run, params["dump_run"])
+    link, _ = restore_target(db, membership.project, dump, settings)
     check_confirm(params, link.alias)
-    check_no_write(db, link, settings, Msg("runs.write_in_progress"))
+    target = write_target(db, dump) if dump is not None else None
+    check_no_write(
+        db, link, settings, Msg("runs.write_in_progress"), schema=target.schema if target is not None else None
+    )
 
 
 def enqueue_automatic_restore(db: Session, run_id: str, settings: Settings, *, ctx: RequestContext) -> str | None:

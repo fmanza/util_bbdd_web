@@ -1,5 +1,9 @@
 """Escrituras en una BD destino (ADR-008/009/010): una sola a la vez por base de datos, también
-entre proyectos (migración, volcado, carga o restauración de constraints), y las comprobaciones comunes al encolarlas.
+entre proyectos (migración, borrado de lo migrado, volcado, carga o restauración de constraints), y las comprobaciones
+comunes al encolarlas.
+
+La base no es siempre la de la conexión: una migración puede elegir otra del servidor (``target_database``) y, en
+MariaDB y MySQL, el schema destino de un volcado o una carga **es** la base.
 
 ``migrations.check_apply``, ``dumps.check_apply``, ``dumps.check_restore`` y ``bulks.check_apply`` son secuencias de
 estas funciones más las reglas propias de cada operación; el orden de las llamadas decide qué error ve el usuario.
@@ -8,6 +12,7 @@ estas funciones más las reglas propias de cada operación; el orden de las llam
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Final
 
@@ -24,7 +29,9 @@ from app.domain.runs.errors import RunParamsError, RunStateError
 from app.i18n import Msg
 from app.integrations.util_bbdd.catalog import target_fingerprint
 
-WRITE_OPERATIONS: Final = ("migrate_apply", "dump_apply", "bulk_apply", "dump_restore")
+WRITE_OPERATIONS: Final = ("migrate_apply", "migrate_undo", "dump_apply", "bulk_apply", "dump_restore")
+#: Motores en los que el schema es la base de datos.
+_SCHEMA_IS_DATABASE: Final = frozenset({"mariadb", "mysql"})
 #: Permiso que exige cada escritura y su nombre en los mensajes.
 _PERMISSION_NAMES: Final = {
     "ddl.apply": Msg("runs.permission.ddl_apply"),
@@ -32,47 +39,83 @@ _PERMISSION_NAMES: Final = {
 }
 
 
-def _target_alias(db: Session, run: Run) -> str | None:
-    """Alias destino de una escritura: en el propio run (migración), en su vista previa (volcado, carga) o en el
-    volcado cuyas constraints restaura."""
-    if run.operation == "migrate_apply":
-        return str(run.params.get("target_connection"))
-    if run.operation == "dump_restore":
-        dump = db.get(Run, run.params.get("dump_run")) if run.params.get("dump_run") else None
-        return _target_alias(db, dump) if dump is not None else None
-    preview = db.get(Run, run.params.get("preview_run")) if run.params.get("preview_run") else None
-    return str(preview.params.get("target_connection")) if preview is not None else None
+@dataclass(frozen=True)
+class WriteTarget:
+    """Destino de una escritura: alias en su proyecto y, si no es la de la conexión, base o schema elegidos."""
+
+    alias: str
+    database: str | None = None
+    schema: str | None = None
+
+    def database_on(self, link: ProjectConnection) -> str | None:
+        """Base elegida con el motor de ``link`` (``None``: la de la conexión)."""
+        if self.database is None and link.connection.db_type in _SCHEMA_IS_DATABASE:
+            return self.schema
+        return self.database
 
 
-def _fingerprint(link: ProjectConnection, settings: Settings) -> str:
-    """Huella de la base real de la conexión (``target_fingerprint``); no necesita la contraseña."""
+#: Parámetro que apunta a la ejecución donde está el destino, si no está en la propia escritura.
+_TARGET_IN: Final = {
+    "migrate_undo": "apply_run",
+    "dump_restore": "dump_run",
+    "dump_apply": "preview_run",
+    "bulk_apply": "preview_run",
+}
+
+
+def write_target(db: Session, run: Run) -> WriteTarget | None:
+    """Destino de una escritura: el suyo o el de la ejecución de la que parte (``None`` si esa ya no existe)."""
+    param = _TARGET_IN.get(run.operation)
+    if param is not None:
+        origin = db.get(Run, run.params.get(param)) if run.params.get(param) else None
+        return write_target(db, origin) if origin is not None else None
+    alias = run.params.get("target_connection")
+    if alias is None:
+        return None
+    return WriteTarget(str(alias), run.params.get("target_database"), run.params.get("target_schema"))
+
+
+def fingerprint(link: ProjectConnection, settings: Settings, database: str | None = None) -> str:
+    """Huella de la base real de la conexión, o de ``database`` en su servidor; no necesita la contraseña."""
     connection = link.connection
     engine = get_engine(connection.db_type)
-    return target_fingerprint(engine.db_type, resolve_paths(engine, connection.params, settings))
+    params = resolve_paths(engine, connection.params, settings)
+    return target_fingerprint(engine.db_type, params if database is None else {**params, "database": database})
 
 
-def active_write(db: Session, link: ProjectConnection, settings: Settings) -> str | None:
-    """Operación de escritura en cola o en curso sobre la base de ``link``, en cualquier proyecto (``None`` si no hay).
+def active_write(db: Session, link: ProjectConnection, settings: Settings, database: str | None = None) -> str | None:
+    """Operación de escritura en cola o en curso sobre la base de ``link`` (o ``database`` en su servidor), en cualquier
+    proyecto; ``None`` si no hay.
 
     Compara la base real, no el alias: dos proyectos, o dos conexiones de uno, pueden llegar a la misma. El mismo alias
-    del proyecto cuenta siempre, por si la conexión se cambió con la escritura en curso.
+    del proyecto con la misma base elegida cuenta siempre, por si la conexión se cambió con la escritura en curso.
     """
     runs = db.scalars(
         select(Run).where(Run.operation.in_(WRITE_OPERATIONS), Run.status.not_in((*TERMINAL_STATUSES, "purged")))
     ).all()
-    wanted = _fingerprint(link, settings)
+    wanted = fingerprint(link, settings, database)
     for run in runs:
-        alias = _target_alias(db, run)
-        if run.project_id == link.project_id and alias == link.alias:
+        target = write_target(db, run)
+        if target is None:
+            continue
+        if run.project_id == link.project_id and target.alias == link.alias and target.database_on(link) == database:
             return run.operation
-        other = db.scalar(
-            select(ProjectConnection).where(
-                ProjectConnection.project_id == run.project_id, ProjectConnection.alias == alias
-            )
-        )
-        if other is not None and _fingerprint(other, settings) == wanted:
+        if run_fingerprint(db, run, settings) == wanted:
             return run.operation
     return None
+
+
+def run_fingerprint(db: Session, run: Run, settings: Settings) -> str | None:
+    """Huella de la base a la que escribe ``run``, con su conexión actual (``None`` si el proyecto ya no la tiene)."""
+    target = write_target(db, run)
+    if target is None:
+        return None
+    link = db.scalar(
+        select(ProjectConnection).where(
+            ProjectConnection.project_id == run.project_id, ProjectConnection.alias == target.alias
+        )
+    )
+    return fingerprint(link, settings, target.database_on(link)) if link is not None else None
 
 
 # --- comprobaciones al encolar una escritura ---------------------------------------------------------------------
@@ -123,13 +166,24 @@ def check_target(link: ProjectConnection, engine: object, *, field: str, engine_
         raise params_error(field, engine_msg)
 
 
-def check_confirm(params: dict[str, Any], alias: str) -> None:
-    """``confirm`` es el alias del destino, escrito tal cual (422)."""
-    if params.get("confirm") != alias:
-        raise params_error("confirm", Msg("runs.confirm_alias"))
+def check_confirm(params: dict[str, Any], expected: str, message: Msg | None = None) -> None:
+    """``confirm`` es el texto del destino (por defecto, su alias), escrito tal cual (422)."""
+    if params.get("confirm") != expected:
+        raise params_error("confirm", message or Msg("runs.confirm_alias"))
 
 
-def check_no_write(db: Session, link: ProjectConnection, settings: Settings, message: Msg) -> None:
-    """Ninguna otra escritura en cola o en curso sobre la misma base (409). ``message`` no dice de qué proyecto es."""
-    if active_write(db, link, settings):
+def check_no_write(
+    db: Session,
+    link: ProjectConnection,
+    settings: Settings,
+    message: Msg,
+    *,
+    database: str | None = None,
+    schema: str | None = None,
+) -> None:
+    """Ninguna otra escritura en cola o en curso sobre la misma base (409). ``message`` no dice de qué proyecto es.
+
+    ``database`` y ``schema`` son los elegidos, como en :class:`WriteTarget`.
+    """
+    if active_write(db, link, settings, WriteTarget(link.alias, database, schema).database_on(link)):
         raise RunStateError(message)

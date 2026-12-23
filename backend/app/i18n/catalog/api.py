@@ -21,7 +21,8 @@ ES: Final[dict[str, str]] = {
     "api.upload_too_large": "El máximo es {max_mb} MB.",
     "api.max_size_mb": "El máximo es {max_mb} MB.",
     # Ejecuciones
-    "api.runs.not_migration_apply": "Esta ejecución no es una aplicación de migración.",
+    "api.runs.not_migrate_apply": "Esta ejecución no es una aplicación de migración.",
+    "api.runs.not_migrate_undo": "Esta ejecución no borra lo creado por una migración.",
     "api.runs.no_artifacts": "La ejecución no tiene artefactos.",
     "api.runs.no_artifacts_of_format": "La ejecución no tiene ese formato.",
     # Validación
@@ -52,7 +53,8 @@ EN: Final[dict[str, str]] = {
     "api.upload_too_large_title": "The file is too large",
     "api.upload_too_large": "The maximum is {max_mb} MB.",
     "api.max_size_mb": "The maximum is {max_mb} MB.",
-    "api.runs.not_migration_apply": "This run is not a migration apply.",
+    "api.runs.not_migrate_apply": "This run is not a migration apply.",
+    "api.runs.not_migrate_undo": "This run does not drop what a migration created.",
     "api.runs.no_artifacts": "The run has no artefacts.",
     "api.runs.no_artifacts_of_format": "The run has no output in that format.",
     "api.preferences_empty": "Specify at least one preference",

@@ -14,20 +14,18 @@ import pytest
 
 from app.domain.runs.errors import RunParamsError
 from app.domain.runs.operations import get_operation, validate_params
-from app.integrations.util_bbdd import migrate
+from app.integrations.util_bbdd import migrate_target
 from app.integrations.util_bbdd.migrate import (
-    ApplyReport,
     PlanChangedError,
     PlannerOptions,
     PlanOutdatedError,
-    TargetConflictError,
-    apply_plan,
     create_plan,
     fk_mismatches,
     plan_to_dict,
     restore_plan,
     statements_hash,
 )
+from app.integrations.util_bbdd.migrate_target import ApplyReport, TargetConflictError, apply_plan
 from app.jobs.context import JobError
 from app.jobs.operations.migrate import _raise_for_report
 from tests.unit._migration_source import fake_manager, oracle_int_pk_and_fk
@@ -339,13 +337,13 @@ def test_blocked_or_fk_blocking_plans_never_reach_the_target(tmp_path: Path, mon
     target = fake_manager("mariadb")
     _managers(monkeypatch, mariadb=target)
     plan = _oracle_plan()
-    monkeypatch.setattr(migrate, "plan_to_dict", lambda *_: {"statements_hash": "h", "fk_mismatches": [{}],
+    monkeypatch.setattr(migrate_target, "plan_to_dict", lambda *_: {"statements_hash": "h", "fk_mismatches": [{}],
                                                              "fk_blocking": True})  # fmt: skip
 
-    with pytest.raises(migrate.FkTypeMismatchError):
+    with pytest.raises(migrate_target.FkTypeMismatchError):
         apply_plan(plan, ("mariadb", {}), mode="apply", outputs_dir=tmp_path)
     plan.warnings[0] = dataclasses.replace(plan.warnings[0], severity="ERROR")
-    with pytest.raises(migrate.PlanBlockedError):
+    with pytest.raises(migrate_target.PlanBlockedError):
         apply_plan(plan, ("mariadb", {}), mode="apply", outputs_dir=tmp_path)
     target.get_sqlalchemy_engine.assert_not_called()
 

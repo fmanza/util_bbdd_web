@@ -43,6 +43,8 @@ class AuditAction:
     CONNECTION_READINESS: Final = "connection.readiness"
     #: Migraciones 0018 (util_bbdd 8.0.0) y 0019 (Oracle thick): solo las escribe Alembic, con recuentos y sin valores.
     CONNECTION_PARAMS_MIGRATE: Final = "connection.params_migrate"
+    #: Base de datos creada desde una migración (o el intento): nombre, charset y collation.
+    DATABASE_CREATE: Final = "database.create"
     ALLOWLIST_CREATE: Final = "allowlist.create"
     ALLOWLIST_DELETE: Final = "allowlist.delete"
     PROJECT_CREATE: Final = "project.create"

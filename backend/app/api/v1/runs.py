@@ -22,7 +22,7 @@ from app.api.v1.schemas import MAX_PAGE_SIZE
 from app.api.v1.schemas_bulk import BulkPreviewOut, BulkResultOut
 from app.api.v1.schemas_diff import DiffEvolutionOut, DiffItemOut, SchemaDiffOut
 from app.api.v1.schemas_dump import DumpPendingConstraintsOut, DumpPreviewOut, DumpResultOut
-from app.api.v1.schemas_migrate import MigrationPlanOut, MigrationReportOut
+from app.api.v1.schemas_migrate import MigrationPlanOut, MigrationReportOut, MigrationUndoOut
 from app.api.v1.schemas_projects import (
     ArtifactOut,
     MarkdownPagesOut,
@@ -574,12 +574,33 @@ def get_plan(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDe
 )  # fmt: skip
 @allow_token("runs:read")
 def get_migration_report(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> MigrationReportOut:
-    """Conflictos, validación de vistas y sentencias aplicadas de una ``migrate_apply`` (también si falló)."""
-    access = service.get_access(db, user, run_id)
-    if access.run.operation != "migrate_apply":
-        raise ArtifactNotFoundError(Msg("api.runs.not_migration_apply"))
-    _, path = service.get_artifact_by_path(db, access.run, migrations.REPORT_PATH, settings)
-    return MigrationReportOut.model_validate_json(path.read_text(encoding="utf-8"))
+    """Conflictos, claves a tablas que faltan, sentencias aplicadas y fallidas de una ``migrate_apply`` (también si
+    falló)."""
+    return MigrationReportOut.model_validate(_migration_report(db, user, run_id, "migrate_apply", settings))
+
+
+@router.get(
+    "/{run_id}/undo-report", response_model=MigrationUndoOut, summary="Informe de borrar lo creado por una migración",
+    responses={**_401, **_404},
+)  # fmt: skip
+@allow_token("runs:read")
+def get_undo_report(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> MigrationUndoOut:
+    """Objetos que borró (o borraría) una ``migrate_undo`` y los que se quedan, con su motivo."""
+    return MigrationUndoOut.model_validate(_migration_report(db, user, run_id, "migrate_undo", settings))
+
+
+def _migration_report(db: DbSession, user: User, run_id: str, operation: str, settings: Settings) -> dict[str, Any]:
+    run = service.get_access(db, user, run_id).run
+    if run.operation != operation:
+        raise ArtifactNotFoundError(Msg(f"api.runs.not_{operation}"))
+    report = migrations.load_report(db, run, settings)
+    if report is None:
+        raise ArtifactNotFoundError()
+    return {
+        **report,
+        "apply_run": run.params.get("apply_run"),
+        "confirm_text": migrations.run_confirm_text(db, run, settings),
+    }
 
 
 # --- volcado de datos (Fase 8) -----------------------------------------------------------------------------------
