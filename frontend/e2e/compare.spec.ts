@@ -46,6 +46,8 @@ async function launchCompare(page: Page, projectUrl: string) {
   await dialog.getByRole('combobox', { name: 'Conexión destino' }).selectOption('v1');
   await dialog.getByRole('button', { name: 'Lanzar' }).click();
   await expect(page).toHaveURL(/\/runs\//);
+  // La URL cambia antes que la página: sin esperarla, «Correcta» puede ser la de la lista de ejecuciones.
+  await expect(page.getByRole('heading', { name: 'Ejecución Comparación de esquemas' })).toBeVisible();
   await expect(page.getByText('Correcta', { exact: true })).toBeVisible({ timeout: 120_000 });
 }
 
