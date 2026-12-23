@@ -105,7 +105,9 @@ test('comparar dos BD SQLite, navegar por el diff y ver la evolución', async ({
   // Segunda comparación y evolución respecto a la primera (los esquemas no han cambiado).
   await launchCompare(page, projectUrl);
   await page.getByRole('combobox', { name: 'Comparación anterior' }).selectOption({ index: 1 });
-  await expect(page.getByRole('table', { name: 'Siguen' })).toContainText('facturas');
+  // Una sola tabla: los contadores filtran (3.16.0).
+  await page.getByRole('button', { name: /Siguen/ }).click();
+  await expect(page.getByRole('table', { name: 'Evolución de las diferencias' })).toContainText('facturas');
   await expect(page.getByText('Origen o destino distintos')).toHaveCount(0);
 
   // Limpieza.
