@@ -130,6 +130,11 @@ class DdlOut(BaseModel):
     kind: ObjectKind
     name: str
     ddl: str
+    origin: Literal["engine", "rebuilt", "partial"] | None = Field(
+        default=None,
+        description="De dónde sale el DDL de una tabla: ``engine`` (lo da el motor), ``rebuilt`` (reconstruido con "
+        "columnas, claves, CHECK e índices) o ``partial`` (reconstruido solo con columnas y clave primaria).",
+    )
 
 
 class QueryResultOut(BaseModel):

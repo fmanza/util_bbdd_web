@@ -164,6 +164,9 @@ def test_build_imprimir_maps_options() -> None:
     assert imprimir["tablas"]["imprimir_tablas"] is False
     assert imprimir["tablas"]["ddl"] is False  # sin tablas, nada de sus secciones
     assert imprimir["rutinas"] == {"imprimir_procedures": True, "imprimir_function": True}
+    assert imprimir["tablas"]["checks"] is False
+    assert imprimir["triggers"] == {"imprimir_triggers": True, "cuerpo": False}  # el código, solo si se pide
+    assert imprimir["secuencias"] == {"imprimir_secuencias": True}
     assert imprimir["grafo"] == {
         "enabled": True,
         "max_depth": 2,

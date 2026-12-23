@@ -736,10 +736,14 @@
         "table_columns": "Columns",
         "table_keys": "Keys",
         "table_indexes": "Indexes",
+        "table_checks": "CHECK constraints",
         "table_ddl": "Table DDL",
         "views": "Views",
         "view_ddl": "View DDL",
         "routines": "Procedures and functions",
+        "triggers": "Triggers",
+        "trigger_code": "Trigger code",
+        "sequences": "Sequences",
         "table_include": "Include (patterns)",
         "table_exclude": "Exclude (patterns)",
         "table_frontier": "List the boundary",
@@ -1327,6 +1331,11 @@
       "routine": "routine"
     },
     "chooseObject": "Choose a table, view or routine.",
+    "ddlOrigin": {
+      "engine": "DDL returned by the engine, without the current auto-increment value.",
+      "rebuilt": "Rebuilt from the catalog with columns, keys, CHECK constraints and indexes: the engine does not return the original text.",
+      "partial": "Rebuilt with columns and primary key only: indexes, foreign keys and the rest are missing."
+    },
     "noDdl": "The engine does not return the DDL for this object (permissions or unsupported type).",
     "column": "Column",
     "type": "Type",

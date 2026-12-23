@@ -12,7 +12,8 @@ The **explorer** (**Explore** button on a connection's page) browses the databas
   from the database (for example, after creating tables); editing the connection also discards it.
 - Choosing a table, its tabs show the **Columns**, the **Keys** (primary, unique and checks), the **Indexes**, the
   **Relationships** (foreign keys in both directions: *References* and *Referenced by*) and its **DDL** with
-  highlighting and **Copy DDL**. For a view or routine you see its DDL.
+  highlighting and **Copy DDL**. For a view or routine you see its DDL. Above a table's DDL you see
+  whether the engine returned it or it was rebuilt from the catalog.
 
 <a id="queries"></a>
 

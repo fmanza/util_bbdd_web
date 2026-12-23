@@ -28,8 +28,11 @@ Extra sections about the database: general details, storage, engine-specific con
 
 ## Content
 
-Which sections are included: tables (columns, keys, indexes, DDL), views, routines. Unticking what you do not need
-shortens documents and time.
+Which sections are included: tables (columns, keys, indexes, CHECK constraints, DDL), views, routines, triggers and
+sequences. Unticking what you do not need shortens documents and time.
+
+**Trigger code** is unticked because it can contain logic or sensitive values. The document ends with **What this document
+does not include**, which counts the schema objects that are not detailed.
 
 <a id="graphs"></a>
 

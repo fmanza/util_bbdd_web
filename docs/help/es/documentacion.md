@@ -29,8 +29,11 @@ caracteres.
 
 ## Contenido
 
-Qué secciones entran: tablas (columnas, claves, índices, DDL), vistas, rutinas. Desmarcar lo que no necesitas acorta
-documentos y tiempo.
+Qué secciones entran: tablas (columnas, claves, índices, restricciones CHECK, DDL), vistas, rutinas, triggers y
+secuencias. Desmarcar lo que no necesitas acorta documentos y tiempo.
+
+**Código de los triggers** está desmarcado porque puede contener lógica o valores sensibles. El documento termina con
+**Qué no incluye este documento**, que cuenta los objetos del schema que no se detallan.
 
 <a id="graphs"></a>
 

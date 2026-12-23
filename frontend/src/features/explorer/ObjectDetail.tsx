@@ -60,7 +60,10 @@ function DdlView({
   const text = ddl.data.ddl;
   return (
     <Stack gap={4} style={FILL}>
-      <Group justify="flex-end">
+      <Group justify="space-between" wrap="nowrap">
+        <Text size="sm" c="dimmed">
+          {ddl.data.origin ? t(`explorer.ddlOrigin.${ddl.data.origin}`) : null}
+        </Text>
         <CopyButton value={text}>
           {({ copied, copy }) => (
             <Tooltip label={copied ? t('explorer.copied') : t('explorer.copyDdl')} withArrow>

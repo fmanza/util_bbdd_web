@@ -141,7 +141,7 @@ def get_ddl(
 ) -> DdlOut:
     """``CREATE`` de una tabla, vista o rutina (``util_bbdd.metadata.ddl``)."""
     connection = get_visible(db, user, connection_id)
-    return DdlOut(kind=kind, name=name, ddl=metadata.object_ddl(db, connection, schema, kind, name, settings))
+    return DdlOut(kind=kind, name=name, **metadata.object_ddl(db, connection, schema, kind, name, settings))
 
 
 # --- queries nombradas -------------------------------------------------------------------------------------------

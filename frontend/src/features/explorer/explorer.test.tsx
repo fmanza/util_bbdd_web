@@ -73,7 +73,7 @@ const EXPLORER = {
   [`GET ${BASE}/metadata/schemas/main`]: { body: TREE },
   [`GET ${BASE}/metadata/schemas/main/tables/pedidos`]: { body: PEDIDOS },
   [`GET ${BASE}/metadata/schemas/main/ddl`]: {
-    body: { kind: 'table', name: 'pedidos', ddl: 'CREATE TABLE pedidos (…)' },
+    body: { kind: 'table', name: 'pedidos', ddl: 'CREATE TABLE pedidos (…)', origin: 'rebuilt' },
   },
 };
 
@@ -97,6 +97,7 @@ describe('ExplorerPage', () => {
     const ddl = await screen.findByLabelText('DDL', { selector: '.mantine-ScrollArea-root' });
     await waitFor(() => expect(ddl.querySelector('.hljs-keyword')).not.toBeNull());
     expect(ddl.textContent).toContain('CREATE TABLE pedidos (…)');
+    expect(screen.getByText(/^Reconstruido desde el catálogo/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar schemas del sistema' }));
     expect(within(schema).getByText('information_schema (sistema)')).toBeInTheDocument();

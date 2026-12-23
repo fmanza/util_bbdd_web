@@ -1971,6 +1971,23 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "engine",
+                  "rebuilt",
+                  "partial"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "De dónde sale el DDL de una tabla: ``engine`` (lo da el motor), ``rebuilt`` (reconstruido con columnas, claves, CHECK e índices) o ``partial`` (reconstruido solo con columnas y clave primaria).",
+            "title": "Origin"
           }
         },
         "required": [

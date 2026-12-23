@@ -12,7 +12,8 @@ El **explorador** (botón **Explorar** en la ficha de una conexión) recorre la 
   los vuelve a leer de la base de datos (por ejemplo, tras crear tablas); editar la conexión también los descarta.
 - Al elegir una tabla, sus pestañas enseñan las **Columnas**, las **Claves** (primaria, únicas y checks), los
   **Índices**, las **Relaciones** (claves foráneas en los dos sentidos: *Referencia a* y *Referenciada por*) y su
-  **DDL** con resaltado y **Copiar DDL**. De una vista o rutina se ve su DDL.
+  **DDL** con resaltado y **Copiar DDL**. De una vista o rutina se ve su DDL. Encima del DDL de una tabla se indica si
+  lo da el motor o está reconstruido desde el catálogo.
 
 <a id="queries"></a>
 

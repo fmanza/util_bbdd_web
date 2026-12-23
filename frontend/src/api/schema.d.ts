@@ -3083,6 +3083,11 @@ export interface components {
             kind: "table" | "view" | "routine";
             /** Name */
             name: string;
+            /**
+             * Origin
+             * @description De dónde sale el DDL de una tabla: ``engine`` (lo da el motor), ``rebuilt`` (reconstruido con columnas, claves, CHECK e índices) o ``partial`` (reconstruido solo con columnas y clave primaria).
+             */
+            origin?: ("engine" | "rebuilt" | "partial") | null;
         };
         /**
          * DiffEvolutionOut

@@ -736,10 +736,14 @@
         "table_columns": "Columnas",
         "table_keys": "Claves",
         "table_indexes": "Índices",
+        "table_checks": "Restricciones CHECK",
         "table_ddl": "DDL de tablas",
         "views": "Vistas",
         "view_ddl": "DDL de vistas",
         "routines": "Procedimientos y funciones",
+        "triggers": "Triggers",
+        "trigger_code": "Código de los triggers",
+        "sequences": "Secuencias",
         "table_include": "Incluir (patrones)",
         "table_exclude": "Excluir (patrones)",
         "table_frontier": "Listar la frontera",
@@ -1327,6 +1331,11 @@
       "routine": "rutina"
     },
     "chooseObject": "Elige una tabla, vista o rutina.",
+    "ddlOrigin": {
+      "engine": "DDL que da el motor, sin el valor actual del autoincremental.",
+      "rebuilt": "Reconstruido desde el catálogo con columnas, claves, CHECK e índices: el motor no da el texto original.",
+      "partial": "Reconstruido solo con columnas y clave primaria: faltan índices, claves foráneas y el resto."
+    },
     "noDdl": "El motor no devuelve el DDL de este objeto (permisos o tipo no soportado).",
     "column": "Columna",
     "type": "Tipo",

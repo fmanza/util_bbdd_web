@@ -17,7 +17,7 @@ Documenta un schema con `DatabaseDocumentation` de util_bbdd.
 | Origen | **Conexión** (alias del proyecto) y **Schema**: vacío = el de la conexión |
 | Formatos | **Word** (.docx), **Excel** (.xlsx), **Sitio HTML** y **Markdown** (desde la 1.11.0; desmarcado por defecto); al menos uno. **Idioma** (desde la 1.24.0): *Español* (por defecto) o *English*; traduce títulos, secciones, cabeceras y separadores de números de todos los formatos, no los nombres, comentarios ni DDL de la base de datos |
 | Información adicional | Datos de la BD (versión), almacenamiento, condiciones del motor, charset y collation |
-| Contenido | **Tablas** (columnas, claves PK, FK y únicas, índices y DDL), **Vistas** (columnas y DDL) y **Rutinas** (procedimientos y funciones); las opciones de tablas y vistas se desactivan sin su interruptor |
+| Contenido | **Tablas** (columnas, claves PK, FK y únicas, índices, restricciones `CHECK` y DDL), **Vistas** (columnas y DDL), **Rutinas** (procedimientos y funciones), **Triggers** (y su código, desmarcado) y **Secuencias**; las opciones de tablas y vistas se desactivan sin su interruptor |
 | Filtro de tablas | Desde la 1.15.0: **Incluir** y **Excluir** (patrones), **Listar la frontera**, **Probar patrones** y la ayuda de los patrones ([Filtro de tablas](#filtro-de-tablas)) |
 | Diagramas | Diagramas de relaciones: en Word y HTML con Graphviz y en Markdown con Mermaid; niveles de relación (1–3, ver abajo), dirección y columnas de cada tabla |
 | Word | Solo con **Word** marcado: **Plantilla Word** del proyecto o global (vacío = formato por defecto, ver abajo) y tablas por documento (si hay más, se generan varios) |
@@ -44,6 +44,21 @@ Con **Columnas máximas por tabla** (1–50, 8 por defecto) se limita cada tabla
 «… N columna(s) más». **Mostrar tipos de columna** añade el tipo de cada una.
 
 Una tabla **sin relaciones** se dibuja sola, en el Word y en el sitio HTML (grupo «Sin relaciones»).
+
+### Apartados del schema
+
+Desde la 3.13.0, los cuatro formatos incluyen por defecto:
+
+- **Restricciones `CHECK`** y el detalle de los índices (orden, prefijo, `INCLUDE` y condición), con cada tabla.
+- **Triggers** y **Secuencias** de todo el schema, también con [filtro de tablas](#filtro-de-tablas). **Código de los
+  triggers** está desmarcado: puede contener lógica o valores sensibles.
+- **Qué no incluye este documento**: cuántos objetos hay de los tipos que no se detallan (tipos enumerados, políticas,
+  eventos, tablas particionadas…). Lo que no se puede comprobar, por permisos por ejemplo, se indica como tal.
+
+El **DDL de tablas** es el del motor o, en PostgreSQL y SQL Server, una reconstrucción completa, y el documento lo dice.
+
+Límites: en SQLite no se pueden leer los `CHECK` ni la condición de un índice parcial. La página de cambios del Markdown
+no detecta un cambio que solo afecte a un `CHECK` o al detalle de un índice.
 
 ### Filtro de tablas
 

@@ -93,6 +93,7 @@ def test_ddl_of_table_and_view(user_client: TestClient, connection_id: int) -> N
     view = user_client.get(base, params={"kind": "view", "name": "v_pedidos"}).json()
 
     assert table["ddl"].startswith("CREATE TABLE pedidos")
+    assert (table["origin"], view["origin"]) == ("engine", None)
     assert view["ddl"].startswith("CREATE VIEW v_pedidos")
     assert user_client.get(base, params={"kind": "tabla", "name": "x"}).status_code == 422
 

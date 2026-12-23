@@ -105,30 +105,21 @@ def snapshot_task(db_type: str, conn_params: dict[str, Any], schema: str) -> dic
     }
 
 
-def ddl_task(db_type: str, conn_params: dict[str, Any], schema: str, kind: ObjectKind, name: str) -> str:
-    """DDL con ``util_bbdd.metadata.ddl``: tablas nativas (``native_table_ddl_sql``) o reconstruidas (MySQL/MariaDB),
-    vistas (``view_ddl``) y rutinas (``routine_ddl``)."""
-    from sqlalchemy import text
+def ddl_task(db_type: str, conn_params: dict[str, Any], schema: str, kind: ObjectKind, name: str) -> dict[str, Any]:
+    """``CREATE`` de un objeto y, en las tablas, su origen (``TableDdlMeta.origin``, util_bbdd 9.9.0)."""
     from util_bbdd.metadata import Kind
-    from util_bbdd.metadata.ddl import mysql_table_ddl, native_table_ddl, native_table_ddl_sql, routine_ddl, view_ddl
+    from util_bbdd.metadata.ddl import routine_ddl, view_ddl
 
     with _manager(db_type, conn_params) as manager:
         if kind == "view":
             snapshot = manager.get_schema_metadata(schema, kinds={Kind.VIEWS})
-            return view_ddl(next((v for v in snapshot.views() if v.name == name), None), name)
+            view = next((v for v in snapshot.views() if v.name == name), None)
+            return {"ddl": view_ddl(view, name), "origin": None}
         if kind == "routine":
             snapshot = manager.get_schema_metadata(schema, kinds={Kind.ROUTINES})
-            return routine_ddl(next((r for r in snapshot.routines() if r.name == name), None))
-        if db_type in ("mysql", "mariadb"):
-            snapshot = manager.get_schema_metadata(schema, kinds={Kind.COLUMNS, Kind.PRIMARY_KEYS}, tables=[name])
-            return mysql_table_ddl(name, snapshot.columns(name), snapshot.primary_key(name))
-        sql = native_table_ddl_sql(db_type)
-        if sql is None:
-            return ""
-        with manager.get_sqlalchemy_engine().connect() as connection:
-            rows = connection.execute(text(sql), {"schema": schema, "table_name": name}).fetchall()
-            connection.rollback()
-        return native_table_ddl([tuple(r) for r in rows])
+            return {"ddl": routine_ddl(next((r for r in snapshot.routines() if r.name == name), None)), "origin": None}
+        table = manager.get_table_ddl(name, schema=schema)
+        return {"ddl": table.text, "origin": table.origin}
 
 
 # --- API para el dominio -----------------------------------------------------------------------------------------

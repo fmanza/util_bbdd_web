@@ -5,6 +5,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+3.13.0, pendiente de publicar util_bbdd 9.9.0 (ADR-006).
+
+### Added
+
+- **Documentación**: opciones «Restricciones CHECK», «Triggers», «Código de los triggers» (desmarcada) y «Secuencias».
+- **Explorador**: el DDL de una tabla indica si lo da el motor o está reconstruido (`origin` en la API).
+
+### Changed
+
+- **Los documentos incluyen por defecto** restricciones `CHECK`, detalle de los índices, triggers, secuencias y «Qué no
+  incluye este documento». También al relanzar una ejecución anterior.
+- El sitio HTML abre antes «Todas las tablas y columnas» en schemas grandes.
+
+### Fixed
+
+- El DDL de MySQL y MariaDB lleva ya índices, claves foráneas y opciones de la tabla, y el de PostgreSQL y SQL Server se
+  puede ejecutar.
+
 3.12.0, pendiente de publicar util_bbdd 9.8.0 (ADR-006).
 
 ### Added

@@ -22,7 +22,15 @@ Al elegir una **tabla** se ven sus pestañas:
 | Claves | Clave primaria, únicas y checks |
 | Índices | Nombre, columnas y si es único |
 | Relaciones | Claves foráneas que salen de la tabla y las que llegan a ella (pulsa la tabla para abrirla) |
-| DDL | `CREATE TABLE` que devuelve el motor (o la reconstrucción en MySQL/MariaDB, sin índices ni FK) |
+| DDL | `CREATE TABLE` de la tabla. Desde la 3.13.0, encima del texto se dice de dónde sale |
+
+De dónde sale el DDL de una tabla (3.13.0):
+
+| Motor | Origen |
+|---|---|
+| MySQL, MariaDB, Oracle, SQLite | El que da el motor. En MySQL y MariaDB, sin el valor actual de `AUTO_INCREMENT` |
+| PostgreSQL, SQL Server | Reconstruido desde el catálogo con columnas, claves, `CHECK` e índices: el motor no da el texto original |
+| HSQLDB | Reconstruido solo con columnas y clave primaria |
 
 Las **vistas** y **rutinas** muestran su DDL. Si el motor no lo devuelve (permisos, objetos cifrados), se indica.
 

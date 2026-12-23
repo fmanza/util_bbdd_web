@@ -155,11 +155,15 @@ class DocumentationParams(BaseModel):
     tables: bool = _group("tables", True, "Documentar las tablas.")
     table_columns: bool = _group("tables", True, "Columnas de cada tabla.")
     table_keys: bool = _group("tables", True, "Claves primarias, foráneas y únicas.")
-    table_indexes: bool = _group("tables", True, "Índices.")
+    table_indexes: bool = _group("tables", True, "Índices, con su orden, prefijo, INCLUDE y condición.")
+    table_checks: bool = _group("tables", True, "Restricciones CHECK.")
     table_ddl: bool = _group("tables", False, "DDL de cada tabla.")
     views: bool = _group("views", True, "Documentar las vistas (columnas).")
     view_ddl: bool = _group("views", False, "DDL de cada vista.")
     routines: bool = _group("routines", False, "Procedimientos y funciones.")
+    triggers: bool = _group("triggers", True, "Triggers del schema: tabla, momento, eventos y si están activos.")
+    trigger_code: bool = _group("triggers", False, "Código de cada trigger. Puede contener lógica o valores sensibles.")
+    sequences: bool = _group("sequences", True, "Secuencias del schema (MySQL y SQLite no tienen).")
     table_include: str | None = _group(
         "filter",
         None,

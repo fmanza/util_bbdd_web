@@ -115,10 +115,14 @@ class DocumentationOptions:
     table_columns: bool = True
     table_keys: bool = True
     table_indexes: bool = True
+    table_checks: bool = True
     table_ddl: bool = False
     views: bool = True
     view_ddl: bool = False
     routines: bool = False
+    triggers: bool = True
+    trigger_code: bool = False
+    sequences: bool = True
     database_info: bool = True
     storage: bool = False
     engine_conditions: bool = False
@@ -366,6 +370,7 @@ def build_imprimir(
             "fk": options.tables and options.table_keys,
             "unicas": options.tables and options.table_keys,
             "indices": options.tables and options.table_indexes,
+            "checks": options.tables and options.table_checks,
             "ddl": options.tables and options.table_ddl,
             "charset_collation": options.tables and options.charset,
         },
@@ -375,6 +380,8 @@ def build_imprimir(
             "ddl": options.views and options.view_ddl,
         },
         "rutinas": {"imprimir_procedures": options.routines, "imprimir_function": options.routines},
+        "triggers": {"imprimir_triggers": options.triggers, "cuerpo": options.triggers and options.trigger_code},
+        "secuencias": {"imprimir_secuencias": options.sequences},
         "almacenamiento": {"imprimir_almacenamiento": options.storage},
         "condiciones_motor": {"imprimir_condiciones_motor": options.engine_conditions},
         "info_database": {

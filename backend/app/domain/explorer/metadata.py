@@ -152,17 +152,14 @@ def table_detail(snapshot: CachedSnapshot, table: str) -> dict[str, Any]:
 
 def object_ddl(
     db: Session, connection: Connection, schema: str, kind: ObjectKind, name: str, settings: Settings
-) -> str:
+) -> dict[str, Any]:
+    """``ddl`` y ``origin`` de un objeto; ``origin`` es ``None`` en vistas y rutinas."""
     params = _conn_params(db, connection, settings)
     with probe_slot():
-        return str(
-            _value(
-                metadata.read_ddl(
-                    connection.db_type, params, schema, kind, name, timeout=settings.metadata_timeout_seconds
-                )
-            )
-            or ""
+        value: dict[str, Any] = _value(
+            metadata.read_ddl(connection.db_type, params, schema, kind, name, timeout=settings.metadata_timeout_seconds)
         )
+    return value
 
 
 def cached_schemas(db: Session, connection: Connection) -> list[str]:
