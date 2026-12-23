@@ -5,6 +5,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [3.13.1] - 2026-12-23
+
+### Fixed
+
+- **Volcado en Oracle 11 sobre el mismo schema**: con vaciado previo dejaba las tablas vacías y la ejecución salía
+  correcta. Ahora se rechaza ya en la vista previa, sin escribir nada, como en los demás motores (G101).
+
+### Changed
+
+- util_bbdd 9.9.1 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
+
 ## [3.13.0] - 2026-12-23
 
 ### Added
