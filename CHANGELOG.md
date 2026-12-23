@@ -5,6 +5,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Added
+
+- **Explorador**: con más de 40 tablas, vistas o rutinas, botones de letra inicial y páginas.
+- **Resultado de consultas**: búsqueda, orden por columna, páginas y CSV. Los textos de más de 2 000 caracteres llegan
+  cortados, también en el CSV, y la pantalla lo dice.
+- **Letra inicial** en las listas de diferencias, tablas del plan de migración y grafos.
+- **CSV** en los avisos de la vista previa del volcado y en la evolución de la comparación.
+
+### Changed
+
+- **Ninguna lista esconde elementos**: los avisos del volcado, lo no comparado, las claves foráneas que no encajan, las
+  constraints del volcado, los tipos por columna, «Probar patrones», la frontera y los artefactos tienen búsqueda y
+  páginas. Queda pendiente el informe de migración.
+- La evolución de la comparación es una sola tabla, con contadores que filtran.
+- El visor Markdown agrupa las letras como los índices de la documentación: sin tildes, *0-9* y *Otros*.
+
+### Fixed
+
+- En móvil, una tabla dentro de un aviso ya no lo ensancha: antes se cortaban el texto y las páginas.
+
 ## [3.14.0] - 2026-12-23
 
 ### Added

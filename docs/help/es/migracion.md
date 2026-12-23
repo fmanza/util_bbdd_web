@@ -84,8 +84,9 @@ columna que referencia.
   funciones…) lleva un aviso por tabla con la lista de elementos. Un **índice único parcial** sin equivalente no se
   crea, y un **valor por defecto** sin equivalente se omite.
 - **Avisos**: tabla con búsqueda, filtros por severidad y categoría y **CSV**.
-- **Tablas**: lista con búsqueda; al elegir una, el tipo de cada columna en origen y destino y sus avisos.
-- **Tipos elegibles** (si los hay): las columnas que admiten otro tipo destino y su selector, para replanificar.
+- **Tablas**: lista con búsqueda y letra inicial; al elegir una, el tipo de cada columna en origen y destino y sus avisos.
+- **Tipos elegibles** (si los hay): las columnas que admiten otro tipo destino y su selector, para replanificar. Lo
+  elegido se conserva al buscar o pasar de página.
 - **Script**: el script completo, que también se descarga con **Descargar script SQL**.
 
 <a id="aplicar"></a>

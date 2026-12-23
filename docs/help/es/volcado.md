@@ -82,7 +82,8 @@ de carga, las filas en origen y destino y las notas de cada tabla: columnas que 
 del destino sin dato en el origen (su carga fallará) y claves foráneas hacia tablas fuera del volcado. **CSV de lo
 filtrado** y **CSV de todo** descargan el informe. El aviso **Tipos y datos** reúne lo que util_bbdd detecta al
 planificar: columnas que pueden no caber, LOB que pasan a texto, zonas horarias que se pierden, tipos que no sabe leer
-y cadenas vacías hacia Oracle (se muestran 10; el resto, como «Y N avisos más»). Si vas a vaciar el destino, **El
+y cadenas vacías hacia Oracle (con más de 10 avisos, una tabla con búsqueda, filtro por tipo
+de aviso y CSV). Si vas a vaciar el destino, **El
 vaciado afecta a tablas que no se vuelcan** nombra las tablas hijas que quedan fuera: en MariaDB y MySQL sus filas
 quedan huérfanas; en los demás motores el vaciado puede fallar. Con la lectura consistente, el aviso **Lectura
 consistente** dice si se pierde el paralelo y qué tablas quedan fuera; el resultado confirma que se aplicó.

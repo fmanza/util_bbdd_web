@@ -84,8 +84,9 @@ type of the column it references.
   warning per table with the list of elements. A **unique partial index** with no equivalent is not created, and a
   **default value** with no equivalent is omitted.
 - **Warnings**: table with search, filters by severity and category, and **CSV**.
-- **Tables**: list with search; choosing one shows each column's type in source and target and its warnings.
-- **Selectable types** (if any): the columns that accept another target type and their selector, to replan.
+- **Tables**: list with search and first letter; choosing one shows each column's type in source and target and its warnings.
+- **Selectable types** (if any): the columns that accept another target type and their selector, to replan. Your
+  choices are kept when you search or change page.
 - **Script**: the full script, also downloadable with **Download SQL script**.
 
 <a id="aplicar"></a>

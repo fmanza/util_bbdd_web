@@ -209,8 +209,9 @@ diagramas sin Internet: el `zensical.toml` lo carga y desactiva las fuentes exte
 **Visor Markdown**:
 
 - **Árbol** a la izquierda: *Sección* (Portada, Tablas, Vistas, Rutinas, Base de datos, Trazabilidad, Cambios), el
-  índice de la sección y, en las secciones de más de 40 objetos, **letra inicial**. **Buscar página** filtra por
-  nombre y por ruta en todas las secciones (muestra hasta 100 resultados).
+  índice de la sección y, en las secciones de más de 40 objetos, **letra inicial** y páginas de 50. Las letras
+  son las de los índices de la documentación: sin tildes, *0-9* y *Otros*. **Buscar página** filtra por nombre y por ruta
+  en todas las secciones.
 - **Nombres reales**: desde la 1.13.0 (util_bbdd 5.4.0, G51) el árbol sale del índice de páginas de `manifest.json`
   y muestra el nombre del objeto tal como está en la base de datos (`ACM_AGENDA`) y los títulos de los índices. En
   las documentaciones anteriores se deduce de las carpetas y muestra el nombre del fichero (`acm-agenda`).

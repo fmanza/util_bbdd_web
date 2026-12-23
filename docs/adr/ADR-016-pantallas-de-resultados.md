@@ -30,7 +30,7 @@ Cabecera (acciones) → Estado → Metadatos → ▸ Configuración → ▾ Resu
 2. **Listas grandes** (2.6.0): ninguna vista pinta más de 100 elementos de golpe: `DataTable` en modo cliente (25 por
    página, búsqueda y orden) o `MasterDetail` (lista de 20 por página con búsqueda y detalle); los contadores del
    resumen filtran (`Stat` con `onClick`, `aria-pressed`); «Con incidencias» por defecto por encima de 50 elementos;
-   un aviso nombra como mucho 10 objetos («… y N más»).
+   un aviso nombra como mucho 10 objetos («… y N más»). Ver la enmienda «Listados».
 3. **Artefactos promovidos** (`results/promotedArtifacts.ts`, único punto): lo que se ve o se descarga en una sección
    sale del navegador de artefactos, que dice cuántos hay y en qué sección. Hoy: sitio HTML y Markdown de la
    documentación; Word y Excel de la documentación y la comparación; imágenes de los grafos; script
@@ -60,10 +60,48 @@ Cabecera (acciones) → Estado → Metadatos → ▸ Configuración → ▾ Resu
 Backend: la vista previa como texto se amplía a los `.json` y `.jsonl` de `bulk/`, `dump/`, `plan/`, `diff/` y
 `audit/` (`JSON_PREVIEW_KINDS`), con el mismo permiso que su descarga y el límite de 2 MB.
 
+## Enmienda: listados (2026-12-23)
+
+La regla 2 vale para toda la aplicación, no solo para las ejecuciones, y se completa: **ninguna lista esconde
+elementos**. Todo elemento se alcanza buscando o pasando páginas; un «y N más» solo se admite si la lista entera está en
+la misma pantalla.
+
+| Qué se lista | Pieza |
+|---|---|
+| Nombres para elegir uno | `components/NameList.tsx`: letras y páginas; la búsqueda la pone la pantalla |
+| Nombres con su detalle al lado | `MasterDetail`, con `letters` si son nombres de tabla |
+| Filas con varias columnas | `DataTable`, con `CsvButtons` si sirve como informe |
+| Una lista dentro de un aviso | Entera hasta 10 (`SHORT_LIST`); con más, `DataTable` |
+| Nombres en una línea | `results/ExpandableNames.tsx`: los primeros y un botón que abre la lista entera |
+
+- **Letras** (`components/letters.ts`): con más de 40 nombres y sin búsqueda. La regla es la de `index_letter` de
+  util_bbdd: `a`-`z` sin tildes, `0-9` y `otros`, con sus mismos casos de prueba. Antes, el visor Markdown separaba `Á`
+  de `A` y cada dígito.
+- **La letra no basta**: con prefijos comunes (`MVG_*`) casi todo cae en una, así que cada letra se reparte en páginas.
+- **Resultado de una consulta** (`features/explorer/ResultTable.tsx`): `DataTable` con CSV y sin letras, porque son datos.
+  La clave de cada columna es su posición: puede haber dos con el mismo nombre. Los textos llegan de la API cortados a
+  2 000 caracteres (`MAX_CELL_CHARS`), también en el CSV, y la pantalla lo dice.
+- **Tabla dentro de un aviso**: el cuerpo de `Alert` lleva `minWidth: 0` en el tema (`app/theme.ts`); sin él, la tabla
+  lo ensancha y en móvil se cortan el texto y las páginas.
+- **Sin virtualización ni dependencias nuevas.** Medido en Chromium con la compilación de producción (mediana):
+
+| Pantalla | Pintado antes | Pintado después | Tecla en la búsqueda antes | Después |
+|---|---|---|---|---|
+| Explorador, 600 tablas | 84 ms | 31 ms | 19 ms | 15 ms |
+| Explorador, 3 000 tablas | 281 ms | 32 ms | 48 ms | 16 ms |
+| Consulta, 10 000 filas × 8 columnas | 1 328 ms | 39 ms | No había | 15 ms |
+
+- **Límite conocido**: con 10 000 filas, ordenar por una columna de texto tarda unos 0,4 s, y lo mismo cada tecla de la
+  búsqueda mientras ese orden esté puesto.
+- **Pendiente**: el informe de migración (`MigrationReportView.tsx`) aún pinta enteros los conflictos, los objetos
+  rechazados y las vistas.
+
 ## Consecuencias
 
 - Las reglas 1, 3, 5 y la ausencia de copias de `Stat`/`DownloadButtons` las comprueba
-  `features/runs/results/resultRule.test.ts`; el resto, los tests de cada visor.
+  `features/runs/results/resultRule.test.ts`; el resto, los tests de cada visor. Desde la enmienda, también falla si un
+  visor recorta una lista (`slice(0, …)`) sin estar en sus excepciones, y los `bigLists.test.tsx` prueban cada pantalla
+  con 0, 1, 40, 41 y 600 elementos.
 - Plegar la documentación obliga a un clic más para ver el sitio o el Markdown; a cambio la página carga sin iframes y
   las descargas siguen en la cabecera.
 - `carga.jsonl`, `volcado.jsonl` y `migracion.jsonl` (auditoría de util_bbdd) pueden llevar valores de clave en los

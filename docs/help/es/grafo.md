@@ -39,7 +39,7 @@ formato (SVG, recomendado, o PNG).
 
 ## Cómo leer el resultado
 
-La sección **Grafos** lista las tablas con grafo (búsqueda por nombre, 20 por página). Al elegir una se ven sus
+La sección **Grafos** lista las tablas con grafo (búsqueda por nombre, letra inicial y 20 por página). Al elegir una se ven sus
 imágenes, una por página, ajustadas al ancho: **Acercar**, **Alejar** y **100 %** cambian el tamaño y se desplaza
 dentro del marco, y **Ajustar** vuelve a ajustarla al ancho; **Abrir en pestaña nueva** la enseña sola.
 **Descargar ZIP** baja todas.

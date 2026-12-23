@@ -82,7 +82,8 @@ order, the rows in source and target and each table's notes: columns that are no
 required but missing from the source (their load will fail) and foreign keys to tables outside the dump. **CSV of the
 filtered rows** and **CSV of everything** download the report. The **Types and data** warning gathers what util_bbdd
 detects while planning: columns that may not fit, LOBs turned into text, lost time zones, types it cannot read and
-empty strings into Oracle (10 are shown; the rest as "And N more warnings"). If you are going to empty the target,
+empty strings into Oracle (with more than 10 warnings, a table with search, a filter by
+kind of warning and CSV). If you are going to empty the target,
 **Emptying affects tables that are not dumped** names the child tables left out: in MariaDB and MySQL their rows become
 orphans; in the other engines emptying may fail. With a consistent read, the **Consistent read** warning says whether
 parallelism is lost and which tables are left out; the result confirms that it was applied.

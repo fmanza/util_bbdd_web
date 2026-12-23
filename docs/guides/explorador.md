@@ -34,6 +34,9 @@ De dónde sale el DDL de una tabla (3.13.0):
 
 Las **vistas** y **rutinas** muestran su DDL. Si el motor no lo devuelve (permisos, objetos cifrados), se indica.
 
+Con más de 40 nombres, cada grupo del árbol tiene botones de **letra inicial** y páginas de 30; **Filtrar objetos** busca
+en los tres a la vez.
+
 Desde la 1.14.0, en una pantalla ancha el árbol y la ficha ocupan el **alto de la ventana**, y cada pestaña se
 desplaza **dentro** de la ficha (vertical y horizontal), con la cabecera de las tablas fija: un DDL largo o una tabla
 de cientos de columnas se ven enteros sin desplazar la página. Desde la 1.17.0 el DDL se muestra con **resaltado
@@ -51,6 +54,8 @@ conexión. Elige una, rellena sus parámetros y pulsa **Ejecutar**.
   sustituye los parámetros en el texto de la consulta.
 - *Máx. filas* limita el resultado (por defecto y como máximo, 1000). Si hay más filas, se avisa de que el resultado
   está recortado.
+- El resultado tiene búsqueda, orden por columna, páginas de 25 filas y **CSV**. Los textos de más de 2 000 caracteres
+  llegan cortados y terminan en «…», también en el CSV.
 
 ### Para administradores: crear queries
 

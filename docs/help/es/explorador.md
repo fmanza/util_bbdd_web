@@ -6,8 +6,10 @@ El **explorador** (botón **Explorar** en la ficha de una conexión) recorre la 
 
 ## Navegar
 
-- Elige el **schema** y la lista enseña sus tablas, vistas y rutinas, con búsqueda. Los schemas del sistema están
-  ocultos salvo que marques **Mostrar schemas del sistema**.
+- Elige el **schema** y la lista enseña sus tablas, vistas y rutinas. Los schemas del sistema están ocultos salvo que
+  marques **Mostrar schemas del sistema**.
+- **Filtrar objetos** busca en los tres grupos a la vez. Sin búsqueda, un grupo con más de 40 nombres tiene botones de
+  **letra inicial** (las tildes no cuentan; los números van en *0-9* y lo demás en *Otros*). Debajo están las páginas.
 - Los metadatos del schema se leen una vez y se guardan; debajo de la lista se ve cuándo («Leído: …»). **Refrescar**
   los vuelve a leer de la base de datos (por ejemplo, tras crear tablas); editar la conexión también los descarta.
 - Al elegir una tabla, sus pestañas enseñan las **Columnas**, las **Claves** (primaria, únicas y checks), los
@@ -21,6 +23,14 @@ El **explorador** (botón **Explorar** en la ficha de una conexión) recorre la 
 
 Consultas preparadas por un administrador para cada motor. Se ejecutan con sus parámetros (solo identificadores o
 números) y devuelven como mucho el número de filas configurado.
+
+<a id="resultado"></a>
+
+## Leer el resultado de una consulta
+
+**Buscar en el resultado** mira en todas las columnas, la cabecera de cada una ordena, y las filas van de 25 en 25.
+**CSV de todo** descarga las filas recibidas. Si el resultado está recortado al máximo de filas, el CSV también. Los
+textos de más de 2 000 caracteres llegan cortados y terminan en «…», también en el CSV.
 
 <a id="sql"></a>
 

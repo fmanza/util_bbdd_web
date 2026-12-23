@@ -39,7 +39,7 @@ the format (SVG, recommended, or PNG).
 
 ## How to read the result
 
-The **Graphs** section lists the tables with a graph (search by name, 20 per page). Choosing one shows its images, one
+The **Graphs** section lists the tables with a graph (search by name, first letter, 20 per page). Choosing one shows its images, one
 per page, fitted to the width: **Zoom in**, **Zoom out** and **100 %** change the size and you scroll within the
 frame, and **Fit** fits it to the width again; **Open in a new tab** shows it on its own. **Download ZIP** downloads
 them all.

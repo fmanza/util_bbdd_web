@@ -82,5 +82,5 @@ Una **sección por formato**, plegadas al entrar: en su cabecera se ve cuántos 
 un distintivo si tiene avisos y **Descargar ZIP** (y la descarga directa si hay un solo fichero). Al desplegar:
 
 - **HTML**: el sitio dentro de la página; **Abrir en pestaña nueva** para verlo entero.
-- **Markdown**: un visor con árbol de páginas, buscador e índices por letra; los enlaces entre páginas funcionan.
+- **Markdown**: un visor con árbol de páginas, buscador, letra inicial y páginas; los enlaces entre páginas funcionan.
 - **Word** y **Excel**: sus ficheros para descargar.
