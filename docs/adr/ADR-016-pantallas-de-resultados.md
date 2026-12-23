@@ -72,6 +72,7 @@ la misma pantalla.
 | Nombres con su detalle al lado | `MasterDetail`, con `letters` si son nombres de tabla |
 | Filas con varias columnas | `DataTable`, con `CsvButtons` si sirve como informe |
 | Una lista dentro de un aviso | Entera hasta 10 (`SHORT_LIST`); con más, `DataTable` |
+| Una lista de un informe, con CSV | `results/ReportTable.tsx`: entera hasta 10; con más, `DataTable` y CSV, con las mismas columnas |
 | Nombres en una línea | `results/ExpandableNames.tsx`: los primeros y un botón que abre la lista entera |
 
 - **Letras** (`components/letters.ts`): con más de 40 nombres y sin búsqueda. La regla es la de `index_letter` de
@@ -94,8 +95,8 @@ la misma pantalla.
 - **Orden por texto**: un solo `Intl.Collator` en `components/tableState.ts`. Con 10 000 filas, ordenar por una columna de
   texto pasa de 437 a 39 ms, y cada tecla de la búsqueda con ese orden puesto, de 416 a 36 ms. `localeCompare` con
   opciones da el mismo orden, pero mucho más despacio.
-- **Pendiente**: el informe de migración (`MigrationReportView.tsx`) aún pinta enteros los conflictos, los objetos
-  rechazados y las vistas.
+- **Informe de migración** (3.15.0): conflictos, objetos rechazados, vistas, claves que faltan o sin crear y claves largas
+  usan `ReportTable`. Los fallos y lo borrado ya eran `DataTable`; ahora también tienen CSV, con la sentencia entera.
 
 ## Consecuencias
 

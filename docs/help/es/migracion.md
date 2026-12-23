@@ -112,6 +112,8 @@ El modo seco también dice:
   `pendientes.sql`, para lanzarlo cuando existan;
 - qué claves e índices de texto no caben con ese charset.
 
+Con más de 10 elementos, cada lista del informe tiene búsqueda, orden, páginas y **CSV**.
+
 <a id="fallos"></a>
 
 ### Si falla una sentencia
@@ -125,6 +127,7 @@ Las sentencias se aplican una a una y no es atómico. Se elige al aplicar:
 | **Parar** | Se detiene en el primer fallo. Lo anterior queda |
 
 El informe lista cada fallo con su causa. **Consecuencia de la N** marca los que vienen de otro: arregla primero ese.
+La tabla corta las sentencias largas; el **CSV** las lleva enteras.
 
 <a id="borrar"></a>
 

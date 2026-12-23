@@ -112,6 +112,8 @@ The dry run also says:
   their SQL in `pendientes.sql`, to run it once they exist;
 - which text keys and indexes do not fit with that charset.
 
+With more than 10 items, each list in the report has search, sorting, pages and **CSV**.
+
 <a id="fallos"></a>
 
 ### If a statement fails
@@ -125,7 +127,7 @@ Statements are applied one by one and it is not atomic. You choose when applying
 | **Stop** | Stops at the first failure. What came before stays |
 
 The report lists each failure with its cause. **Consequence of N** marks those that come from another one: fix that one
-first.
+first. The table cuts long statements; the **CSV** has them in full.
 
 <a id="borrar"></a>
 

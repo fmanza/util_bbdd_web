@@ -11,7 +11,7 @@
 ## AI output summary
 - Piezas: `NameList`, `LetterBar`, `ListPagination`, `letters.ts` y `ExpandableNames`; `letters`, `initialKey` y
   `footer` en `MasterDetail`; `sortValue` en `DataTable`.
-- Pantallas V1 a V3 y V5 a V10. Solo frontend, sin cambios de API ni dependencias.
+- Pantallas V1 a V10; V4, sobre el informe de la 3.15.0, con `ReportTable`. Solo frontend, sin cambios de API ni dependencias.
 - Pruebas `bigLists.test.tsx` (0, 1, 40, 41 y 600 elementos), en rojo antes de implementar, y E2E `bigLists.ts`.
 - Enmienda «Listados» de ADR-016 con las medidas. Ayuda es/en y guías.
 
@@ -31,9 +31,12 @@
   verde. Si vuelve a fallar una espera, no es la carga: busca un fallo real.
 - **[migración]**: `fk_mismatches` solo sale de planes guardados con util_bbdd anterior a 4.3.0. V7, V8 (FK) y V9 se
   comprobaron con un plan real PostgreSQL → MySQL de 60 tablas; las FK, alterando un plan guardado.
+- **[badges]**: `NO_CLIP_BADGE` se expande (`{...NO_CLIP_BADGE}`). Con `style={NO_CLIP_BADGE}` compila y no hace nada;
+  lo comprueba `resultRule.test.ts`.
+- **[changelog]**: al fusionar una versión publicada, git puede meter lo de `[Unreleased]` dentro de esa versión sin
+  marcar conflicto.
 
 ## Veredicto final
-Veredicto: GO_CONDICIONAL
+Veredicto: GO
 Pendientes al cierre:
-- V4: `MigrationReportView.tsx` sigue pintando enteros los conflictos, los objetos rechazados y las vistas.
 - Versión y publicación (3.16.0), sin hacer.

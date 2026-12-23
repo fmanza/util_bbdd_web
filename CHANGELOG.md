@@ -11,13 +11,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **Resultado de consultas**: búsqueda, orden por columna, páginas y CSV. Los textos de más de 2 000 caracteres llegan
   cortados, también en el CSV, y la pantalla lo dice.
 - **Letra inicial** en las listas de diferencias, tablas del plan de migración y grafos.
-- **CSV** en los avisos de la vista previa del volcado y en la evolución de la comparación.
+- **CSV** en los avisos de la vista previa del volcado, en la evolución de la comparación y en las listas del informe de
+  migración: los fallos llevan la sentencia entera.
 
 ### Changed
 
 - **Ninguna lista esconde elementos**: los avisos del volcado, lo no comparado, las claves foráneas que no encajan, las
   constraints del volcado, los tipos por columna, «Probar patrones», la frontera y los artefactos tienen búsqueda y
-  páginas. Queda pendiente el informe de migración.
+  páginas. También las del informe de migración: objetos que ya existen o que el destino rechaza, vistas y claves.
 - La evolución de la comparación es una sola tabla, con contadores que filtran.
 - El visor Markdown agrupa las letras como los índices de la documentación: sin tildes, *0-9* y *Otros*.
 - Ordenar por una columna de texto es unas 10 veces más rápido con miles de filas.
@@ -25,6 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Fixed
 
 - En móvil, una tabla dentro de un aviso ya no lo ensancha: antes se cortaban el texto y las páginas.
+- Las etiquetas del informe de migración (*Consecuencia de la N*, *Se queda*…) ya no se recortan.
 
 ## [3.15.0] - 2026-12-23
 
