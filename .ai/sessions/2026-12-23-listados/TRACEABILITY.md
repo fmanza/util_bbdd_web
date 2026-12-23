@@ -22,12 +22,14 @@
   cambia aquí.
 - **[Mantine]**: `Alert` recorta lo que sobra (`overflow: hidden`) y su cuerpo crece con el contenido. Que un botón esté
   «en pantalla» no prueba que se vea: Playwright desplaza ese recorte. Mide `scrollWidth - clientWidth`.
-- **[E2E]**: la suite con `--workers=2` hace 30 inicios de sesión en un minuto, justo `UBW_RATE_LIMIT_LOGIN_PER_MINUTE`.
-  Una spec con otro inicio hace fallar a la que toque, con 429. Por eso `bigLists.ts` usa la sesión de `explorer.spec.ts`.
-- **[E2E en local]**: cada pasada deja 7 inicios fallidos y el límite es 10 en 15 minutos: reinicia `web` entre pasadas.
+- **[E2E en local]**: arranca el compose con los límites altos de `docs/guides/onboarding_dev.md`, como el CI. Con los
+  de por defecto, la suite roza los 30 inicios de sesión por minuto y pasa de 10 fallidos al repetirla (429).
 - **[E2E en local]**: `npm run build` compila también `e2e/`; una spec temporal con errores de tipos rompe la imagen.
-- **[tests]**: con un proceso por núcleo (32), Vitest supera a veces los 5 s en los formularios de lanzar. Con
-  `--maxWorkers=8` pasa entera.
+- **[tests]**: con un proceso por núcleo (32), los formularios de lanzar rozan el límite de 5 s de Vitest y a veces lo
+  superan. Ya pasaba en la 3.14.0 (1 fallo en 4 pasadas); con las pruebas de listados, más (7 en 4). Aisladas tardan
+  1 s en las dos versiones. Con `--maxWorkers=8` pasa entera.
+- **[migración]**: `fk_mismatches` solo sale de planes guardados con util_bbdd anterior a 4.3.0. V7, V8 (FK) y V9 se
+  comprobaron con un plan real PostgreSQL → MySQL de 60 tablas; las FK, alterando un plan guardado.
 
 ## Veredicto final
 Veredicto: GO_CONDICIONAL

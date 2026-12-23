@@ -1,7 +1,8 @@
 import { expect, type Page, test } from './fixtures';
 
 // Listados con muchos elementos (ADR-016, regla 2): 60 tablas con el mismo prefijo, de muchas.sql y muchas_destino.sql.
-// No es una spec: lo llama explorer.spec.ts con su sesión, porque la suite roza los 30 inicios de sesión por minuto.
+// No es una spec: lo llama explorer.spec.ts con su sesión. Con los límites por defecto (el CI los sube), la suite roza
+// los 30 inicios de sesión por minuto.
 
 async function createConnection(page: Page, name: string, file: string): Promise<string> {
   await page.goto('/connections/new?db_type=sqlite');
