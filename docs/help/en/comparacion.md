@@ -20,7 +20,7 @@ The connection and schema you compare with the source.
 
 ## What is compared
 
-Tables and columns, indexes, foreign keys, comments, views and routines. Unticking what does not matter reduces the
+Tables and columns, indexes, foreign keys, constraints, comments, views and routines. Unticking what does not matter reduces the
 noise.
 
 <a id="reports"></a>
@@ -28,7 +28,8 @@ noise.
 ## Reports
 
 HTML, Excel, Word, Markdown and an **SQL script** that would transform the target to match the source, in the
-dialect you choose. The script includes `DROP` statements for anything extra: review it before applying it manually.
+dialect you choose. The script includes `DROP` statements for anything extra and leaves commented out, with a `⚠` note, whatever
+it cannot carry over: review it before applying it manually.
 **Language** chooses the reports' language (Spanish or English); in the SQL script it only changes the comments.
 
 <a id="resultado"></a>
@@ -39,6 +40,8 @@ dialect you choose. The script includes `DROP` statements for anything extra: re
 *modified*; pressing one filters the three tabs. In **Tables**, **Views** and **Routines**, the list (with search) and
 the detail of the chosen object: differing columns, indexes, keys and comments, or a view's or routine's definition
 side by side with the differing lines highlighted.
+
+**Items not compared**: what could not be compared and why. “No differences” does not cover it.
 
 **Comparison reports**: the downloads in the header and the HTML report inside the page. **Compare with another run**
 shows which differences remain, appear or disappear between two comparisons.

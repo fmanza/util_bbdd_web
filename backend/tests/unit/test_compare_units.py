@@ -10,6 +10,7 @@ from typing import Any, cast
 
 import pytest
 
+from app.api.v1.schemas_diff import SchemaDiffOut
 from app.domain.runs.diff import evolution, leaf_items
 from app.domain.runs.errors import RunParamsError
 from app.domain.runs.operations import get_operation, validate_params
@@ -131,6 +132,58 @@ def test_labels_and_json_have_no_infrastructure(tmp_path: Path) -> None:
     assert (data["has_differences"], data["total_leaf_differences"]) == (True, 1)
     for engine in engines:
         engine.dispose()
+
+
+def test_read_diff_has_what_util_bbdd_980_compares(tmp_path: Path) -> None:
+    """Restricciones, acciones de las claves foráneas, definición de los índices y lo que no se ha comparado."""
+    from sqlalchemy import create_engine, inspect, text
+    from util_bbdd.comparar import SchemaComparator
+
+    engines = []
+    for name, op, action, order in (("a.db", ">", " ON DELETE CASCADE", " DESC"), ("b.db", ">=", "", "")):
+        engine = create_engine(f"sqlite:///{tmp_path / name}")
+        with engine.begin() as conn:
+            conn.execute(text("CREATE TABLE p (id INTEGER PRIMARY KEY)"))
+            conn.execute(
+                text(
+                    f"CREATE TABLE t (a INTEGER, g INTEGER AS (a + 1), CONSTRAINT ck CHECK (a {op} 1), "
+                    f"CONSTRAINT f FOREIGN KEY (a) REFERENCES p (id){action})"
+                )
+            )
+            conn.execute(text(f"CREATE INDEX i ON t (a{order})"))
+        engines.append(engine)
+
+    diff = SchemaComparator().compare(inspect(engines[0]), inspect(engines[1]))
+    data = SchemaDiffOut.model_validate(read_diff(json.loads(json.dumps(diff_to_dict(diff)))))
+
+    (table,) = data.table_diffs
+    assert [(c.constraint_name, c.source_definition) for c in table.constraint_diffs] == [("ck", "(a > 1)")]
+    assert [(f.source_reference, f.target_reference) for f in table.fk_diffs] == [("p ON DELETE CASCADE", "p")]
+    assert [(i.source_text, i.target_text) for i in table.index_diffs] == [("a DESC", "a")]
+    assert [(n.code, n.object_name) for n in data.not_compared] == [("DEFINITION_UNAVAILABLE", "t.g")]
+    leaves = {(i.kind, i.name, i.source) for i in leaf_items(data.model_dump())}
+    assert leaves == {
+        ("constraint", "ck", "(a > 1)"),
+        ("foreign_key", "f", "a → p ON DELETE CASCADE"),
+        ("index", "i", "a DESC"),
+    }
+    for engine in engines:
+        engine.dispose()
+
+
+def test_unnamed_constraints_are_told_apart() -> None:
+    constraints = [
+        {
+            "constraint_name": "",
+            "constraint_type": kind,
+            "status": "modified",
+            "source_definition": s,
+            "target_definition": "",
+        }
+        for kind, s in (("CHECK", "(a > 1)"), ("CHECK", "(b > 1)"), ("PRIMARY KEY", "a, b"))
+    ]
+    items = leaf_items({"table_diffs": [{"table_name": "t", "status": "modified", "constraint_diffs": constraints}]})
+    assert [i.name for i in items] == ["(a > 1)", "(b > 1)", "PRIMARY KEY"]
 
 
 def test_job_errors_name_the_side_without_driver_text() -> None:

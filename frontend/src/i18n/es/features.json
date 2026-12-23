@@ -1401,7 +1401,7 @@
       "views": "Vistas ({{count}})",
       "routines": "Rutinas ({{count}})"
     },
-    "tableCounts": "{{columns}} columnas · {{indexes}} índices · {{fks}} FK",
+    "tableCounts": "{{columns}} columnas · {{indexes}} índices · {{fks}} FK · {{constraints}} restricciones",
     "tableOnly": {
       "added": "La tabla existe en el origen y falta en el destino.",
       "removed": "La tabla existe en el destino y no en el origen."
@@ -1421,7 +1421,9 @@
       "table": "Tabla",
       "column": "Columna",
       "PROCEDURE": "Procedimiento",
-      "FUNCTION": "Función"
+      "FUNCTION": "Función",
+      "generated": "Expresión calculada",
+      "on_update": "ON UPDATE"
     },
     "noMatches": "Ningún objeto coincide con el filtro.",
     "noDefinition": "Sin definición.",
@@ -1434,7 +1436,8 @@
       "foreign_key": "Clave foránea",
       "comment": "Comentario",
       "view": "Vista",
-      "routine": "Rutina"
+      "routine": "Rutina",
+      "constraint": "Restricción"
     },
     "evolution": {
       "title": "Comparar con otra ejecución",
@@ -1454,6 +1457,23 @@
       "tables": "Tablas",
       "views": "Vistas",
       "routines": "Rutinas"
+    },
+    "constraint": "Restricción",
+    "unnamed": "(sin nombre)",
+    "notCompared": {
+      "title_one": "{{count}} elemento sin comparar",
+      "title_other": "{{count}} elementos sin comparar",
+      "intro": "«Sin diferencias» no incluye lo que aparece aquí.",
+      "codes": {
+        "TYPE_NOT_COMPARABLE": "{{object}}: tipo sin equivalencia conocida entre los dos motores ({{detail}}).",
+        "NAME_CASE_COLLISION": "Tablas cuyos nombres solo difieren en mayúsculas; no se sabe cuál corresponde a cuál: {{object}}.",
+        "EXPRESSIONS_OTHER_ENGINE": "{{object}}: de los CHECK, las columnas calculadas y los índices con expresiones solo se comprueba que existan, porque los motores son distintos.",
+        "EXPRESSIONS_OTHER_VERSION": "{{object}}: revisa las expresiones; pueden ser iguales, porque cada versión del motor las escribe a su manera ({{detail}}).",
+        "DETAILS_UNAVAILABLE": "No se han podido leer del catálogo de los dos lados: {{detail}}. Se ha comparado lo que da la lectura básica.",
+        "DEFINITION_UNAVAILABLE": "{{object}}: ninguno de los dos lados da su definición.",
+        "ROUTINES_UNAVAILABLE": "Rutinas: el motor no las lista o no se han podido leer.",
+        "unknown": "{{code}} {{object}} {{detail}}"
+      }
     }
   },
   "migrate": {

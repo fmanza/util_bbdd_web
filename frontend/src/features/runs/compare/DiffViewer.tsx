@@ -1,4 +1,16 @@
-import { Alert, Badge, Group, Loader, NativeSelect, Stack, Table, Tabs, Text, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Group,
+  List,
+  Loader,
+  NativeSelect,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  Title,
+} from '@mantine/core';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -48,6 +60,44 @@ function Rows({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
   );
 }
 
+/** Columnas o sentencia de un índice; la sentencia ya dice si es único. */
+function indexText(text = '', unique = false) {
+  return unique && !text.includes('UNIQUE') ? `${text} (UNIQUE)` : text;
+}
+
+const NOT_COMPARED = [
+  'TYPE_NOT_COMPARABLE',
+  'NAME_CASE_COLLISION',
+  'EXPRESSIONS_OTHER_ENGINE',
+  'EXPRESSIONS_OTHER_VERSION',
+  'DETAILS_UNAVAILABLE',
+  'DEFINITION_UNAVAILABLE',
+  'ROUTINES_UNAVAILABLE',
+];
+
+/** Lo que util_bbdd no ha podido comparar: sin este aviso, «Sin diferencias» diría más de lo que se sabe. */
+function NotCompared({ items }: { items: NonNullable<SchemaDiff['not_compared']> }) {
+  const { t } = useTranslation();
+  if (items.length === 0) return null;
+  return (
+    <Alert color="yellow" title={t('diff.notCompared.title', { count: items.length })}>
+      <Text size="sm">{t('diff.notCompared.intro')}</Text>
+      <List size="sm" mah={240} style={{ overflowY: 'auto' }}>
+        {items.map((item, index) => (
+          <List.Item key={index}>
+            {t(`diff.notCompared.codes.${NOT_COMPARED.includes(item.code) ? item.code : 'unknown'}`, {
+              code: item.code,
+              object: item.object_name,
+              detail: item.detail,
+              interpolation: { escapeValue: false },
+            })}
+          </List.Item>
+        ))}
+      </List>
+    </Alert>
+  );
+}
+
 function TableDetail({ table }: { table: TableDiff }) {
   const { t } = useTranslation();
   const [source, target] = [t('diff.source'), t('diff.target')];
@@ -70,8 +120,8 @@ function TableDetail({ table }: { table: TableDiff }) {
         rows={(table.index_diffs ?? []).map((i) => [
           i.index_name,
           <StatusBadge key="s" status={i.status} />,
-          `${i.source_columns}${i.source_unique ? ' (UNIQUE)' : ''}`,
-          `${i.target_columns}${i.target_unique ? ' (UNIQUE)' : ''}`,
+          indexText(i.source_text || i.source_columns, i.source_unique),
+          indexText(i.target_text || i.target_columns, i.target_unique),
         ])}
       />
       <Rows
@@ -80,9 +130,18 @@ function TableDetail({ table }: { table: TableDiff }) {
           fk.fk_name,
           <StatusBadge key="s" status={fk.status} />,
           fk.source_columns &&
-            `${fk.source_columns} → ${fk.source_referred_table}(${fk.source_referred_columns})`,
+            `${fk.source_columns} → ${fk.source_reference || fk.source_referred_table} (${fk.source_referred_columns})`,
           fk.target_columns &&
-            `${fk.target_columns} → ${fk.target_referred_table}(${fk.target_referred_columns})`,
+            `${fk.target_columns} → ${fk.target_reference || fk.target_referred_table} (${fk.target_referred_columns})`,
+        ])}
+      />
+      <Rows
+        headers={[t('diff.constraint'), t('diff.state'), source, target]}
+        rows={(table.constraint_diffs ?? []).map((c) => [
+          c.constraint_type === 'PRIMARY KEY' ? c.constraint_type : c.constraint_name || t('diff.unnamed'),
+          <StatusBadge key="s" status={c.status} />,
+          c.source_definition,
+          c.target_definition,
         ])}
       />
       <Rows
@@ -166,6 +225,7 @@ function Viewer({
             columns: table.column_diffs?.length ?? 0,
             indexes: table.index_diffs?.length ?? 0,
             fks: table.fk_diffs?.length ?? 0,
+            constraints: table.constraint_diffs?.length ?? 0,
           })
         : undefined,
     body: () => <TableDetail table={table} />,
@@ -192,6 +252,7 @@ function Viewer({
         <strong>{t('diff.source')}:</strong> {diff.source_label} · <strong>{t('diff.target')}:</strong>{' '}
         {diff.target_label}
       </Text>
+      <NotCompared items={diff.not_compared ?? []} />
       {!diff.has_differences ? (
         <Alert color="green" title={t('diff.identicalTitle')}>
           {t('diff.identical')}

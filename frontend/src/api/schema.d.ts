@@ -2854,7 +2854,7 @@ export interface components {
              * Attribute
              * @enum {string}
              */
-            attribute: "type" | "nullable" | "primary_key" | "default" | "existence";
+            attribute: "type" | "nullable" | "primary_key" | "default" | "existence" | "generated" | "on_update";
             /** Column Name */
             column_name: string;
             /** Source Value */
@@ -3028,6 +3028,34 @@ export interface components {
             visibility?: ("private" | "shared") | null;
         };
         /**
+         * ConstraintDiffOut
+         * @description ``CHECK`` u orden de las columnas de la clave primaria (3.12.0).
+         */
+        ConstraintDiffOut: {
+            /** Constraint Name */
+            constraint_name: string;
+            /**
+             * Constraint Type
+             * @enum {string}
+             */
+            constraint_type: "CHECK" | "PRIMARY KEY";
+            /**
+             * Source Definition
+             * @default
+             */
+            source_definition: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "removed" | "modified";
+            /**
+             * Target Definition
+             * @default
+             */
+            target_definition: string;
+        };
+        /**
          * CsrfToken
          * @description Token CSRF para la cabecera ``X-CSRF-Token``.
          */
@@ -3088,7 +3116,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "table" | "column" | "index" | "foreign_key" | "comment" | "view" | "routine";
+            kind: "table" | "column" | "index" | "foreign_key" | "constraint" | "comment" | "view" | "routine";
             /** Name */
             name: string;
             /** Source */
@@ -3537,6 +3565,12 @@ export interface components {
              */
             source_columns: string;
             /**
+             * Source Reference
+             * @description Tabla referenciada con ON DELETE y ON UPDATE (3.12.0)
+             * @default
+             */
+            source_reference: string;
+            /**
              * Source Referred Columns
              * @default
              */
@@ -3558,6 +3592,11 @@ export interface components {
              * @default
              */
             target_columns: string;
+            /**
+             * Target Reference
+             * @default
+             */
+            target_reference: string;
             /**
              * Target Referred Columns
              * @default
@@ -3643,6 +3682,12 @@ export interface components {
              */
             source_columns: string;
             /**
+             * Source Text
+             * @description Columnas y orden, o la sentencia completa si es propia del motor (3.12.0)
+             * @default
+             */
+            source_text: string;
+            /**
              * Source Unique
              * @default false
              */
@@ -3659,6 +3704,11 @@ export interface components {
              * @default
              */
             target_columns: string;
+            /**
+             * Target Text
+             * @default
+             */
+            target_text: string;
             /**
              * Target Unique
              * @default false
@@ -4114,6 +4164,24 @@ export interface components {
             name?: string | null;
             /** Sql Template */
             sql_template?: string | null;
+        };
+        /**
+         * NotComparedOut
+         * @description Algo que no se ha podido comparar; ``has_differences`` no lo incluye (3.12.0).
+         */
+        NotComparedOut: {
+            /** Code */
+            code: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Object Name
+             * @default
+             */
+            object_name: string;
         };
         /** NotificationCount */
         NotificationCount: {
@@ -5365,6 +5433,11 @@ export interface components {
             /** Has Differences */
             has_differences: boolean;
             /**
+             * Not Compared
+             * @default []
+             */
+            not_compared: components["schemas"]["NotComparedOut"][];
+            /**
              * Routine Diffs
              * @default []
              */
@@ -5611,6 +5684,11 @@ export interface components {
              * @default []
              */
             comment_diffs: components["schemas"]["CommentDiffOut"][];
+            /**
+             * Constraint Diffs
+             * @default []
+             */
+            constraint_diffs: components["schemas"]["ConstraintDiffOut"][];
             /**
              * Fk Diffs
              * @default []

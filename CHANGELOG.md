@@ -5,6 +5,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+3.12.0, pendiente de publicar util_bbdd 9.8.0 (ADR-006).
+
+### Added
+
+- **Más diferencias en la comparación de esquemas**: `CHECK`, orden de la clave primaria, columnas calculadas, `ON UPDATE`,
+  acciones de las claves foráneas y definición completa de los índices, en el visor, los informes y la evolución.
+- **Elementos sin comparar**: aviso con lo que no se ha podido comparar y por qué, en español e inglés.
+
+### Changed
+
+- **Dos esquemas que antes salían iguales pueden mostrar diferencias**, y frente a una comparación anterior a la 3.12.0
+  aparecen como nuevas.
+- Entre motores distintos, los tipos equivalentes ya no salen como diferencia.
+- Origen y destino se leen a la vez.
+
+### Fixed
+
+- Con util_bbdd 9.8.0, el script SQL ya no pierde el valor por defecto, el comentario, la nulabilidad ni el
+  autoincremental de las columnas que cambia, crea completas las tablas nuevas y deja comentado lo que no puede escribir
+  para el motor destino.
+
 3.11.0, pendiente de publicar util_bbdd 9.7.0 (ADR-006).
 
 ### Added

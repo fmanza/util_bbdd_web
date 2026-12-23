@@ -1352,7 +1352,9 @@
               "nullable",
               "primary_key",
               "default",
-              "existence"
+              "existence",
+              "generated",
+              "on_update"
             ],
             "title": "Attribute",
             "type": "string"
@@ -1855,6 +1857,49 @@
         "title": "ConnectionUpdate",
         "type": "object"
       },
+      "ConstraintDiffOut": {
+        "description": "``CHECK`` u orden de las columnas de la clave primaria (3.12.0).",
+        "properties": {
+          "constraint_name": {
+            "title": "Constraint Name",
+            "type": "string"
+          },
+          "constraint_type": {
+            "enum": [
+              "CHECK",
+              "PRIMARY KEY"
+            ],
+            "title": "Constraint Type",
+            "type": "string"
+          },
+          "source_definition": {
+            "default": "",
+            "title": "Source Definition",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "added",
+              "removed",
+              "modified"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_definition": {
+            "default": "",
+            "title": "Target Definition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "constraint_name",
+          "constraint_type",
+          "status"
+        ],
+        "title": "ConstraintDiffOut",
+        "type": "object"
+      },
       "CsrfToken": {
         "description": "Token CSRF para la cabecera ``X-CSRF-Token``.",
         "properties": {
@@ -2005,6 +2050,7 @@
               "column",
               "index",
               "foreign_key",
+              "constraint",
               "comment",
               "view",
               "routine"
@@ -3062,6 +3108,12 @@
             "title": "Source Columns",
             "type": "string"
           },
+          "source_reference": {
+            "default": "",
+            "description": "Tabla referenciada con ON DELETE y ON UPDATE (3.12.0)",
+            "title": "Source Reference",
+            "type": "string"
+          },
           "source_referred_columns": {
             "default": "",
             "title": "Source Referred Columns",
@@ -3088,6 +3140,11 @@
           "target_columns": {
             "default": "",
             "title": "Target Columns",
+            "type": "string"
+          },
+          "target_reference": {
+            "default": "",
+            "title": "Target Reference",
             "type": "string"
           },
           "target_referred_columns": {
@@ -3270,6 +3327,12 @@
             "title": "Source Columns",
             "type": "string"
           },
+          "source_text": {
+            "default": "",
+            "description": "Columnas y orden, o la sentencia completa si es propia del motor (3.12.0)",
+            "title": "Source Text",
+            "type": "string"
+          },
           "source_unique": {
             "default": false,
             "title": "Source Unique",
@@ -3291,6 +3354,11 @@
           "target_columns": {
             "default": "",
             "title": "Target Columns",
+            "type": "string"
+          },
+          "target_text": {
+            "default": "",
+            "title": "Target Text",
             "type": "string"
           },
           "target_unique": {
@@ -4236,6 +4304,30 @@
           }
         },
         "title": "NamedQueryUpdate",
+        "type": "object"
+      },
+      "NotComparedOut": {
+        "description": "Algo que no se ha podido comparar; ``has_differences`` no lo incluye (3.12.0).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "object_name": {
+            "default": "",
+            "title": "Object Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "NotComparedOut",
         "type": "object"
       },
       "NotificationCount": {
@@ -7314,6 +7406,14 @@
             "title": "Has Differences",
             "type": "boolean"
           },
+          "not_compared": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NotComparedOut"
+            },
+            "title": "Not Compared",
+            "type": "array"
+          },
           "routine_diffs": {
             "default": [],
             "items": {
@@ -8087,6 +8187,14 @@
               "$ref": "#/components/schemas/CommentDiffOut"
             },
             "title": "Comment Diffs",
+            "type": "array"
+          },
+          "constraint_diffs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConstraintDiffOut"
+            },
+            "title": "Constraint Diffs",
             "type": "array"
           },
           "fk_diffs": {

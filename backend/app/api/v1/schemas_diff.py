@@ -16,7 +16,7 @@ class _Diff(BaseModel):
 
 class ColumnDiffOut(_Diff):
     column_name: str
-    attribute: Literal["type", "nullable", "primary_key", "default", "existence"]
+    attribute: Literal["type", "nullable", "primary_key", "default", "existence", "generated", "on_update"]
     source_value: str
     target_value: str
 
@@ -29,6 +29,10 @@ class IndexDiffOut(_Diff):
     target_columns: str = ""
     source_unique: bool = False
     target_unique: bool = False
+    source_text: str = Field(
+        "", description="Columnas y orden, o la sentencia completa si es propia del motor (3.12.0)"
+    )
+    target_text: str = ""
 
 
 class ForeignKeyDiffOut(_Diff):
@@ -41,6 +45,18 @@ class ForeignKeyDiffOut(_Diff):
     target_referred_table: str = ""
     source_referred_columns: str = ""
     target_referred_columns: str = ""
+    source_reference: str = Field("", description="Tabla referenciada con ON DELETE y ON UPDATE (3.12.0)")
+    target_reference: str = ""
+
+
+class ConstraintDiffOut(_Diff):
+    """``CHECK`` u orden de las columnas de la clave primaria (3.12.0)."""
+
+    constraint_name: str
+    constraint_type: Literal["CHECK", "PRIMARY KEY"]
+    status: DiffStatus
+    source_definition: str = ""
+    target_definition: str = ""
 
 
 class CommentDiffOut(_Diff):
@@ -57,6 +73,7 @@ class TableDiffOut(_Diff):
     index_diffs: list[IndexDiffOut] = []
     fk_diffs: list[ForeignKeyDiffOut] = []
     comment_diffs: list[CommentDiffOut] = []
+    constraint_diffs: list[ConstraintDiffOut] = []
 
 
 class ViewDiffOut(_Diff):
@@ -74,6 +91,14 @@ class RoutineDiffOut(_Diff):
     target_definition: str = ""
 
 
+class NotComparedOut(_Diff):
+    """Algo que no se ha podido comparar; ``has_differences`` no lo incluye (3.12.0)."""
+
+    code: str
+    object_name: str = ""
+    detail: str = ""
+
+
 class SchemaDiffOut(_Diff):
     """Diferencias de ``target`` respecto a ``source`` (``added`` = solo en origen; ``removed`` = solo en destino)."""
 
@@ -86,12 +111,13 @@ class SchemaDiffOut(_Diff):
     table_diffs: list[TableDiffOut] = []
     view_diffs: list[ViewDiffOut] = []
     routine_diffs: list[RoutineDiffOut] = []
+    not_compared: list[NotComparedOut] = []
 
 
 class DiffItemOut(BaseModel):
     """Diferencia hoja con clave estable entre comparaciones."""
 
-    kind: Literal["table", "column", "index", "foreign_key", "comment", "view", "routine"]
+    kind: Literal["table", "column", "index", "foreign_key", "constraint", "comment", "view", "routine"]
     table: str | None
     name: str
     attribute: str | None

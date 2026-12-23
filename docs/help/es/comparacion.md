@@ -20,7 +20,7 @@ La conexión y el schema que comparas con el origen.
 
 ## Qué se compara
 
-Tablas y columnas, índices, claves foráneas, comentarios, vistas y rutinas. Desmarcar lo que no interesa reduce el
+Tablas y columnas, índices, claves foráneas, restricciones, comentarios, vistas y rutinas. Desmarcar lo que no interesa reduce el
 ruido.
 
 <a id="reports"></a>
@@ -28,7 +28,8 @@ ruido.
 ## Informes
 
 HTML, Excel, Word, Markdown y un **script SQL** que transformaría el destino para igualarlo al origen, en el dialecto
-que elijas. El script incluye `DROP` de lo que sobra: revísalo antes de aplicarlo a mano. **Idioma** elige el de los
+que elijas. El script incluye `DROP` de lo que sobra y deja comentado, con un aviso `⚠`, lo que no puede trasladar:
+revísalo antes de aplicarlo a mano. **Idioma** elige el de los
 informes (español o inglés); en el script SQL solo cambia el de los comentarios.
 
 <a id="resultado"></a>
@@ -39,6 +40,8 @@ informes (español o inglés); en el script SQL solo cambia el de los comentario
 y *modificadas*; al pulsar uno se filtran las tres pestañas. En **Tablas**, **Vistas** y **Rutinas**, la lista (con
 búsqueda) y el detalle del objeto elegido: columnas, índices, claves y comentarios distintos, o la definición de una
 vista o rutina lado a lado con las líneas distintas resaltadas.
+
+**Elementos sin comparar**: lo que no se ha podido comparar y por qué. «Sin diferencias» no lo incluye.
 
 **Informes de la comparación**: las descargas en la cabecera y el informe HTML dentro de la página. **Comparar con
 otra ejecución** enseña qué diferencias siguen, aparecen o desaparecen entre dos comparaciones.

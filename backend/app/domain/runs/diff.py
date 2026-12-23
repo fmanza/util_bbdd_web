@@ -76,9 +76,17 @@ class DiffItem:
         return (self.kind, (self.table or "").lower(), self.name.lower(), self.attribute or "")
 
 
+def _constraint_item(table: str, constraint: dict[str, Any]) -> DiffItem:
+    """``CHECK`` u orden de la clave primaria; sin nombre, lo identifica su definición."""
+    kind, source, target = (constraint[k] for k in ("constraint_type", "source_definition", "target_definition"))
+    unnamed = kind if kind == "PRIMARY KEY" else source or target
+    name = constraint["constraint_name"] or unnamed
+    return DiffItem("constraint", table, name, kind, constraint["status"], source, target)
+
+
 def leaf_items(diff: dict[str, Any]) -> list[DiffItem]:
-    """Diferencias hoja: tablas completas añadidas/eliminadas, y columnas, índices, FK y comentarios de las
-    modificadas; vistas y rutinas."""
+    """Diferencias hoja: tablas completas añadidas/eliminadas, y columnas, índices, FK, restricciones y comentarios de
+    las modificadas; vistas y rutinas."""
     items: list[DiffItem] = []
     for table in diff.get("table_diffs", []):
         name = table["table_name"]
@@ -105,14 +113,19 @@ def leaf_items(diff: dict[str, Any]) -> list[DiffItem]:
                     index["index_name"],
                     None,
                     index["status"],
-                    index["source_columns"],
-                    index["target_columns"],
+                    index.get("source_text", index["source_columns"]),
+                    index.get("target_text", index["target_columns"]),
                 )
             )
         for fk in table.get("fk_diffs", []):
-            source = f"{fk['source_columns']} → {fk['source_referred_table']}" if fk["source_columns"] else ""
-            target = f"{fk['target_columns']} → {fk['target_referred_table']}" if fk["target_columns"] else ""
+            source, target = (
+                f"{fk[f'{side}_columns']} → {fk.get(f'{side}_reference', fk[f'{side}_referred_table'])}"
+                if fk[f"{side}_columns"]
+                else ""
+                for side in ("source", "target")
+            )
             items.append(DiffItem("foreign_key", name, fk["fk_name"], None, fk["status"], source, target))
+        items.extend(_constraint_item(name, constraint) for constraint in table.get("constraint_diffs", []))
         for comment in table.get("comment_diffs", []):
             column = comment["column_name"]
             items.append(

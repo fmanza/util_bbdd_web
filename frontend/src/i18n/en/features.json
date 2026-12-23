@@ -1401,7 +1401,7 @@
       "views": "Views ({{count}})",
       "routines": "Routines ({{count}})"
     },
-    "tableCounts": "{{columns}} columns · {{indexes}} indexes · {{fks}} FK",
+    "tableCounts": "{{columns}} columns · {{indexes}} indexes · {{fks}} FK · {{constraints}} constraints",
     "tableOnly": {
       "added": "The table exists in the source and is missing from the target.",
       "removed": "The table exists in the target and not in the source."
@@ -1421,7 +1421,9 @@
       "table": "Table",
       "column": "Column",
       "PROCEDURE": "Procedure",
-      "FUNCTION": "Function"
+      "FUNCTION": "Function",
+      "generated": "Generated expression",
+      "on_update": "ON UPDATE"
     },
     "noMatches": "No object matches the filter.",
     "noDefinition": "No definition.",
@@ -1434,7 +1436,8 @@
       "foreign_key": "Foreign key",
       "comment": "Comment",
       "view": "View",
-      "routine": "Routine"
+      "routine": "Routine",
+      "constraint": "Constraint"
     },
     "evolution": {
       "title": "Compare with another run",
@@ -1454,6 +1457,23 @@
       "tables": "Tables",
       "views": "Views",
       "routines": "Routines"
+    },
+    "constraint": "Constraint",
+    "unnamed": "(unnamed)",
+    "notCompared": {
+      "title_one": "{{count}} item not compared",
+      "title_other": "{{count}} items not compared",
+      "intro": "“No differences” does not cover what is listed here.",
+      "codes": {
+        "TYPE_NOT_COMPARABLE": "{{object}}: type with no known equivalence between the two engines ({{detail}}).",
+        "NAME_CASE_COLLISION": "Tables whose names differ only in case; there is no way to tell which matches which: {{object}}.",
+        "EXPRESSIONS_OTHER_ENGINE": "{{object}}: CHECK constraints, generated columns and expression indexes are only checked for existence, because the engines differ.",
+        "EXPRESSIONS_OTHER_VERSION": "{{object}}: review the expressions; they may be the same, because each server version writes them in its own way ({{detail}}).",
+        "DETAILS_UNAVAILABLE": "Could not be read from the catalog on both sides: {{detail}}. Only the basic metadata was compared.",
+        "DEFINITION_UNAVAILABLE": "{{object}}: neither side provides its definition.",
+        "ROUTINES_UNAVAILABLE": "Routines: the engine does not list them or they could not be read.",
+        "unknown": "{{code}} {{object}} {{detail}}"
+      }
     }
   },
   "migrate": {

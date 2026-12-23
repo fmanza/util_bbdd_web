@@ -128,8 +128,8 @@ def diff_to_dict(diff: Any) -> dict[str, Any]:
 
 
 def read_diff(data: Mapping[str, Any]) -> dict[str, Any]:
-    """Diff guardado → campos del ``SchemaDiff`` más ``has_differences``, ``total_differences`` y
-    ``total_leaf_differences``, que es lo que leen el visor y la evolución.
+    """Diff guardado → campos del ``SchemaDiff`` más los textos de índices y claves foráneas (``_with_texts``),
+    ``has_differences``, ``total_differences`` y ``total_leaf_differences``: lo que leen el visor y la evolución.
 
     Acepta ``SchemaDiff.to_dict()`` de util_bbdd (runs desde la 1.2.0). El formato 1 propio de los runs anteriores
     ya no se lee (2.2.0).
@@ -146,7 +146,18 @@ def read_diff(data: Mapping[str, Any]) -> dict[str, Any]:
         diff = SchemaDiff.from_dict(data)
     except SchemaDiffValidationError as exc:
         raise ValueError(str(exc)) from exc
-    return {**diff_to_dict(diff), **_counters(diff)}
+    return {**_with_texts(diff, diff_to_dict(diff)), **_counters(diff)}
+
+
+def _with_texts(diff: Any, data: dict[str, Any]) -> dict[str, Any]:
+    """Añade los textos que da util_bbdd 9.8.0 para enseñar un índice (columnas y orden, o la sentencia completa) y la
+    tabla que referencia una clave foránea con sus acciones."""
+    for table, out in zip(diff.table_diffs, data["table_diffs"], strict=True):
+        for index, item in zip(table.index_diffs, out["index_diffs"], strict=True):
+            item |= {"source_text": index.source_text, "target_text": index.target_text}
+        for fk, item in zip(table.fk_diffs, out["fk_diffs"], strict=True):
+            item |= {"source_reference": fk.source_reference, "target_reference": fk.target_reference}
+    return data
 
 
 def _counters(diff: Any) -> dict[str, Any]:

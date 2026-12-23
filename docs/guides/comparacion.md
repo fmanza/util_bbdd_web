@@ -18,8 +18,9 @@ con el **origen** usando `SchemaComparator` de util_bbdd. Solo lee las dos conex
 dueño de las tablas). No distingue mayúsculas si solo hay un schema con ese nombre. Si no existe, la ejecución falla
 con «El schema «x» no existe en el origen/destino» en lugar de dar un diff vacío.
 
-Se pueden comparar motores distintos (p. ej. PostgreSQL con MySQL); los tipos se comparan tal como los informa cada
-motor, así que aparecerán diferencias de tipo esperables.
+Se pueden comparar motores distintos (p. ej. PostgreSQL con MySQL). Desde la 3.12.0 los tipos se comparan por familia,
+longitud y precisión, y de los `CHECK`, las columnas calculadas y los índices con expresiones solo se mira si existen. Los
+valores por defecto se comparan como los escribe cada motor: algunos saldrán distintos aunque sean el mismo valor.
 
 ## Leer el diff
 
@@ -30,7 +31,9 @@ El detalle de la ejecución muestra **Diferencias de esquema**:
   página, estado de cada uno) y el detalle del elegido a la derecha (2.6.0). Los contadores de estado de arriba y el
   selector *Estado* filtran las tres pestañas.
 - El detalle de una tabla modificada muestra sus diferencias de columnas (tipo, nulos, clave primaria, valor por
-  defecto, existencia), índices, claves foráneas y comentarios.
+  defecto, existencia), índices, claves foráneas y comentarios. Desde la 3.12.0, también las restricciones (`CHECK` y
+  orden de la clave primaria), las columnas calculadas, `ON UPDATE`, las acciones de las claves foráneas y la sentencia
+  completa de los índices con expresiones o condición.
 - Las vistas y rutinas muestran su definición en origen y destino **lado a lado**, con las líneas distintas
   resaltadas y marcadas con − / +.
 
@@ -39,6 +42,13 @@ El detalle de la ejecución muestra **Diferencias de esquema**:
 | Solo en origen | Existe en el origen y falta en el destino |
 | Solo en destino | Existe en el destino y no en el origen |
 | Modificado | Existe en los dos con diferencias |
+
+**Elementos sin comparar** (3.12.0): un aviso encima de los contadores dice qué no se ha podido comparar y por qué, por
+ejemplo un tipo sin equivalencia en el otro motor o unas rutinas que el usuario no puede leer. «Sin diferencias» no lo
+incluye. La lista sale también en los informes y en la cabecera del script. La tabla completa de lo que se compara y lo que
+no está en la documentación de util_bbdd.
+
+> Con la 3.12.0, dos esquemas que antes salían iguales pueden mostrar diferencias: antes no se miraban.
 
 Si los esquemas son iguales en lo comparado, la ejecución termina **Correcta** con «Sin diferencias».
 
@@ -56,6 +66,10 @@ resto del informe funciona igual.
 > existe en el destino. Revísalo antes de aplicarlo a mano: la web no lo ejecuta (la [migración DDL](migracion.md)
 > crea un schema en otro motor, no aplica este script).
 
+Desde la 3.12.0, el script conserva lo que no cambia de cada columna, y lo que no se puede escribir entero para el motor
+destino queda comentado con un aviso `⚠`. Ejecútalo con el cliente del motor (usa `GO`, `DELIMITER` o `/`) y con el schema
+destino como schema por defecto.
+
 Desde la 1.17.0, el script se ve en *Artefactos* con resaltado SQL y un botón **Copiar SQL** (por encima de 200 000
 caracteres, sin resaltar).
 
@@ -71,7 +85,8 @@ En **Comparar con otra ejecución** elige una comparación anterior del mismo pr
 - **Siguen**: diferencias presentes en las dos (con los valores actuales).
 
 Una diferencia es la misma en las dos fechas si coinciden su tipo, la tabla, el objeto y el atributo (aunque cambien
-los valores). Si las dos comparaciones no tienen el mismo origen y destino, se avisa: la evolución puede no tener
+los valores). Una comparación hecha antes de la 3.12.0 no tiene restricciones ni acciones de claves foráneas: frente a una
+nueva, saldrán como **Nuevas**. Si las dos comparaciones no tienen el mismo origen y destino, se avisa: la evolución puede no tener
 sentido.
 
 ## Errores frecuentes

@@ -36,6 +36,63 @@ function stubCompare(extra: Record<string, Parameters<typeof stubApi>[0][string]
 }
 
 describe('visor del diff', () => {
+  it('enseña restricciones, acciones de las claves foráneas y lo que no se ha comparado', async () => {
+    const table = {
+      table_name: 'pedidos',
+      status: 'modified',
+      index_diffs: [
+        {
+          index_name: 'ix_lower',
+          table_name: 'pedidos',
+          status: 'added',
+          source_unique: true,
+          source_text: 'CREATE UNIQUE INDEX ix_lower ON pedidos (lower(a))',
+        },
+      ],
+      fk_diffs: [
+        {
+          fk_name: 'fk_cliente',
+          table_name: 'pedidos',
+          status: 'modified',
+          source_columns: 'cliente_id',
+          source_reference: 'clientes ON DELETE CASCADE',
+          source_referred_columns: 'id',
+        },
+      ],
+      constraint_diffs: [
+        { constraint_name: 'ck_a', constraint_type: 'CHECK', status: 'added', source_definition: '(a > 1)' },
+        {
+          constraint_name: '',
+          constraint_type: 'PRIMARY KEY',
+          status: 'modified',
+          source_definition: 'a, b',
+        },
+      ],
+    };
+    const not_compared = [
+      { code: 'NAME_CASE_COLLISION', object_name: 'T, t', detail: '' },
+      { code: 'NUEVO', object_name: 'x', detail: 'y' },
+    ];
+    stubCompare({
+      [`GET /api/v1/runs/${RUN_ID}/diff`]: { body: { ...SCHEMA_DIFF, table_diffs: [table], not_compared } },
+    });
+
+    renderRoute(`/runs/${RUN_ID}`);
+
+    expect(await screen.findByText('2 elementos sin comparar')).toBeInTheDocument();
+    expect(screen.getByText(/solo difieren en mayúsculas.*: T, t\./)).toBeInTheDocument();
+    expect(screen.getByText('NUEVO x y')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: /pedidos/ }));
+    expect(await screen.findByRole('cell', { name: '(a > 1)' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'PRIMARY KEY' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('cell', { name: 'cliente_id → clientes ON DELETE CASCADE (id)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('cell', { name: 'CREATE UNIQUE INDEX ix_lower ON pedidos (lower(a))' }),
+    ).toBeInTheDocument();
+  });
+
   it('resume, filtra y despliega las diferencias de tablas', async () => {
     stubCompare();
     const user = userEvent.setup();
