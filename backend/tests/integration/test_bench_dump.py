@@ -7,6 +7,7 @@ Las constraints que deja desactivadas un proceso muerto (con su diario) se resta
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pytest
@@ -77,6 +78,81 @@ def test_preview_and_full_dump(pair: tuple[str, str], tmp_path: Path) -> None:
     assert _count(pair[1], PARENT) == 1 and _count(pair[1], CHILD) == 2
     assert all(c["status"] in {"enabled", "unverified"} for c in result["constraints"]), result["constraints"]
     assert (tmp_path / "out" / "excel" / "volcado.xlsx").exists()
+
+
+def _wait_until_readable(engine: str) -> None:
+    """Oracle: una transacción de solo lectura no lee una tabla recién creada (ORA-01466) hasta segundos después."""
+    from sqlalchemy.exc import DatabaseError
+    from util_bbdd import SyncDatabaseManager
+
+    if engine != "oracle":
+        return
+    with SyncDatabaseManager(engine, _params(engine), use_pool=False) as manager:
+        for _ in range(40):
+            with manager.get_sqlalchemy_engine().connect() as connection:
+                connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+                try:
+                    for table in (PARENT, CHILD):
+                        connection.exec_driver_sql(f"SELECT COUNT(*) FROM {table}")  # noqa: S608
+                    return
+                except DatabaseError as exc:
+                    if "ORA-01466" not in str(exc):
+                        raise
+            time.sleep(0.5)
+    raise AssertionError("las tablas recién creadas no se dejaron leer en 20 s")
+
+
+def test_consistent_read_in_each_engine(pair: tuple[str, str], tmp_path: Path) -> None:
+    """util_bbdd 9.10.0: PostgreSQL comparte la foto entre conexiones; los demás leen por una sola."""
+    source, target = _endpoints(*pair)
+    options = DumpOptions(
+        tables=(PARENT, CHILD), truncate_target=True, read_consistency="snapshot", max_parallel_tables=2
+    )
+    _wait_until_readable(pair[0])
+
+    preview = build_preview(source, target, options)
+    result = run_dump(source, target, options=options, expected_structure=preview["structure_hash"],
+                      outputs_dir=tmp_path / "out", work_dir=tmp_path / "work", reviewed=preview)  # fmt: skip
+
+    shared = pair[0] == "postgresql"
+    assert result["consistent_read"] == ("shared" if shared else "single")
+    assert ("CONSISTENT_READ_SERIALIZED" in {w["code"] for w in preview["warnings"]}) is not shared
+    assert {t["status"] for t in result["tables"]} == {"success"}, result["tables"]
+    assert _count(pair[1], PARENT) == 1 and _count(pair[1], CHILD) == 2
+
+
+def test_consistent_read_from_sqlserver_depends_on_its_database(tmp_path: Path) -> None:
+    """Sin ``ALLOW_SNAPSHOT_ISOLATION`` en la base falla con su texto y sin escribir; con ella, vuelca."""
+    from sqlalchemy import text
+    from util_bbdd import SyncDatabaseManager
+
+    from app.jobs.operations.dump import _job_error
+
+    if not PASSWORD:
+        pytest.skip("Define UTIL_BBDD_BENCH_PASSWORD para las pruebas contra los contenedores bench")
+    pair = ("sqlserver", "postgresql")
+    for engine in pair:
+        _drop(engine)
+        _execute(engine, _ddl(engine))
+    try:
+        with SyncDatabaseManager("sqlserver", _params("sqlserver"), use_pool=False) as manager:
+            with manager.get_sqlalchemy_engine().connect() as connection:
+                query = "SELECT snapshot_isolation_state FROM sys.databases WHERE database_id = DB_ID()"
+                enabled = connection.execute(text(query)).scalar_one() == 1
+        source, target = _endpoints(*pair)
+        options = DumpOptions(tables=(PARENT,), truncate_target=True, read_consistency="snapshot")
+        if not enabled:
+            with pytest.raises(Exception) as info:  # noqa: PT011 (DumpError de util_bbdd, se comprueba su traducción)
+                build_preview(source, target, options)
+            assert _job_error(info.value).message.key == "jobs.dump.consistent_read.snapshot_isolation_off"
+            return
+        preview = build_preview(source, target, options)
+        result = run_dump(source, target, options=options, expected_structure=preview["structure_hash"],
+                          outputs_dir=tmp_path / "out", work_dir=tmp_path / "work", reviewed=preview)  # fmt: skip
+        assert (result["consistent_read"], result["tables"][0]["status"]) == ("single", "success")
+    finally:
+        for engine in pair:
+            _drop(engine)
 
 
 def test_append_isolates_the_duplicated_key(pair: tuple[str, str], tmp_path: Path) -> None:

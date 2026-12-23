@@ -27,6 +27,7 @@ const PREVIEW: DumpPreview = {
   source_schema: 'public',
   target_schema: null,
   truncate_target: false,
+  read_consistency: 'off',
   row_count: 'exact',
   constraints_managed: true,
   load_order: ['clientes', 'pedidos', 'a', 'b', 'sueltas'],
@@ -181,6 +182,29 @@ describe('vista previa del volcado', () => {
     expect(within(alert).queryByText(/no cabe/)).not.toBeInTheDocument();
   });
 
+  it('con lectura consistente lo indica y agrupa sus avisos aparte de los de tipos', async () => {
+    stubPreview({
+      preview: {
+        ...PREVIEW,
+        read_consistency: 'snapshot',
+        warnings: [
+          { code: 'TYPE_NARROWING', table: 'pedidos', message: 'no cabe' },
+          { code: 'CONSISTENT_READ_SERIALIZED', table: null, message: 'de una en una' },
+          { code: 'CONSISTENT_READ_NON_TRANSACTIONAL', table: 'sueltas', message: 'es MyISAM' },
+        ],
+      },
+    });
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    const alert = (await screen.findByText(/sueltas: es MyISAM/)).closest('[role="alert"]') as HTMLElement;
+    expect(within(alert).getByText('Lectura consistente')).toBeInTheDocument();
+    expect(within(alert).getByText('Sin paralelo')).toBeInTheDocument();
+    expect(within(alert).queryByText(/no cabe/)).not.toBeInTheDocument();
+    // La marca junto a la ruta y el título del aviso.
+    expect(screen.getAllByText('Lectura consistente')).toHaveLength(2);
+  });
+
   it('explica por qué no se puede volcar', async () => {
     stubPreview({ me: ADMIN });
     renderRoute(`/runs/${PREVIEW_ID}`);
@@ -322,6 +346,27 @@ describe('resultado del volcado', () => {
     expect(within(table).getByText('−3')).toBeInTheDocument();
     expect(within(table).getByText('No: otro servidor')).toBeInTheDocument();
     expect(within(table).getByText('Aplicada')).toBeInTheDocument();
+  });
+
+  it('dice que el origen se leyó en un mismo momento y por qué no copió en el servidor', async () => {
+    stubEventSource();
+    const tables = RESULT.tables.map((x) => ({ ...x, server_copy: 'consistent_read' as const }));
+    stubApi({
+      ...session(ALLOWED),
+      [`GET /api/v1/runs/${DUMP_ID}`]: {
+        body: {
+          ...FINISHED, id: DUMP_ID, operation: 'dump_apply', my_role: 'owner',
+          params: { preview_run: PREVIEW_ID, confirm: 'destino' },
+        },
+      },
+      [`GET /api/v1/runs/${DUMP_ID}/dump-result`]: { body: { ...RESULT, tables, consistent_read: 'shared' } },
+    }); // prettier-ignore
+
+    renderRoute(`/runs/${DUMP_ID}`);
+
+    const alert = (await screen.findByText('Lectura consistente aplicada')).closest('[role="alert"]');
+    expect(alert).toHaveTextContent('tal como estaban en un mismo momento');
+    expect(screen.getAllByText('No: lectura consistente')).toHaveLength(2);
   });
 
   it('muestra filas, rechazos y constraints sin reactivar, sin relanzar ni cancelar', async () => {

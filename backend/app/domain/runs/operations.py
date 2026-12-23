@@ -596,6 +596,13 @@ class DumpPreviewParams(BaseModel):
         "load", False, "Vaciar las tablas destino antes de cargar (si no, las filas se añaden)."
     )
     sync_pk_sequences: bool = _group("load", True, "Ajustar secuencias/IDENTITY/AUTO_INCREMENT al máximo cargado.")
+    read_consistency: Literal["off", "snapshot"] = _group(
+        "load",
+        "off",
+        "Leer todas las tablas del origen tal como estaban en un mismo momento, aunque otra aplicación escriba durante "
+        "el volcado. Salvo en PostgreSQL, el origen se lee tabla por tabla, sin paralelo; no usa la copia en el "
+        "servidor. Si el origen no lo permite, falla sin escribir nada.",
+    )
     locale: OutputLocale = _locale("Idioma del informe Excel del volcado (nombres de hoja, cabeceras y textos).")
     on_error: Literal["raise", "isolate"] = _group(
         "errors", "raise", "Filas que el destino no admite: fallar la tabla o apartarlas a un CSV de rechazos."

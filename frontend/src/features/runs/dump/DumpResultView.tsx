@@ -113,6 +113,11 @@ export function DumpResultView({ run }: { run: RunDetail }) {
             </Alert>
           )}
           <Constraints result={result.data} />
+          {result.data.consistent_read && (
+            <Alert color="blue" title={t('dump.result.consistentTitle')}>
+              {t(`dump.result.consistent.${result.data.consistent_read}`)}
+            </Alert>
+          )}
           {rejects && (
             <Alert color="yellow" title={t('dump.result.rejectsTitle')}>
               {t('dump.result.rejects')}

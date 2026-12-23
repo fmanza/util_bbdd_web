@@ -163,7 +163,15 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
     {
       id: 'loadErrors',
       title: 'runs.cards.loadErrors',
-      items: ['truncate_target', 'sync_pk_sequences', 'on_error', 'max_rejects', 'locale'],
+      items: [
+        'truncate_target',
+        'sync_pk_sequences',
+        // 3.14.0 (util_bbdd 9.10.0): todas las tablas del origen en el mismo momento
+        'read_consistency',
+        'on_error',
+        'max_rejects',
+        'locale',
+      ],
       cols: 2,
       span: 'full',
     },

@@ -31,6 +31,19 @@ sequences, what to do with rows the target rejects (fail the table or **set them
 language of the Excel report. When setting them aside, **Maximum rejects per table** appears: how many rows a table
 can set aside before its load fails; empty = no limit.
 
+**Source read** decides whether the tables are copied as they were at a single point in time:
+
+- **Each table at its own time** (default): if another application writes during the dump, one table may arrive with
+  newer data than another, such as orders whose customer was not copied.
+- **All tables at the same time** (consistent read): anything written after it starts is not copied. It does not block
+  whoever writes rows to the source.
+
+A consistent read has limits. Except in PostgreSQL, tables are read one by one, even if you ask for parallel tables. The
+server-side copy is not used. In MySQL and MariaDB, tables that are not InnoDB are left out and the preview names them.
+In SQL Server, the administrator must first enable `ALLOW_SNAPSHOT_ISOLATION` in the source database. If it cannot be
+guaranteed, the preview fails and says why, without writing anything. If the connection is lost halfway, the remaining
+tables end in error.
+
 <a id="performance"></a>
 
 ## Performance
@@ -71,7 +84,8 @@ filtered rows** and **CSV of everything** download the report. The **Types and d
 detects while planning: columns that may not fit, LOBs turned into text, lost time zones, types it cannot read and
 empty strings into Oracle (10 are shown; the rest as "And N more warnings"). If you are going to empty the target,
 **Emptying affects tables that are not dumped** names the child tables left out: in MariaDB and MySQL their rows become
-orphans; in the other engines emptying may fail.
+orphans; in the other engines emptying may fail. With a consistent read, the **Consistent read** warning says whether
+parallelism is lost and which tables are left out; the result confirms that it was applied.
 
 <a id="volcar"></a>
 

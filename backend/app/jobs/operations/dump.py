@@ -35,6 +35,10 @@ from app.jobs.context import JobContext, JobError
 from app.jobs.operations.documentation import library_msg, msg_list
 
 RESTORE_PATH: Final = "outputs/dump/restore.json"
+#: Motivos de ``DUMP_CONSISTENT_READ_UNAVAILABLE`` con texto propio en el catálogo.
+CONSISTENT_READ_REASONS: Final = frozenset(
+    {"same_file", "in_memory", "snapshot_isolation_off", "sys_user", "pool_too_small"}
+)
 
 
 def _options(params: DumpPreviewParams) -> DumpOptions:
@@ -52,6 +56,7 @@ def _options(params: DumpPreviewParams) -> DumpOptions:
         commit_every_n_chunks=params.commit_every_n_chunks,
         row_count=params.row_count,
         server_side_copy=params.server_side_copy,
+        read_consistency=params.read_consistency,
         max_chunk_mb=params.max_chunk_mb,
         type_check=params.type_check,
         profile_data=params.profile_data,
@@ -90,8 +95,17 @@ def _job_error(exc: Exception) -> JobError:
         params = getattr(exc, "params", {})
         tables = ", ".join(params.get("tables", []))
         return JobError("invalid_params", Msg("jobs.dump.target_collision", tables=tables, target=params.get("target")))
+    if getattr(exc, "code", None) == "DUMP_CONSISTENT_READ_UNAVAILABLE":  # util_bbdd 9.10.0: nada escrito
+        return JobError("invalid_params", _consistent_read_msg(getattr(exc, "params", {})))
     code = classify(exc)
     return JobError(code, library_msg(code, exc))
+
+
+def _consistent_read_msg(params: dict[str, Any]) -> Msg:
+    """Por qué no se puede leer el origen en un mismo momento; un motivo nuevo de util_bbdd usa el texto general."""
+    reason = params.get("reason")
+    key = reason if reason in CONSISTENT_READ_REASONS else "other"
+    return Msg(f"jobs.dump.consistent_read.{key}", engine=str(params.get("engine", "")))
 
 
 def _write(path: Path, data: dict[str, Any]) -> None:

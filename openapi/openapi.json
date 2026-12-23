@@ -2376,6 +2376,16 @@
             "title": "Load Order",
             "type": "array"
           },
+          "read_consistency": {
+            "default": "off",
+            "description": "Lectura del origen en un mismo momento (util_bbdd 9.10.0)",
+            "enum": [
+              "off",
+              "snapshot"
+            ],
+            "title": "Read Consistency",
+            "type": "string"
+          },
           "row_count": {
             "default": "exact",
             "description": "Recuento pedido en la vista previa",
@@ -2565,6 +2575,22 @@
             "title": "Completed Tables",
             "type": "array"
           },
+          "consistent_read": {
+            "anyOf": [
+              {
+                "enum": [
+                  "shared",
+                  "single"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "El origen se leyó en un mismo momento (util_bbdd 9.10.0): por varias conexiones (shared) o por una sola (single); null = no se pidió o se canceló",
+            "title": "Consistent Read"
+          },
           "constraints": {
             "default": [],
             "items": {
@@ -2669,7 +2695,8 @@
                   "different_server",
                   "isolate",
                   "value_conversion",
-                  "rejected_by_engine"
+                  "rejected_by_engine",
+                  "consistent_read"
                 ],
                 "type": "string"
               },

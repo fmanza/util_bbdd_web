@@ -14,6 +14,7 @@ datos* de la lista de operaciones). No escribe nada.
 | Conexión y schema origen / destino | De dónde se leen y dónde se escriben las filas |
 | Filtro de tablas | Elige **Todas**, **Lista exacta** o **Patrones** (al cambiar de modo se vacían los campos del otro). **Tablas (lista exacta)**, separadas por comas (sin distinguir mayúsculas; avisa si alguna no existe), **o** desde la 1.19.0 **Incluir** y **Excluir** (patrones, como en la [documentación](documentacion.md#filtro-de-tablas)), no las dos cosas; vacío = todas las del origen. **Probar patrones** aplica los patrones a las tablas del origen antes de lanzar |
 | Carga y errores: carga | **Vaciar el destino antes de cargar** (desactivado: las filas se **añaden**) y ajustar secuencias de PK. Con el vaciado marcado, el pie de la ventana avisa «Se vaciarán las tablas destino antes de cargar» |
+| Carga y errores: lectura del origen | Desde la 3.14.0 (`read_consistency`, util_bbdd 9.10.0). **Cada tabla en su momento** (por defecto, como antes) o **todas las tablas en el mismo momento**: lectura consistente, ver [Lectura consistente](#lectura-consistente) |
 | Carga y errores: errores | Filas que el destino no admite: **fallar la tabla** o **apartarlas** a `rechazos.csv`; los rechazos máximos por tabla solo aparecen con «apartar» (vacío = sin límite) |
 | Carga y errores: idioma | Idioma del informe Excel del volcado (desde la 1.24.0): *Español* (por defecto) o *English*; cambia los nombres de hoja y los textos. El resultado que muestra la web no cambia |
 | Rendimiento (en *Opciones avanzadas*, plegadas) | Filas por lote (100–100 000, 5 000 por defecto), tablas en paralelo (1–4) e índices durante la carga: no tocarlos, desactivar y reconstruir los secundarios no únicos, o también los únicos y PK/UNIQUE con sus FK (desde la 3.3.0; exige vaciar el destino y «Fallar la tabla», y la unicidad no se comprueba hasta reconstruirlos: solo para datos ya validados). Desde la 3.3.0, rangos de PK en paralelo (`auto`: util_bbdd decide por motor destino y filas; hoy solo parte hacia SQL Server tablas de 3,5 M de filas o más) y confirmar cada N lotes (acota undo/log; un fallo a mitad deja confirmados los lotes anteriores de esa tabla). Desde la 3.3.0, recuento de filas exacto (`COUNT(*)`) o estimado con las estadísticas del motor (`row_count="estimate"`, util_bbdd 9.1.0: `pg_class.reltuples`, `ALL_TABLES.NUM_ROWS`, `sys.partitions`, `information_schema.TABLES`); las tablas sin estadísticas se cuentan y las estimadas se muestran con «≈». La copia en el servidor (`server_side_copy`; desactivada por defecto): copia cada tabla dentro del servidor si util_bbdd comprueba que los dos lados son el mismo; si no, va por la vía normal y el resultado dice por qué. Disponible desde la 3.10.0; en la 3.9.0 estuvo bloqueada porque con bases distintas podía vaciar el destino. Desde la 3.3.0, MiB máximos por lote (`max_chunk_mb`, 1–1024: lotes más pequeños en tablas con LOB grandes) |
@@ -37,8 +38,31 @@ ciclo**, **Con filas en destino**) filtran la lista, y con más de 50 tablas emp
 - desde la 3.3.0, **Tipos y datos**: los avisos del plan de util_bbdd que no cubren los anteriores (`TYPE_NARROWING`,
   `TYPE_LOB_TO_VARCHAR`, `TYPE_TZ_LOSS`, `TYPE_UNSUPPORTED_SOURCE`, `ORACLE_EMPTY_STRING`…), 10 como mucho.
 
+Con la lectura consistente (3.14.0) hay un aviso propio, **Lectura consistente**: si se pierde el paralelo
+(`CONSISTENT_READ_SERIALIZED`) y qué tablas quedan fuera (`CONSISTENT_READ_NON_TRANSACTIONAL`).
+
 «Apartar» funciona igual en todos los motores (también con destino Oracle) y, con origen SQLite, las fechas guardadas
 como texto ISO se cargan como fechas.
+
+### Lectura consistente
+
+Por defecto, cada tabla se lee cuando le toca. Si otra aplicación escribe en el origen durante el volcado, el destino
+puede quedar con pedidos cuyo cliente no se copió. Con **Todas las tablas en el mismo momento** se copia el origen tal
+como estaba al empezar la carga.
+
+| Origen | Cómo se lee | Requisitos y límites |
+|---|---|---|
+| PostgreSQL | Varias conexiones con la misma foto; conserva el paralelo | Al menos 2 conexiones en `pool_size` + `max_overflow` |
+| MySQL y MariaDB | Una conexión, tabla por tabla | Las tablas que no son InnoDB quedan fuera; la vista previa las nombra |
+| SQL Server | Una conexión, tabla por tabla | El administrador activa antes `ALLOW_SNAPSHOT_ISOLATION` en la base |
+| Oracle | Una conexión, tabla por tabla | No con el usuario `SYS`; en volcados largos, *undo* suficiente (`ORA-01555`); una tabla creada hace unos segundos da `ORA-01466`: repite el volcado |
+| SQLite | Una conexión, tabla por tabla | Ni en memoria ni con el mismo fichero como destino |
+
+- No usa la copia en el servidor: el resultado dice «No: lectura consistente».
+- Si no se puede garantizar, la vista previa falla con el motivo y no se escribe nada. El volcado lo comprueba otra vez.
+- Si se pierde la conexión a mitad, las tablas que faltan quedan en error: nunca se sigue con datos de otro momento.
+- La foto es la del inicio de la **carga**, no la de la vista previa: las filas pueden no coincidir con las que mostró.
+- En PostgreSQL, un `TRUNCATE` o un cambio de estructura en esas tablas espera a que termine el volcado.
 
 ## 2. Volcar
 
@@ -75,7 +99,8 @@ Mientras carga, el detalle muestra las tablas terminadas y las filas escritas de
 El detalle del volcado muestra, por tabla, estado, filas en origen y en destino antes y después, filas apartadas y el
 error (solo la primera línea del motor, sin los valores de las filas que lo provocaron). Desde la 3.10.0, también la
 **diferencia** con las filas esperadas (las que había, más las del origen, menos las apartadas) y, si se pidió, qué pasó
-con la copia en el servidor. Si la diferencia no es cero sale un aviso y el filtro **No cuadran**, pero la ejecución es
+con la copia en el servidor. Desde la 3.14.0, **Lectura consistente aplicada** confirma que el origen se leyó en un
+mismo momento. Si la diferencia no es cero sale un aviso y el filtro **No cuadran**, pero la ejecución es
 correcta: otra aplicación pudo escribir durante el volcado. Una tabla que no se pudo vaciar queda en error y no se
 carga. Como en la vista previa
 (2.6.0), la lista se pagina y se busca, los contadores (**Con incidencias**, **Con error**, **Con rechazos**) la

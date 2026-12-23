@@ -3257,6 +3257,13 @@ export interface components {
             /** Load Order */
             load_order: string[];
             /**
+             * Read Consistency
+             * @description Lectura del origen en un mismo momento (util_bbdd 9.10.0)
+             * @default off
+             * @enum {string}
+             */
+            read_consistency: "off" | "snapshot";
+            /**
              * Row Count
              * @description Recuento pedido en la vista previa
              * @default exact
@@ -3346,6 +3353,11 @@ export interface components {
              */
             completed_tables: string[];
             /**
+             * Consistent Read
+             * @description El origen se leyó en un mismo momento (util_bbdd 9.10.0): por varias conexiones (shared) o por una sola (single); null = no se pidió o se canceló
+             */
+            consistent_read?: ("shared" | "single") | null;
+            /**
              * Constraints
              * @default []
              */
@@ -3395,7 +3407,7 @@ export interface components {
              * Server Copy
              * @description Copia en el servidor: aplicada o por qué no (util_bbdd 9.6.0); null = no se pidió o no se cargó
              */
-            server_copy?: ("applied" | "different_engine" | "different_server" | "isolate" | "value_conversion" | "rejected_by_engine") | null;
+            server_copy?: ("applied" | "different_engine" | "different_server" | "isolate" | "value_conversion" | "rejected_by_engine" | "consistent_read") | null;
             /**
              * Skipped Columns
              * @default []

@@ -835,6 +835,7 @@
         "table_exclude": "Exclude (patterns)",
         "truncate_target": "Empty the target before loading",
         "sync_pk_sequences": "Sync PK sequences",
+        "read_consistency": "Source read",
         "on_error": "Rows the target rejects",
         "max_rejects": "Maximum rejects per table",
         "chunk_size": "Rows per batch",
@@ -1081,6 +1082,10 @@
       "mariadb_row_size": {
         "fit": "Move columns to TEXT/BLOB until they fit",
         "warn": "Keep the types and warn"
+      },
+      "read_consistency": {
+        "off": "Each table at its own time",
+        "snapshot": "All tables at the same time"
       },
       "server_side_copy": {
         "off": "No",
@@ -1659,6 +1664,7 @@
       "title": "Data dump preview",
       "route": "{{source}} → {{target}}",
       "truncates": "Empties the target",
+      "consistent": "Consistent read",
       "tables": "Tables",
       "sourceRows": "Source rows",
       "targetRows": "Target rows",
@@ -1731,7 +1737,13 @@
         "different_server": "No: another server",
         "isolate": "No: rows are set aside",
         "value_conversion": "No: values need converting",
-        "rejected_by_engine": "No: rejected by the engine"
+        "rejected_by_engine": "No: rejected by the engine",
+        "consistent_read": "No: consistent read"
+      },
+      "consistentTitle": "Consistent read applied",
+      "consistent": {
+        "shared": "All source tables were read as they were at a single point in time.",
+        "single": "The source tables were read one by one, as they were at a single point in time, except those the preview marks as left out of the read."
       },
       "mismatchTitle": "The row count does not add up",
       "mismatch": "The target has more or fewer rows than expected in: {{tables}}. The data is loaded; another application may have written to the source or the target during the dump. Compare them before accepting it.",
@@ -1777,10 +1789,13 @@
     },
     "planWarnings": {
       "title": "Types and data",
+      "consistentRead": "Consistent read",
       "outsideChildren": "Emptying affects tables that are not dumped",
       "more": "And {{count}} more warnings.",
       "codes": {
         "TRUNCATE_OUTSIDE_CHILDREN": "Child tables left out",
+        "CONSISTENT_READ_SERIALIZED": "Not in parallel",
+        "CONSISTENT_READ_NON_TRANSACTIONAL": "Left out of the read",
         "TYPE_NARROWING": "May not fit",
         "TYPE_LOB_TO_VARCHAR": "LOB to text",
         "TYPE_TZ_LOSS": "Time zone",

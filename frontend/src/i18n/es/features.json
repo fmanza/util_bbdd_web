@@ -835,6 +835,7 @@
         "table_exclude": "Excluir (patrones)",
         "truncate_target": "Vaciar el destino antes de cargar",
         "sync_pk_sequences": "Ajustar secuencias de PK",
+        "read_consistency": "Lectura del origen",
         "on_error": "Filas que el destino no admite",
         "max_rejects": "Rechazos máximos por tabla",
         "chunk_size": "Filas por lote",
@@ -1081,6 +1082,10 @@
       "mariadb_row_size": {
         "fit": "Pasar columnas a TEXT/BLOB hasta que quepan",
         "warn": "Dejar los tipos y avisar"
+      },
+      "read_consistency": {
+        "off": "Cada tabla en su momento",
+        "snapshot": "Todas las tablas en el mismo momento"
       },
       "server_side_copy": {
         "off": "No",
@@ -1659,6 +1664,7 @@
       "title": "Vista previa del volcado",
       "route": "{{source}} → {{target}}",
       "truncates": "Vacía el destino",
+      "consistent": "Lectura consistente",
       "tables": "Tablas",
       "sourceRows": "Filas origen",
       "targetRows": "Filas destino",
@@ -1731,7 +1737,13 @@
         "different_server": "No: otro servidor",
         "isolate": "No: se apartan filas",
         "value_conversion": "No: hay valores que convertir",
-        "rejected_by_engine": "No: el motor la rechazó"
+        "rejected_by_engine": "No: el motor la rechazó",
+        "consistent_read": "No: lectura consistente"
+      },
+      "consistentTitle": "Lectura consistente aplicada",
+      "consistent": {
+        "shared": "Todas las tablas del origen se leyeron tal como estaban en un mismo momento.",
+        "single": "Las tablas del origen se leyeron una a una, tal como estaban en un mismo momento, salvo las que la vista previa señale fuera de la lectura."
       },
       "mismatchTitle": "El recuento de filas no cuadra",
       "mismatch": "El destino tiene más o menos filas de las esperadas en: {{tables}}. Los datos están cargados; otra aplicación pudo escribir en el origen o en el destino durante el volcado. Compáralas antes de darlo por bueno.",
@@ -1777,10 +1789,13 @@
     },
     "planWarnings": {
       "title": "Tipos y datos",
+      "consistentRead": "Lectura consistente",
       "outsideChildren": "El vaciado afecta a tablas que no se vuelcan",
       "more": "Y {{count}} avisos más.",
       "codes": {
         "TRUNCATE_OUTSIDE_CHILDREN": "Tablas hijas fuera",
+        "CONSISTENT_READ_SERIALIZED": "Sin paralelo",
+        "CONSISTENT_READ_NON_TRANSACTIONAL": "Fuera de la lectura",
         "TYPE_NARROWING": "Puede no caber",
         "TYPE_LOB_TO_VARCHAR": "LOB a texto",
         "TYPE_TZ_LOSS": "Zona horaria",

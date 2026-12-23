@@ -48,6 +48,9 @@ class DumpPreviewOut(_Dump):
     source_schema: str | None
     target_schema: str | None
     truncate_target: bool
+    read_consistency: Literal["off", "snapshot"] = Field(
+        default="off", description="Lectura del origen en un mismo momento (util_bbdd 9.10.0)"
+    )
     row_count: Literal["exact", "estimate"] = Field(default="exact", description="Recuento pedido en la vista previa")
     filter: TableFilterOut | None = Field(default=None, description="Patrones con que se eligieron las tablas")
     constraints_managed: bool = Field(description="util_bbdd desactiva y reactiva las constraints de este destino")
@@ -73,7 +76,15 @@ class DumpTableResultOut(_Dump):
         "se puede saber",
     )
     server_copy: (
-        Literal["applied", "different_engine", "different_server", "isolate", "value_conversion", "rejected_by_engine"]
+        Literal[
+            "applied",
+            "different_engine",
+            "different_server",
+            "isolate",
+            "value_conversion",
+            "rejected_by_engine",
+            "consistent_read",
+        ]
         | None
     ) = Field(
         default=None,
@@ -121,6 +132,11 @@ class DumpResultOut(_Dump):
     load_order: list[str]
     cycles: list[list[str]]
     report: bool = Field(description="Se generó el informe Excel")
+    consistent_read: Literal["shared", "single"] | None = Field(
+        default=None,
+        description="El origen se leyó en un mismo momento (util_bbdd 9.10.0): por varias conexiones (shared) o por "
+        "una sola (single); null = no se pidió o se canceló",
+    )
     tables: list[DumpTableResultOut]
     constraints: list[DumpConstraintOut] = []
     pk_sync: list[DumpPkSyncOut] = []

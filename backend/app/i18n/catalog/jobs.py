@@ -88,6 +88,29 @@ ES: Final[dict[str, str]] = {
     "jobs.dump.type_check_failed": (
         "Comprobación estricta de tipos: {warnings} avisos de tipos (los de la vista previa); no se ha escrito nada."
     ),
+    "jobs.dump.consistent_read.snapshot_isolation_off": (
+        "La base de datos de origen no permite la lectura consistente: su administrador debe activar "
+        "ALLOW_SNAPSHOT_ISOLATION. No se ha escrito nada."
+    ),
+    "jobs.dump.consistent_read.sys_user": (
+        "Oracle no permite la lectura consistente con el usuario SYS: usa otro usuario en la conexión origen. No se ha "
+        "escrito nada."
+    ),
+    "jobs.dump.consistent_read.pool_too_small": (
+        "La lectura consistente necesita más conexiones en el origen: sube pool_size en esa conexión. No se ha escrito "
+        "nada."
+    ),
+    "jobs.dump.consistent_read.same_file": (
+        "La lectura consistente no es posible si el origen y el destino son el mismo fichero SQLite. No se ha escrito "
+        "nada."
+    ),
+    "jobs.dump.consistent_read.in_memory": (
+        "La lectura consistente no es posible con una base SQLite en memoria. No se ha escrito nada."
+    ),
+    "jobs.dump.consistent_read.other": (
+        "No se puede leer el origen ({engine}) en un mismo momento: quita la lectura consistente o revisa los permisos "
+        "de la conexión. No se ha escrito nada."
+    ),
     "jobs.dump.cancelled": "Cancelada por un usuario: {loaded} de {total} tablas cargadas; la tabla en curso se deshizo.",
     "jobs.dump.cancelled_pending": (
         "Cancelada por un usuario: {loaded} de {total} tablas cargadas; la tabla en curso se deshizo; quedan "
@@ -260,6 +283,28 @@ EN: Final[dict[str, str]] = {
     ),
     "jobs.dump.type_check_failed": (
         "Strict type check: {warnings} type warnings (those in the preview); nothing has been written."
+    ),
+    "jobs.dump.consistent_read.snapshot_isolation_off": (
+        "The source database does not allow a consistent read: its administrator must enable "
+        "ALLOW_SNAPSHOT_ISOLATION. Nothing has been written."
+    ),
+    "jobs.dump.consistent_read.sys_user": (
+        "Oracle does not allow a consistent read with the SYS user: use another user in the source connection. Nothing "
+        "has been written."
+    ),
+    "jobs.dump.consistent_read.pool_too_small": (
+        "A consistent read needs more source connections: raise pool_size in that connection. Nothing has been written."
+    ),
+    "jobs.dump.consistent_read.same_file": (
+        "A consistent read is not possible when the source and the target are the same SQLite file. Nothing has been "
+        "written."
+    ),
+    "jobs.dump.consistent_read.in_memory": (
+        "A consistent read is not possible with an in-memory SQLite database. Nothing has been written."
+    ),
+    "jobs.dump.consistent_read.other": (
+        "The source ({engine}) cannot be read at a single point in time: turn off the consistent read or check the "
+        "connection's permissions. Nothing has been written."
     ),
     "jobs.dump.cancelled": "Cancelled by a user: {loaded} of {total} tables loaded; the table in progress was rolled back.",
     "jobs.dump.cancelled_pending": (

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import pytest
 
@@ -148,7 +148,7 @@ def test_result_errors_never_carry_row_data() -> None:
     constraint = SimpleNamespace(table_name="p", constraint_name="fk", status="failed", error_msg=error)
     result = SimpleNamespace(
         load_order=["clientes"], cycles_detected=[], table_results=[table], constraint_results=[constraint],
-        pk_sync_results=None,
+        pk_sync_results=None, consistent_read=None,
     )  # fmt: skip
 
     data = result_to_dict(result, report_ok=True)
@@ -545,10 +545,69 @@ def test_result_says_what_happened_with_rows_and_server_copy(tmp_path: Path) -> 
 
     table = TableDumpResult("t", 5, 1, 7, "success", [], 0, server_copy="different_server")
     result = SimpleNamespace(
-        load_order=["t"], cycles_detected=[], table_results=[table], constraint_results=[], pk_sync_results=None
-    )
+        load_order=["t"], cycles_detected=[], table_results=[table], constraint_results=[], pk_sync_results=None,
+        consistent_read="shared",
+    )  # fmt: skip
+    assert result_to_dict(result, report_ok=True)["consistent_read"] == "shared"
     entry = result_to_dict(result, report_ok=True)["tables"][0]
     assert (entry["row_difference"], entry["server_copy"]) == (1, "different_server")
+
+
+def test_consistent_read_goes_from_the_option_to_the_result(tmp_path: Path) -> None:
+    """util_bbdd 9.10.0: la vista previa avisa de que se lee tabla por tabla y el resultado dice cómo se leyó."""
+    rows = "INSERT INTO clientes VALUES (1, 'x');"
+    source, target = _endpoints(tmp_path, SCHEMA + rows, SCHEMA)
+    options = DumpOptions(read_consistency="snapshot", server_side_copy="auto", max_parallel_tables=2)
+
+    preview = build_preview(source, target, options)
+    result = run_dump(
+        source, target, options=options, expected_structure=preview["structure_hash"], outputs_dir=tmp_path / "out",
+        work_dir=tmp_path / "work", reviewed=preview,
+    )  # fmt: skip
+
+    assert preview["read_consistency"] == "snapshot"
+    assert "CONSISTENT_READ_SERIALIZED" in {w["code"] for w in preview["warnings"]}
+    assert result["consistent_read"] == "single"
+    assert {t["status"] for t in result["tables"]} == {"success"}, result["tables"]
+    assert {t["server_copy"] for t in result["tables"]} <= {"consistent_read", "different_server"}
+
+
+def test_consistent_read_is_off_by_default(tmp_path: Path) -> None:
+    source, target = _endpoints(tmp_path, SCHEMA, SCHEMA)
+    preview = build_preview(source, target, DumpOptions(max_parallel_tables=2))
+    result = run_dump(
+        source, target, options=DumpOptions(), expected_structure=preview["structure_hash"],
+        outputs_dir=tmp_path / "out", work_dir=tmp_path / "work",
+    )  # fmt: skip
+    assert (preview["read_consistency"], result["consistent_read"]) == ("off", None)
+    assert not [w for w in preview["warnings"] if w["code"].startswith("CONSISTENT")]
+
+
+@pytest.mark.parametrize(
+    ("reason", "key"),
+    [
+        ("snapshot_isolation_off", "snapshot_isolation_off"),
+        ("sys_user", "sys_user"),
+        ("pool_too_small", "pool_too_small"),
+        ("same_file", "same_file"),
+        ("in_memory", "in_memory"),
+        ("open_failed", "other"),
+        ("motivo_nuevo", "other"),
+    ],
+)
+def test_unavailable_consistent_read_says_why(reason: str, key: str) -> None:
+    """El texto de util_bbdd no se muestra: puede llevar el del driver."""
+    from util_bbdd.exceptions import DumpError
+
+    from app.i18n import Lang, translate
+    from app.jobs.operations.dump import _job_error
+
+    exc = DumpError("ORA-1 secreto", code="DUMP_CONSISTENT_READ_UNAVAILABLE", params={"engine": "x", "reason": reason})
+    error = _job_error(exc)
+    assert (error.code, error.message.key) == ("invalid_params", f"jobs.dump.consistent_read.{key}")
+    for locale in get_args(Lang):
+        text = translate(error.message.key, locale, error.message.params)
+        assert "secreto" not in text and "{" not in text and "consistent_read." not in text
 
 
 def test_preview_warns_of_children_left_out(tmp_path: Path) -> None:

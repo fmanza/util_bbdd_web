@@ -31,6 +31,19 @@ secuencias de las claves primarias, qué hacer con las filas que el destino no a
 **apartarlas** a `rechazos.csv`) y el idioma del informe Excel. Al apartarlas aparece **Rechazos máximos por tabla**:
 cuántas filas puede apartar una tabla antes de que su carga falle; vacío = sin límite.
 
+**Lectura del origen** decide si las tablas se copian tal como estaban en un mismo momento:
+
+- **Cada tabla en su momento** (por defecto): si otra aplicación escribe durante el volcado, una tabla puede llegar con
+  datos más nuevos que otra, por ejemplo pedidos cuyo cliente no se copió.
+- **Todas las tablas en el mismo momento** (lectura consistente): lo que se escriba después de empezar no se copia. No
+  bloquea a quien escribe filas en el origen.
+
+La lectura consistente tiene límites. Salvo en PostgreSQL, las tablas se leen de una en una, aunque pidas paralelo. No se
+usa la copia en el servidor. En MySQL y MariaDB, las tablas que no son InnoDB quedan fuera y la vista previa las nombra.
+En SQL Server, el administrador debe activar antes `ALLOW_SNAPSHOT_ISOLATION` en la base de origen. Si no se puede
+garantizar, la vista previa falla y dice por qué, sin escribir nada. Si se pierde la conexión a mitad, las tablas que
+faltan quedan en error.
+
 <a id="performance"></a>
 
 ## Rendimiento
@@ -71,7 +84,8 @@ filtrado** y **CSV de todo** descargan el informe. El aviso **Tipos y datos** re
 planificar: columnas que pueden no caber, LOB que pasan a texto, zonas horarias que se pierden, tipos que no sabe leer
 y cadenas vacías hacia Oracle (se muestran 10; el resto, como «Y N avisos más»). Si vas a vaciar el destino, **El
 vaciado afecta a tablas que no se vuelcan** nombra las tablas hijas que quedan fuera: en MariaDB y MySQL sus filas
-quedan huérfanas; en los demás motores el vaciado puede fallar.
+quedan huérfanas; en los demás motores el vaciado puede fallar. Con la lectura consistente, el aviso **Lectura
+consistente** dice si se pierde el paralelo y qué tablas quedan fuera; el resultado confirma que se aplicó.
 
 <a id="volcar"></a>
 

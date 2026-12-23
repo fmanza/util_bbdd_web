@@ -61,6 +61,7 @@ async function preview(page: Page, projectUrl: string, truncate: boolean): Promi
   if (truncate) {
     await dialog.getByRole('switch', { name: /Vaciar el destino/ }).click({ force: true });
   }
+  await dialog.getByRole('combobox', { name: 'Lectura del origen' }).selectOption('snapshot');
   await dialog.getByRole('button', { name: 'Lanzar' }).click();
   await waitStatus(page, 'Correcta', projectUrl);
   await expect(page.getByRole('table', { name: 'Orden de carga' })).toBeVisible();
@@ -105,7 +106,9 @@ test('vista previa y volcado SQLite → SQLite, vaciando y después añadiendo',
   // Vaciando (el destino puede tener filas de una ejecución anterior del E2E).
   const first = await preview(page, projectUrl, true);
   await expect(page.getByText('Vacía el destino')).toBeVisible();
+  await expect(page.getByText('Lectura consistente', { exact: true }).first()).toBeVisible();
   await dump(page, first, true);
+  await expect(page.getByText('Lectura consistente aplicada')).toBeVisible();
   const result = page.getByRole('table', { name: 'Tablas volcadas' });
   await expect(result.getByRole('row', { name: /clientes/ })).toContainText('Correcta');
   await expect(result.getByRole('row', { name: /pedidos/ })).toContainText('3');

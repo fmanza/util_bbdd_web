@@ -94,6 +94,8 @@ class DumpOptions:
     row_count: Literal["exact", "estimate"] = "exact"
     #: util_bbdd 9.1.0 (W-B5): copia en el servidor, tope de MiB por lote, tipos y políticas de valores
     server_side_copy: Literal["off", "auto"] = "off"
+    #: util_bbdd 9.10.0: leer todas las tablas del origen en el mismo momento
+    read_consistency: Literal["off", "snapshot"] = "off"
     max_chunk_mb: int | None = None
     type_check: Literal["warn", "strict", "off"] = "warn"
     profile_data: bool = False
@@ -148,6 +150,7 @@ def _config(
         max_rejects=options.max_rejects if options.on_error == "isolate" else None,
         locale=options.locale,
         server_side_copy=options.server_side_copy,
+        read_consistency=options.read_consistency,
         max_chunk_bytes=options.max_chunk_mb * 1024 * 1024 if options.max_chunk_mb else None,
         type_check=options.type_check,
         profile_data=options.profile_data,
@@ -308,6 +311,7 @@ def build_preview(source: Endpoint, target: Endpoint, options: DumpOptions, *, c
         "source_schema": src_schema,
         "target_schema": dst_schema,
         "truncate_target": options.truncate_target,
+        "read_consistency": options.read_consistency,
         "row_count": options.row_count,
         # util_bbdd 5.9.0: patrones con que se eligieron las tablas (las tablas ya van en ``structure_hash``)
         "filter": filter_summary(table_filter),
@@ -564,6 +568,8 @@ def result_to_dict(result: Any, report_ok: bool) -> dict[str, Any]:
         "load_order": list(result.load_order),
         "cycles": [list(c) for c in result.cycles_detected],
         "report": report_ok,
+        # util_bbdd 9.10.0: cómo se leyó el origen en un mismo momento (``shared``/``single``); None = no se pidió
+        "consistent_read": result.consistent_read,
         "tables": [
             {
                 "table": t.table_name,

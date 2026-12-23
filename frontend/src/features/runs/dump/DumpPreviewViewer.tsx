@@ -80,6 +80,8 @@ function Warnings({ preview }: { preview: DumpPreview }) {
 const PLAN_WARNINGS_SHOWN = 10;
 /** Con vaciado: tablas hijas por FK que no entran en el volcado. */
 const OUTSIDE_CHILDREN = 'TRUNCATE_OUTSIDE_CHILDREN';
+/** Límites de la lectura consistente en este origen (util_bbdd 9.10.0). */
+const CONSISTENT_READ = 'CONSISTENT_READ_';
 
 /**
  * Avisos del plan de util_bbdd que la vista previa no muestra por su cuenta (3.3.0, util_bbdd 9.1.0): tipos que pueden
@@ -311,6 +313,11 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
                 {t('dump.preview.truncates')}
               </Badge>
             )}
+            {data.read_consistency === 'snapshot' && (
+              <Badge ml="xs" variant="light">
+                {t('dump.preview.consistent')}
+              </Badge>
+            )}
           </Text>
           <Text size="sm" c="dimmed">
             {t(
@@ -333,7 +340,13 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
             color="orange"
           />
           <PlanWarnings
-            warnings={(data.warnings ?? []).filter((w) => w.code !== OUTSIDE_CHILDREN)}
+            warnings={(data.warnings ?? []).filter((w) => w.code.startsWith(CONSISTENT_READ))}
+            title={t('dump.planWarnings.consistentRead')}
+          />
+          <PlanWarnings
+            warnings={(data.warnings ?? []).filter(
+              (w) => w.code !== OUTSIDE_CHILDREN && !w.code.startsWith(CONSISTENT_READ),
+            )}
             title={t('dump.planWarnings.title')}
           />
           <PreviewTables preview={data} runId={run.id} />

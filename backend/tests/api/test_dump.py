@@ -447,6 +447,27 @@ def test_server_side_copy_is_offered_and_off_by_default(user_client: TestClient,
     assert response.status_code in (200, 201, 202), response.text
 
 
+def test_consistent_read_is_off_by_default_and_reaches_the_result(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,  # noqa: F811
+    db: Session,
+    allowed: User,
+) -> None:
+    """util_bbdd 9.10.0: se elige en la vista previa y el volcado la hereda."""
+    operations = user_client.get("/api/v1/operations").json()
+    dump = next(o for o in operations if o["name"] == "dump_preview")
+    param = next(p for p in dump["params"] if p["name"] == "read_consistency")
+    assert param["default"] == "off"
+
+    preview_id = preview(user_client, project, worker, db, read_consistency="snapshot")
+    body = user_client.get(f"/api/v1/runs/{preview_id}/dump-preview").json()
+    assert body["read_consistency"] == "snapshot"
+    run = wait_for(worker, db, apply(user_client, project, preview_id).json()["id"], timeout=180)
+    result = user_client.get(f"/api/v1/runs/{run.id}/dump-result").json()
+    assert result["consistent_read"] == "single"
+
+
 def test_worker_rechecks_permission_owner_and_read_only(
     user_client: TestClient,
     project: dict[str, object],

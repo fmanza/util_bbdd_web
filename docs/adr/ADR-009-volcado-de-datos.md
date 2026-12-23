@@ -100,3 +100,12 @@ Mismo modelo que ADR-008, con un permiso propio:
 - **Recuento**: si las filas no cuadran con lo esperado se avisa y la ejecución sigue siendo correcta: otra aplicación
   pudo escribir durante el volcado.
 - La web no calcula nada de esto: muestra lo que devuelve util_bbdd.
+
+## Enmienda (2026-12-23): lectura consistente del origen (3.14.0)
+
+- **Opción `read_consistency`** en la vista previa, desactivada por defecto; el volcado la hereda. La foto la abre y la
+  mantiene util_bbdd 9.10.0 (su ADR-007): la web solo la pide y muestra lo que devuelve.
+- **Falla antes de escribir**: `DUMP_CONSISTENT_READ_UNAVAILABLE` termina la vista previa o el volcado con
+  `invalid_params` y un texto propio por motivo. El texto de util_bbdd no se muestra, porque puede llevar el del driver.
+- **No se combina en el formulario con otras opciones**: pedir también paralelo o copia en el servidor se admite. El
+  aviso de la vista previa y el resultado dicen qué no se aplicó.
