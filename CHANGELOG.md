@@ -20,6 +20,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   páginas. Queda pendiente el informe de migración.
 - La evolución de la comparación es una sola tabla, con contadores que filtran.
 - El visor Markdown agrupa las letras como los índices de la documentación: sin tildes, *0-9* y *Otros*.
+- Ordenar por una columna de texto es unas 10 veces más rápido con miles de filas.
 
 ### Fixed
 

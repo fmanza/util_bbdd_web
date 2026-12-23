@@ -91,8 +91,9 @@ la misma pantalla.
 | Explorador, 3 000 tablas | 281 ms | 32 ms | 48 ms | 16 ms |
 | Consulta, 10 000 filas × 8 columnas | 1 328 ms | 39 ms | No había | 15 ms |
 
-- **Límite conocido**: con 10 000 filas, ordenar por una columna de texto tarda unos 0,4 s, y lo mismo cada tecla de la
-  búsqueda mientras ese orden esté puesto.
+- **Orden por texto**: un solo `Intl.Collator` en `components/tableState.ts`. Con 10 000 filas, ordenar por una columna de
+  texto pasa de 437 a 39 ms, y cada tecla de la búsqueda con ese orden puesto, de 416 a 36 ms. `localeCompare` con
+  opciones da el mismo orden, pero mucho más despacio.
 - **Pendiente**: el informe de migración (`MigrationReportView.tsx`) aún pinta enteros los conflictos, los objetos
   rechazados y las vistas.
 

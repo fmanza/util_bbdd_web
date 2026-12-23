@@ -41,12 +41,15 @@ export function nextSort(current: SortState | null, key: string): SortState | nu
   return current.order === 'asc' ? { key, order: 'desc' } : null;
 }
 
+/** Compartido: `localeCompare` con opciones crea uno por comparación, unas 10 veces más lento con miles de filas. */
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
 function compare(a: unknown, b: unknown): number {
   if (a === b) return 0;
   if (a === null || a === undefined || a === '') return 1;
   if (b === null || b === undefined || b === '') return -1;
   if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+  return collator.compare(String(a), String(b));
 }
 
 /** Filtra, ordena y pagina en memoria (listas pequeñas que la API devuelve enteras). */

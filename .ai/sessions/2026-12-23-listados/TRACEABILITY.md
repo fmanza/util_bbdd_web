@@ -26,10 +26,11 @@
   Una spec con otro inicio hace fallar a la que toque, con 429. Por eso `bigLists.ts` usa la sesión de `explorer.spec.ts`.
 - **[E2E en local]**: cada pasada deja 7 inicios fallidos y el límite es 10 en 15 minutos: reinicia `web` entre pasadas.
 - **[E2E en local]**: `npm run build` compila también `e2e/`; una spec temporal con errores de tipos rompe la imagen.
+- **[tests]**: con un proceso por núcleo (32), Vitest supera a veces los 5 s en los formularios de lanzar. Con
+  `--maxWorkers=8` pasa entera.
 
 ## Veredicto final
 Veredicto: GO_CONDICIONAL
 Pendientes al cierre:
 - V4: `MigrationReportView.tsx` sigue pintando enteros los conflictos, los objetos rechazados y las vistas.
-- Ordenar 10 000 filas por una columna de texto tarda unos 0,4 s: mejora medida, a la espera de decisión.
 - Versión y publicación (3.16.0), sin hacer.
