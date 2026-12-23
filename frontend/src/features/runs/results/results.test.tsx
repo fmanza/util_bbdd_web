@@ -47,10 +47,14 @@ describe('artefactos promovidos (ADR-016, regla 3)', () => {
   it('el plan saca su script, el volcado su informe y el grafo sus imágenes', () => {
     const plan = splitArtifacts('migrate_plan', [
       artifact('outputs/sql/migracion_oracle.sql', 'sql'),
+      artifact('outputs/excel/plan_migracion.xlsx', 'excel'),
       artifact('outputs/plan/plan.json', 'plan'),
     ]);
     expect(plan.listed.map((a) => a.path)).toEqual(['outputs/plan/plan.json']);
-    expect(plan.promoted).toEqual([{ group: 'migrationScript', count: 1 }]);
+    expect(plan.promoted).toEqual([
+      { group: 'migrationScript', count: 1 },
+      { group: 'excel', count: 1 },
+    ]);
 
     const dump = splitArtifacts('dump_apply', [
       artifact('outputs/excel/volcado.xlsx', 'excel'),

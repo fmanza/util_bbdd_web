@@ -7,6 +7,7 @@ import { isApiError } from '../../../api/client';
 import { ErrorAlert } from '../../../components/ErrorAlert';
 import { operationTopic } from '../../../help/helpMap';
 import { can, useMe } from '../../auth/useAuth';
+import { ExcelBook, ExcelMissing } from '../results/ExcelBook';
 import { ResultSection } from '../results/ResultSection';
 import { isActive, type RunDetail, useLaunchRun } from '../useRuns';
 import { UndoObjects } from './ReportChecks';
@@ -73,9 +74,12 @@ export function UndoReportView({ run }: { run: RunDetail }) {
       help={operationTopic('migrate_undo')}
       title={t(`migrate.undo.title.${mode}`)}
       actions={
-        <Anchor component={Link} to={`/runs/${String(run.params['apply_run'])}`} size="sm">
-          {t('migrate.undo.applyRun')}
-        </Anchor>
+        <>
+          <Anchor component={Link} to={`/runs/${String(run.params['apply_run'])}`} size="sm">
+            {t('migrate.undo.applyRun')}
+          </Anchor>
+          <ExcelBook run={run} content="undo" primary />
+        </>
       }
     >
       {!finished && (
@@ -90,6 +94,7 @@ export function UndoReportView({ run }: { run: RunDetail }) {
           {report.data.confirm_text && (
             <Text size="sm">{t('migrate.report.target', { target: report.data.confirm_text })}</Text>
           )}
+          <ExcelMissing excel={report.data.excel} />
           <UndoObjects report={report.data} />
           {ready && report.data.undone.length === 0 && (
             <Text size="sm" c="dimmed">

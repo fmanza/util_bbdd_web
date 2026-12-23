@@ -827,7 +827,8 @@
         "table_exclude": "Exclude (patterns)",
         "type_overrides": "Data types",
         "column_overrides": "Type per column",
-        "pg_collation": "Collation"
+        "pg_collation": "Collation",
+        "locale": "Excel language"
       },
       "dump_preview": {
         "source_connection": "Source connection",
@@ -2480,6 +2481,14 @@
     "explorerIntro": "Limits of the queries and reads done on the spot from the explorer and when testing connections."
   },
   "results": {
+    "excel": {
+      "plan": "Plan (Excel)",
+      "check": "Check (Excel)",
+      "result": "Result (Excel)",
+      "undo": "Report (Excel)",
+      "preview": "Preview (Excel)",
+      "missing": "The Excel workbook could not be generated. The result does not change."
+    },
     "masterDetail": {
       "count": "{{shown}} of {{total}}",
       "noMatches": "Nothing matches the search.",

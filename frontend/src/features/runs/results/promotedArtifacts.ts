@@ -14,6 +14,8 @@ export const isMigrationScript = (a: Artifact) =>
   a.kind === 'sql' && /^outputs\/sql\/migracion_[^/]+\.sql$/.test(a.path);
 /** Informe Excel del volcado de util_bbdd (`outputs/excel/volcado.xlsx`). */
 export const isDumpReport = (a: Artifact) => a.kind === 'excel' && a.path === 'outputs/excel/volcado.xlsx';
+/** Libro Excel de una operación (`outputs/excel/`): las que generan uno solo lo ofrecen en su cabecera. */
+export const isExcelBook = (a: Artifact) => a.kind === 'excel';
 /** Imágenes de los grafos (SVG o PNG). */
 export const isGraphImage = (a: Artifact) => a.kind === 'graphs' && /\.(svg|png)$/i.test(a.path);
 
@@ -25,13 +27,18 @@ const COMMON: readonly Rule[] = [
 ];
 const WORD_EXCEL: readonly Rule[] = [
   ['word', (a) => a.kind === 'word'],
-  ['excel', (a) => a.kind === 'excel'],
+  ['excel', isExcelBook],
 ];
+/** 3.17.0: libro del plan, de lo que pasó en su destino y de la vista previa del volcado. */
+const EXCEL: readonly Rule[] = [['excel', isExcelBook]];
 
 const BY_OPERATION: Readonly<Record<string, readonly Rule[]>> = {
   documentation: WORD_EXCEL,
   compare: WORD_EXCEL,
-  migrate_plan: [['migrationScript', isMigrationScript]],
+  migrate_plan: [['migrationScript', isMigrationScript], ...EXCEL],
+  migrate_apply: EXCEL,
+  migrate_undo: EXCEL,
+  dump_preview: EXCEL,
   dump_apply: [['dumpReport', isDumpReport]],
   relationship_graph: [['graphs', isGraphImage]],
 };

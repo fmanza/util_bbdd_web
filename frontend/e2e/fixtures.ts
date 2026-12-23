@@ -1,4 +1,6 @@
-import { expect, test as base } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+import { expect, type Page, test as base } from '@playwright/test';
 
 export { expect, type Locator, type Page } from '@playwright/test';
 
@@ -25,3 +27,13 @@ export const test = base.extend({
     expect(violations, 'Violaciones de la CSP de la SPA').toEqual([]);
   },
 });
+
+/** Descarga el libro Excel de la cabecera de un resultado (3.17.0) y comprueba su nombre y que es un `.xlsx` (ZIP). */
+export async function expectExcel(page: Page, label: string, file: string) {
+  const link = page.getByRole('link', { name: `Descargar ${file}`, exact: true });
+  await expect(link).toContainText(label);
+  const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
+  expect(download.suggestedFilename()).toContain(file);
+  const content = await readFile(await download.path());
+  expect(content.subarray(0, 2).toString()).toBe('PK');
+}

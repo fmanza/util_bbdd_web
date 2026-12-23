@@ -144,7 +144,7 @@ export const LAUNCH_LAYOUTS: Readonly<Record<string, readonly CardSpec[]>> = {
     {
       id: 'general',
       title: 'runs.groups.general',
-      items: ['view_strategy', 'number_fallback', 'numeric_fallback'],
+      items: ['view_strategy', 'number_fallback', 'numeric_fallback', 'locale'],
     },
     FILTER(['table_include', 'table_exclude'], 'patternPreview'),
     // 2.8.0 (util_bbdd 6.0.0, G59): tipo destino elegido por tipo origen

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
 import { DownloadButton } from '../results/DownloadBar';
+import { ExcelBook, ExcelMissing } from '../results/ExcelBook';
 import { isMigrationScript } from '../results/promotedArtifacts';
 import { ResultSection } from '../results/ResultSection';
 import { StatTiles } from '../results/StatTiles';
@@ -72,9 +73,12 @@ export function PlanViewer({ run }: { run: RunDetail }) {
       help={operationTopic('migrate_plan')}
       title={t('migrate.title')}
       actions={
-        script && (
-          <DownloadButton runId={run.id} artifact={script} label={t('migrate.downloadScript')} primary />
-        )
+        <>
+          <ExcelBook run={run} content="plan" />
+          {script && (
+            <DownloadButton runId={run.id} artifact={script} label={t('migrate.downloadScript')} primary />
+          )}
+        </>
       }
     >
       {plan.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
@@ -108,6 +112,7 @@ export function PlanViewer({ run }: { run: RunDetail }) {
               {t('migrate.blocked')}
             </Alert>
           )}
+          <ExcelMissing excel={plan.data.excel} />
           <TableFilterSummary filter={plan.data.filter} frontier={plan.data.frontier} />
           {Object.keys(plan.data.type_overrides ?? {}).length > 0 && (
             // 2.8.0 (util_bbdd 6.0.0): tipos destino elegidos en el formulario; cada columna lleva su aviso

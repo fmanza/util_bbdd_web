@@ -16,6 +16,7 @@ import {
 } from './ReportChecks';
 import { UndoLauncher } from './UndoView';
 import { useMigrationReport } from './useMigrate';
+import { ExcelBook, ExcelMissing } from '../results/ExcelBook';
 import { ResultSection } from '../results/ResultSection';
 import { operationTopic } from '../../../help/helpMap';
 
@@ -39,9 +40,12 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
       help={operationTopic('migrate_apply')}
       title={t(`migrate.report.title.${mode}`)}
       actions={
-        <Anchor component={Link} to={`/runs/${planId}`} size="sm">
-          {t('migrate.report.plan')}
-        </Anchor>
+        <>
+          <Anchor component={Link} to={`/runs/${planId}`} size="sm">
+            {t('migrate.report.plan')}
+          </Anchor>
+          <ExcelBook run={run} content={mode === 'dry_run' ? 'check' : 'result'} primary />
+        </>
       }
     >
       <Text size="sm">
@@ -58,6 +62,7 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
       {report.isError && !noReport && <ErrorAlert error={report.error} />}
       {report.data && (
         <Stack>
+          <ExcelMissing excel={report.data.excel} />
           {report.data.conflicts && report.data.conflicts.length > 0 && (
             <Alert color="red" title={t('migrate.report.conflictsTitle')}>
               <Text size="sm">{t('migrate.report.conflicts')}</Text>

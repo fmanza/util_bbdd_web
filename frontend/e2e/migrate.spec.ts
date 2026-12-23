@@ -1,4 +1,4 @@
-import { expect, type Page, test } from './fixtures';
+import { expect, expectExcel, type Page, test } from './fixtures';
 
 // Migración DDL real entre los contenedores bench (PostgreSQL → MySQL). Requiere el admin E2E,
 // UTIL_BBDD_BENCH_PASSWORD, UBW_E2E_MIGRATE=1 y, antes, las tablas de origen (y la limpieza después), desde backend/:
@@ -105,6 +105,7 @@ async function failAndDrop(page: Page, projectUrl: string) {
   await confirm.getByRole('button', { name: 'Aplicar ahora' }).click();
   await waitStatus(page, 'Fallida', planUrl);
   await expect(page.getByRole('table', { name: 'Sentencias que fallaron' })).toContainText('ubw_e2e_cliente');
+  await expectExcel(page, 'Resultado (Excel)', 'resultado_migracion.xlsx');
 
   const applyUrl = page.url();
   await page.getByRole('button', { name: 'Comprobar qué se borraría' }).click();
@@ -112,6 +113,7 @@ async function failAndDrop(page: Page, projectUrl: string) {
   await expect(page.getByRole('table', { name: 'Objetos creados por la migración' })).toContainText(
     'Se borraría',
   );
+  await expectExcel(page, 'Informe (Excel)', 'resultado_migracion.xlsx');
   const checkUrl = page.url();
   await page.getByRole('button', { name: 'Borrar 1 objeto…' }).click();
   const drop = page.getByRole('dialog');
@@ -156,6 +158,7 @@ test('planificar, modo seco, fallar, borrar lo creado y aplicar una migración P
   // Plan.
   const planUrl = await launchPlan(page, projectUrl);
   await expect(page.getByText('postgresql (public) → mysql')).toBeVisible();
+  await expectExcel(page, 'Plan (Excel)', 'plan_migracion.xlsx');
   await page.getByRole('tab', { name: /^Tablas/ }).click();
   await expect(page.getByRole('button', { name: /ubw_e2e_pedido/ })).toBeVisible();
 
@@ -165,6 +168,7 @@ test('planificar, modo seco, fallar, borrar lo creado y aplicar una migración P
   await page.getByRole('button', { name: 'Modo seco' }).click();
   await waitStatus(page, 'Correcta', planUrl);
   await expect(page.getByText('Modo seco correcto', { exact: true })).toBeVisible();
+  await expectExcel(page, 'Comprobación (Excel)', 'resultado_migracion.xlsx');
 
   // Aplicar con doble confirmación.
   await page.goto(planUrl);

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from './fixtures';
+import { expect, expectExcel, type Page, test } from './fixtures';
 
 // Volcado SQLite → SQLite (no necesita el bench). Requiere el admin E2E, UBW_E2E_SQLITE=1 y, en el contenedor, las BD
 // de e2e/fixtures/volcado.sql (origen) y volcado_vacio.sql (destino):
@@ -107,6 +107,7 @@ test('vista previa y volcado SQLite → SQLite, vaciando y después añadiendo',
   const first = await preview(page, projectUrl, true);
   await expect(page.getByText('Vacía el destino')).toBeVisible();
   await expect(page.getByText('Lectura consistente', { exact: true }).first()).toBeVisible();
+  await expectExcel(page, 'Vista previa (Excel)', 'vista_previa_volcado.xlsx');
   await dump(page, first, true);
   await expect(page.getByText('Lectura consistente aplicada')).toBeVisible();
   const result = page.getByRole('table', { name: 'Tablas volcadas' });

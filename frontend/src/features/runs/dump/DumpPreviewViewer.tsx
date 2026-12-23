@@ -35,6 +35,7 @@ import {
   useDumpPreview,
   usePreviewDumps,
 } from './useDump';
+import { ExcelBook, ExcelMissing } from '../results/ExcelBook';
 import { ResultSection } from '../results/ResultSection';
 import { operationTopic } from '../../../help/helpMap';
 
@@ -298,6 +299,7 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
       id="run-dump-preview"
       title={t('dump.preview.title')}
       help={operationTopic('dump_preview')}
+      actions={<ExcelBook run={run} content="preview" primary />}
     >
       {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
       {preview.isError && <ErrorAlert error={preview.error} />}
@@ -331,6 +333,7 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
               },
             )}
           </Text>
+          <ExcelMissing excel={data.excel} />
           <TableFilterSummary filter={data.filter} />
           <Warnings preview={data} />
           {/* Aparte y antes: es lo que el vaciado hace a otras tablas (util_bbdd 9.6.0), no un aviso de tipos. */}
