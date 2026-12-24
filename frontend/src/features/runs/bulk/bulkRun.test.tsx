@@ -119,6 +119,10 @@ describe('vista previa de la carga', () => {
     ).toBeInTheDocument();
     const sample = screen.getByRole('table', { name: 'Primeras filas' });
     expect(within(sample).getAllByRole('row')).toHaveLength(3);
+    // En móvil la tabla se desplaza dentro de una región enfocable (jsdom no maqueta: el ancho lo mide el e2e).
+    const region = screen.getByRole('region', { name: 'Primeras filas' });
+    expect(region).toContainElement(sample);
+    expect(region).toHaveAttribute('tabindex', '0');
     expect(screen.getByText('Columnas del fichero que no se cargan: notas.')).toBeInTheDocument();
     // SQL resaltado: el texto queda repartido en <span class="hljs-…">.
     await waitFor(() => expect(document.querySelector('.ubw-sql .hljs-keyword')).not.toBeNull());

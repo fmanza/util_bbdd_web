@@ -369,24 +369,32 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
                 {t(`bulk.preview.hints.${hint.code}.text`, hint.params)}
               </Alert>
             ))}
-          <Table striped withTableBorder aria-label={t('bulk.preview.sample')}>
-            <Table.Thead>
-              <Table.Tr>
-                {data.columns.map((c) => (
-                  <Table.Th key={c}>{c}</Table.Th>
-                ))}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {data.sample.map((row, index) => (
-                <Table.Tr key={index}>
-                  {row.map((value, column) => (
-                    <Table.Td key={column}>{value ?? '—'}</Table.Td>
+          {/* La tarjeta recorta lo que no cabe: la tabla se desplaza, también con el teclado (WCAG 2.1.1). */}
+          <Table.ScrollContainer
+            minWidth={0}
+            scrollAreaProps={{
+              viewportProps: { tabIndex: 0, role: 'region', 'aria-label': t('bulk.preview.sample') },
+            }}
+          >
+            <Table striped withTableBorder aria-label={t('bulk.preview.sample')}>
+              <Table.Thead>
+                <Table.Tr>
+                  {data.columns.map((c) => (
+                    <Table.Th key={c}>{c}</Table.Th>
                   ))}
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {data.sample.map((row, index) => (
+                  <Table.Tr key={index}>
+                    {row.map((value, column) => (
+                      <Table.Td key={column}>{value ?? '—'}</Table.Td>
+                    ))}
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
           {data.sql_file && data.sql_sample_rows != null && (
             <Text size="sm" c="dimmed">
               {t('bulk.preview.sqlSample', { sample: data.sql_sample_rows, rows: data.rows })}
