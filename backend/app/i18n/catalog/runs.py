@@ -218,9 +218,17 @@ ES: Final[dict[str, str]] = {
     "uploads.parquet_nested": "El Parquet tiene columnas anidadas (struct, list o map): {columns}.",
     "uploads.csv_encoding": "El CSV no está en {encoding}.",
     "uploads.csv_encoding_default": "El CSV no está en UTF-8, Windows-1252 ni Latin-1.",
+    "uploads.csv_extra_fields": (
+        "El CSV tiene filas con más campos que la cabecera. Revisa si sobra un separador al final de cada fila o si los "
+        "decimales llevan coma sin comillas en un CSV separado por comas."
+    ),
     "uploads.unreadable": "No se pudo leer el fichero ({exc_type}).",
     "uploads.no_columns": "El fichero no tiene columnas.",
     "uploads.workbook_unreadable": "No se pudo abrir el libro de Excel.",
+    "uploads.workbook_too_large": (
+        "El libro de Excel no cabe en memoria al leerlo. Suele pasar con celdas sueltas muy alejadas de los datos: "
+        "bórralas o copia los datos a un libro nuevo."
+    ),
     "uploads.missing_sheet": "El libro no tiene la hoja «{sheet}».",
     "uploads.too_many_rows": "El fichero tiene más de {max_rows} filas.",
     "uploads.max_size": "El máximo es {max_mb} MB.",
@@ -433,9 +441,17 @@ EN: Final[dict[str, str]] = {
     "uploads.parquet_nested": "The Parquet file has nested columns (struct, list or map): {columns}.",
     "uploads.csv_encoding": "The CSV is not in {encoding}.",
     "uploads.csv_encoding_default": "The CSV is not in UTF-8, Windows-1252 or Latin-1.",
+    "uploads.csv_extra_fields": (
+        "The CSV has rows with more fields than its header. Check for a trailing separator at the end of each row or "
+        "for unquoted decimal commas in a comma-separated CSV."
+    ),
     "uploads.unreadable": "The file could not be read ({exc_type}).",
     "uploads.no_columns": "The file has no columns.",
     "uploads.workbook_unreadable": "The Excel workbook could not be opened.",
+    "uploads.workbook_too_large": (
+        "The Excel workbook does not fit in memory when read. This usually happens with stray cells far away from the "
+        "data: delete them or copy the data to a new workbook."
+    ),
     "uploads.missing_sheet": "The workbook has no sheet “{sheet}”.",
     "uploads.too_many_rows": "The file has more than {max_rows} rows.",
     "uploads.max_size": "The maximum is {max_mb} MB.",

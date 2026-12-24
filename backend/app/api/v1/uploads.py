@@ -110,7 +110,7 @@ async def upload_info(
     upload = uploads.get_upload(db, get_membership(db, user, project_id), upload_id)
     path = uploads.upload_file(upload, settings)
     options = files.ReadOptions(sheet=sheet, delimiter=delimiter, encoding=encoding)
-    info = await run_in_threadpool(files.describe, path, files.parse_kind(upload.kind), options)
+    info = await run_in_threadpool(files.describe_upload, path, files.parse_kind(upload.kind), options)
     return UploadInfoOut(**info)
 
 

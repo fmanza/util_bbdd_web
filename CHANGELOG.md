@@ -3,6 +3,21 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+### Fixed
+
+- **Carga masiva, CSV**: un CSV cuyas filas tienen más campos que la cabecera (decimales con coma sin comillas, un separador
+  de más al final) se rechaza con el motivo. Antes las columnas se desplazaban sin avisar: un borrado podía quitar filas
+  distintas de las del fichero y darse por verificado.
+- **Carga masiva, Parquet**: los enteros grandes de una columna con nulos conservan todas sus cifras, y las columnas que
+  pandas guardó como índice ya aparecen (antes se cargaban como NULL). Los enteros con nulos escritos por pandas ya no
+  hacen fallar la vista previa.
+- **Carga masiva, números hacia columnas de texto**: un código postal guardado como número en un Excel o un Parquet se carga en
+  un `VARCHAR` (`28001`). Antes fallaba la vista previa.
+- **Carga masiva, Excel**: un libro con celdas muy alejadas de los datos ya no detiene el servidor al consultar sus columnas;
+  se rechaza con el motivo.
+
 ## [3.18.2] - 2026-12-24
 
 ### Fixed

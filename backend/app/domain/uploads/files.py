@@ -70,6 +70,8 @@ _DECODE_BLOCK: Final = 1024 * 1024
 _MB: Final = 1024 * 1024
 _GZIP_MAGIC: Final = b"\x1f\x8b"
 _PARQUET_MAGIC: Final = b"PAR1"
+#: Nombre que da pyarrow a un índice de pandas sin nombre al escribirlo.
+_UNNAMED_INDEX: Final = re.compile(r"__index_level_\d+__")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -394,6 +396,20 @@ def _reading() -> Iterator[None]:
         raise UploadContentError(Msg("uploads.unreadable", exc_type=type(exc).__name__)) from None
 
 
+def _csv_fields(frame: Any) -> Any:
+    """``frame`` de un CSV cuyas filas no tienen más campos que la cabecera.
+
+    Si la primera fila los tiene, pandas toma las primeras columnas como índice y desplaza el resto: con ``id,importe``
+    y ``1,10,50``, ``id`` valía ``10`` y un borrado quitaba otras filas (C-1, hotfix 2026-12-24). Con ``index_col=False``
+    descartaría el campo de más en silencio. En las filas siguientes ya es un error de lectura.
+    """
+    import pandas as pd
+
+    if len(frame) and not isinstance(frame.index, pd.RangeIndex):
+        raise UploadContentError(Msg("uploads.csv_extra_fields"))
+    return frame
+
+
 def _columns(frame: Any) -> Any:
     """``frame`` con los nombres de columna limpios; sin columnas (p. ej. una hoja vacía), ``NoColumnsError``."""
     if len(frame.columns) == 0:
@@ -440,13 +456,50 @@ def _parquet(path: Path) -> Iterator[Any]:
         yield book
 
 
+def _parquet_range(book: Any) -> tuple[str, Any] | None:
+    """Índice de pandas con nombre que solo está en los metadatos: su nombre y sus valores (``RangeIndex``).
+
+    pandas no escribe como columna un índice de enteros equiespaciados (``set_index("id")`` con los ids de 1 a N): sin
+    esto, ``id`` no aparecía en el fichero. Si no cuadra con las filas se ignora, como hace pyarrow.
+    """
+    import pandas as pd
+
+    schema = book.schema_arrow
+    for column in (schema.pandas_metadata or {}).get("index_columns", []):
+        if not isinstance(column, dict) or column.get("kind") != "range" or column.get("name") is None:
+            continue
+        name, values = str(column["name"]), pd.RangeIndex(column["start"], column["stop"], column["step"])
+        if name not in schema.names and len(values) == book.metadata.num_rows:
+            return name, values
+    return None
+
+
+def _parquet_frame(data: Any, index: tuple[str, Any] | None, start: int = 0) -> Any:
+    """``DataFrame`` de un bloque (o tabla) de pyarrow con lo que hay en el fichero (hotfix 2026-12-24).
+
+    ``index`` es el de :func:`_parquet_range` (primera columna) y ``start``, la fila del fichero en que empieza.
+
+    - ``ignore_metadata``: un Parquet escrito por pandas dice qué columnas eran su índice, y ``to_pandas`` las sacaba de
+      las columnas: se cargaban como NULL (A-2). También pedía ``Int64``, que la carga no admite con nulos. El índice
+      sin nombre (``__index_level_0__``) no es un dato y se sigue quitando.
+    - ``integer_object_nulls``: un entero con nulos pasaba a ``float`` y perdía cifras por encima de 2^53 (A-1).
+    """
+    keep = [i for i, name in enumerate(data.schema.names) if not _UNNAMED_INDEX.fullmatch(name)]
+    frame = data.select(keep).to_pandas(ignore_metadata=True, integer_object_nulls=True)
+    if index is not None:
+        name, values = index
+        frame.insert(0, name, values[start : start + len(frame)].to_numpy())
+    return frame
+
+
 def _parquet_batches(book: Any, chunk_rows: int) -> Iterator[Any]:
     """``DataFrame`` de cada bloque de ``chunk_rows`` filas, con el índice seguido (como los bloques de un CSV)."""
     import pandas as pd
 
     start = 0
+    index = _parquet_range(book)
     for batch in book.iter_batches(batch_size=chunk_rows):
-        frame = batch.to_pandas()
+        frame = _parquet_frame(batch, index, start)
         frame.index = pd.RangeIndex(start, start + len(frame))
         start += len(frame)
         yield frame
@@ -465,7 +518,7 @@ def _read_parquet(path: Path, limit: int) -> Any:
             if rows >= limit:
                 break
         if not frames:
-            return book.schema_arrow.empty_table().to_pandas()
+            return _parquet_frame(book.schema_arrow.empty_table(), _parquet_range(book))
         return pd.concat(frames).iloc[:limit]
 
 
@@ -493,7 +546,7 @@ def _load(path: Path, kind: Kind, options: ReadOptions, limit: int) -> tuple[Any
             frame = tabular.read_csv(
                 path, delimiter=delimiter, encoding=_codec(encoding), compressed=kind == "csv.gz", nrows=limit
             )
-            return frame, None
+            return _csv_fields(frame), None
         if kind == "parquet":
             return _read_parquet(path, limit), None
         return _read_xlsx(path, options, limit)
@@ -547,7 +600,7 @@ def iter_frames(
             rows += len(frame)
             if rows > max_rows:
                 raise UploadContentError(Msg("uploads.too_many_rows", max_rows=max_rows))
-            yield _columns(frame)
+            yield _columns(_csv_fields(frame))
 
 
 def _iter_parquet(path: Path, *, max_rows: int, chunk_rows: int) -> Iterator[Any]:
@@ -566,7 +619,7 @@ def _iter_parquet(path: Path, *, max_rows: int, chunk_rows: int) -> Iterator[Any
             yield _columns(frame)
         if not chunks:
             with _reading():
-                header = book.schema_arrow.empty_table().to_pandas()
+                header = _parquet_frame(book.schema_arrow.empty_table(), _parquet_range(book))
             yield _columns(header)
 
 
@@ -592,11 +645,56 @@ def describe(path: Path, kind: Kind, options: ReadOptions) -> dict[str, Any]:
     return info
 
 
+#: Tiempo máximo de :func:`describe` de un Excel en su subproceso.
+WORKBOOK_TIMEOUT: Final = 120.0
+
+
+def describe_upload(path: Path, kind: Kind, options: ReadOptions) -> dict[str, Any]:
+    """:func:`describe` para el proceso de la API: un Excel se lee en un subproceso.
+
+    calamine reserva el rectángulo entre la primera y la última celda con datos, y si no cabe en memoria **aborta** el
+    proceso: un libro de 5 KB con ``A1`` y ``XFD1048576`` pedía 549 GB y tiraba la API (A-4, hotfix 2026-12-24).
+
+    Raises:
+        UploadContentError: Como ``describe``; ``workbook_too_large`` si el subproceso muere.
+    """
+    if kind != "xlsx":
+        return describe(path, kind, options)
+    from app.integrations.util_bbdd.isolated import run_isolated
+
+    result = run_isolated(
+        "app.domain.uploads.files:describe_workbook_task",
+        {"path": str(path), "sheet": options.sheet},
+        timeout=WORKBOOK_TIMEOUT,
+    )
+    if result.error is None:
+        info: dict[str, Any] = result.value
+        return info
+    if result.error.message is not None:
+        raise UploadContentError(result.error.message)
+    logger.warning(
+        "La lectura del Excel no terminó en su subproceso",
+        extra={"exc_type": result.error.exc_type, "code": result.error.code, "duration_ms": result.duration_ms},
+    )
+    died = result.error.exc_type == "ProcessDied"
+    raise UploadContentError(Msg("uploads.workbook_too_large" if died else "uploads.workbook_unreadable"))
+
+
+def describe_workbook_task(path: str, sheet: str | None) -> dict[str, Any]:
+    """Tarea de :func:`describe_upload` en el hijo: el rechazo viaja como mensaje público (``PublicError``)."""
+    from app.integrations.util_bbdd.isolated import PublicError
+
+    try:
+        return describe(Path(path), "xlsx", ReadOptions(sheet=sheet))
+    except UploadContentError as exc:
+        raise PublicError(code="invalid_config", msg=exc.detail or Msg("uploads.workbook_unreadable")) from None
+
+
 def _records(frame: Any) -> list[list[Any]]:
     """Filas JSON (``NaN`` → ``None``, el resto como texto acotado)."""
     rows: list[list[Any]] = []
     for row in frame.itertuples(index=False):
-        rows.append([None if _is_nan(v) else str(v)[:200] for v in row])
+        rows.append([None if v is None or _is_nan(v) else str(v)[:200] for v in row])
     return rows
 
 
