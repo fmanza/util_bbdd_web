@@ -5,7 +5,7 @@
 - id: 2026-12-24-plan-resto-pendientes
 - fecha: 2026-12-24
 - rama: web `claude/plan-resto-pendientes-888725`; librería `claude/pendientes-10-0-2` (worktree propio)
-- fase: PLAN + AUDIT_PLAN + IMPLEMENT. Commit y PR autorizados el 2026-12-24; **sin publicar**
+- fase: PLAN + AUDIT_PLAN + IMPLEMENT. PR 83 (web) y 62 (librería) fusionados el 2026-12-24; versiones web 3.18.1 y librería 10.0.2
 
 ## Resultado
 
@@ -51,4 +51,4 @@ Sin medir: índices, particiones y claves del resultado de la carga, historiales
 
 ## Veredicto final
 
-Veredicto: GO (falta la autorización para fusionar y publicar)
+Veredicto: GO (la publicación la autoriza el responsable)
