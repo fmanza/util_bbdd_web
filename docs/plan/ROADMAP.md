@@ -3,7 +3,7 @@
 Plan por fases para exponer toda la funcionalidad de util_bbdd 4.0.0 en una aplicación web multiusuario. Cada fase
 se implementa con `/phase <n>` (prompt `phase_implementation`) y se cierra con una versión MINOR (`0.<n+1>.0`).
 
-Versión actual: **3.18.1** (util_bbdd 10.0.1).
+Versión actual: **3.18.2** (util_bbdd 10.0.1).
 
 Orden: de **solo lectura** a **escritura en BD**, para que los controles (roles, `read_only`, confirmaciones,
 auditoría) estén probados antes de las operaciones destructivas.

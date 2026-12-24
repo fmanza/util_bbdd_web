@@ -25,7 +25,7 @@
 
 ## Otras tablas a 375 px (decisión D2)
 
-Arregladas después de la 3.18.1, en la rama `fix/tablas-movil`, con `components/ScrollTable.tsx`. Medidas todas las vistas
+Arregladas en la 3.18.2 (PR 85), con `components/ScrollTable.tsx`. Medidas todas las vistas
 de ejecuciones, carga, motores y conexiones a 375 y 320 px, con los datos de sus pruebas y con un nombre largo: ninguna
 se corta. Queda la de inicio, que solo muestra versiones cortas. Antes del arreglo:
 
