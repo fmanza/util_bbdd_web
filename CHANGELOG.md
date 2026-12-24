@@ -3,6 +3,15 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+### Fixed
+
+- **Móvil**: en la vista previa de carga masiva, la tabla «Primeras filas» se desplaza dentro de la tarjeta, también con el
+  teclado. Antes se perdían las columnas que no cabían.
+- **Windows sin Docker**: dos ejecuciones simultáneas en un proyecto nuevo ya no fallan con `worker_crash`. La comprobación
+  de rutas rechazaba una ruta correcta si otra ejecución creaba la carpeta a la vez.
+
 ## [3.18.0] - 2026-12-24
 
 ### Changed

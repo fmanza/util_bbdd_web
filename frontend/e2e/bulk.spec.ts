@@ -45,6 +45,23 @@ async function previewLoad(page: Page, projectUrl: string, file: string, operati
   return page.url();
 }
 
+/** En móvil, «Primeras filas» se desplaza con el teclado dentro de la tarjeta, sin cortarse ni ensanchar la página. */
+async function expectSampleScrolls(page: Page) {
+  const region = page.getByRole('region', { name: 'Primeras filas', exact: true });
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 812 });
+    await expect.poll(() => region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+    const card = page.locator('section').filter({ has: region });
+    await expect.poll(() => card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    await expect.poll(() => page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    await region.evaluate((el) => el.scrollTo({ left: 0 }));
+    await region.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
+
 async function apply(page: Page, previewUrl: string, button: RegExp, rows: number | null) {
   await page.getByRole('button', { name: button }).click();
   const confirm = page.getByRole('dialog');
@@ -64,7 +81,9 @@ test('sube un CSV, lo inserta y borra las mismas filas con confirmación', async
   const stamp = Date.now();
   const [connection, project, file] = [`e2e-bulk-${stamp}`, `e2e-bulk-${stamp}`, `clientes-${stamp}.csv`];
   const base = stamp % 1_000_000_000;
-  const csv = `id;nombre\n${base};Cliente ${stamp} A\n${base + 1};Cliente ${stamp} B\n`;
+  // Sin espacios: no se puede partir y en móvil la tabla de la vista previa no cabe.
+  const longName = `Cliente_${stamp}_con_un_nombre_largo_que_no_cabe_en_la_pantalla_de_un_movil`;
+  const csv = `id;nombre\n${base};${longName}\n${base + 1};Cliente ${stamp} B\n`;
 
   await login(page);
   await page.goto('/connections/new?db_type=sqlite');
@@ -104,6 +123,7 @@ test('sube un CSV, lo inserta y borra las mismas filas con confirmación', async
   // Insertar: la vista previa genera el SQL sin tocar el destino.
   const insert = await previewLoad(page, projectUrl, file, 'Insertar');
   await expect(page.locator('.ubw-sql').first()).toContainText(/INSERT INTO/);
+  await expectSampleScrolls(page);
   await apply(page, insert, /Insertar en «destino»/, null);
   await expect(page.getByRole('heading', { name: 'Resultado de la carga' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Relanzar' })).toHaveCount(0);
