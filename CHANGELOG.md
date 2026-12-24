@@ -26,6 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Fixed
 
 - En móvil, una tabla dentro de un aviso ya no lo ensancha: antes se cortaban el texto y las páginas.
+- Las listas se ordenan según el idioma de la aplicación, no el del navegador: en español, la ñ va tras la n.
 - Las etiquetas del informe de migración (*Consecuencia de la N*, *Se queda*…) ya no se recortan.
 
 ## [3.15.0] - 2026-12-23

@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import { intlLocale } from '../i18n';
+
 /** Filas por página de todas las listas (sesión `2026-11-06-explorer-runs-lists`: «máximo 25»). */
 export const PAGE_SIZE = 25;
 
@@ -41,10 +43,23 @@ export function nextSort(current: SortState | null, key: string): SortState | nu
   return current.order === 'asc' ? { key, order: 'desc' } : null;
 }
 
-/** Compartido: `localeCompare` con opciones crea uno por comparación, unas 10 veces más lento con miles de filas. */
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const collators = new Map<string, Intl.Collator>();
 
-function compare(a: unknown, b: unknown): number {
+/**
+ * Orden de texto del idioma de la interfaz, no del navegador (en español, la ñ va tras la n). Uno por idioma:
+ * `localeCompare` con opciones lo crea en cada comparación, unas 10 veces más lento con miles de filas.
+ */
+function textCollator(): Intl.Collator {
+  const locale = intlLocale();
+  let collator = collators.get(locale);
+  if (!collator) {
+    collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
+    collators.set(locale, collator);
+  }
+  return collator;
+}
+
+function compare(a: unknown, b: unknown, collator: Intl.Collator): number {
   if (a === b) return 0;
   if (a === null || a === undefined || a === '') return 1;
   if (b === null || b === undefined || b === '') return -1;
@@ -74,9 +89,10 @@ export function clientRows<T>(
   const value = column?.sortValue ?? column?.value;
   if (sort && value) {
     const sign = sort.order === 'asc' ? 1 : -1;
+    const collator = textCollator();
     result = result
       .map((row, i) => ({ row, i }))
-      .sort((a, b) => sign * compare(value(a.row), value(b.row)) || a.i - b.i)
+      .sort((a, b) => sign * compare(value(a.row), value(b.row), collator) || a.i - b.i)
       .map(({ row }) => row);
   }
   return result;

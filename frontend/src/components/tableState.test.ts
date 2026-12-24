@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import i18n from '../i18n';
 import { type Column, clientRows } from './tableState';
 
 const columns: Column<string>[] = [
@@ -18,6 +19,17 @@ describe('orden por texto', () => {
       't10',
       'zeta',
     ]);
+  });
+
+  it('sigue el idioma de la interfaz, no el del navegador', async () => {
+    const names = ['ñu', 'nube', 'nz'];
+    expect(sorted(names)).toEqual(['nube', 'nz', 'ñu']);
+    await i18n.changeLanguage('en');
+    try {
+      expect(sorted(names)).toEqual(['ñu', 'nube', 'nz']);
+    } finally {
+      await i18n.changeLanguage('es');
+    }
   });
 
   it('los iguales conservan su orden y los vacíos van al final', () => {
