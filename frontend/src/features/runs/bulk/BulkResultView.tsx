@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { isApiError } from '../../../api/client';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { ScrollTable } from '../../../components/ScrollTable';
 import { type BulkResult, useBulkResult } from '../../bulk/useBulk';
 import { isActive, type RunDetail } from '../useRuns';
 import { ResultSection } from '../results/ResultSection';
@@ -123,7 +124,7 @@ export function BulkResultView({ run }: { run: RunDetail }) {
             </Alert>
           )}
           {(data.pk_sync ?? []).length > 0 && (
-            <Table striped withTableBorder aria-label={t('bulk.result.pkSync')}>
+            <ScrollTable striped withTableBorder label={t('bulk.result.pkSync')}>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('bulk.result.pkSyncColumn')}</Table.Th>
@@ -145,7 +146,7 @@ export function BulkResultView({ run }: { run: RunDetail }) {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </ScrollTable>
           )}
           {(data.index_results ?? []).some((i) => i.action === 'failed') && (
             <Alert color="red" title={t('bulk.result.indexesFailedTitle')}>
@@ -153,7 +154,7 @@ export function BulkResultView({ run }: { run: RunDetail }) {
             </Alert>
           )}
           {(data.index_results ?? []).length > 0 && (
-            <Table striped withTableBorder aria-label={t('bulk.result.indexes')}>
+            <ScrollTable striped withTableBorder label={t('bulk.result.indexes')}>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('bulk.result.indexesName')}</Table.Th>
@@ -173,10 +174,10 @@ export function BulkResultView({ run }: { run: RunDetail }) {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </ScrollTable>
           )}
           {(data.partitions ?? []).length > 0 && (
-            <Table striped withTableBorder aria-label={t('bulk.result.partitions')}>
+            <ScrollTable striped withTableBorder label={t('bulk.result.partitions')}>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>#</Table.Th>
@@ -193,7 +194,7 @@ export function BulkResultView({ run }: { run: RunDetail }) {
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </ScrollTable>
           )}
         </>
       )}

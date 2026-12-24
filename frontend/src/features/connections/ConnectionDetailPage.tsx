@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { ScrollTable } from '../../components/ScrollTable';
 import { formatDateTime } from '../../components/format';
 import { byCategory, READINESS_PURPOSES, type ReadinessPurpose } from '../engines/readiness';
 import { LastTestBadge } from './ConnectionsPage';
@@ -195,7 +196,7 @@ export function ConnectionDetailPage() {
       </Group>
       {connection.description && <Text>{connection.description}</Text>}
       <Card withBorder>
-        <Table>
+        <ScrollTable label={connection.name}>
           <Table.Tbody>
             {params.map(([name, value]) => (
               <Table.Tr key={name}>
@@ -222,7 +223,7 @@ export function ConnectionDetailPage() {
               </Table.Td>
             </Table.Tr>
           </Table.Tbody>
-        </Table>
+        </ScrollTable>
       </Card>
       <Group>
         <Button onClick={() => test.mutate()} loading={test.isPending}>

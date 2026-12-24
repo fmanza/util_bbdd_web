@@ -22,6 +22,7 @@ import { Link, useNavigate } from 'react-router';
 
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { ScrollTable } from '../../../components/ScrollTable';
 import { formatDateTime } from '../../../components/format';
 import { type Column, SHORT_LIST } from '../../../components/tableState';
 import { can, useMe } from '../../auth/useAuth';
@@ -350,7 +351,7 @@ function DumpApplyPanel({ run, preview }: { run: RunDetail; preview: DumpPreview
         </Group>
       )}
       {(dumps.data ?? []).length > 0 && (
-        <Table striped withTableBorder aria-label={t('dump.apply.history')}>
+        <ScrollTable striped withTableBorder label={t('dump.apply.history')}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>{t('runs.createdAt')}</Table.Th>
@@ -371,7 +372,7 @@ function DumpApplyPanel({ run, preview }: { run: RunDetail; preview: DumpPreview
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </ScrollTable>
       )}
     </Stack>
   );

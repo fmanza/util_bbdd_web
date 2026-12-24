@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { InlineAction } from '../../components/InlineAction';
+import { ScrollTable } from '../../components/ScrollTable';
 import { formatBytes, formatDateTime } from '../../components/format';
 import { type Project } from '../projects/useProjects';
 import { useMyStorage } from '../storage/useStorage';
@@ -28,7 +29,7 @@ function UploadsList({ project, uploads }: { project: Project; uploads: Upload[]
   return (
     <Stack gap="xs">
       {remove.isError && <ErrorAlert error={remove.error} />}
-      <Table striped withTableBorder aria-label={t('bulk.uploads.title')}>
+      <ScrollTable striped withTableBorder label={t('bulk.uploads.title')}>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>{t('bulk.uploads.file')}</Table.Th>
@@ -59,7 +60,7 @@ function UploadsList({ project, uploads }: { project: Project; uploads: Upload[]
             </Table.Tr>
           ))}
         </Table.Tbody>
-      </Table>
+      </ScrollTable>
     </Stack>
   );
 }

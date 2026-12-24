@@ -23,7 +23,11 @@
 - Punto 5: la prueba de integración sí necesitaba un cambio, `DEFAULT TABLESPACE USERS` al crear su usuario. Sin él, en
   Oracle 11 XE da `ORA-01950`. No se ha repetido en Oracle 23.
 
-## Otras tablas a 375 px (decisión D2; sin arreglar)
+## Otras tablas a 375 px (decisión D2)
+
+Arregladas después de la 3.18.1, en la rama `fix/tablas-movil`, con `components/ScrollTable.tsx`. Medidas todas las vistas
+de ejecuciones, carga, motores y conexiones a 375 y 320 px, con los datos de sus pruebas y con un nombre largo: ninguna
+se corta. Queda la de inicio, que solo muestra versiones cortas. Antes del arreglo:
 
 | Tabla | Recorte medido | Con un nombre de 43 caracteres más |
 |---|---|---|
@@ -31,7 +35,8 @@
 | Ficheros subidos (`UploadCard.tsx:31`) | 15 px | 316 px |
 | Una tabla sin nombre accesible de la comparación (probablemente `DiffViewer.tsx:44`) | 0 | 162 px |
 
-Sin medir: índices, particiones y claves del resultado de la carga, historiales, constraints del volcado y FK circulares.
+También se cortaban los índices, las particiones y el contador del resultado de la carga, los historiales, la ficha del
+motor y la de la conexión. Las constraints del volcado y las FK circulares parten el texto y caben.
 
 ## Validación
 
@@ -45,7 +50,7 @@ Sin medir: índices, particiones y claves del resultado de la carga, historiales
 
 - **[workspace]**: en Windows, `Path.resolve()` puede devolver `\\?\C:\…` si otro proceso crea la carpeta padre a la vez. Quita
   el prefijo antes de `is_relative_to`.
-- **[frontend]**: `Card` recorta (`overflow: hidden`). Una tabla ancha necesita `Table.ScrollContainer`.
+- **[frontend]**: `Card` recorta (`overflow: hidden`). Una tabla que pueda no caber usa `components/ScrollTable.tsx`.
 - **[e2e]**: tras cambiar el ancho de la ventana, mide con `expect.poll`: el diseño tarda en asentarse.
 - **[oracle]**: los ejemplos admiten `oracle_client_mode` y `oracle_client_path` en la URL.
 
