@@ -20,6 +20,14 @@ pytestmark = pytest.mark.integration
 
 SCHEMAS = {"postgresql": "public", "mysql": "bench", "mariadb": "bench", "sqlserver": "dbo", "oracle": "BENCH"}
 PARENT, CHILD = "ubw_it_cliente", "ubw_it_pedido"
+#: De dónde sale el DDL de una tabla (util_bbdd 9.9.0): lo da el motor o se reconstruye entero desde el catálogo.
+DDL_ORIGIN = {
+    "postgresql": "rebuilt",
+    "mysql": "engine",
+    "mariadb": "engine",
+    "sqlserver": "rebuilt",
+    "oracle": "engine",
+}
 READ_ONLY_ERRORS = {
     "postgresql": "read-only transaction",
     "mysql": "read only transaction",
@@ -89,7 +97,8 @@ def test_schemas_snapshot_and_ddl(db_type: str) -> None:
     fks = [fk for fk in snapshot.value["foreign_keys"] if fk["table"] == _ident(db_type, CHILD)]
     assert fks and fks[0]["ref_table"] == _ident(db_type, PARENT)
     assert ddl.error is None, ddl.error
-    assert PARENT.lower() in ddl.value.lower()
+    assert PARENT.lower() in ddl.value["ddl"].lower()
+    assert ddl.value["origin"] == DDL_ORIGIN[db_type]
 
 
 def test_free_select(db_type: str) -> None:

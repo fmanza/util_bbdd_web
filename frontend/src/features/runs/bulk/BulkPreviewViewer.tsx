@@ -289,7 +289,7 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
       {preview.isError && <ErrorAlert error={preview.error} />}
       {data && (
         <>
-          <Text size="sm">
+          <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
             {t('bulk.preview.route', {
               operation: t(`bulk.operations.${data.operation}`),
               file: data.upload_filename ?? '',
@@ -344,7 +344,7 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
             </Alert>
           )}
           {data.ignored_columns && data.ignored_columns.length > 0 && (
-            <Text size="sm" c="dimmed">
+            <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
               {t('bulk.preview.ignored', { columns: data.ignored_columns.join(', ') })}
             </Text>
           )}
