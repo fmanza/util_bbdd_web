@@ -124,7 +124,11 @@ en `.github/workflows/ci.yml` (o el id en `.trivyignore`, para la imagen), su mo
 
 | Excepción | Paquete | Motivo | Revisar |
 |---|---|---|---|
-| `PYSEC-2026-217` (CVE-2026-44172) | `mariadb` 1.1.15, vía util_bbdd | Sin versión corregida (OSV sigue marcando la 1.1.15 el 2026-12-09); afecta al escape manual con `big5`. util_bbdd no pasa `charset` al conector y la web usa parámetros enlazados | 2027-02-26 |
+| Ninguna | | | |
+
+La de `mariadb` 1.1.15 (`PYSEC-2026-217`, CVE-2026-44172) se quitó el 2026-12-24: PyPI, la fuente de `pip-audit`, ya no
+marca esa versión. OSV sí la marca, así que el riesgo sigue en
+[ASVS_L2.md](../security/ASVS_L2.md#riesgos-aceptados) y se revisa el 2027-02-26.
 
 `pip-audit` no revisa util_bbdd (se instala por URL); los paquetes del sistema los revisa Trivy. Las excepciones de
 la imagen se quitan al subir `PYTHON_IMAGE` (`docker/Dockerfile`) a una versión que las corrija y tenga dos semanas.

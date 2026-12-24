@@ -3,6 +3,18 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+### Changed
+
+- Dependencias al día con el corte 2026-12-10 (la regla de las dos semanas, sin excepción): FastAPI 0.167, sqlglot 30.40,
+  idna 3.22 y ruff 0.17.7 en el backend; 77 paquetes transitivos de npm, entre ellos `d3` y `cytoscape` (diagramas).
+
+### Security
+
+- `semver` 6.3.2 (solo desarrollo) por GHSA-rfgr-cjwv-66j6.
+- CI: `pip-audit` sin excepciones. La de `mariadb` 1.1.15 ya no hace falta; el riesgo sigue documentado en `ASVS_L2.md`.
+
 ## [3.18.0] - 2026-12-24
 
 ### Changed
