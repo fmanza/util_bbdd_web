@@ -83,4 +83,4 @@
 | [2026-12-23-migraciones-3-15-0](2026-12-23-migraciones-3-15-0/TRACEABILITY.md) | new_feature | Migración: base de destino, crearla, deshacer y borrar lo creado (util_bbdd 10.0.0) → 3.15.0 |
 | [2026-12-23-listados](2026-12-23-listados/TRACEABILITY.md) | new_feature | Listados con búsqueda, letras y páginas (L1 a L8); → 3.16.0 |
 | [2026-12-23-excel-3-17-0](2026-12-23-excel-3-17-0/TRACEABILITY.md) | new_feature | Excel de la migración y de la vista previa del volcado (util_bbdd 10.0.0) → 3.17.0 |
-| [2026-12-24-avisos-en-idioma](2026-12-24-avisos-en-idioma/TRACEABILITY.md) | new_feature | Avisos de la migración y del volcado en el idioma de la interfaz; sin publicar, prevista en la 3.18.0 |
+| [2026-12-24-avisos-en-idioma](2026-12-24-avisos-en-idioma/TRACEABILITY.md) | new_feature | Avisos de la migración y del volcado en el idioma de la interfaz → 3.18.0 |

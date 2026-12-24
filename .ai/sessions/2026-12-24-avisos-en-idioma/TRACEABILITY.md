@@ -24,7 +24,9 @@
 ## Validación
 - Backend: 1450 en verde (4 saltadas: solo en Linux). Frontend: 585 en verde. Tipos, lint, formato, build y contrato, bien.
 - `zensical build --strict` sin avisos.
-- E2E y motores reales: sin pasar en local; el E2E lo pasa el CI.
+- Motores reales (migración, volcado y carga, cinco motores, util_bbdd 10.0.1): 64 en verde y 2 que no aplican. E2E: en el CI.
 
 ## Veredicto final
-Veredicto: PENDIENTE
+Veredicto: GO
+Pendientes al cierre:
+- Ninguno. Publicación de la 3.18.0 autorizada el 2026-12-24.
