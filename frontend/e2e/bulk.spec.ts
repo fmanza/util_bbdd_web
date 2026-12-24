@@ -39,20 +39,25 @@ async function previewLoad(page: Page, projectUrl: string, file: string, operati
   await page.getByRole('combobox', { name: 'Tabla destino' }).click();
   await page.getByRole('option', { name: 'clientes', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Columna de la tabla para «id»' })).toHaveValue('id');
+  if (operation === 'Insertar') {
+    await expectScrolls(page, 'Columnas');
+  }
   await page.getByRole('button', { name: 'Vista previa' }).click();
   await waitStatus(page, 'Correcta', `${projectUrl}?tab=bulk`);
   await expect(page.getByRole('heading', { name: 'Vista previa de la carga' })).toBeVisible();
   return page.url();
 }
 
-/** En móvil, «Primeras filas» se desplaza con el teclado dentro de la tarjeta, sin cortarse ni ensanchar la página. */
-async function expectSampleScrolls(page: Page) {
-  const region = page.getByRole('region', { name: 'Primeras filas', exact: true });
+/** En móvil, la tabla `name` se desplaza con el teclado dentro de la tarjeta, sin cortarse ni ensanchar la página. */
+async function expectScrolls(page: Page, name: string) {
+  const region = page.getByRole('region', { name, exact: true });
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 });
     await expect.poll(() => region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
-    const card = page.locator('section').filter({ has: region });
-    await expect.poll(() => card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    // El área entera queda dentro de la pantalla: ninguna tarjeta la recorta.
+    await expect
+      .poll(() => region.evaluate((el) => el.getBoundingClientRect().right))
+      .toBeLessThanOrEqual(width);
     await expect.poll(() => page.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     await region.evaluate((el) => el.scrollTo({ left: 0 }));
     await region.focus();
@@ -123,7 +128,7 @@ test('sube un CSV, lo inserta y borra las mismas filas con confirmación', async
   // Insertar: la vista previa genera el SQL sin tocar el destino.
   const insert = await previewLoad(page, projectUrl, file, 'Insertar');
   await expect(page.locator('.ubw-sql').first()).toContainText(/INSERT INTO/);
-  await expectSampleScrolls(page);
+  await expectScrolls(page, 'Primeras filas');
   await apply(page, insert, /Insertar en «destino»/, null);
   await expect(page.getByRole('heading', { name: 'Resultado de la carga' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Relanzar' })).toHaveCount(0);

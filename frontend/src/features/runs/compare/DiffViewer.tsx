@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { ScrollTable } from '../../../components/ScrollTable';
 import { SHORT_LIST } from '../../../components/tableState';
 import { ResultSection } from '../results/ResultSection';
 import { NO_CLIP_BADGE } from '../results/badges';
@@ -38,10 +39,10 @@ export function StatusBadge({ status }: { status: DiffStatus }) {
   );
 }
 
-function Rows({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
+function Rows({ table, headers, rows }: { table: string; headers: string[]; rows: ReactNode[][] }) {
   if (rows.length === 0) return null;
   return (
-    <Table striped withTableBorder>
+    <ScrollTable striped withTableBorder label={`${headers[0]}: ${table}`}>
       <Table.Thead>
         <Table.Tr>
           {headers.map((header) => (
@@ -58,7 +59,7 @@ function Rows({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
           </Table.Tr>
         ))}
       </Table.Tbody>
-    </Table>
+    </ScrollTable>
   );
 }
 
@@ -143,6 +144,7 @@ function TableDetail({ table }: { table: TableDiff }) {
   return (
     <Stack>
       <Rows
+        table={table.table_name}
         headers={[t('diff.column'), t('diff.attribute'), source, target]}
         rows={(table.column_diffs ?? []).map((c) => [
           c.column_name,
@@ -152,6 +154,7 @@ function TableDetail({ table }: { table: TableDiff }) {
         ])}
       />
       <Rows
+        table={table.table_name}
         headers={[t('diff.index'), t('diff.state'), source, target]}
         rows={(table.index_diffs ?? []).map((i) => [
           i.index_name,
@@ -161,6 +164,7 @@ function TableDetail({ table }: { table: TableDiff }) {
         ])}
       />
       <Rows
+        table={table.table_name}
         headers={[t('diff.foreignKey'), t('diff.state'), source, target]}
         rows={(table.fk_diffs ?? []).map((fk) => [
           fk.fk_name,
@@ -172,6 +176,7 @@ function TableDetail({ table }: { table: TableDiff }) {
         ])}
       />
       <Rows
+        table={table.table_name}
         headers={[t('diff.constraint'), t('diff.state'), source, target]}
         rows={(table.constraint_diffs ?? []).map((c) => [
           c.constraint_type === 'PRIMARY KEY' ? c.constraint_type : c.constraint_name || t('diff.unnamed'),
@@ -181,6 +186,7 @@ function TableDetail({ table }: { table: TableDiff }) {
         ])}
       />
       <Rows
+        table={table.table_name}
         headers={[t('diff.comment'), source, target]}
         rows={(table.comment_diffs ?? []).map((c) => [
           c.column_name ?? t('diff.tableComment'),

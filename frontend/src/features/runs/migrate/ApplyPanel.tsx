@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { ScrollTable } from '../../../components/ScrollTable';
 import { formatDateTime } from '../../../components/format';
 import { can, useMe } from '../../auth/useAuth';
 import { useProjectConnections } from '../../projects/useProjects';
@@ -156,7 +157,7 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
         </Stack>
       )}
       {(applications.data ?? []).length > 0 && (
-        <Table striped withTableBorder aria-label={t('migrate.apply.history')}>
+        <ScrollTable striped withTableBorder label={t('migrate.apply.history')}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>{t('migrate.apply.mode')}</Table.Th>
@@ -181,7 +182,7 @@ export function ApplyPanel({ run, plan }: { run: RunDetail; plan: MigrationPlan 
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </ScrollTable>
       )}
     </Stack>
   );

@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { ScrollTable } from '../../components/ScrollTable';
 import { useSchemas, useSchemaTree, useTable } from '../explorer/useExplorer';
 import { type Project, useProjectConnections } from '../projects/useProjects';
 import { useLaunchRun } from '../runs/useRuns';
@@ -299,7 +300,7 @@ export function BulkTab({ project }: { project: Project }) {
                 {tableColumns.length ? t('bulk.form.mappingHint') : t('bulk.form.mappingFree')}
                 {operation === 'insert' && ` ${t('bulk.form.pkHint')}`}
               </Text>
-              <Table withTableBorder aria-label={t('bulk.form.mapping')}>
+              <ScrollTable withTableBorder label={t('bulk.form.mapping')}>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>{t('bulk.form.fileColumn')}</Table.Th>
@@ -339,7 +340,7 @@ export function BulkTab({ project }: { project: Project }) {
                     </Table.Tr>
                   ))}
                 </Table.Tbody>
-              </Table>
+              </ScrollTable>
               {operation === 'insert' && !options.excludePk && loadedAutoPk.length > 0 && (
                 <Alert color="yellow" title={t('bulk.form.autoPkLoadedTitle')}>
                   {t('bulk.form.autoPkLoaded', { columns: loadedAutoPk.join(', ') })}

@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { ScrollTable } from '../../components/ScrollTable';
 import { DriverBadges } from './DriverBadges';
 import { YesNo } from './EnginesPage';
 import { type Engine, useEngine } from './useEngines';
@@ -67,7 +68,7 @@ export function EngineDetailPage() {
         </Group>
         <Text>{engine.description}</Text>
         <Card withBorder>
-          <Table>
+          <ScrollTable label={engine.name}>
             <Table.Tbody>
               <Table.Tr>
                 <Table.Th>{t('engines.versions')}</Table.Th>
@@ -102,7 +103,7 @@ export function EngineDetailPage() {
                 </Table.Tr>
               )}
             </Table.Tbody>
-          </Table>
+          </ScrollTable>
         </Card>
         <Stack gap="xs">
           <Title order={3}>{t('engines.operations')}</Title>
