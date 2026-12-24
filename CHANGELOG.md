@@ -3,6 +3,14 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+### Fixed
+
+- **Móvil**: más tablas se desplazan dentro de su tarjeta, también con el teclado, en vez de perder columnas: el detalle de
+  la comparación, la ficha del motor y la de la conexión, los ficheros y las columnas de la carga masiva, su resultado, y
+  los historiales de la migración y del volcado.
+
 ## [3.18.1] - 2026-12-24
 
 ### Changed
