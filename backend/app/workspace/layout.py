@@ -92,13 +92,25 @@ def run_relative_path(owner_id: int, project_id: int, created_at: datetime, oper
     return f"users/{int(owner_id)}/projects/{int(project_id)}/runs/{name}"
 
 
+def _without_extended_prefix(path: Path) -> Path:
+    r"""Quita el prefijo de ruta extendida de Windows (``\\?\C:\x`` → ``C:\x``; ``\\?\UNC\srv\x`` → ``\\srv\x``).
+
+    ``resolve()`` lo deja puesto si otro proceso crea la carpeta padre mientras resuelve una ruta que aún no existe
+    (dos jobs a la vez en un proyecto nuevo), y entonces la ruta no parecería estar dentro del workspace.
+    """
+    text = str(path)
+    if text.startswith("\\\\?\\UNC\\"):
+        return Path("\\\\" + text[8:])
+    return Path(text[4:]) if text.startswith("\\\\?\\") else path
+
+
 def safe_path(root: Path, relative: str) -> Path:
     """``root / relative`` resuelto, o error si sale de ``root`` (``..``, rutas absolutas, enlaces).
 
     Raises:
         UnsafePathError: La ruta no queda dentro de ``root``.
     """
-    base = root.resolve()
+    base = _without_extended_prefix(root.resolve())
     # Las rutas del workspace son siempre POSIX relativas: se rechazan también ``\`` y letras de unidad para que el
     # resultado no dependa del sistema operativo.
     if (
@@ -110,7 +122,7 @@ def safe_path(root: Path, relative: str) -> Path:
         or Path(relative).is_absolute()
     ):
         raise UnsafePathError(relative)
-    candidate = (base / relative).resolve()
+    candidate = _without_extended_prefix((base / relative).resolve())
     if candidate == base or not candidate.is_relative_to(base):
         raise UnsafePathError(relative)
     return candidate
