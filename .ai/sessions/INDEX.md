@@ -84,4 +84,4 @@
 | [2026-12-23-listados](2026-12-23-listados/TRACEABILITY.md) | new_feature | Listados con búsqueda, letras y páginas (L1 a L8); → 3.16.0 |
 | [2026-12-23-excel-3-17-0](2026-12-23-excel-3-17-0/TRACEABILITY.md) | new_feature | Excel de la migración y de la vista previa del volcado (util_bbdd 10.0.0) → 3.17.0 |
 | [2026-12-24-avisos-en-idioma](2026-12-24-avisos-en-idioma/TRACEABILITY.md) | new_feature | Avisos de la migración y del volcado en el idioma de la interfaz → 3.18.0 |
-| [2026-12-24-plan-resto-pendientes](2026-12-24-plan-resto-pendientes/TRACEABILITY.md) | hotfix | `safe_path` en Windows, «Primeras filas» en móvil y tres pendientes de util_bbdd → 3.18.1 (librería 10.0.2) |
+| [2026-12-24-plan-resto-pendientes](2026-12-24-plan-resto-pendientes/TRACEABILITY.md) | hotfix | `safe_path` en Windows, «Primeras filas» en móvil y tres pendientes de util_bbdd → 3.18.1 y 3.18.2 (librería 10.0.2) |
