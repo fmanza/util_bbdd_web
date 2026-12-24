@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import io
 import json
+import sys
 import threading
 import zipfile
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 from util_bbdd.audit import AuditEvent, AuditSink
@@ -18,6 +19,7 @@ from app.domain.runs.operations import get_operation, validate_params
 from app.integrations.util_bbdd.audit_sink import RunAuditSink
 from app.workspace.layout import (
     UnsafePathError,
+    _without_extended_prefix,
     ensure_layout,
     run_relative_path,
     safe_path,
@@ -58,6 +60,39 @@ def test_safe_path_rejects_escapes(tmp_path: Path, relative: str) -> None:
 
 def test_safe_path_accepts_inside(tmp_path: Path) -> None:
     assert safe_path(tmp_path, "outputs/html/a.html") == (tmp_path / "outputs" / "html" / "a.html").resolve()
+
+
+@pytest.mark.parametrize(
+    ("resolved", "expected"),
+    [
+        ("\\\\?\\C:\\ws\\users\\1", "C:\\ws\\users\\1"),
+        ("\\\\?\\UNC\\srv\\ws\\users\\1", "\\\\srv\\ws\\users\\1"),
+        ("C:\\ws\\users\\1", "C:\\ws\\users\\1"),
+    ],
+)
+def test_extended_prefix_is_removed(resolved: str, expected: str) -> None:
+    assert PureWindowsPath(_without_extended_prefix(Path(resolved))) == PureWindowsPath(expected)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="La carrera es de ntpath.realpath (Windows)")
+def test_safe_path_while_another_job_creates_the_parent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Otro job crea ``runs/`` entre las dos consultas de ``realpath``: el código de error cambia y queda el prefijo.
+    import ntpath
+
+    real = ntpath._getfinalpathname  # type: ignore[attr-defined, unused-ignore]
+    parent = tmp_path / "users" / "1" / "projects" / "1" / "runs"
+
+    def racing(path: str) -> str:
+        try:
+            return str(real(path))
+        except OSError:
+            parent.mkdir(parents=True, exist_ok=True)
+            raise
+
+    monkeypatch.setattr(ntpath, "_getfinalpathname", racing)
+
+    assert safe_path(tmp_path, "users/1/projects/1/runs/r1") == parent / "r1"
+    assert parent.is_dir()
 
 
 def _sample_run(directory: Path) -> None:
