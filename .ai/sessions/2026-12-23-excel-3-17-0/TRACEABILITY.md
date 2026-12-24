@@ -53,4 +53,6 @@ Tras unir la 3.16.0 (`origin/develop`, 2026-12-24):
   de los dos lados.
 
 ## Veredicto final
-Veredicto: PENDIENTE
+Veredicto: GO
+Pendientes al cierre:
+- Ninguno. Publicación de la 3.17.0 autorizada el 2026-12-24.
