@@ -16,7 +16,8 @@ export const theme = createTheme({
   defaultRadius: 'md',
   components: {
     // Sin esto, una tabla ancha dentro de un aviso lo ensancha y en móvil se cortan el texto y las páginas.
-    Alert: Alert.extend({ styles: { body: { minWidth: 0 } } }),
+    // Y Mantine recorta lo que no cabe en el mensaje: los nombres largos (tablas, columnas, ficheros) se parten.
+    Alert: Alert.extend({ styles: { body: { minWidth: 0 }, message: { overflowWrap: 'anywhere' } } }),
     InputWrapper: InputWrapper.extend({ defaultProps: { inputWrapperOrder: INPUT_WRAPPER_ORDER } }),
   },
 });

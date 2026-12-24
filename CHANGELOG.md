@@ -10,6 +10,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **Avisos en el idioma de la interfaz**: los del plan de migración y los de la vista previa del volcado, y los motivos de los
   informes de la migración, también en los planes ya hechos. Las vistas previas del volcado anteriores siguen en español.
   El idioma de los Excel se elige aparte.
+- util_bbdd 10.0.1.
+
+### Fixed
+
+- **Carga masiva y volcado en SQL Server**: con *apartar filas*, un texto demasiado largo ya no hace fallar toda la operación:
+  se aparta solo esa fila (util_bbdd 10.0.1).
+
+## [3.17.1] - 2026-12-24
+
+### Fixed
+
+- **Móvil**: los avisos ya no cortan los nombres largos de tablas, columnas y ficheros: se parten en varias líneas. En la
+  vista previa de carga masiva, tampoco se cortan el nombre del fichero ni las columnas que no se cargan.
 
 ## [3.17.0] - 2026-12-24
 
