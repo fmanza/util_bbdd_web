@@ -3,6 +3,13 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.17.1] - 2026-12-24
+
+### Fixed
+
+- **Móvil**: los avisos ya no cortan los nombres largos de tablas, columnas y ficheros: se parten en varias líneas. En la
+  vista previa de carga masiva, tampoco se cortan el nombre del fichero ni las columnas que no se cargan.
+
 ## [3.17.0] - 2026-12-24
 
 ### Added
