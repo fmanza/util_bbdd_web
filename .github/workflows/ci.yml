@@ -123,13 +123,11 @@ jobs:
           python-version: "3.15"
       - name: Python (pip-audit sobre backend/uv.lock)
         working-directory: backend
-        # Excepciones, con su motivo y fecha de revisión en la guía:
-        #   PYSEC-2026-217 (CVE-2026-44172, mariadb): sin versión corregida; revisar 2027-02-26.
+        # Sin excepciones desde el 2026-12-24 (cómo añadirlas, en la guía).
         run: |
           uv export --frozen --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
           uvx --from pip-audit==2.10.1 pip-audit --disable-pip --no-deps --progress-spinner off \
-            -r "$RUNNER_TEMP/requirements.txt" \
-            --ignore-vuln PYSEC-2026-217
+            -r "$RUNNER_TEMP/requirements.txt"
       - uses: actions/setup-node@v7
         with:
           node-version: "26.15.0"

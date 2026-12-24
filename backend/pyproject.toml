@@ -54,9 +54,8 @@ docs = [
 
 [tool.uv]
 package = false
-# Cadena de suministro: solo versiones publicadas antes de esta fecha (≥ 2 semanas). Se adelanta a mano al actualizar.
-# Excepción única del 2026-12-10 (decisión del responsable): corte = día de la actualización a las últimas versiones,
-# sin los 14 días. En la próxima actualización vuelve a aplicarse la regla (corte = hoy menos 14 días).
+# Cadena de suministro: solo versiones publicadas antes de esta fecha (≥ 2 semanas). Se adelanta a mano al actualizar:
+# corte = hoy menos 14 días. Última actualización: 2026-12-24.
 exclude-newer = "2026-12-10T23:59:59Z"
 
 [tool.uv.sources]

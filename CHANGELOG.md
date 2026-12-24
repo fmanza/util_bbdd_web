@@ -5,12 +5,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencias al día con el corte 2026-12-10 (la regla de las dos semanas, sin excepción): FastAPI 0.167, sqlglot 30.40,
+  idna 3.22 y ruff 0.17.7 en el backend; 77 paquetes transitivos de npm, entre ellos `d3` y `cytoscape` (diagramas).
+
 ### Fixed
 
 - **Móvil**: en la vista previa de carga masiva, la tabla «Primeras filas» se desplaza dentro de la tarjeta, también con el
   teclado. Antes se perdían las columnas que no cabían.
 - **Windows sin Docker**: dos ejecuciones simultáneas en un proyecto nuevo ya no fallan con `worker_crash`. La comprobación
   de rutas rechazaba una ruta correcta si otra ejecución creaba la carpeta a la vez.
+
+### Security
+
+- `semver` 6.3.2 (solo desarrollo) por GHSA-rfgr-cjwv-66j6.
+- CI: `pip-audit` sin excepciones. La de `mariadb` 1.1.15 ya no hace falta; el riesgo sigue documentado en `ASVS_L2.md`.
 
 ## [3.18.0] - 2026-12-24
 
