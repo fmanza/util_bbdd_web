@@ -64,7 +64,7 @@ src/
   help/       # ayuda de la aplicación: panel (F1), centro de ayuda y primeros pasos; pages.ts carga
               # docs/help/{es,en}/*.md con import.meta.glob, cada página en su propio chunk
   i18n/       # es/ y en/, cada uno con core.json (inicial) y features.json (con la primera ruta lazy)
-  components/ # UI compartida (DataTable, ResultTable, ErrorAlert, NoPermission, estado de listas, formato de fechas)
+  components/ # UI compartida (DataTable, NameList y letras, ErrorAlert, NoPermission, estado de listas, formato de fechas)
   test/       # setup de Vitest, render y stub de la API por ruta
 public/
   color-scheme.js  # script clásico del <head>: pinta el primer fotograma con el último tema (sin destello)

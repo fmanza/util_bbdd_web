@@ -82,5 +82,5 @@ applied, a badge if it has warnings and **Download ZIP** (and the direct downloa
 unfolded:
 
 - **HTML**: the site inside the page; **Open in a new tab** to see it in full.
-- **Markdown**: a viewer with a page tree, search and letter indexes; links between pages work.
+- **Markdown**: a viewer with a page tree, search, first letter and pages; links between pages work.
 - **Word** and **Excel**: their files to download.

@@ -30,6 +30,8 @@ DATABASES=(
   "e2e-volcado-origen.db:volcado.sql"
   "e2e-volcado-destino.db:volcado_vacio.sql"
   "e2e-carga.db:volcado_vacio.sql"
+  "e2e-muchas.db:muchas.sql"
+  "e2e-muchas-destino.db:muchas_destino.sql"
 )
 for entry in "${DATABASES[@]}"; do
   name=${entry%%:*}

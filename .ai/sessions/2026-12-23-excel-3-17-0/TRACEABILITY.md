@@ -44,5 +44,13 @@ y cabeceras.
   repetirlas: dos por el selector de la prueba nueva y una por el límite de inicios de sesión de la instancia.
 - `zensical build --strict` sin avisos.
 
+Tras unir la 3.16.0 (`origin/develop`, 2026-12-24):
+- Backend: 1444 en verde. Frontend: 584 en verde; también en Linux con el idioma en inglés (582; las otras dos leen un fichero
+  del backend que la imagen no lleva).
+- Motores reales: 44 en verde. E2E: 26 en verde; la de carga y la de documentación agotaron 5 s con el equipo cargado y
+  pasaron al repetirlas.
+- Choques: `INDEX.md`, `CHANGELOG.md`, la ayuda de migración (es/en), `DumpPreviewViewer.tsx` y `UndoView.tsx`. Se conserva lo
+  de los dos lados.
+
 ## Veredicto final
 Veredicto: PENDIENTE

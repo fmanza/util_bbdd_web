@@ -375,6 +375,7 @@ export function TablesBrowser({ plan }: { plan: MigrationPlan }) {
       renderDetail={(x) => <TableDetail table={x} warnings={warnings} />}
       listLabel={t('migrate.tabs.tables')}
       searchLabel={t('migrate.searchTables')}
+      letters
     />
   );
 }

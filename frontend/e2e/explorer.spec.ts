@@ -1,3 +1,4 @@
+import { checkBigLists } from './bigLists';
 import { expect, type Page, test } from './fixtures';
 
 // Requiere el admin E2E (ver login.spec.ts) y una BD SQLite de ejemplo en el contenedor:
@@ -22,7 +23,7 @@ async function login(page: Page) {
 }
 
 test('explorar una BD SQLite, queries nombradas y SQL libre de solo lectura', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const stamp = Date.now();
   const connection = `e2e-tienda-${stamp}`;
   const queryName = `e2e_pedidos_${stamp}`;
@@ -40,7 +41,9 @@ test('explorar una BD SQLite, queries nombradas y SQL libre de solo lectura', as
   await page.getByText('pedidos', { exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Columnas (3)' })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('tab', { name: /Relaciones/ }).click();
-  await expect(page.getByRole('button', { name: 'clientes' })).toBeVisible();
+  await expect(
+    page.getByRole('tabpanel', { name: /Relaciones/ }).getByRole('button', { name: 'clientes' }),
+  ).toBeVisible();
   await page.getByRole('tab', { name: 'DDL' }).click();
   // DDL resaltado (1.17.0): el texto queda repartido en <span class="hljs-…">.
   const ddl = page.locator('.ubw-sql');
@@ -100,4 +103,6 @@ test('explorar una BD SQLite, queries nombradas y SQL libre de solo lectura', as
   await page.getByRole('button', { name: 'Borrar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
   await expect(page.getByRole('heading', { name: 'Conexiones' })).toBeVisible();
+
+  await test.step('listados con 60 tablas', () => checkBigLists(page));
 });

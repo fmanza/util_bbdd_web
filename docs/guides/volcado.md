@@ -48,7 +48,7 @@ como texto ISO se cargan como fechas.
 
 Desde la 3.17.0 (util_bbdd 10.0.0), **Vista previa (Excel)** descarga `vista_previa_volcado.xlsx`, con cuatro hojas:
 resumen, orden de carga, avisos y columnas sin correspondencia. La hoja de avisos los lleva **todos**, también los que la
-pantalla resume o enseña de otra forma. No lleva datos de las filas. Si no se puede escribir, la vista previa vale igual y
+pantalla enseña aparte. No lleva datos de las filas. Si no se puede escribir, la vista previa vale igual y
 la pantalla lo dice.
 
 ### Lectura consistente

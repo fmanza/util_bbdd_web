@@ -49,6 +49,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // Con todos los núcleos ocupados, los formularios de lanzar rozan los 5 s por defecto (aislados, 1 s).
+    testTimeout: 15_000,
     css: false,
     coverage: {
       provider: 'v8',

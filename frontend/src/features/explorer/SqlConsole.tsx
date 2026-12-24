@@ -3,7 +3,7 @@ import { type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
-import { ResultTable } from '../../components/ResultTable';
+import { ResultTable } from './ResultTable';
 import { useRunSql, useSqlCapabilities } from './useExplorer';
 
 /** SQL libre de solo lectura sobre una conexión ``read_only`` del proyecto (permiso ``sql.run`` del rol y editor). */

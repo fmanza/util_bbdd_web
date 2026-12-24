@@ -88,8 +88,9 @@ columna que referencia.
   funciones…) lleva un aviso por tabla con la lista de elementos. Un **índice único parcial** sin equivalente no se
   crea, y un **valor por defecto** sin equivalente se omite.
 - **Avisos**: tabla con búsqueda, filtros por severidad y categoría y **CSV**.
-- **Tablas**: lista con búsqueda; al elegir una, el tipo de cada columna en origen y destino y sus avisos.
-- **Tipos elegibles** (si los hay): las columnas que admiten otro tipo destino y su selector, para replanificar.
+- **Tablas**: lista con búsqueda y letra inicial; al elegir una, el tipo de cada columna en origen y destino y sus avisos.
+- **Tipos elegibles** (si los hay): las columnas que admiten otro tipo destino y su selector, para replanificar. Lo
+  elegido se conserva al buscar o pasar de página.
 - **Script**: el script completo, que también se descarga con **Descargar script SQL**.
 
 **Plan (Excel)**, en la cabecera, descarga el plan en un libro con filtros: resumen, tablas, columnas, avisos, vistas y
@@ -117,6 +118,8 @@ El modo seco también dice:
   `pendientes.sql`, para lanzarlo cuando existan;
 - qué claves e índices de texto no caben con ese charset.
 
+Con más de 10 elementos, cada lista del informe tiene búsqueda, orden, páginas y **CSV**.
+
 **Comprobación (Excel)** descarga lo que encontró el modo seco, y **Resultado (Excel)**, lo que pasó al aplicar. Los dos
 salen también si la ejecución falla o se cancela, siempre que haya algo que contar.
 
@@ -133,6 +136,7 @@ Las sentencias se aplican una a una y no es atómico. Se elige al aplicar:
 | **Parar** | Se detiene en el primer fallo. Lo anterior queda |
 
 El informe lista cada fallo con su causa. **Consecuencia de la N** marca los que vienen de otro: arregla primero ese.
+La tabla corta las sentencias largas; el **CSV** las lleva enteras.
 
 <a id="borrar"></a>
 

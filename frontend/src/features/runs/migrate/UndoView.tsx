@@ -95,7 +95,7 @@ export function UndoReportView({ run }: { run: RunDetail }) {
             <Text size="sm">{t('migrate.report.target', { target: report.data.confirm_text })}</Text>
           )}
           <ExcelMissing excel={report.data.excel} />
-          <UndoObjects report={report.data} />
+          <UndoObjects report={report.data} runId={run.id} />
           {ready && report.data.undone.length === 0 && (
             <Text size="sm" c="dimmed">
               {t('migrate.undo.nothing')}

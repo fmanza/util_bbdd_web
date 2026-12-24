@@ -106,6 +106,7 @@ function GraphBrowser({ run }: { run: RunDetail }) {
         }
         listLabel={t('runs.outputs.graphTables')}
         searchLabel={t('runs.outputs.graphSearch')}
+        letters
         renderDetail={(g) => (
           <Stack gap="md">
             <Group justify="space-between">

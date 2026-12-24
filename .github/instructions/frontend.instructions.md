@@ -30,8 +30,8 @@ applyTo: "frontend/**/*.{ts,tsx}"
   fichero principal de la operación, botón primario de su cabecera (`DownloadButton primary`), y ZIP por tipo; todo
   código o fichero de texto con `CodeView`/`HighlightedCode` (SQL o JSON, «Copiar», sin `Code block` suelto); lo que se
   ve en una sección sale de Artefactos por `promotedArtifacts.ts`, con su mensaje; estados y badges con `nowrap` y `NO_CLIP_BADGE`
-  (`results/badges.ts`), sin recortar; pares clave-valor en `autoGrid` de varias columnas. Listas grandes: `DataTable` (modo cliente) o
-  `MasterDetail`, con contadores que filtran (`Stat` con `onClick`) y «Con incidencias» por defecto por encima de 50;
+  (`results/badges.ts`), sin recortar; pares clave-valor en `autoGrid` de varias columnas. Listas grandes (en toda la aplicación): `DataTable` (modo cliente),
+  `MasterDetail` o `components/NameList` (nombres, con letras y páginas), nunca un «y N más» sin forma de ver el resto; con contadores que filtran (`Stat` con `onClick`) y «Con incidencias» por defecto por encima de 50;
   informes con `CsvButtons` (`results/csv.ts`: BOM, separador por idioma, fórmulas neutralizadas); imágenes con
   `ImageViewer`; elementos de lista clicables como `<button>` (un `NavLink` sin `href` no recibe el foco). Lo comprueba `features/runs/results/resultRule.test.ts`.
 - **Ayuda de la aplicación** (regla del proyecto, ADR-016 regla 10): cada ruta del menú, operación y tarjeta de

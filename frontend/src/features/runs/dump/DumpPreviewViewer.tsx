@@ -8,18 +8,22 @@ import {
   List,
   Loader,
   Modal,
+  NativeSelect,
   Stack,
   Table,
   Text,
   TextInput,
   Title,
 } from '@mantine/core';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
+import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
 import { formatDateTime } from '../../../components/format';
+import { type Column, SHORT_LIST } from '../../../components/tableState';
 import { can, useMe } from '../../auth/useAuth';
 import { useProjectConnections } from '../../projects/useProjects';
 import { RunStatusBadge } from '../RunStatusBadge';
@@ -35,6 +39,9 @@ import {
   useDumpPreview,
   usePreviewDumps,
 } from './useDump';
+import { NO_CLIP_BADGE } from '../results/badges';
+import type { CsvCell } from '../results/csv';
+import { CsvButtons } from '../results/CsvButtons';
 import { ExcelBook, ExcelMissing } from '../results/ExcelBook';
 import { ResultSection } from '../results/ResultSection';
 import { operationTopic } from '../../../help/helpMap';
@@ -77,8 +84,8 @@ function Warnings({ preview }: { preview: DumpPreview }) {
   );
 }
 
-/** Como mucho estos avisos del plan en la lista; el resto se cuenta (ADR-016). */
-const PLAN_WARNINGS_SHOWN = 10;
+type PlanWarning = NonNullable<DumpPreview['warnings']>[number];
+
 /** Con vaciado: tablas hijas por FK que no entran en el volcado. */
 const OUTSIDE_CHILDREN = 'TRUNCATE_OUTSIDE_CHILDREN';
 /** Límites de la lectura consistente en este origen (util_bbdd 9.10.0). */
@@ -92,34 +99,115 @@ const CONSISTENT_READ = 'CONSISTENT_READ_';
 function PlanWarnings({
   warnings,
   title,
+  file,
   color = 'yellow',
 }: {
-  warnings: NonNullable<DumpPreview['warnings']>;
+  warnings: PlanWarning[];
   title: string;
+  /** Nombre del CSV, sin extensión. */
+  file: string;
   color?: string;
 }) {
-  const { t } = useTranslation();
   if (warnings.length === 0) return null;
-  const rest = warnings.length - PLAN_WARNINGS_SHOWN;
   return (
     <Alert color={color} title={title}>
-      <List size="sm">
-        {warnings.slice(0, PLAN_WARNINGS_SHOWN).map((warning, index) => (
-          <List.Item key={`${warning.code}-${warning.table ?? ''}-${index}`}>
-            <Badge size="xs" variant="light" mr="xs">
-              {t(`dump.planWarnings.codes.${warning.code}`, { defaultValue: warning.code })}
-            </Badge>
-            {warning.table ? `${warning.table}: ` : ''}
-            {warning.message}
-          </List.Item>
-        ))}
-      </List>
-      {rest > 0 && (
-        <Text size="sm" mt="xs">
-          {t('dump.planWarnings.more', { count: rest })}
-        </Text>
+      {warnings.length > SHORT_LIST ? (
+        <WarningsTable warnings={warnings} title={title} file={file} />
+      ) : (
+        <List size="sm">
+          {warnings.map((warning, index) => (
+            <List.Item key={`${warning.code}-${warning.table ?? ''}-${index}`}>
+              <WarningCode code={warning.code} mr="xs" />
+              {warning.table ? `${warning.table}: ` : ''}
+              {warning.message}
+            </List.Item>
+          ))}
+        </List>
       )}
     </Alert>
+  );
+}
+
+const codeLabel = (code: string, t: TFunction) =>
+  t(`dump.planWarnings.codes.${code}`, { defaultValue: code });
+
+function WarningCode({ code, mr }: { code: string; mr?: string }) {
+  const { t } = useTranslation();
+  return (
+    <Badge size="xs" variant="light" {...NO_CLIP_BADGE} {...(mr ? { mr } : {})}>
+      {codeLabel(code, t)}
+    </Badge>
+  );
+}
+
+/** Muchos avisos (uno o más por tabla): búsqueda, filtro por tipo de aviso, páginas y CSV (ADR-016, regla 2). */
+function WarningsTable({ warnings, title, file }: { warnings: PlanWarning[]; title: string; file: string }) {
+  const { t } = useTranslation();
+  const [code, setCode] = useState('');
+  const all = warnings.map((warning, index) => ({ ...warning, index }));
+  const rows = code ? all.filter((w) => w.code === code) : all;
+  const codes = [...new Set(warnings.map((w) => w.code))];
+  const headers = [t('dump.planWarnings.kind'), t('dump.preview.table'), t('dump.planWarnings.message')];
+  const csvRow = (w: PlanWarning): CsvCell[] => [codeLabel(w.code, t), w.table, w.message];
+  const columns: Column<(typeof all)[number]>[] = [
+    {
+      key: 'code',
+      header: headers[0] ?? '',
+      nowrap: true,
+      sortable: true,
+      value: (w) => codeLabel(w.code, t),
+      cell: (w) => <WarningCode code={w.code} />,
+    },
+    {
+      key: 'table',
+      header: headers[1] ?? '',
+      sortable: true,
+      searchable: true,
+      value: (w) => w.table,
+      cell: (w) => w.table,
+    },
+    {
+      key: 'message',
+      header: headers[2] ?? '',
+      searchable: true,
+      value: (w) => w.message,
+      cell: (w) => w.message,
+    },
+  ];
+  return (
+    <DataTable
+      mode="client"
+      rows={rows}
+      rowKey={(w) => w.index}
+      columns={columns}
+      label={title}
+      searchLabel={t('dump.planWarnings.search')}
+      empty={t('table.noMatches')}
+      toolbar={
+        <>
+          {codes.length > 1 && (
+            <NativeSelect
+              label={t('dump.planWarnings.kind')}
+              value={code}
+              onChange={(event) => setCode(event.currentTarget.value)}
+              data={[
+                { value: '', label: t('dump.planWarnings.allKinds', { count: warnings.length }) },
+                ...codes.map((value) => ({
+                  value,
+                  label: `${codeLabel(value, t)} (${warnings.filter((w) => w.code === value).length})`,
+                })),
+              ]}
+            />
+          )}
+          <CsvButtons
+            headers={headers}
+            filtered={rows.map(csvRow)}
+            all={warnings.map(csvRow)}
+            filename={file}
+          />
+        </>
+      }
+    />
   );
 }
 
@@ -340,17 +428,20 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
           <PlanWarnings
             warnings={(data.warnings ?? []).filter((w) => w.code === OUTSIDE_CHILDREN)}
             title={t('dump.planWarnings.outsideChildren')}
+            file={`volcado_tablas_fuera_${run.id}`}
             color="orange"
           />
           <PlanWarnings
             warnings={(data.warnings ?? []).filter((w) => w.code.startsWith(CONSISTENT_READ))}
             title={t('dump.planWarnings.consistentRead')}
+            file={`volcado_lectura_consistente_${run.id}`}
           />
           <PlanWarnings
             warnings={(data.warnings ?? []).filter(
               (w) => w.code !== OUTSIDE_CHILDREN && !w.code.startsWith(CONSISTENT_READ),
             )}
             title={t('dump.planWarnings.title')}
+            file={`volcado_avisos_${run.id}`}
           />
           <PreviewTables preview={data} runId={run.id} />
           <DumpApplyPanel run={run} preview={data} />

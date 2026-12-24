@@ -38,10 +38,11 @@ informes (español o inglés); en el script SQL solo cambia el de los comentario
 
 **Diferencias de esquema**: contadores de tablas *solo en origen* (faltan en el destino), *solo en destino* (sobran)
 y *modificadas*; al pulsar uno se filtran las tres pestañas. En **Tablas**, **Vistas** y **Rutinas**, la lista (con
-búsqueda) y el detalle del objeto elegido: columnas, índices, claves y comentarios distintos, o la definición de una
+búsqueda y, con más de 40 nombres, letra inicial) y el detalle del objeto elegido: columnas, índices, claves y comentarios distintos, o la definición de una
 vista o rutina lado a lado con las líneas distintas resaltadas.
 
 **Elementos sin comparar**: lo que no se ha podido comparar y por qué. «Sin diferencias» no lo incluye.
 
 **Informes de la comparación**: las descargas en la cabecera y el informe HTML dentro de la página. **Comparar con
-otra ejecución** enseña qué diferencias siguen, aparecen o desaparecen entre dos comparaciones.
+otra ejecución** enseña en una tabla qué diferencias son nuevas, están resueltas o siguen entre dos comparaciones: los
+contadores la filtran, y se puede buscar, ordenar y descargar en CSV.

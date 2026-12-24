@@ -1,4 +1,4 @@
-import { InputWrapper, createTheme } from '@mantine/core';
+import { Alert, InputWrapper, createTheme } from '@mantine/core';
 
 /**
  * Regla de formularios del proyecto: la ayuda (`description`) va debajo del campo, para que en filas de varias
@@ -15,6 +15,8 @@ export const theme = createTheme({
   primaryColor: 'blue',
   defaultRadius: 'md',
   components: {
+    // Sin esto, una tabla ancha dentro de un aviso lo ensancha y en móvil se cortan el texto y las páginas.
+    Alert: Alert.extend({ styles: { body: { minWidth: 0 } } }),
     InputWrapper: InputWrapper.extend({ defaultProps: { inputWrapperOrder: INPUT_WRAPPER_ORDER } }),
   },
 });

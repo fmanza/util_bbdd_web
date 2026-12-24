@@ -88,8 +88,9 @@ type of the column it references.
   warning per table with the list of elements. A **unique partial index** with no equivalent is not created, and a
   **default value** with no equivalent is omitted.
 - **Warnings**: table with search, filters by severity and category, and **CSV**.
-- **Tables**: list with search; choosing one shows each column's type in source and target and its warnings.
-- **Selectable types** (if any): the columns that accept another target type and their selector, to replan.
+- **Tables**: list with search and first letter; choosing one shows each column's type in source and target and its warnings.
+- **Selectable types** (if any): the columns that accept another target type and their selector, to replan. Your
+  choices are kept when you search or change page.
 - **Script**: the full script, also downloadable with **Download SQL script**.
 
 **Plan (Excel)**, in the header, downloads the plan as a workbook with filters: summary, tables, columns, warnings, views
@@ -117,6 +118,8 @@ The dry run also says:
   their SQL in `pendientes.sql`, to run it once they exist;
 - which text keys and indexes do not fit with that charset.
 
+With more than 10 items, each list in the report has search, sorting, pages and **CSV**.
+
 **Check (Excel)** downloads what the dry run found, and **Result (Excel)**, what happened when applying. Both are also
 available if the run fails or is cancelled, as long as there is something to tell.
 
@@ -133,7 +136,7 @@ Statements are applied one by one and it is not atomic. You choose when applying
 | **Stop** | Stops at the first failure. What came before stays |
 
 The report lists each failure with its cause. **Consequence of N** marks those that come from another one: fix that one
-first.
+first. The table cuts long statements; the **CSV** has them in full.
 
 <a id="borrar"></a>
 

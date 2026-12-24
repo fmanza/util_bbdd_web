@@ -14,7 +14,9 @@ import {
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { SHORT_LIST } from '../../../components/tableState';
 import { ResultSection } from '../results/ResultSection';
 import { NO_CLIP_BADGE } from '../results/badges';
 import { MasterDetail } from '../results/MasterDetail';
@@ -79,21 +81,55 @@ const NOT_COMPARED = [
 function NotCompared({ items }: { items: NonNullable<SchemaDiff['not_compared']> }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
+  const rows = items.map((item, index) => ({
+    index,
+    object: item.object_name,
+    reason: t(`diff.notCompared.codes.${NOT_COMPARED.includes(item.code) ? item.code : 'unknown'}`, {
+      code: item.code,
+      object: item.object_name,
+      detail: item.detail,
+      interpolation: { escapeValue: false },
+    }),
+  }));
+  const label = t('diff.notCompared.title', { count: items.length });
   return (
-    <Alert color="yellow" title={t('diff.notCompared.title', { count: items.length })}>
+    <Alert color="yellow" title={label}>
       <Text size="sm">{t('diff.notCompared.intro')}</Text>
-      <List size="sm" mah={240} style={{ overflowY: 'auto' }}>
-        {items.map((item, index) => (
-          <List.Item key={index}>
-            {t(`diff.notCompared.codes.${NOT_COMPARED.includes(item.code) ? item.code : 'unknown'}`, {
-              code: item.code,
-              object: item.object_name,
-              detail: item.detail,
-              interpolation: { escapeValue: false },
-            })}
-          </List.Item>
-        ))}
-      </List>
+      {rows.length > SHORT_LIST ? (
+        <DataTable
+          mode="client"
+          rows={rows}
+          rowKey={(row) => row.index}
+          columns={[
+            {
+              key: 'object',
+              header: t('diff.evolution.object'),
+              rowHeader: true,
+              sortable: true,
+              searchable: true,
+              value: (row) => row.object,
+              cell: (row) => row.object,
+            },
+            {
+              key: 'reason',
+              header: t('diff.notCompared.reason'),
+              sortable: true,
+              searchable: true,
+              value: (row) => row.reason,
+              cell: (row) => row.reason,
+            },
+          ]}
+          label={label}
+          searchLabel={t('diff.notCompared.search')}
+          empty={t('table.noMatches')}
+        />
+      ) : (
+        <List size="sm">
+          {rows.map((row) => (
+            <List.Item key={row.index}>{row.reason}</List.Item>
+          ))}
+        </List>
+      )}
     </Alert>
   );
 }
@@ -191,6 +227,7 @@ function EntryList({ entries, status, label }: { entries: Entry[]; status: Statu
       )}
       listLabel={label}
       searchLabel={t('diff.filter')}
+      letters
     />
   );
 }

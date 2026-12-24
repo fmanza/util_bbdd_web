@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { indexLetter } from '../../../components/letters';
 import type { Artifact } from '../useRuns';
 import { FRAME_PALETTES } from './frameTheme';
 import {
@@ -15,7 +16,6 @@ import {
   DOCS_ROOT,
   MAX_HREF,
   buildPages,
-  initialOf,
   objectName,
   pagesFromIndex,
   parseLocation,
@@ -67,10 +67,11 @@ describe('buildPages', () => {
 
   it('agrupa por letra inicial', () => {
     const pages = buildPages(ARTIFACTS);
-    expect(pages.filter((p) => p.section === 'tables' && p.role === 'object').map(initialOf)).toEqual([
-      'C',
-      'P',
-    ]);
+    expect(
+      pages
+        .filter((p) => p.section === 'tables' && p.role === 'object')
+        .map((p) => indexLetter(objectName(p))),
+    ).toEqual(['c', 'p']);
   });
 });
 
@@ -120,10 +121,11 @@ describe('pagesFromIndex (util_bbdd 5.4.0, G51)', () => {
       'Información de la Base de Datos',
       'Trazabilidad',
     ]);
-    expect(pages.filter((p) => p.role === 'object' && p.section === 'tables').map(initialOf)).toEqual([
-      'P',
-      'C',
-    ]);
+    expect(
+      pages
+        .filter((p) => p.role === 'object' && p.section === 'tables')
+        .map((p) => indexLetter(objectName(p))),
+    ).toEqual(['p', 'c']);
   });
 
   it('descarta entradas cuyo artefacto no cuadra con la ruta o no es una página', () => {

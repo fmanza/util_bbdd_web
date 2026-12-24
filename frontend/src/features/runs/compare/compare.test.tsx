@@ -150,8 +150,14 @@ describe('visor del diff', () => {
     await user.selectOptions(select, OLD_COMPARE_ID);
 
     expect(await screen.findByText('Origen o destino distintos')).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: 'Nuevas' })).toHaveTextContent('clientes.nombre (Nulos)');
-    expect(screen.getByRole('table', { name: 'Resueltas' })).toHaveTextContent('pedidos');
+    const table = screen.getByRole('table', { name: 'Evolución de las diferencias' });
+    expect(within(table).getByRole('row', { name: /^Nueva/ })).toHaveTextContent('clientes.nombre (Nulos)');
+    expect(within(table).getByRole('row', { name: /^Resuelta/ })).toHaveTextContent('pedidos');
+    // Los contadores filtran la tabla y el CSV (ADR-016, regla 2).
+    await user.click(screen.getByRole('button', { name: /^Resueltas/ }));
+    expect(within(table).queryByRole('row', { name: /^Nueva/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'CSV de lo filtrado (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'CSV de todo (2)' })).toBeInTheDocument();
     await waitFor(() => {
       const call = callsTo(fetchMock, 'GET', `/api/v1/runs/${RUN_ID}/diff/evolution`)[0];
       expect(call && new URL(call.url).searchParams.get('baseline')).toBe(OLD_COMPARE_ID);

@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
+import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { SHORT_LIST } from '../../../components/tableState';
 import { can, useMe } from '../../auth/useAuth';
 import { useProjectConnections } from '../../projects/useProjects';
 import { isActive, type RunDetail, useLaunchRun } from '../useRuns';
@@ -49,12 +51,35 @@ export function PendingConstraints({ run }: { run: RunDetail }) {
     <Alert color="red" title={t('dump.restore.title')}>
       <Stack gap="xs">
         <Text size="sm">{t('dump.restore.body', { alias, count: objects.length })}</Text>
-        {objects.length > 0 && (
-          <List size="sm">
-            {objects.map((name) => (
-              <List.Item key={name}>{name}</List.Item>
-            ))}
-          </List>
+        {objects.length > SHORT_LIST ? (
+          <DataTable
+            mode="client"
+            rows={objects}
+            rowKey={(name) => name}
+            columns={[
+              {
+                key: 'name',
+                header: t('dump.restore.object'),
+                rowHeader: true,
+                sortable: true,
+                searchable: true,
+                value: (name) => name,
+                cell: (name) => name,
+              },
+            ]}
+            label={t('dump.restore.title')}
+            searchLabel={t('dump.result.searchConstraint')}
+            empty={t('table.noMatches')}
+            minWidth={320}
+          />
+        ) : (
+          objects.length > 0 && (
+            <List size="sm">
+              {objects.map((name) => (
+                <List.Item key={name}>{name}</List.Item>
+              ))}
+            </List>
+          )
         )}
         {data.restore_run ? (
           <Anchor component={Link} to={`/runs/${data.restore_run}`} size="sm">

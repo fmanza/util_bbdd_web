@@ -1,55 +1,105 @@
-import { Alert, Badge, Group, Loader, NativeSelect, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Badge, Loader, NativeSelect, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
 import { formatDateTime } from '../../../components/format';
-import { type DiffItem, useBaselineCandidates, useDiffEvolution } from './useDiff';
+import type { Column } from '../../../components/tableState';
+import { NO_CLIP_BADGE } from '../results/badges';
+import type { CsvCell } from '../results/csv';
+import { CsvButtons } from '../results/CsvButtons';
+import { StatTiles } from '../results/StatTiles';
+import { type DiffEvolution, type DiffItem, useBaselineCandidates, useDiffEvolution } from './useDiff';
 
-function ItemTable({ title, items, color }: { title: string; items: DiffItem[]; color: string }) {
+type Change = 'new' | 'resolved' | 'persisting';
+interface ChangeRow {
+  change: Change;
+  item: DiffItem;
+}
+const CHANGES: readonly { change: Change; color: string }[] = [
+  { change: 'new', color: 'red' },
+  { change: 'resolved', color: 'green' },
+  { change: 'persisting', color: 'gray' },
+];
+
+/** Diferencias nuevas, resueltas y que siguen en una sola tabla: los contadores filtran (ADR-016, regla 2). */
+function EvolutionTable({ evolution, runId }: { evolution: DiffEvolution; runId: string }) {
   const { t } = useTranslation();
-  return (
-    <Stack gap="xs">
-      <Group gap="xs">
-        <Title order={5}>{title}</Title>
-        <Badge color={color} variant="light">
-          {items.length}
+  const [filter, setFilter] = useState<Change | null>(null);
+  const all = CHANGES.flatMap(({ change }) => evolution[change].map((item): ChangeRow => ({ change, item })));
+  const rows = filter ? all.filter((row) => row.change === filter) : all;
+  const objectName = ({ item }: ChangeRow) =>
+    `${item.table ? `${item.table}.${item.name}` : item.name}${
+      item.attribute && item.kind === 'column' ? ` (${t(`diff.attributes.${item.attribute}`)})` : ''
+    }`;
+  const text = (key: string, header: string, value: (row: ChangeRow) => string | null | undefined) => ({
+    key,
+    header,
+    sortable: true,
+    searchable: true,
+    value,
+    cell: value,
+  });
+  const columns: Column<ChangeRow>[] = [
+    {
+      key: 'change',
+      header: t('diff.evolution.change'),
+      nowrap: true,
+      sortable: true,
+      value: (row) => t(`diff.evolution.${row.change}`),
+      cell: (row) => (
+        <Badge
+          color={CHANGES.find((x) => x.change === row.change)?.color ?? 'gray'}
+          variant="light"
+          {...NO_CLIP_BADGE}
+        >
+          {t(`diff.evolution.${row.change}`)}
         </Badge>
-      </Group>
-      {items.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          {t('diff.evolution.none')}
-        </Text>
-      ) : (
-        <Table striped withTableBorder aria-label={title}>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t('diff.evolution.kind')}</Table.Th>
-              <Table.Th>{t('diff.evolution.object')}</Table.Th>
-              <Table.Th>{t('diff.state')}</Table.Th>
-              <Table.Th>{t('diff.source')}</Table.Th>
-              <Table.Th>{t('diff.target')}</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {items.map((item) => (
-              <Table.Tr key={`${item.kind}|${item.table ?? ''}|${item.name}|${item.attribute ?? ''}`}>
-                <Table.Td>{t(`diff.kinds.${item.kind}`)}</Table.Td>
-                <Table.Td>
-                  {item.table ? `${item.table}.${item.name}` : item.name}
-                  {item.attribute && item.kind === 'column'
-                    ? ` (${t(`diff.attributes.${item.attribute}`)})`
-                    : ''}
-                </Table.Td>
-                <Table.Td>{t(`diff.status.${item.status}`)}</Table.Td>
-                <Table.Td>{item.source}</Table.Td>
-                <Table.Td>{item.target}</Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      )}
-    </Stack>
+      ),
+    },
+    text('kind', t('diff.evolution.kind'), (row) => t(`diff.kinds.${row.item.kind}`)),
+    { ...text('object', t('diff.evolution.object'), objectName), rowHeader: true },
+    text('status', t('diff.state'), (row) => t(`diff.status.${row.item.status}`)),
+    text('source', t('diff.source'), (row) => row.item.source),
+    text('target', t('diff.target'), (row) => row.item.target),
+  ];
+  const csvRow = (row: ChangeRow): CsvCell[] => columns.map((column) => column.value?.(row));
+  return (
+    <>
+      <StatTiles
+        cols={3}
+        tiles={CHANGES.map(({ change, color }) => ({
+          key: change,
+          label: t(`diff.evolution.${change}`),
+          value: evolution[change].length,
+          color: evolution[change].length ? color : undefined,
+          active: filter === change,
+          onClick: () => setFilter(filter === change ? null : change),
+        }))}
+      />
+      <DataTable
+        mode="client"
+        rows={rows}
+        rowKey={({ change, item }) =>
+          `${change}|${item.kind}|${item.table ?? ''}|${item.name}|${item.attribute ?? ''}`
+        }
+        columns={columns}
+        label={t('diff.evolution.table')}
+        searchLabel={t('diff.evolution.search')}
+        empty={t(rows.length === 0 ? 'diff.evolution.none' : 'table.noMatches')}
+        toolbar={
+          all.length > 0 && (
+            <CsvButtons
+              headers={columns.map((column) => column.header)}
+              filtered={rows.map(csvRow)}
+              all={all.map(csvRow)}
+              filename={`evolucion_comparacion_${runId}`}
+            />
+          )
+        }
+      />
+    </>
   );
 }
 
@@ -92,9 +142,7 @@ export function DiffEvolutionPanel({ runId, projectId }: { runId: string; projec
               {t('diff.evolution.different')}
             </Alert>
           )}
-          <ItemTable title={t('diff.evolution.new')} items={evolution.data.new} color="red" />
-          <ItemTable title={t('diff.evolution.resolved')} items={evolution.data.resolved} color="green" />
-          <ItemTable title={t('diff.evolution.persisting')} items={evolution.data.persisting} color="gray" />
+          <EvolutionTable evolution={evolution.data} runId={runId} />
         </Stack>
       )}
     </Stack>

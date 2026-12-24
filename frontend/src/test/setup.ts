@@ -44,8 +44,9 @@ Object.defineProperty(document, 'fonts', {
   value: { addEventListener: vi.fn(), removeEventListener: vi.fn(), ready: Promise.resolve() },
 });
 
-// Con toda la suite en paralelo (Mantine + lazy routes), 1 s de espera por defecto se queda corto en CI.
-configure({ asyncUtilTimeout: 3000 });
+// Con toda la suite en paralelo (Mantine + lazy routes), 1 s de espera por defecto se queda corto; 3 s, también
+// con 32 procesos. Por debajo de `testTimeout` (vite.config.ts), para que el error diga qué no apareció.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();

@@ -3,12 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { isApiError } from '../../../api/client';
+import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { type Column, SHORT_LIST } from '../../../components/tableState';
 import { isActive, type RunDetail } from '../useRuns';
 import { PendingConstraints } from './PendingConstraints';
 import { type DumpResult, useDumpResult } from './useDump';
 import { NO_CLIP_BADGE } from '../results/badges';
 import { DownloadButton } from '../results/DownloadBar';
+import { ExpandableNames } from '../results/ExpandableNames';
 import { isDumpReport } from '../results/promotedArtifacts';
 import { ResultSection } from '../results/ResultSection';
 import { ResultTables } from './DumpTables';
@@ -27,33 +30,79 @@ const STATUS_COLORS: Record<string, string> = {
 
 const statusColor = (status: string): string => STATUS_COLORS[status] ?? 'gray';
 
+type Constraint = NonNullable<DumpResult['constraints']>[number];
+const constraintName = (c: Constraint) => `${c.table}.${c.constraint}`;
+
+function ConstraintStatus({ status }: { status: string }) {
+  const { t } = useTranslation();
+  // Nunca se recorta (ADR-016, regla 6): con errores largos en la columna siguiente se cortaba.
+  return (
+    <Badge color={statusColor(status)} variant="light" {...NO_CLIP_BADGE}>
+      {t(`dump.result.constraintStatus.${status}`)}
+    </Badge>
+  );
+}
+
 function Constraints({ result }: { result: DumpResult }) {
   const { t } = useTranslation();
   const problems = (result.constraints ?? []).filter((c) => c.status !== 'enabled');
   if (problems.length === 0) return null;
+  const columns: Column<Constraint>[] = [
+    {
+      key: 'name',
+      header: t('dump.result.constraint'),
+      rowHeader: true,
+      sortable: true,
+      searchable: true,
+      value: constraintName,
+      cell: constraintName,
+    },
+    {
+      key: 'status',
+      header: t('runs.statusLabel'),
+      nowrap: true,
+      sortable: true,
+      value: (c) => t(`dump.result.constraintStatus.${c.status}`),
+      cell: (c) => <ConstraintStatus status={c.status} />,
+    },
+    {
+      key: 'error',
+      header: t('dump.result.error'),
+      searchable: true,
+      value: (c) => c.error,
+      cell: (c) => c.error,
+    },
+  ];
   return (
     <Alert
       color={problems.some((c) => c.status === 'failed') ? 'red' : 'yellow'}
       title={t('dump.result.constraints')}
     >
-      <Table withTableBorder aria-label={t('dump.result.constraints')}>
-        <Table.Tbody>
-          {problems.map((c) => (
-            <Table.Tr key={`${c.table}.${c.constraint}`}>
-              <Table.Td>
-                {c.table}.{c.constraint}
-              </Table.Td>
-              <Table.Td style={{ whiteSpace: 'nowrap' }}>
-                {/* Nunca se recorta (ADR-016, regla 6): con errores largos en la columna siguiente se cortaba. */}
-                <Badge color={statusColor(c.status)} variant="light" {...NO_CLIP_BADGE}>
-                  {t(`dump.result.constraintStatus.${c.status}`)}
-                </Badge>
-              </Table.Td>
-              <Table.Td>{c.error}</Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
+      {problems.length > SHORT_LIST ? (
+        <DataTable
+          mode="client"
+          rows={problems}
+          rowKey={constraintName}
+          columns={columns}
+          label={t('dump.result.constraints')}
+          searchLabel={t('dump.result.searchConstraint')}
+          empty={t('table.noMatches')}
+        />
+      ) : (
+        <Table withTableBorder aria-label={t('dump.result.constraints')}>
+          <Table.Tbody>
+            {problems.map((c) => (
+              <Table.Tr key={constraintName(c)}>
+                <Table.Td>{constraintName(c)}</Table.Td>
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                  <ConstraintStatus status={c.status} />
+                </Table.Td>
+                <Table.Td>{c.error}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      )}
     </Alert>
   );
 }
@@ -105,11 +154,12 @@ export function DumpResultView({ run }: { run: RunDetail }) {
               <Text size="sm">
                 {t('dump.result.cancelled', { count: (result.data.completed_tables ?? []).length })}
               </Text>
-              {(result.data.completed_tables ?? []).length > 0 && (
-                <Text size="sm">
-                  {namesList(result.data.completed_tables ?? [], (count) => t('results.andMore', { count }))}
-                </Text>
-              )}
+              {/* Sin tabla de resultados debajo: la lista entera se abre aquí. */}
+              <ExpandableNames
+                names={result.data.completed_tables ?? []}
+                label={t('dump.result.completedTables')}
+                shown={SHORT_LIST}
+              />
             </Alert>
           )}
           <Constraints result={result.data} />

@@ -91,7 +91,8 @@ describe('ExplorerPage', () => {
     expect(await screen.findByRole('tab', { name: 'Columnas (3)' })).toBeInTheDocument();
     expect(screen.getByText('NUMERIC(10,2)')).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Relaciones (1)' }));
-    expect(await screen.findByRole('button', { name: 'clientes' })).toBeInTheDocument();
+    const relations = await screen.findByRole('tabpanel', { name: 'Relaciones (1)' });
+    expect(within(relations).getByRole('button', { name: 'clientes' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'DDL' }));
     // DDL resaltado: según cuándo cargue highlight.js, el texto está entero o repartido en <span class="hljs-…">.
     const ddl = await screen.findByLabelText('DDL', { selector: '.mantine-ScrollArea-root' });

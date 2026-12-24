@@ -2,7 +2,6 @@ import {
   ActionIcon,
   Alert,
   Anchor,
-  Box,
   Button,
   Code,
   Grid,
@@ -10,8 +9,6 @@ import {
   Loader,
   Modal,
   NativeSelect,
-  NavLink,
-  ScrollArea,
   Stack,
   Text,
   TextInput,
@@ -23,6 +20,7 @@ import { useSearchParams } from 'react-router';
 
 import { useResolvedColorScheme } from '../../../app/colorScheme';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { NameList } from '../../../components/NameList';
 import { stripFrontMatter } from '../markdown';
 import { renderMermaidBlocks } from '../mermaid';
 import { highlightSqlBlocks } from '../sqlHighlight';
@@ -33,7 +31,6 @@ import {
   SECTIONS,
   type Section,
   formatLocation,
-  initialOf,
   objectName,
   parseLocation,
   resolveLink,
@@ -41,9 +38,6 @@ import {
 
 /** Parámetro de la URL con la página abierta (`?md=tables/pedidos.md#col-id`): enlace compartible. */
 const PARAM = 'md';
-/** Con más páginas de objeto que esto, la sección se pagina por letra (sin virtualización ni dependencias nuevas). */
-const LETTER_THRESHOLD = 40;
-const MAX_RESULTS = 100;
 /** Alto del iframe y del árbol (1.15.0): casi toda la ventana, nunca menos de 640 px. */
 const FRAME_HEIGHT = 'max(640px, calc(100vh - 220px))';
 const TREE_HEIGHT = 'max(520px, calc(100vh - 340px))';
@@ -147,42 +141,31 @@ interface TreeProps {
   onOpen: (page: Page) => void;
 }
 
-/** Árbol: buscador por nombre, sección y, en las secciones grandes, letra inicial. */
+const pagePath = (page: Page) => page.path;
+
+/** Árbol: buscador por nombre, sección y, en las secciones grandes, letra inicial y páginas (`NameList`). */
 function PageTree({ pages, current, onOpen }: TreeProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [section, setSection] = useState<Section>(current.section);
-  const [letter, setLetter] = useState<string | null>(null);
-  // Al llegar a otra página (enlace, atrás/adelante), el árbol se coloca en su sección y su letra.
+  // Al llegar a otra página (enlace, atrás/adelante), el árbol se coloca en su sección (y la lista, en su letra).
   const [shown, setShown] = useState(current.path);
   if (shown !== current.path) {
     setShown(current.path);
     setSection(current.section);
-    setLetter(current.role === 'object' ? initialOf(current) : null);
   }
   const sections = SECTIONS.filter((s) => pages.some((p) => p.section === s));
-  const inSection = pages.filter((p) => p.section === section);
-  const objects = inSection.filter((p) => p.role === 'object');
-  const letters = [...new Set(objects.map(initialOf))].sort((a, b) => a.localeCompare(b));
-  const paged = section !== 'root' && objects.length > LETTER_THRESHOLD;
-  const activeLetter = paged
-    ? letter !== null && letters.includes(letter)
-      ? letter
-      : (letters[0] ?? null)
-    : null;
-
   const needle = query.trim().toLowerCase();
-  const results = needle
-    ? pages.filter(
-        (p) => p.path.toLowerCase().includes(needle) || (p.title ?? '').toLowerCase().includes(needle),
-      )
-    : [];
-  const listed = needle
-    ? results.slice(0, MAX_RESULTS)
-    : [
-        ...inSection.filter((p) => p.role === 'index'),
-        ...objects.filter((p) => activeLetter === null || initialOf(p) === activeLetter),
-      ];
+  const label = useCallback((page: Page) => pageLabel(page, t), [t]);
+  const listed = useMemo(
+    () =>
+      needle
+        ? pages.filter(
+            (p) => p.path.toLowerCase().includes(needle) || (p.title ?? '').toLowerCase().includes(needle),
+          )
+        : pages.filter((p) => p.section === section && p.role === 'object'),
+    [pages, section, needle],
+  );
 
   return (
     <Stack gap="xs" component="nav" aria-label={t('runs.markdownViewer.tree')}>
@@ -196,54 +179,29 @@ function PageTree({ pages, current, onOpen }: TreeProps) {
         <NativeSelect
           label={t('runs.markdownViewer.section')}
           value={section}
-          onChange={(event) => {
-            setSection(event.currentTarget.value as Section);
-            setLetter(null);
-          }}
+          onChange={(event) => setSection(event.currentTarget.value as Section)}
           data={sections.map((s) => ({
             value: s,
             label: `${t(`runs.markdownViewer.sections.${s}`)} (${pages.filter((p) => p.section === s).length})`,
           }))}
         />
       )}
-      {!needle && paged && (
-        <Group gap={4} role="group" aria-label={t('runs.markdownViewer.letters')}>
-          {letters.map((l) => (
-            <Button
-              key={l}
-              size="compact-xs"
-              variant={l === activeLetter ? 'filled' : 'default'}
-              aria-pressed={l === activeLetter}
-              onClick={() => setLetter(l)}
-            >
-              {l}
-            </Button>
-          ))}
-        </Group>
-      )}
-      {needle && (
-        <Text size="xs" c="dimmed" aria-live="polite">
-          {results.length > MAX_RESULTS
-            ? t('runs.markdownViewer.resultsCapped', { shown: MAX_RESULTS, count: results.length })
-            : t('runs.markdownViewer.results', { count: results.length })}
-        </Text>
-      )}
-      <ScrollArea h={TREE_HEIGHT} type="auto">
-        <Box role="list" aria-label={t('runs.markdownViewer.pages')}>
-          {listed.map((page) => (
-            <div role="listitem" key={page.path}>
-              <NavLink
-                component="button"
-                label={pageLabel(page, t)}
-                description={needle ? page.path : undefined}
-                active={page.path === current.path}
-                aria-current={page.path === current.path ? 'page' : undefined}
-                onClick={() => onOpen(page)}
-              />
-            </div>
-          ))}
-        </Box>
-      </ScrollArea>
+      <NameList
+        key={section}
+        items={listed}
+        itemKey={pagePath}
+        itemLabel={label}
+        itemDescription={needle ? pagePath : undefined}
+        label={t('runs.markdownViewer.pages')}
+        query={query}
+        matchesText={(count) => t('runs.markdownViewer.results', { count })}
+        pinned={needle ? [] : pages.filter((p) => p.section === section && p.role === 'index')}
+        letters={section !== 'root'}
+        selectedKey={current.path}
+        current="page"
+        onSelect={onOpen}
+        height={TREE_HEIGHT}
+      />
     </Stack>
   );
 }

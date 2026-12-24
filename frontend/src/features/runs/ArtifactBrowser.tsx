@@ -1,4 +1,4 @@
-import { Button, Card, Code, Group, Loader, NavLink, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Button, Code, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +11,7 @@ import { stripFrontMatter } from './markdown';
 import { renderMermaidBlocks } from './mermaid';
 import { artifactLanguage, isJsonLines } from './results/artifacts';
 import { CodeView } from './results/CodeView';
+import { MasterDetail } from './results/MasterDetail';
 import { splitArtifacts } from './results/promotedArtifacts';
 import { highlightSqlBlocks } from './sqlHighlight';
 import { type Artifact, downloadUrl, previewUrl, useArtifactText } from './useRuns';
@@ -128,58 +129,52 @@ export function ArtifactBrowser({
   const sorted = [...listed].sort(
     (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.path.localeCompare(b.path),
   );
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const selected = sorted.find((a) => a.id === selectedId) ?? sorted.find((a) => a.previewable) ?? sorted[0];
+  // Abierto al entrar: el primero con vista previa.
+  const initial = sorted.find((a) => a.previewable);
 
   if (artifacts.length === 0) {
     return <Text c="dimmed">{t('runs.artifactsBrowser.empty')}</Text>;
   }
+  const elsewhere = promoted.map(({ group, count }) => (
+    <Text key={group} size="xs" c="dimmed" px="sm">
+      {t(`runs.artifactsBrowser.promoted.${group}`, { count })}
+    </Text>
+  ));
+  if (sorted.length === 0) return <Stack gap={2}>{elsewhere}</Stack>;
   return (
-    <SimpleGrid cols={{ base: 1, md: 3 }}>
-      <Stack gap={2} aria-label={t('runs.artifactsBrowser.list')} role="list">
-        {sorted.map((artifact) => (
-          <div role="listitem" key={artifact.id}>
-            <NavLink
-              component="button"
-              type="button"
-              active={artifact.id === selected?.id}
-              label={artifact.path.split('/').at(-1)}
-              description={`${t(`runs.kinds.${artifact.kind}`, { defaultValue: artifact.kind })} · ${formatBytes(artifact.size_bytes)}`}
-              onClick={() => setSelectedId(artifact.id)}
-              aria-current={artifact.id === selected?.id ? 'true' : undefined}
-            />
-          </div>
-        ))}
-        {promoted.map(({ group, count }) => (
-          <Text key={group} size="xs" c="dimmed" px="sm">
-            {t(`runs.artifactsBrowser.promoted.${group}`, { count })}
+    <MasterDetail
+      items={sorted}
+      itemKey={(a) => String(a.id)}
+      itemLabel={(a) => a.path.split('/').at(-1) ?? a.path}
+      itemDescription={(a) =>
+        `${t(`runs.kinds.${a.kind}`, { defaultValue: a.kind })} · ${formatBytes(a.size_bytes)}`
+      }
+      initialKey={initial === undefined ? undefined : String(initial.id)}
+      listLabel={t('runs.artifactsBrowser.list')}
+      searchLabel={t('runs.artifactsBrowser.search')}
+      footer={elsewhere}
+      renderDetail={(selected) => (
+        <Stack>
+          <Group justify="space-between">
+            <Title order={4}>
+              <Code>{selected.path}</Code>
+            </Title>
+            <Button
+              component="a"
+              href={downloadUrl(runId, selected.id)}
+              size="xs"
+              variant="light"
+              aria-label={t('runs.artifactsBrowser.downloadLabel', { path: selected.path })}
+            >
+              {t('runs.artifactsBrowser.download')}
+            </Button>
+          </Group>
+          <Preview runId={runId} artifact={selected} />
+          <Text size="xs" c="dimmed">
+            SHA-256 {selected.sha256.slice(0, 16)}…
           </Text>
-        ))}
-      </Stack>
-      {selected && (
-        <Card withBorder style={{ gridColumn: 'span 2' }}>
-          <Stack>
-            <Group justify="space-between">
-              <Title order={4}>
-                <Code>{selected.path}</Code>
-              </Title>
-              <Button
-                component="a"
-                href={downloadUrl(runId, selected.id)}
-                size="xs"
-                variant="light"
-                aria-label={t('runs.artifactsBrowser.downloadLabel', { path: selected.path })}
-              >
-                {t('runs.artifactsBrowser.download')}
-              </Button>
-            </Group>
-            <Preview runId={runId} artifact={selected} />
-            <Text size="xs" c="dimmed">
-              SHA-256 {selected.sha256.slice(0, 16)}…
-            </Text>
-          </Stack>
-        </Card>
+        </Stack>
       )}
-    </SimpleGrid>
+    />
   );
 }

@@ -23,6 +23,7 @@ import { Link, useParams } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatDateTime } from '../../components/format';
+import { NameList } from '../../components/NameList';
 import { useConnection } from '../connections/useConnections';
 import { NamedQueriesPanel } from './NamedQueriesPanel';
 import { ObjectDetail, type SelectedObject } from './ObjectDetail';
@@ -34,6 +35,10 @@ const BOTTOM = 16;
 /** Breakpoint `md` de Mantine: por encima, árbol y ficha en dos columnas con el alto de la ventana. */
 const DESKTOP = '(min-width: 62em)';
 const MOBILE_TREE = 360;
+const KINDS = ['table', 'view', 'routine'] as const;
+/** Nombres por página de cada grupo: con los tres abiertos no se pasa de 100 (ADR-016, regla 2). */
+const GROUP_PAGE = 30;
+const objectName = (item: { name: string }) => item.name;
 
 /**
  * Alto disponible desde el contenedor hasta el final de la ventana (en escritorio); se recalcula al redimensionar.
@@ -67,6 +72,7 @@ function MetadataPanel({ connectionId }: { connectionId: number }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<SelectedObject | null>(null);
+  const [open, setOpen] = useState({ table: true, view: false, routine: false });
   const schema = chosen ?? schemas.data?.default ?? schemas.data?.schemas[0]?.name ?? null;
   const tree = useSchemaTree(connectionId, schema);
   const refresh = useRefreshSchema(connectionId);
@@ -154,21 +160,33 @@ function MetadataPanel({ connectionId }: { connectionId: number }) {
             type="auto"
           >
             <nav aria-label={t('explorer.objects')}>
-              {(['table', 'view', 'routine'] as const).map((kind) => (
+              {KINDS.map((kind) => (
                 <NavLink
                   key={kind}
+                  component="button"
+                  type="button"
                   label={t(`explorer.groups.${kind}`, { count: groups[kind].length })}
-                  defaultOpened={kind === 'table'}
+                  opened={open[kind]}
+                  onChange={(opened) => setOpen((all) => ({ ...all, [kind]: opened }))}
+                  aria-expanded={open[kind]}
                   childrenOffset={12}
                 >
-                  {groups[kind].map((item) => (
-                    <NavLink
-                      key={`${kind}-${item.name}`}
-                      label={item.name}
-                      active={selected?.kind === kind && selected.name === item.name}
-                      onClick={() => setSelected({ kind, name: item.name })}
-                    />
-                  ))}
+                  {/* Un grupo cerrado no pinta su lista. */}
+                  <Box py={4}>
+                    {open[kind] && (
+                      <NameList
+                        key={schema}
+                        items={groups[kind]}
+                        itemKey={objectName}
+                        itemLabel={objectName}
+                        label={t(`explorer.lists.${kind}`)}
+                        query={filter}
+                        pageSize={GROUP_PAGE}
+                        selectedKey={selected?.kind === kind ? selected.name : undefined}
+                        onSelect={(item) => setSelected({ kind, name: item.name })}
+                      />
+                    )}
+                  </Box>
                 </NavLink>
               ))}
             </nav>

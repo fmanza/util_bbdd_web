@@ -37,11 +37,13 @@ it cannot carry over: review it before applying it manually.
 ## How to read the result
 
 **Schema differences**: counters of tables *only in source* (missing from the target), *only in target* (extra) and
-*modified*; pressing one filters the three tabs. In **Tables**, **Views** and **Routines**, the list (with search) and
+*modified*; pressing one filters the three tabs. In **Tables**, **Views** and **Routines**, the list (with search and,
+above 40 names, first letter) and
 the detail of the chosen object: differing columns, indexes, keys and comments, or a view's or routine's definition
 side by side with the differing lines highlighted.
 
 **Items not compared**: what could not be compared and why. “No differences” does not cover it.
 
 **Comparison reports**: the downloads in the header and the HTML report inside the page. **Compare with another run**
-shows which differences remain, appear or disappear between two comparisons.
+shows in one table which differences are new, resolved or persisting between two comparisons: the counters filter it, and
+you can search, sort and download it as CSV.
