@@ -1954,6 +1954,8 @@ export interface paths {
         /**
          * Vista previa (modo seco) de un volcado
          * @description Orden de carga por FK, ciclos, filas y avisos por tabla de una ``dump_preview`` correcta.
+         *
+         *     Los avisos salen en el idioma de la petición (``Accept-Language``); los de antes de la 3.18.0, en español.
          */
         get: operations["get_dump_preview_api_v1_runs__run_id__dump_preview_get"];
         put?: never;
@@ -2055,6 +2057,8 @@ export interface paths {
         /**
          * Plan de una migración DDL
          * @description Plan guardado por una ejecución ``migrate_plan`` correcta (tablas, avisos y sentencias).
+         *
+         *     Los avisos salen en el idioma de la petición (``Accept-Language``), no en el del Excel.
          */
         get: operations["get_plan_api_v1_runs__run_id__plan_get"];
         put?: never;
@@ -3360,7 +3364,7 @@ export interface components {
             code: string;
             /**
              * Message
-             * @description Explicación (en español, de util_bbdd)
+             * @description Explicación de util_bbdd, en el idioma de la petición
              */
             message: string;
             /**

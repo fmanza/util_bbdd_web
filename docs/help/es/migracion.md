@@ -41,7 +41,8 @@ servidor puede (tiene `sqlglot`) y, si no, lo copia tal cual; *Reescribir (exige
 aviso. *NUMBER sin precisión*: el tipo destino para los `NUMBER` de Oracle sin precisión; *NUMERIC sin precisión*, el
 de los `NUMERIC` de PostgreSQL sin precisión. `NUMERIC` en los dos es el decimal exacto más amplio del destino.
 
-*Idioma de los Excel*: el del libro del plan y el de los que salgan después de él (modo seco, aplicación y borrado).
+*Idioma de los Excel*: el del libro del plan y el de los que salgan después de él (modo seco, aplicación y borrado). En
+pantalla, los avisos salen en el idioma de la interfaz.
 
 <a id="filter"></a>
 

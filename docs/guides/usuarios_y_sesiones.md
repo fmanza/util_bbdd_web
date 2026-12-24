@@ -102,6 +102,8 @@ Menú con tu nombre → *Idioma*: **Español** o **English**. Cada opción apare
 - Los **mensajes de error** del servidor (título, detalle y errores de cada campo) y el motivo del fallo de una
   ejecución llegan en tu idioma; el de una ejecución lo ve cada miembro del proyecto en el suyo
   ([ADR-015](../adr/ADR-015-idioma-de-los-mensajes-de-la-api.md)).
+- Los **avisos** del plan de migración y de la vista previa del volcado, y los motivos de los informes de la migración,
+  también salen en el idioma de cada uno (desde la 3.18.0).
 - **Qué sigue en español** con la interfaz en inglés: el progreso de las ejecuciones y su log, los avisos de la
   documentación, los textos que vienen de util_bbdd dentro de un mensaje (p. ej. el motivo por el que rechaza un
   plan), el motivo del fallo de las ejecuciones anteriores a la 2.1.0 y los documentos que se generan, cuyo idioma

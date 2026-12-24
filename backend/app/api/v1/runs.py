@@ -44,8 +44,9 @@ from app.domain.runs.errors import ArtifactNotFoundError, RunNotFoundError, Toke
 from app.domain.runs.operations import get_operation
 from app.domain.runs.service import RunFilters, RunSort
 from app.domain.sorting import SortOrder
-from app.i18n import Msg
+from app.i18n import Msg, current_lang
 from app.integrations.util_bbdd.documentation import MARKDOWN_MERMAID_ARTIFACT
+from app.integrations.util_bbdd.localized import localize_dump_preview, localize_plan, localize_report
 from app.workspace.layout import run_dir, zip_stream
 
 logger = logging.getLogger(__name__)
@@ -563,9 +564,13 @@ def get_diff_evolution(
 )  # fmt: skip
 @allow_token("runs:read")
 def get_plan(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> MigrationPlanOut:
-    """Plan guardado por una ejecución ``migrate_plan`` correcta (tablas, avisos y sentencias)."""
+    """Plan guardado por una ejecución ``migrate_plan`` correcta (tablas, avisos y sentencias).
+
+    Los avisos salen en el idioma de la petición (``Accept-Language``), no en el del Excel."""
     access = service.get_access(db, user, run_id)
-    return MigrationPlanOut.model_validate(migrations.load_plan(db, access.run, settings))
+    return MigrationPlanOut.model_validate(
+        localize_plan(migrations.load_plan(db, access.run, settings), current_lang())
+    )
 
 
 @router.get(
@@ -597,7 +602,7 @@ def _migration_report(db: DbSession, user: User, run_id: str, operation: str, se
     if report is None:
         raise ArtifactNotFoundError()
     return {
-        **report,
+        **localize_report(report, current_lang()),
         "apply_run": run.params.get("apply_run"),
         "confirm_text": migrations.run_confirm_text(db, run, settings),
     }
@@ -612,9 +617,13 @@ def _migration_report(db: DbSession, user: User, run_id: str, operation: str, se
 )  # fmt: skip
 @allow_token("runs:read")
 def get_dump_preview(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep) -> DumpPreviewOut:
-    """Orden de carga por FK, ciclos, filas y avisos por tabla de una ``dump_preview`` correcta."""
+    """Orden de carga por FK, ciclos, filas y avisos por tabla de una ``dump_preview`` correcta.
+
+    Los avisos salen en el idioma de la petición (``Accept-Language``); los de antes de la 3.18.0, en español."""
     access = service.get_access(db, user, run_id)
-    return DumpPreviewOut.model_validate(dumps.load_preview(db, access.run, settings))
+    return DumpPreviewOut.model_validate(
+        localize_dump_preview(dumps.load_preview(db, access.run, settings), current_lang())
+    )
 
 
 @router.get(

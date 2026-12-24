@@ -41,7 +41,8 @@ rewriting, with a warning. *NUMBER without precision*: the target type for Oracl
 *NUMERIC without precision*, the one for PostgreSQL `NUMERIC` columns without precision. `NUMERIC` in both is the
 widest exact decimal of the target.
 
-*Excel language*: that of the plan's workbook and of the ones that come after it (dry run, application and drop).
+*Excel language*: that of the plan's workbook and of the ones that come after it (dry run, application and drop). On
+screen, warnings are shown in the interface language.
 
 <a id="filter"></a>
 

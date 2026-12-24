@@ -37,7 +37,7 @@ class DumpPlanWarningOut(_Dump):
 
     code: str = Field(description="Código estable (TYPE_NARROWING, TYPE_LOB_TO_VARCHAR, TYPE_TZ_LOSS…)")
     table: str | None = Field(description="Tabla de origen; null = general")
-    message: str = Field(description="Explicación (en español, de util_bbdd)")
+    message: str = Field(description="Explicación de util_bbdd, en el idioma de la petición")
 
 
 class DumpPreviewOut(_Dump):

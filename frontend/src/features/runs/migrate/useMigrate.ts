@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import { api, isApiError, unwrap } from '../../../api/client';
 import type { components } from '../../../api/schema';
@@ -17,9 +18,11 @@ export type CreatedDatabase = components['schemas']['DatabaseCreatedOut'];
 /** Antigüedad máxima del modo seco que permite aplicar (la API lo vuelve a comprobar). */
 export const DRY_RUN_MAX_AGE_MS = 60 * 60 * 1000;
 
+/** Los avisos y motivos llegan en el idioma de la petición (ADR-015): el idioma forma parte de la clave. */
 export function usePlan(runId: string, enabled: boolean) {
+  const { i18n } = useTranslation();
   return useQuery({
-    queryKey: ['runs', runId, 'plan'],
+    queryKey: ['runs', runId, 'plan', { lang: i18n.language }],
     queryFn: async () =>
       unwrap(await api.GET('/api/v1/runs/{run_id}/plan', { params: { path: { run_id: runId } } })),
     enabled,
@@ -28,8 +31,9 @@ export function usePlan(runId: string, enabled: boolean) {
 }
 
 export function useMigrationReport(runId: string, enabled: boolean) {
+  const { i18n } = useTranslation();
   return useQuery({
-    queryKey: ['runs', runId, 'migration-report'],
+    queryKey: ['runs', runId, 'migration-report', { lang: i18n.language }],
     queryFn: async () =>
       unwrap(
         await api.GET('/api/v1/runs/{run_id}/migration-report', { params: { path: { run_id: runId } } }),
@@ -42,8 +46,9 @@ export function useMigrationReport(runId: string, enabled: boolean) {
 
 /** Resultado de `migrate_undo` (3.15.0): lo borrado, o lo que se borraría, y lo que se queda. */
 export function useUndoReport(runId: string, enabled: boolean) {
+  const { i18n } = useTranslation();
   return useQuery({
-    queryKey: ['runs', runId, 'undo-report'],
+    queryKey: ['runs', runId, 'undo-report', { lang: i18n.language }],
     queryFn: async () =>
       unwrap(await api.GET('/api/v1/runs/{run_id}/undo-report', { params: { path: { run_id: runId } } })),
     enabled,

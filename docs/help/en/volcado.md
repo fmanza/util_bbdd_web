@@ -28,7 +28,8 @@ Connection and schema they are written to (it cannot be read-only to dump).
 
 **Empty the target before loading** (otherwise rows are **added** and keys may be duplicated), sync the primary key
 sequences, what to do with rows the target rejects (fail the table or **set them aside** in `rechazos.csv`) and the
-language of the Excel reports. When setting them aside, **Maximum rejects per table** appears: how many rows a table
+language of the Excel reports (on screen, warnings are shown in the interface language).
+When setting them aside, **Maximum rejects per table** appears: how many rows a table
 can set aside before its load fails; empty = no limit.
 
 **Source read** decides whether the tables are copied as they were at a single point in time:

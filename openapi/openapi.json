@@ -2493,7 +2493,7 @@
             "type": "string"
           },
           "message": {
-            "description": "Explicación (en español, de util_bbdd)",
+            "description": "Explicación de util_bbdd, en el idioma de la petición",
             "title": "Message",
             "type": "string"
           },
@@ -17406,7 +17406,7 @@
     },
     "/api/v1/runs/{run_id}/dump-preview": {
       "get": {
-        "description": "Orden de carga por FK, ciclos, filas y avisos por tabla de una ``dump_preview`` correcta.",
+        "description": "Orden de carga por FK, ciclos, filas y avisos por tabla de una ``dump_preview`` correcta.\n\nLos avisos salen en el idioma de la petición (``Accept-Language``); los de antes de la 3.18.0, en español.",
         "operationId": "get_dump_preview_api_v1_runs__run_id__dump_preview_get",
         "parameters": [
           {
@@ -17672,7 +17672,7 @@
     },
     "/api/v1/runs/{run_id}/plan": {
       "get": {
-        "description": "Plan guardado por una ejecución ``migrate_plan`` correcta (tablas, avisos y sentencias).",
+        "description": "Plan guardado por una ejecución ``migrate_plan`` correcta (tablas, avisos y sentencias).\n\nLos avisos salen en el idioma de la petición (``Accept-Language``), no en el del Excel.",
         "operationId": "get_plan_api_v1_runs__run_id__plan_get",
         "parameters": [
           {

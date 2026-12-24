@@ -386,6 +386,29 @@ def test_plan_and_report_endpoints(
     assert outsider.get(f"/api/v1/runs/{plan_id}/plan").status_code == 404
 
 
+def test_plan_and_reports_follow_the_language_of_the_request(
+    user_client: TestClient, project: dict[str, object], db: Session, settings: Settings, allowed: User
+) -> None:
+    """Cada miembro del proyecto lee los avisos en su idioma, sea cual sea el de los Excel."""
+    warning = {**PLAN["warnings"][0], "message": "BIT mapeado a BIGINT"}
+    plan_id = seed_plan(db, settings, project, allowed, warnings=[warning])
+    kept = [{"kind": "table", "name": "t", "reason": "has_rows", "detail": "tiene filas"}]
+    report = {
+        "mode": "apply", "statements_hash": "a" * 64, "statements": 2,
+        "undo": {"dry_run": False, "undone": [], "kept": kept, "complete": False},
+    }  # fmt: skip
+    dry = seed_dry_run(db, settings, project, allowed, plan_id, files={"outputs/plan/report.json": json.dumps(report)})
+
+    def texts(language: str) -> tuple[str, str]:
+        headers = {"Accept-Language": language}
+        plan = user_client.get(f"/api/v1/runs/{plan_id}/plan", headers=headers).json()
+        got = user_client.get(f"/api/v1/runs/{dry}/migration-report", headers=headers).json()
+        return plan["warnings"][0]["message"], got["undo"]["kept"][0]["detail"]
+
+    assert texts("en-GB") == ("BIT mapped to BIGINT", "it has rows")
+    assert texts("es-ES") == ("BIT mapeado a BIGINT", "tiene filas")
+
+
 # --- permiso ddl.apply (ADR-014) ---------------------------------------------------------------------------------
 
 

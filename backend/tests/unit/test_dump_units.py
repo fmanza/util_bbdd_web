@@ -23,6 +23,7 @@ from app.integrations.util_bbdd.dump import (
     run_dump,
     structure_hash,
 )
+from app.integrations.util_bbdd.localized import localize_dump_preview
 
 # Cadena clientes → pedidos → lineas, tabla suelta (sin destino en el test de orden) y ciclo a ↔ b.
 SCHEMA = """
@@ -489,7 +490,10 @@ def test_preview_lists_the_plan_type_warnings(tmp_path: Path) -> None:
     warned = build_preview(source, target, DumpOptions())
     silent = build_preview(source, target, DumpOptions(type_check="off"))
 
-    assert {"code": "TYPE_NARROWING", "table": "t", "message": "v: texto de 50 a 5 caracteres."} in warned["warnings"]
+    (narrowing,) = [w for w in warned["warnings"] if w["code"] == "TYPE_NARROWING"]
+    assert (narrowing["table"], narrowing["message"]) == ("t", "v: texto de 50 a 5 caracteres.")
+    (english,) = [w for w in localize_dump_preview(warned, "en")["warnings"] if w["code"] == "TYPE_NARROWING"]
+    assert english["message"] == "v: text from 50 to 5 characters."
     assert not {w["code"] for w in warned["warnings"]} & {"CONSTRAINTS_NOT_MANAGED", "MISSING_TARGET"}
     assert "TYPE_NARROWING" not in {w["code"] for w in silent["warnings"]}
     assert warned["structure_hash"] == silent["structure_hash"]

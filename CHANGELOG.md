@@ -3,6 +3,14 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+### Changed
+
+- **Avisos en el idioma de la interfaz**: los del plan de migración y los de la vista previa del volcado, y los motivos de los
+  informes de la migración, también en los planes ya hechos. Las vistas previas del volcado anteriores siguen en español.
+  El idioma de los Excel se elige aparte.
+
 ## [3.17.0] - 2026-12-24
 
 ### Added

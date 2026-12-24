@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import { api, unwrap } from '../../../api/client';
 import type { components } from '../../../api/schema';
@@ -11,9 +12,11 @@ export type DumpResult = components['schemas']['DumpResultOut'];
 export const PREVIEW_MAX_AGE_MS = 60 * 60 * 1000;
 export const TRUNCATE_WORD = 'VACIAR';
 
+/** Los avisos llegan en el idioma de la petición (ADR-015): el idioma forma parte de la clave. */
 export function useDumpPreview(runId: string) {
+  const { i18n } = useTranslation();
   return useQuery({
-    queryKey: ['runs', runId, 'dump-preview'],
+    queryKey: ['runs', runId, 'dump-preview', { lang: i18n.language }],
     queryFn: async () =>
       unwrap(await api.GET('/api/v1/runs/{run_id}/dump-preview', { params: { path: { run_id: runId } } })),
     staleTime: Infinity,

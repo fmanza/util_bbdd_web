@@ -28,7 +28,8 @@ Conexión y schema donde se escriben (no puede ser de solo lectura para volcar).
 
 **Vaciar el destino antes de cargar** (si no, las filas se **añaden** y pueden duplicarse claves), ajustar las
 secuencias de las claves primarias, qué hacer con las filas que el destino no admite (fallar la tabla o
-**apartarlas** a `rechazos.csv`) y el idioma de los informes Excel. Al apartarlas aparece **Rechazos máximos por tabla**:
+**apartarlas** a `rechazos.csv`) y el idioma de los informes Excel (en pantalla, los avisos salen en el de la interfaz).
+Al apartarlas aparece **Rechazos máximos por tabla**:
 cuántas filas puede apartar una tabla antes de que su carga falle; vacío = sin límite.
 
 **Lectura del origen** decide si las tablas se copian tal como estaban en un mismo momento:

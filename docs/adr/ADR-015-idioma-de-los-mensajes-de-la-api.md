@@ -42,6 +42,11 @@ conocer todos los códigos; la tercera deja la mezcla de idiomas.
    entre módulos, todo `Msg("…")` literal existe, toda clase de `AppError` tiene título y ningún error que llega al
    usuario se construye con un texto. `mypy --strict` exige `Msg` en `AppError`, `JobError` y `finalize_run`.
 
+8. **Avisos de util_bbdd** (3.18.0, `integrations/util_bbdd/localized.py`): los ficheros de la ejecución se guardan en
+   español y la API traduce al responder los avisos del plan de migración, los motivos de sus informes y los avisos de la
+   vista previa del volcado, con los catálogos de la librería (10.0.0). Un texto que no reconoce sale tal cual. No depende
+   del `locale` de los Excel, y en la SPA el idioma forma parte de la clave de esas consultas.
+
 ## Consecuencias
 
 - Con la interfaz en inglés, títulos, detalles, errores por campo y fallos de ejecución llegan en inglés.

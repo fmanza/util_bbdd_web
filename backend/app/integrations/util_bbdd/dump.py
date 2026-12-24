@@ -328,9 +328,9 @@ def build_preview(
         "cycles": [list(c) for c in plan.cycles],
         "load_order": list(plan.load_order),
         # util_bbdd 4.4.0/9.1.0: avisos del plan que la vista previa no muestra ya por su cuenta (tipos que no caben,
-        # LOB a texto, zona horaria…); fuera de la huella
+        # LOB a texto, zona horaria…); fuera de la huella. ``key`` y ``params``, para traducirlos al consultarlos.
         "warnings": [
-            {"code": w.code, "table": w.table, "message": w.message}
+            {"code": w.code, "table": w.table, "message": w.message, "key": w.key, "params": dict(w.params)}
             for w in plan.warnings
             if w.code not in SHOWN_PLAN_WARNINGS
         ],

@@ -96,7 +96,8 @@ resultado:
 | Borrar lo creado | **Informe (Excel)** | `resultado_migracion.xlsx` | Resumen, lo que se borra y lo que se queda |
 
 - El idioma se elige al planificar (*Idioma de los Excel*, `locale`); los demás pasos usan el de su plan. Con un plan
-  anterior a la 3.17.0 salen en español.
+  anterior a la 3.17.0 salen en español. En pantalla, los avisos y los motivos salen en el idioma de la interfaz (desde la
+  3.18.0, también con los planes ya hechos); los errores del motor, como los da el servidor.
 - También se guarda si la ejecución falla, se cancela o se deshace, siempre que haya algo que contar.
 - Si el libro no se puede escribir, la ejecución no cambia: queda un aviso en `run.log`, `excel` vale `false` en la API y
   la pantalla lo dice. Las ejecuciones anteriores a la 3.17.0 no lo tienen.
