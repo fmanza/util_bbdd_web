@@ -9,6 +9,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - **Móvil**: los avisos ya no cortan los nombres largos de tablas, columnas y ficheros: se parten en varias líneas. En la
   vista previa de carga masiva, tampoco se cortan el nombre del fichero ni las columnas que no se cargan.
+- **SQL Server con «Apartar las filas»**: las filas con texto demasiado largo se apartan también con pyodbc y en bases con
+  nivel de compatibilidad menor que 150. Antes la operación fallaba entera.
+
+### Changed
+
+- util_bbdd 10.0.1 (ADR-006: wheel de la release con su hash en `uv.lock`). Sin migración de `config.db`.
 
 ## [3.17.0] - 2026-12-24
 
