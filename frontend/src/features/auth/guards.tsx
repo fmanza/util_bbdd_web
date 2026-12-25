@@ -21,7 +21,8 @@ export function RequireAuth() {
       </Center>
     );
   }
-  if (error) {
+  // Con el usuario ya cargado, un refresco fallido no desmonta la aplicación (se perdería lo escrito en la página).
+  if (error && me === undefined) {
     return <ErrorAlert error={error} m="md" />;
   }
   if (!me) {

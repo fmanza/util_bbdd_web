@@ -50,17 +50,23 @@ export function useLogin() {
       return unwrap(await api.POST('/api/v1/auth/login', { body, headers: { [CSRF_HEADER]: csrf_token } }));
     },
     onSuccess: (me) => {
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== meQueryKey[0] });
+      // Todo menos `me`: también lo que cuelga de `auth` (tokens, avisos) es del usuario anterior de la pestaña.
+      queryClient.removeQueries({ predicate: (query) => query.queryKey.join('/') !== meQueryKey.join('/') });
       queryClient.setQueryData(meQueryKey, me);
     },
   });
 }
 
+/** Cierra la sesión. Si el servidor falla, la cookie sigue valiendo: no se vacía nada y el error queda a la vista. */
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => ensureOk(await api.POST('/api/v1/auth/logout')),
-    onSettled: () => {
+    mutationFn: async () => {
+      const result = await api.POST('/api/v1/auth/logout');
+      // 401: la sesión ya no existía (caducada o revocada); es lo que se pedía.
+      if (result.response.status !== 401) ensureOk(result);
+    },
+    onSuccess: () => {
       queryClient.clear();
       queryClient.setQueryData(meQueryKey, null);
     },

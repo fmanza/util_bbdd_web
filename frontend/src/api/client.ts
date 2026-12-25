@@ -84,15 +84,19 @@ export class ApiError extends Error {
   }
 }
 
+function isProblem(error: unknown): error is Problem {
+  return typeof error === 'object' && error !== null && 'title' in error && 'status' in error;
+}
+
 /** Devuelve `data` o lanza `ApiError` con el *problem details* de la API (RFC 9457). */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.data !== undefined) {
     return result.data;
   }
-  const problem = (result.error as Problem | undefined) ?? {
-    title: result.response.statusText || i18n.t('common.error'),
-    status: result.response.status,
-  };
+  // Un proxy (413, 502…) responde HTML o nada: `error` es entonces un texto, no un *problem details*.
+  const problem: Problem = isProblem(result.error)
+    ? result.error
+    : { title: result.response.statusText || i18n.t('common.error'), status: result.response.status };
   const requestId = problem.request_id ?? result.response.headers.get('X-Request-ID') ?? undefined;
   throw new ApiError(requestId ? { ...problem, request_id: requestId } : problem);
 }
