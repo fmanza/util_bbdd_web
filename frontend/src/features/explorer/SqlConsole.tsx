@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { ResultTable } from './ResultTable';
+import { MAX_ROW_LIMIT, parseRowLimit } from './rowLimit';
 import { useRunSql, useSqlCapabilities } from './useExplorer';
 
 /** SQL libre de solo lectura sobre una conexión ``read_only`` del proyecto (permiso ``sql.run`` del rol y editor). */
@@ -31,9 +32,10 @@ export function SqlConsole({ projectId }: { projectId: number }) {
   }
   const current = usable.find((c) => c.alias === alias) ?? usable[0];
 
+  const rowLimit = parseRowLimit(limit);
   const execute = () => {
-    if (!current || !sql.trim()) return;
-    run.mutate({ alias: current.alias, sql, limit: limit ? Number(limit) : null });
+    if (!current || !sql.trim() || rowLimit === undefined) return;
+    run.mutate({ alias: current.alias, sql, limit: rowLimit });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
@@ -47,7 +49,7 @@ export function SqlConsole({ projectId }: { projectId: number }) {
       <Text c="dimmed" size="sm">
         {t('explorer.sql.intro')}
       </Text>
-      <Group align="flex-end">
+      <Group align="flex-start">
         <NativeSelect
           label={t('explorer.sql.connection')}
           data={caps.connections.map((c) => ({
@@ -64,7 +66,8 @@ export function SqlConsole({ projectId }: { projectId: number }) {
           inputMode="numeric"
           value={limit}
           onChange={(event) => setLimit(event.currentTarget.value)}
-          w={120}
+          error={rowLimit === undefined ? t('explorer.limitRange', { max: MAX_ROW_LIMIT }) : undefined}
+          w={160}
         />
       </Group>
       {current && !current.read_only_transaction && (
@@ -81,7 +84,7 @@ export function SqlConsole({ projectId }: { projectId: number }) {
         styles={{ input: { fontFamily: 'monospace' } }}
       />
       <Group>
-        <Button onClick={execute} loading={run.isPending} disabled={!sql.trim()}>
+        <Button onClick={execute} loading={run.isPending} disabled={!sql.trim() || rowLimit === undefined}>
           {t('explorer.run')}
         </Button>
       </Group>

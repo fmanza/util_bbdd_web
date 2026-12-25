@@ -1,6 +1,6 @@
 import { Group, Stack, Table, Text, TextInput, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ListPagination } from './ListPagination';
@@ -117,6 +117,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const total = server ? props.total : clientResult.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(server ? props.page : clientPage, pages);
+  // Servidor: si la lista mengua (se borra la última fila de la última página), la API devuelve cero filas para la
+  // página que se pidió: se pide la última que existe.
+  const requested = server ? props.page : page;
+  const requestPage = server ? props.onPage : undefined;
+  useEffect(() => {
+    if (requested > pages) requestPage?.(pages);
+  }, [requested, pages, requestPage]);
   const rows = server ? props.rows : clientResult.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const sort = server ? props.sort : clientSort;
   const onSort = (next: SortState | null) => {

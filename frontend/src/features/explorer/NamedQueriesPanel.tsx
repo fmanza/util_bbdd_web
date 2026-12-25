@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { isApiError } from '../../api/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { ResultTable } from './ResultTable';
+import { MAX_ROW_LIMIT, parseRowLimit } from './rowLimit';
 import { useConnectionQueries, useRunNamedQuery } from './useExplorer';
 
 /** Queries nombradas del motor de la conexión: parámetros (solo identificadores o números) y resultados. */
@@ -15,6 +16,7 @@ export function NamedQueriesPanel({ connectionId }: { connectionId: number }) {
   const [selectedId, setSelectedId] = useState<string>('');
   const [values, setValues] = useState<Record<string, string>>({});
   const [limit, setLimit] = useState('');
+  const rowLimit = parseRowLimit(limit);
   const selected = queries.data?.find((q) => String(q.id) === selectedId) ?? queries.data?.[0];
   const fieldErrors = new Map(
     (isApiError(run.error) ? (run.error.problem.errors ?? []) : []).map((e) => [
@@ -64,15 +66,17 @@ export function NamedQueriesPanel({ connectionId }: { connectionId: number }) {
           inputMode="numeric"
           value={limit}
           onChange={(event) => setLimit(event.currentTarget.value)}
-          w={120}
+          error={rowLimit === undefined ? t('explorer.limitRange', { max: MAX_ROW_LIMIT }) : undefined}
+          w={160}
         />
       </Group>
       <Group>
         <Button
           loading={run.isPending}
-          onClick={() =>
-            run.mutate({ queryId: selected.id, params: values, limit: limit ? Number(limit) : null })
-          }
+          disabled={rowLimit === undefined}
+          onClick={() => {
+            if (rowLimit !== undefined) run.mutate({ queryId: selected.id, params: values, limit: rowLimit });
+          }}
         >
           {t('explorer.run')}
         </Button>

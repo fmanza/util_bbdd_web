@@ -161,6 +161,34 @@ describe('ProjectDetailPage', () => {
     });
   });
 
+  it('salir del proyecto pide confirmación', async () => {
+    const member = (id: number, username: string) => ({
+      user_id: id,
+      username,
+      display_name: username,
+      role: 'owner',
+      added_at: '2026-10-20T08:00:00Z',
+    });
+    const fetchMock = stubApi({
+      ...session(ADMIN),
+      ...DETAIL_ROUTES,
+      'GET /api/v1/projects': { body: { items: [], total: 0 } },
+      'GET /api/v1/projects/5/members': { body: [member(1, 'admin'), member(2, 'ana')] },
+      'DELETE /api/v1/projects/5/members/1': { status: 204 },
+    });
+    const user = userEvent.setup();
+
+    const { router } = renderRoute('/projects/5?tab=members');
+    await user.click(await screen.findByRole('button', { name: 'Salir del proyecto' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Salir del proyecto' });
+    expect(within(dialog).getByText(/Dejarás de ver el proyecto «Migración 2026»/)).toBeInTheDocument();
+    expect(callsTo(fetchMock, 'DELETE', '/api/v1/projects/5/members/1')).toHaveLength(0);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Salir' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/projects'));
+    expect(callsTo(fetchMock, 'DELETE', '/api/v1/projects/5/members/1')).toHaveLength(1);
+  });
+
   it('F1 abre la ayuda de la pestaña, no la del proyecto en general', async () => {
     stubApi({ ...session(ADMIN), ...DETAIL_ROUTES });
 

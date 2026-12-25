@@ -216,6 +216,32 @@ describe('formulario de conexión', () => {
   });
 });
 
+describe('editar una conexión compartida', () => {
+  async function savedBody(me: object) {
+    const shared = { ...CONNECTION, visibility: 'shared' };
+    const fetchMock = stubApi({
+      ...session(me),
+      'GET /api/v1/connections/7': { body: shared },
+      'GET /api/v1/engines/postgresql': { body: PG_ENGINE },
+      'PATCH /api/v1/connections/7': { body: shared },
+    });
+    const user = userEvent.setup();
+    renderRoute('/connections/7/edit');
+    await screen.findByRole('textbox', { name: /^Servidor/ });
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(callsTo(fetchMock, 'PATCH', '/api/v1/connections/7')).toHaveLength(1));
+    return (await callsTo(fetchMock, 'PATCH', '/api/v1/connections/7')[0]?.json()) as object;
+  }
+
+  it('sin permiso para compartir no envía la visibilidad (el campo no se ve)', async () => {
+    expect(await savedBody(USER)).not.toHaveProperty('visibility');
+  });
+
+  it('con permiso envía la elegida', async () => {
+    expect(await savedBody(ADMIN)).toMatchObject({ visibility: 'shared' });
+  });
+});
+
 describe('duplicar conexión', () => {
   const SHARED_RW = {
     ...CONNECTION,
