@@ -63,8 +63,8 @@
 |---|---|---|
 | 5.1.x validación de entrada | Cumple | Pydantic con `extra="forbid"`, patrones de identificadores y límites |
 | 5.2.x HTML no confiable | Cumple | React escapa; Markdown y HTML generados en iframes `sandbox` con CSP propia (ADR-007); el visor Markdown limpia el HTML con DOMPurify |
-| 5.2.6 SSRF | Cumple | Allowlist de destinos, bloqueo de metadatos cloud (Fase 2) |
-| 5.3.4 inyección SQL | Cumple | SQLAlchemy con parámetros; SQL libre solo de lectura con `sqlglot` y transacción de solo lectura |
+| 5.2.6 SSRF | Cumple | Allowlist de destinos (en Oracle, todos los del `dsn`, leídos con el driver, y sin proxy), bloqueo de metadatos cloud (Fase 2) |
+| 5.3.4 inyección SQL | Cumple | SQLAlchemy con parámetros; SQL libre solo de lectura con `sqlglot` (en SQL Server, además, comprobación de palabras reservadas) y transacción de solo lectura |
 | 5.3.x rutas de fichero | Cumple | Parámetros de ruta confinados a `UBW_FILES_DIR`; workspace con rutas seguras |
 
 ## V7 Errores y registro

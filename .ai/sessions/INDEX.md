@@ -87,3 +87,4 @@
 | [2026-12-24-plan-resto-pendientes](2026-12-24-plan-resto-pendientes/TRACEABILITY.md) | hotfix | `safe_path` en Windows, «Primeras filas» en móvil y tres pendientes de util_bbdd → 3.18.1 y 3.18.2 (librería 10.0.2) |
 | [2026-12-24-hotfix-carga](2026-12-24-hotfix-carga/TRACEABILITY.md) | hotfix | Carga masiva: CSV desplazado, enteros e índice de Parquet, números hacia texto y Excel disperso (C-1, A-1 a A-4) → 3.18.3 |
 | [2026-12-25-fix-worker](2026-12-25-fix-worker/TRACEABILITY.md) | hotfix | El worker sigue ante `database is locked` y cierra las ejecuciones huérfanas (sin publicar) |
+| [2026-12-25-fix-seguridad](2026-12-25-fix-seguridad/TRACEABILITY.md) | hotfix | SQL de solo lectura en SQL Server, destinos de Oracle y tamaño de las plantillas; G106 (sin publicar) |

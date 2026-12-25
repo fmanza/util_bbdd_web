@@ -12,6 +12,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **Ejecuciones que se quedaban «En curso» para siempre** si el worker se caía y volvía a arrancar en menos de 30 segundos:
   ahora se cierran solas en unos minutos y se pueden relanzar.
 
+### Security
+
+- **SQL libre y queries nombradas en SQL Server**: la comprobación de solo lectura es más estricta. Se rechazan `OPENROWSET`,
+  `OPENQUERY` y `OPENDATASOURCE`, y las palabras reservadas usadas como nombre sin corchetes.
+- **Conexiones de Oracle con `dsn`**: se comprueban todos los servidores del `dsn` contra los destinos permitidos. Una conexión
+  con proxy (`https_proxy`) o con un protocolo distinto de TCP o TCPS deja de admitirse.
+- **Plantillas `.dotx` y `.xltx`**: el tamaño descomprimido se comprueba antes de leer el fichero.
+
 ## [3.18.3] - 2026-12-25
 
 ### Fixed

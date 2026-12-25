@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import decimal
+import time
 import uuid
 
 import pytest
@@ -12,6 +13,7 @@ from app.integrations.util_bbdd.sql import (
     MAX_CELL_CHARS,
     PARAM_VALUE,
     ReadOnlyViolation,
+    _check_tsql,
     _engine_message,
     check_read_only,
     check_template,
@@ -82,6 +84,60 @@ def test_writes_and_multiple_statements_are_rejected(engine: str, sql: str) -> N
 def test_evasions_are_rejected(engine: str, sql: str) -> None:
     with pytest.raises(ReadOnlyViolation):
         check_read_only(sql, engine)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM t EXEC('x')",
+        "SELECT a FROM t EXECUTE('x')",
+        "SELECT * FROM t eXeC ('x')",
+        "SELECT * FROM t/**/EXEC('x')",
+        "SELECT * FROM t -- nota\nEXEC('x')",
+        "SELECT 1COMMIT",
+        "SELECT 0x1PRINT",
+        "SELECT * FROM t COMMIT",
+        "SELECT * FROM [a]]b] EXEC('x')",
+        "SELECT 'it''s' FROM t EXEC('x')",
+        "SELECT * FROM t MERGE",
+        "SELECT * FROM t USE",
+        "SELECT * FROM t /* a /* b */ ' */ EXEC('x') --'",
+        "SELECT * FROM t -- \r '\nEXEC('x') --'",
+        "SELECT * FROM OPENROWSET('SQLNCLI', 's', 'SELECT 1')",
+        "SELECT * FROM OPENQUERY(s, 'SELECT 1')",
+        "SELECT * FROM OPENDATASOURCE('SQLNCLI', 's').d.dbo.t",
+    ],
+)
+def test_sqlserver_second_statement_or_external_source_is_rejected(sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, "sqlserver")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT [exec], \"commit\", 'EXEC(1)' AS x FROM [update]",
+        "SELECT * FROM t -- exec commit\nWHERE a = 1 /* use merge delete */",
+        "SELECT executed, exec_count, update_date, t1commit FROM sys.dm_exec_sessions",
+        "SELECT * FROM a INNER MERGE JOIN b ON a.id = b.id",
+        "SELECT * FROM a ORDER BY id OFFSET 5 ROWS FETCH NEXT 5 ROWS ONLY",
+        "SELECT TOP 5 1e3, 0xFF, N'ñ', $1 FROM t WITH (NOLOCK)\r\nWHERE x IN (1.5, .5)",
+        "SELECT * FROM t OPTION (MAXDOP 1)",
+        "SELECT IIF(a = 1, 'x', 'y') FROM t FOR JSON AUTO",
+    ],
+)
+def test_sqlserver_reserved_words_inside_names_texts_and_hints_are_allowed(sql: str) -> None:
+    check_read_only(sql, "sqlserver")
+
+
+def test_reserved_word_check_is_only_for_sqlserver() -> None:
+    check_read_only("SELECT a AS print FROM t", "sqlite")
+
+
+def test_sqlserver_check_is_linear_with_unclosed_texts() -> None:
+    start = time.perf_counter()
+    _check_tsql("SELECT 1 " + "'" * 99_999 + "[" * 99_999 + "a " * 50_000)
+    assert time.perf_counter() - start < 5
 
 
 def test_hsqldb_has_no_free_sql() -> None:

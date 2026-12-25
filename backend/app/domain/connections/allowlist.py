@@ -36,6 +36,7 @@ from app.domain.connections.errors import (
 from app.domain.identity import audit
 from app.domain.identity.audit import AuditAction, RequestContext
 from app.i18n import Msg
+from app.integrations.util_bbdd.oracle_dsn import oracle_dsn_hosts
 
 IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
@@ -145,28 +146,21 @@ def is_allowed(host: str, policy: Policy, resolver: Resolver = resolve) -> bool:
 # --- hosts de los parámetros -------------------------------------------------------------------------------------
 
 _JDBC_NET = re.compile(r"^jdbc:hsqldb:(?:hsqls?|https?)://(\[[^\]]+\]|[^:/;]+)", re.IGNORECASE)
-_ORACLE_HOST = re.compile(r"\(\s*HOST\s*=\s*([^)\s]+)\s*\)", re.IGNORECASE)
-
-
-def _dsn_host(dsn: str) -> list[str]:
-    if "(" in dsn:
-        return _ORACLE_HOST.findall(dsn)
-    rest = re.sub(r"^[a-z]+://", "", dsn.strip(), flags=re.IGNORECASE).lstrip("/")
-    if rest.startswith("["):
-        return [rest[1 : rest.index("]")]] if "]" in rest else []
-    host = re.split(r"[:/]", rest, maxsplit=1)[0]
-    return [host] if host else []
 
 
 def target_hosts(db_type: str, conn_params: dict[str, Any]) -> list[str]:
-    """Hosts a los que conectará el driver con ``conn_params`` (ya con los valores por defecto aplicados)."""
+    """Hosts a los que conectará el driver con ``conn_params`` (ya con los valores por defecto aplicados).
+
+    Raises:
+        UnsupportedDsnError: ``dsn`` de Oracle cuyos destinos no se pueden comprobar.
+    """
     if db_type == "sqlite":
         return []
     if db_type == "hsqldb":
         match = _JDBC_NET.match(str(conn_params.get("jdbc_url", "")))
         return [match.group(1).strip("[]")] if match else []
     if db_type == "oracle" and conn_params.get("dsn"):
-        return _dsn_host(str(conn_params["dsn"]))
+        return oracle_dsn_hosts(str(conn_params["dsn"]))
     host = conn_params.get("host")
     return [str(host)] if host else []
 
