@@ -20,8 +20,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.api.v1 import runs as runs_api
 from app.core.config import Settings
 from app.db.models import TERMINAL_STATUSES, Artifact, Run, User, utcnow
+from app.db.session import get_engine
 from app.domain.runs.service import apply_retention
 from app.jobs.worker import Worker
 from app.workspace.layout import run_dir
@@ -297,6 +299,24 @@ def test_sse_streams_snapshots_until_end(
     assert events == ["run", "end"]
     data = json.loads(next(line for line in body.splitlines() if line.startswith("data: "))[6:])
     assert data["status"] == "succeeded"
+
+
+def test_sse_does_not_hold_a_database_connection(
+    user_client: TestClient, project: dict[str, object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_id = str(launch(user_client, project["id"])["id"])
+    in_use: list[int] = []
+
+    def snapshot(_: str) -> dict[str, object]:
+        in_use.append(get_engine().pool.checkedout())  # type: ignore[attr-defined]
+        return {"id": run_id, "status": "succeeded", "phase": "done", "progress_pct": 100}
+
+    monkeypatch.setattr(runs_api, "_snapshot", snapshot)
+    with user_client.stream("GET", f"/api/v1/runs/{run_id}/events") as response:
+        assert response.status_code == 200
+        "".join(response.iter_text())
+
+    assert in_use == [0]
 
 
 def test_failing_job_records_error(

@@ -48,7 +48,7 @@ ofrece callbacks de progreso ni cancelación (GAPS G1) y `DatabaseDocumentation`
   `worker_crash`.
 - **Progreso por fases** (`preparing → connecting → running → reporting → done`) escrito como mucho una vez por
   segundo; la API lo emite por SSE con `EventSourceResponse` nativo de FastAPI (sin dependencias), comprobando el acceso
-  antes de abrir el stream.
+  antes de abrir el stream y soltando ahí la conexión a `config.db` (cada lectura abre la suya).
 - `docker compose up` arranca `web` y `worker` (ya no es un perfil); `/api/health` informa `worker: ok|stale|absent`.
 
 ## Enmienda (2026-10-26): progreso y cancelación cooperativa con util_bbdd 4.1.0

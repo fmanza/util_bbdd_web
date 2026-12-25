@@ -34,6 +34,7 @@ import {
   useStorageUsage,
   useUpdateStorage,
 } from '../storage/useStorage';
+import { isIncomplete, type PendingNumber } from './pendingNumber';
 
 /** Ajuste numérico con su rango (el mismo que valida la API). */
 type NumberSpec = { key: Exclude<StorageKey, 'quota_purge'>; min: number; max: number };
@@ -70,8 +71,8 @@ const ENV: Record<StorageKey, string> = {
   templates_per_scope: 'UBW_TEMPLATES_PER_SCOPE',
 };
 
-/** Cambios pendientes: un valor nuevo o `null` (volver a la variable `UBW_*`). */
-type Draft = Partial<Record<StorageKey, number | boolean | null>>;
+/** Cambios pendientes: un valor nuevo, `null` (volver a la variable `UBW_*`) o texto si el campo está vacío. */
+type Draft = Partial<Record<StorageKey, PendingNumber | boolean>>;
 
 /** Borrador de una tarjeta de ajustes: valor efectivo, pista de su variable `UBW_*`, «Restablecer» y campo numérico. */
 function useSettingsDraft(settings: StorageSettings) {
@@ -83,7 +84,7 @@ function useSettingsDraft(settings: StorageSettings) {
     if (pending === undefined) return settings[key].value;
     return pending ?? settings[key].default;
   };
-  const set = (key: StorageKey, next: number | boolean | null) => setDraft({ ...draft, [key]: next });
+  const set = (key: StorageKey, next: PendingNumber | boolean) => setDraft({ ...draft, [key]: next });
   const hint = (key: StorageKey) => {
     const fallback = settings[key].default;
     const shown = typeof fallback === 'boolean' ? t(fallback ? 'common.yes' : 'common.no') : String(fallback);
@@ -115,8 +116,9 @@ function useSettingsDraft(settings: StorageSettings) {
         allowNegative={false}
         thousandSeparator="."
         decimalSeparator=","
-        value={value(key) as number}
-        onChange={(next) => typeof next === 'number' && set(key, next)}
+        value={value(key) as number | string}
+        onChange={(next) => set(key, next)}
+        error={typeof value(key) === 'string' ? t('auth.required') : undefined}
       />
       {resetButton(key)}
     </Stack>
@@ -125,6 +127,7 @@ function useSettingsDraft(settings: StorageSettings) {
   return {
     body: draft as StorageUpdate,
     dirty: Object.keys(draft).length > 0,
+    incomplete: isIncomplete(draft),
     clear: () => setDraft({}),
     value,
     set,
@@ -180,8 +183,9 @@ function RetentionForm({ settings }: { settings: StorageSettings }) {
           suffix=" %"
           allowDecimal={false}
           disabled={form.value('quota_purge') !== true}
-          value={form.value('quota_purge_target_pct') as number}
-          onChange={(next) => typeof next === 'number' && form.set('quota_purge_target_pct', next)}
+          value={form.value('quota_purge_target_pct') as number | string}
+          onChange={(next) => form.set('quota_purge_target_pct', next)}
+          error={typeof form.value('quota_purge_target_pct') === 'string' ? t('auth.required') : undefined}
         />
         {form.resetButton('quota_purge_target_pct')}
       </Stack>
@@ -206,7 +210,7 @@ function RetentionForm({ settings }: { settings: StorageSettings }) {
             {t('common.cancel')}
           </Button>
           <Button
-            disabled={!form.dirty}
+            disabled={!form.dirty || form.incomplete}
             loading={preview.isPending}
             onClick={() => preview.mutate(form.body, { onSuccess: setConfirm })}
           >
@@ -289,7 +293,7 @@ function LimitsForm({
             {t('common.cancel')}
           </Button>
           <Button
-            disabled={!form.dirty}
+            disabled={!form.dirty || form.incomplete}
             loading={update.isPending}
             onClick={() => update.mutate(form.body, { onSuccess: form.clear })}
           >

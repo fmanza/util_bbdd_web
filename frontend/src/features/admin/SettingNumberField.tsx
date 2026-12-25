@@ -1,6 +1,8 @@
 import { Button, NumberInput, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
+import type { PendingNumber } from './pendingNumber';
+
 /** Ajuste administrable tal como lo devuelve la API: valor aplicado, el de su variable `UBW_*` y si se cambió. */
 export interface SettingValue {
   value: number;
@@ -22,12 +24,12 @@ interface Props {
   help: string;
   env: string;
   setting: SettingValue;
-  /** Cambio pendiente: `undefined` sin cambio, `null` para volver a la variable. */
-  pending: number | null | undefined;
+  /** Cambio pendiente: `undefined` sin cambio, `null` para volver a la variable, texto si el campo está vacío. */
+  pending: PendingNumber | undefined;
   min: number;
   max: number;
   suffix?: string | undefined;
-  onChange: (next: number | null) => void;
+  onChange: (next: PendingNumber) => void;
 }
 
 /** Campo numérico de un ajuste administrable (ADR-018): pista con el valor de su variable y «Restablecer». */
@@ -57,7 +59,8 @@ export function SettingNumberField({
         thousandSeparator="."
         decimalSeparator=","
         value={value}
-        onChange={(next) => typeof next === 'number' && onChange(next)}
+        onChange={onChange}
+        error={typeof value === 'string' ? t('auth.required') : undefined}
       />
       {pending === null ? (
         <Text size="xs" c="dimmed">
