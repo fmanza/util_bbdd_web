@@ -1,6 +1,7 @@
-import { Center, Loader, Stack, Text, Title } from '@mantine/core';
+import { Center, Loader, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { useListState } from '../../components/useListState';
 import { RunsTable } from './RunsTable';
@@ -14,7 +15,7 @@ export function RunsPage() {
 
   return (
     <Stack>
-      <Title order={2}>{t('runs.title')}</Title>
+      <PageTitle>{t('runs.title')}</PageTitle>
       <Text c="dimmed">{t('runs.intro')}</Text>
       {isPending && (
         <Center>

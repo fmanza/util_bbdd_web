@@ -1,7 +1,8 @@
-import { Alert, Button, PasswordInput, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, PasswordInput, Stack, Text } from '@mantine/core';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { PASSWORD_MIN_LENGTH, useChangePassword } from './useAuth';
 
@@ -45,7 +46,7 @@ export function ChangePasswordPage() {
 
   return (
     <Stack maw={480}>
-      <Title order={2}>{t('auth.changePassword')}</Title>
+      <PageTitle>{t('auth.changePassword')}</PageTitle>
       <Text c="dimmed">{t('auth.changePasswordIntro')}</Text>
       {change.isSuccess && (
         <Alert color="green" role="status" title={t('auth.passwordChanged')}>

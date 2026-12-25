@@ -17,6 +17,7 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatLimit } from '../../components/format';
 import { useOperations } from '../runs/useRuns';
@@ -361,7 +362,7 @@ export function RunLimitsPage() {
   const limits = useRunLimits();
   return (
     <Stack maw={1100}>
-      <Title order={2}>{t('runLimits.title')}</Title>
+      <PageTitle>{t('runLimits.title')}</PageTitle>
       <Text size="sm" c="dimmed">
         {t('runLimits.intro')}
       </Text>

@@ -10,12 +10,12 @@ import {
   Stack,
   Text,
   TextInput,
-  Title,
   Tooltip,
 } from '@mantine/core';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import type { Column } from '../../components/tableState';
@@ -261,7 +261,7 @@ export function RolesPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.roles.title')}</Title>
+        <PageTitle>{t('admin.roles.title')}</PageTitle>
         <Button onClick={() => setEditing({ role: null })} disabled={!catalog.data}>
           {t('admin.roles.new')}
         </Button>

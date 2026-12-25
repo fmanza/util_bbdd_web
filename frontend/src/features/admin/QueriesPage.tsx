@@ -9,11 +9,11 @@ import {
   Text,
   Textarea,
   TextInput,
-  Title,
 } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { isApiError } from '../../api/client';
 import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
@@ -170,7 +170,7 @@ export function QueriesPage() {
   return (
     <Stack maw={1000}>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.queries.title')}</Title>
+        <PageTitle>{t('admin.queries.title')}</PageTitle>
         <Button onClick={() => setEditing({ query: null })}>{t('admin.queries.new')}</Button>
       </Group>
       <Text c="dimmed">{t('admin.queries.intro')}</Text>

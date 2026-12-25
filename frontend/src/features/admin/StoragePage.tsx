@@ -17,6 +17,7 @@ import {
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatBytes } from '../../components/format';
@@ -396,7 +397,7 @@ export function StoragePage() {
   const settings = useStorageSettings();
   return (
     <Stack maw={1100}>
-      <Title order={2}>{t('storage.title')}</Title>
+      <PageTitle>{t('storage.title')}</PageTitle>
       <Text c="dimmed">{t('storage.intro')}</Text>
       {settings.isPending && <Loader aria-label={t('common.loading')} />}
       {settings.isError && <ErrorAlert error={settings.error} />}

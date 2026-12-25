@@ -1,7 +1,8 @@
-import { Badge, Box, Center, Loader, SegmentedControl, Stack, Text, Title } from '@mantine/core';
+import { Badge, Box, Center, Loader, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatDateTime } from '../../components/format';
@@ -94,7 +95,7 @@ export function AuditPage() {
 
   return (
     <Stack>
-      <Title order={2}>{t('admin.audit.title')}</Title>
+      <PageTitle>{t('admin.audit.title')}</PageTitle>
       <Stack gap={4}>
         <Text size="sm" fw={500} id="audit-filter-label">
           {t('admin.audit.filter')}

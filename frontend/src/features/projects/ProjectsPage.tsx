@@ -10,7 +10,6 @@ import {
   Text,
   Textarea,
   TextInput,
-  Title,
 } from '@mantine/core';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -18,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
@@ -130,7 +130,7 @@ export function ProjectsPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('projects.title')}</Title>
+        <PageTitle>{t('projects.title')}</PageTitle>
         <Button onClick={() => setCreating(true)}>{t('projects.new')}</Button>
       </Group>
       {isPending && (

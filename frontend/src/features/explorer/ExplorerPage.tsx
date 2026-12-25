@@ -14,13 +14,13 @@ import {
   Tabs,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
+import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatDateTime } from '../../components/format';
 import { NameList } from '../../components/NameList';
@@ -228,7 +228,7 @@ export function ExplorerPage() {
   return (
     <Stack>
       <Stack gap={2}>
-        <Title order={2}>{t('explorer.title', { name: connection.data?.name ?? '…' })}</Title>
+        <PageTitle>{t('explorer.title', { name: connection.data?.name ?? '…' })}</PageTitle>
         <Anchor component={Link} to={`/connections/${connectionId}`} size="sm">
           {t('explorer.backToConnection')}
         </Anchor>

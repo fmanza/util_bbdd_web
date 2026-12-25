@@ -11,11 +11,11 @@ import {
   Stack,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import type { Column, SortState } from '../../components/tableState';
 import { ErrorAlert } from '../../components/ErrorAlert';
@@ -213,7 +213,7 @@ export function RunsAdminPage() {
 
   return (
     <Stack>
-      <Title order={2}>{t('admin.runs.title')}</Title>
+      <PageTitle>{t('admin.runs.title')}</PageTitle>
       <Text size="sm" c="dimmed">
         {t('admin.runs.intro')}
       </Text>

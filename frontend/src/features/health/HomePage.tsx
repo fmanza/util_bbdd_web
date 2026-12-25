@@ -1,6 +1,7 @@
-import { Alert, Badge, Card, Group, Loader, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Badge, Card, Group, Loader, Stack, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { GettingStarted } from '../../help/GettingStarted';
 import { useHealth } from './useHealth';
 
@@ -10,7 +11,7 @@ export function HomePage() {
 
   return (
     <Stack maw={720}>
-      <Title order={2}>{t('home.title')}</Title>
+      <PageTitle>{t('home.title')}</PageTitle>
       <Text c="dimmed">{t('home.intro')}</Text>
       <GettingStarted />
       <Card withBorder>

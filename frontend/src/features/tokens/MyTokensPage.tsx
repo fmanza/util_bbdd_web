@@ -1,7 +1,8 @@
-import { Alert, Button, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import type { Column } from '../../components/tableState';
@@ -44,7 +45,7 @@ export function MyTokensPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('tokens.title')}</Title>
+        <PageTitle>{t('tokens.title')}</PageTitle>
         {allowed && tokens.data && <Button onClick={() => setCreating(true)}>{t('tokens.new')}</Button>}
       </Group>
       <Text c="dimmed">{t('tokens.intro')}</Text>

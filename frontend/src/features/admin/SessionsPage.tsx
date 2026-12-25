@@ -1,7 +1,8 @@
-import { Badge, Button, Center, Group, Loader, Modal, Stack, Text, Title } from '@mantine/core';
+import { Badge, Button, Center, Group, Loader, Modal, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatDateTime } from '../../components/format';
@@ -87,7 +88,7 @@ export function SessionsPage() {
 
   return (
     <Stack>
-      <Title order={2}>{t('admin.sessions.title')}</Title>
+      <PageTitle>{t('admin.sessions.title')}</PageTitle>
       <Text c="dimmed">{t('admin.sessions.intro')}</Text>
       {isPending && (
         <Center>

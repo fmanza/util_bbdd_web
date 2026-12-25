@@ -1,9 +1,10 @@
-import { Button, Center, Code, Group, Loader, Modal, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Button, Center, Code, Group, Loader, Modal, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { InlineAction } from '../../components/InlineAction';
 import type { Column } from '../../components/tableState';
@@ -90,7 +91,7 @@ export function AllowlistPage() {
 
   return (
     <Stack maw={900}>
-      <Title order={2}>{t('admin.allowlist.title')}</Title>
+      <PageTitle>{t('admin.allowlist.title')}</PageTitle>
       <Text c="dimmed">{t('admin.allowlist.intro')}</Text>
       <form onSubmit={onSubmit} noValidate aria-label={t('admin.allowlist.add')}>
         <Group align="flex-start">
