@@ -1526,6 +1526,16 @@
         "ROUTINES_UNAVAILABLE": "Rutinas: el motor no las lista o no se han podido leer.",
         "unknown": "{{code}} {{object}} {{detail}}"
       },
+      "hidden": {
+        "TABLES": "Tablas que el usuario de uno de los dos lados quizá no puede ver; no se sabe si faltan: {{object}}.",
+        "TABLES_UNNAMED": "Tablas: el usuario de uno de los dos lados no tiene permiso para ver todo. Puede haber diferencias que no salen aquí.",
+        "VIEWS": "Vistas que el usuario de uno de los dos lados quizá no puede ver; no se sabe si faltan: {{object}}.",
+        "VIEWS_UNNAMED": "Vistas: el usuario de uno de los dos lados no tiene permiso para ver todo. Puede haber diferencias que no salen aquí.",
+        "ROUTINES": "Rutinas que el usuario de uno de los dos lados quizá no puede ver; no se sabe si faltan: {{object}}.",
+        "ROUTINES_UNNAMED": "Rutinas: el usuario de uno de los dos lados no tiene permiso para ver todo. Puede haber diferencias que no salen aquí.",
+        "OTHER": "Elementos que el usuario de uno de los dos lados quizá no puede ver; no se sabe si faltan: {{object}}.",
+        "OTHER_UNNAMED": "Elementos: el usuario de uno de los dos lados no tiene permiso para ver todo. Puede haber diferencias que no salen aquí."
+      },
       "reason": "Motivo",
       "search": "Buscar elemento"
     }

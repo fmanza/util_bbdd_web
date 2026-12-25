@@ -78,6 +78,20 @@ const NOT_COMPARED = [
   'ROUTINES_UNAVAILABLE',
 ];
 
+/** Clase de objeto que util_bbdd pone en `detail` de `OBJECTS_NOT_VISIBLE` (util_bbdd 10.5.0). */
+const HIDDEN_KINDS = ['TABLES', 'VIEWS', 'ROUTINES'];
+
+type NotComparedItem = NonNullable<SchemaDiff['not_compared']>[number];
+
+/** Clave del texto de un elemento sin comparar: los objetos no visibles tienen uno por clase, con o sin nombres. */
+function notComparedKey({ code, object_name, detail }: NotComparedItem): string {
+  if (code === 'OBJECTS_NOT_VISIBLE') {
+    const kind = HIDDEN_KINDS.includes(detail) ? detail : 'OTHER';
+    return `diff.notCompared.hidden.${kind}${object_name ? '' : '_UNNAMED'}`;
+  }
+  return `diff.notCompared.codes.${NOT_COMPARED.includes(code) ? code : 'unknown'}`;
+}
+
 /** Lo que util_bbdd no ha podido comparar: sin este aviso, «Sin diferencias» diría más de lo que se sabe. */
 function NotCompared({ items }: { items: NonNullable<SchemaDiff['not_compared']> }) {
   const { t } = useTranslation();
@@ -85,7 +99,7 @@ function NotCompared({ items }: { items: NonNullable<SchemaDiff['not_compared']>
   const rows = items.map((item, index) => ({
     index,
     object: item.object_name,
-    reason: t(`diff.notCompared.codes.${NOT_COMPARED.includes(item.code) ? item.code : 'unknown'}`, {
+    reason: t(notComparedKey(item), {
       code: item.code,
       object: item.object_name,
       detail: item.detail,

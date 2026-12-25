@@ -72,6 +72,8 @@ describe('visor del diff', () => {
     const not_compared = [
       { code: 'NAME_CASE_COLLISION', object_name: 'T, t', detail: '' },
       { code: 'NUEVO', object_name: 'x', detail: 'y' },
+      { code: 'OBJECTS_NOT_VISIBLE', object_name: 'nominas', detail: 'TABLES' },
+      { code: 'OBJECTS_NOT_VISIBLE', object_name: '', detail: 'ROUTINES' },
     ];
     stubCompare({
       [`GET /api/v1/runs/${RUN_ID}/diff`]: { body: { ...SCHEMA_DIFF, table_diffs: [table], not_compared } },
@@ -79,9 +81,11 @@ describe('visor del diff', () => {
 
     renderRoute(`/runs/${RUN_ID}`);
 
-    expect(await screen.findByText('2 elementos sin comparar')).toBeInTheDocument();
+    expect(await screen.findByText('4 elementos sin comparar')).toBeInTheDocument();
     expect(screen.getByText(/solo difieren en mayúsculas.*: T, t\./)).toBeInTheDocument();
     expect(screen.getByText('NUEVO x y')).toBeInTheDocument();
+    expect(screen.getByText(/^Tablas que el usuario .* si faltan: nominas\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Rutinas: el usuario .*no tiene permiso para ver todo/)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: /pedidos/ }));
     expect(await screen.findByRole('cell', { name: '(a > 1)' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'PRIMARY KEY' })).toBeInTheDocument();

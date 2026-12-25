@@ -1526,6 +1526,16 @@
         "ROUTINES_UNAVAILABLE": "Routines: the engine does not list them or they could not be read.",
         "unknown": "{{code}} {{object}} {{detail}}"
       },
+      "hidden": {
+        "TABLES": "Tables that the user of one of the two sides may not be able to see; they may or may not be missing: {{object}}.",
+        "TABLES_UNNAMED": "Tables: the user of one of the two sides lacks the permissions to see everything. There may be differences not listed here.",
+        "VIEWS": "Views that the user of one of the two sides may not be able to see; they may or may not be missing: {{object}}.",
+        "VIEWS_UNNAMED": "Views: the user of one of the two sides lacks the permissions to see everything. There may be differences not listed here.",
+        "ROUTINES": "Routines that the user of one of the two sides may not be able to see; they may or may not be missing: {{object}}.",
+        "ROUTINES_UNNAMED": "Routines: the user of one of the two sides lacks the permissions to see everything. There may be differences not listed here.",
+        "OTHER": "Items that the user of one of the two sides may not be able to see; they may or may not be missing: {{object}}.",
+        "OTHER_UNNAMED": "Items: the user of one of the two sides lacks the permissions to see everything. There may be differences not listed here."
+      },
       "reason": "Reason",
       "search": "Search item"
     }

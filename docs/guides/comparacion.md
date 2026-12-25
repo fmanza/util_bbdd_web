@@ -52,6 +52,22 @@ no está en la documentación de util_bbdd.
 
 Si los esquemas son iguales en lo comparado, la ejecución termina **Correcta** con «Sin diferencias».
 
+### Permisos para compararlo todo
+
+Un catálogo no da error por lo que el usuario no puede ver: no lo enseña. Desde la 3.18.10, lo que solo está en un lado cuenta como
+diferencia si el usuario de la otra conexión puede verlo todo; si no, sale en «elementos sin comparar». Hasta la 3.18.9 salía
+como eliminado y el script podía llevar su `DROP`: **revisa los scripts generados antes con un usuario limitado**.
+
+| Motor | Tablas y vistas | Rutinas |
+|---|---|---|
+| Oracle | Ser el dueño del schema o tener `SELECT ANY TABLE` | Ser el dueño del schema o tener `EXECUTE ANY PROCEDURE` |
+| MySQL y MariaDB | `SELECT` sobre toda la base; en MariaDB, también `REFERENCES` | `EXECUTE` sobre toda la base |
+| SQL Server | `SELECT` sobre el schema | `VIEW DEFINITION` sobre el schema |
+| PostgreSQL y SQLite | Ninguno especial | Ninguno especial |
+
+En Oracle no basta un `SELECT` concedido tabla a tabla, aunque sea sobre todas. En SQL Server, si el usuario entra por un grupo de
+Windows con un `DENY VIEW DEFINITION`, no se detecta que no lo ve todo y aún puede salir un `DROP` de más.
+
 ## Informes
 
 La tarjeta **Informes de la comparación** tiene las descargas (Excel, Word, Markdown y SQL) y el **informe HTML**
