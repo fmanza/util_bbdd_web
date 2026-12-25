@@ -6,7 +6,7 @@
 - fecha: 2026-12-24 (cerrada el 2026-12-25)
 - rama: `hotfix/carga-datos` (worktree `.claude/worktrees/hotfix-carga`), desde `develop` en `5b800680`
 - skill: hotfix
-- fase: PLAN + IMPLEMENT + AUDIT_CODE propio. Sin parada para aprobar tras AUDIT_PLAN; sin publicar versión
+- fase: PLAN + IMPLEMENT + AUDIT_CODE propio. Sin parada para aprobar tras AUDIT_PLAN. PR 87 fusionado el 2026-12-25; versión 3.18.3
 
 ## Prompt issued
 
