@@ -62,6 +62,7 @@
     "password": "Contraseña",
     "login": "Iniciar sesión",
     "logout": "Cerrar sesión",
+    "logoutFailed": "No se ha podido cerrar la sesión: sigue abierta. Inténtalo de nuevo.",
     "userMenu": "Menú de usuario de {{name}}",
     "required": "Campo obligatorio",
     "myStorage": "Mi espacio",
@@ -120,9 +121,15 @@
       "422": "Datos no válidos",
       "429": "Demasiadas peticiones",
       "500": "Error interno",
-      "502": "Error en la base de datos o el servicio externo",
+      "502": "La aplicación no responde",
       "503": "Servicio no disponible",
       "504": "Tiempo de espera agotado"
+    },
+    "httpDetail": {
+      "413": "Lo enviado supera el tamaño máximo que admite el servidor. Reduce el fichero o pide a un administrador que amplíe el límite.",
+      "502": "Puede estar reiniciándose. Espera un momento y vuelve a intentarlo; si sigue igual, avisa a un administrador.",
+      "503": "Puede estar reiniciándose o en mantenimiento. Espera un momento y vuelve a intentarlo.",
+      "504": "La aplicación ha tardado demasiado en responder. La petición puede haberse completado: compruébalo antes de repetirla."
     }
   },
   "help": {

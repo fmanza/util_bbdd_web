@@ -17,6 +17,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
+import { PageTitle } from '../components/PageTitle';
 import { HelpContent } from './HelpContent';
 import type { HelpTopic } from './helpMap';
 import { searchHelp } from './helpSearch';
@@ -110,7 +111,7 @@ export function HelpCenterPage() {
 
   return (
     <Stack maw={1200}>
-      <Title order={2}>{t('help.centerTitle')}</Title>
+      <PageTitle>{t('help.centerTitle')}</PageTitle>
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 4 }}>
           <Stack gap="xs" component="nav" aria-label={t('help.index')}>

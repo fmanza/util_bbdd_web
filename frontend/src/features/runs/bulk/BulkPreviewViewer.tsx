@@ -63,10 +63,10 @@ function planAtomic(preview: BulkPreview): boolean {
   return typeof atomic === 'boolean' ? atomic : workers <= 1;
 }
 
+/** Formulario de confirmación, dentro del `Modal`: se desmonta al cerrarlo y no conserva lo escrito. */
 function ConfirmBulk({
   preview,
   alias,
-  opened,
   pending,
   error,
   onClose,
@@ -74,7 +74,6 @@ function ConfirmBulk({
 }: {
   preview: BulkPreview;
   alias: string;
-  opened: boolean;
   pending: boolean;
   error: unknown;
   onClose: () => void;
@@ -92,68 +91,67 @@ function ConfirmBulk({
   const ready =
     understood &&
     typed === alias &&
-    (!counted || Number(rows) === preview.matches) &&
+    // `rows` vacío es '' y Number('') es 0: con 0 filas afectadas se daría por escrito.
+    (!counted || (rows !== '' && Number(rows) === preview.matches)) &&
     (!notAtomic || nonAtomic) &&
     (!disablesIndexes || indexDdl);
   return (
-    <Modal opened={opened} onClose={onClose} title={t('bulk.apply.confirmTitle')}>
-      <Stack>
-        {error !== null && <ErrorAlert error={error} />}
-        <Alert
-          color="red"
-          title={t(`bulk.apply.warning.${preview.operation}`, { count: preview.matches ?? 0 })}
-        >
-          {t('bulk.apply.cancel', { alias })}
-        </Alert>
+    <Stack>
+      {error !== null && <ErrorAlert error={error} />}
+      <Alert
+        color="red"
+        title={t(`bulk.apply.warning.${preview.operation}`, { count: preview.matches ?? 0 })}
+      >
+        {t('bulk.apply.cancel', { alias })}
+      </Alert>
+      <Checkbox
+        label={t('bulk.apply.understand')}
+        checked={understood}
+        onChange={(event) => setUnderstood(event.currentTarget.checked)}
+      />
+      {notAtomic && (
         <Checkbox
-          label={t('bulk.apply.understand')}
-          checked={understood}
-          onChange={(event) => setUnderstood(event.currentTarget.checked)}
+          label={t('bulk.apply.nonAtomic', { workers: preview.parallel.workers })}
+          checked={nonAtomic}
+          onChange={(event) => setNonAtomic(event.currentTarget.checked)}
         />
-        {notAtomic && (
-          <Checkbox
-            label={t('bulk.apply.nonAtomic', { workers: preview.parallel.workers })}
-            checked={nonAtomic}
-            onChange={(event) => setNonAtomic(event.currentTarget.checked)}
-          />
-        )}
-        {disablesIndexes && (
-          <Checkbox
-            label={t('bulk.apply.indexDdl')}
-            checked={indexDdl}
-            onChange={(event) => setIndexDdl(event.currentTarget.checked)}
-          />
-        )}
-        <TextInput
-          label={t('bulk.apply.typeAlias', { alias })}
-          value={typed}
-          onChange={(event) => setTyped(event.currentTarget.value)}
-          autoComplete="off"
+      )}
+      {disablesIndexes && (
+        <Checkbox
+          label={t('bulk.apply.indexDdl')}
+          checked={indexDdl}
+          onChange={(event) => setIndexDdl(event.currentTarget.checked)}
         />
-        {counted && (
-          <NumberInput
-            label={t('bulk.apply.typeRows')}
-            value={rows}
-            onChange={setRows}
-            min={0}
-            allowDecimal={false}
-          />
-        )}
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            color="red"
-            disabled={!ready}
-            loading={pending}
-            onClick={() => onConfirm(counted ? Number(rows) : null, nonAtomic, indexDdl)}
-          >
-            {t('bulk.apply.submit')}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
+      )}
+      <TextInput
+        label={t('bulk.apply.typeAlias', { alias })}
+        value={typed}
+        onChange={(event) => setTyped(event.currentTarget.value)}
+        autoComplete="off"
+      />
+      {counted && (
+        <NumberInput
+          label={t('bulk.apply.typeRows')}
+          value={rows}
+          onChange={setRows}
+          min={0}
+          allowDecimal={false}
+        />
+      )}
+      <Group justify="flex-end">
+        <Button variant="default" onClick={onClose}>
+          {t('common.cancel')}
+        </Button>
+        <Button
+          color="red"
+          disabled={!ready}
+          loading={pending}
+          onClick={() => onConfirm(counted ? Number(rows) : null, nonAtomic, indexDdl)}
+        >
+          {t('bulk.apply.submit')}
+        </Button>
+      </Group>
+    </Stack>
   );
 }
 
@@ -180,6 +178,10 @@ function ApplyPanel({ run, preview }: { run: RunDetail; preview: BulkPreview }) 
         : stale
           ? t('bulk.apply.stale')
           : null;
+  const close = () => {
+    setConfirming(false);
+    launch.reset();
+  };
 
   return (
     <Stack>
@@ -193,32 +195,30 @@ function ApplyPanel({ run, preview }: { run: RunDetail; preview: BulkPreview }) 
           <Button color="red" onClick={() => setConfirming(true)}>
             {t(`bulk.apply.open.${preview.operation}`, { alias })}
           </Button>
-          <ConfirmBulk
-            preview={preview}
-            alias={alias}
-            opened={confirming}
-            pending={launch.isPending}
-            error={confirming && launch.isError ? launch.error : null}
-            onClose={() => {
-              setConfirming(false);
-              launch.reset();
-            }}
-            onConfirm={(rows, nonAtomic, indexDdl) =>
-              launch.mutate(
-                {
-                  operation: 'bulk_apply',
-                  params: {
-                    preview_run: run.id,
-                    confirm: alias,
-                    ...(rows !== null ? { confirm_rows: rows } : {}),
-                    ...(nonAtomic ? { accept_non_atomic: true } : {}),
-                    ...(indexDdl ? { accept_index_ddl: true } : {}),
+          <Modal opened={confirming} onClose={close} title={t('bulk.apply.confirmTitle')}>
+            <ConfirmBulk
+              preview={preview}
+              alias={alias}
+              pending={launch.isPending}
+              error={confirming && launch.isError ? launch.error : null}
+              onClose={close}
+              onConfirm={(rows, nonAtomic, indexDdl) =>
+                launch.mutate(
+                  {
+                    operation: 'bulk_apply',
+                    params: {
+                      preview_run: run.id,
+                      confirm: alias,
+                      ...(rows !== null ? { confirm_rows: rows } : {}),
+                      ...(nonAtomic ? { accept_non_atomic: true } : {}),
+                      ...(indexDdl ? { accept_index_ddl: true } : {}),
+                    },
                   },
-                },
-                { onSuccess: (created) => void navigate(`/runs/${created.id}`) },
-              )
-            }
-          />
+                  { onSuccess: (created) => void navigate(`/runs/${created.id}`) },
+                )
+              }
+            />
+          </Modal>
         </Group>
       )}
     </Stack>

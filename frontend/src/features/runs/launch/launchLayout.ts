@@ -300,6 +300,12 @@ export const ENGINE_GROUPS: Readonly<Record<string, readonly string[]>> = {
   oracle: ['oracle'],
 };
 
+/** Si el grupo de opciones `group` aplica al motor destino elegido (ver `ENGINE_GROUPS`). */
+export function groupApplies(group: string | null | undefined, targetEngine: unknown): boolean {
+  const engines = group ? ENGINE_GROUPS[group] : undefined;
+  return !engines || (typeof targetEngine === 'string' && engines.includes(targetEngine));
+}
+
 /** Grupos de la lista de operaciones, en orden; la primera operación disponible es la elegida al abrir. */
 export const OPERATION_CATEGORIES: readonly { key: string; operations: readonly string[] }[] = [
   { key: 'document', operations: ['documentation', 'relationship_graph'] },

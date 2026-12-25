@@ -212,11 +212,12 @@ function WarningsTable({ warnings, title, file }: { warnings: PlanWarning[]; tit
   );
 }
 
+/** Formulario de confirmación, dentro del `Modal`: se desmonta al cerrarlo y no conserva lo escrito. */
 function ConfirmDump({
   alias,
   truncate,
   deleting,
-  opened,
+  estimated,
   pending,
   error,
   onClose,
@@ -225,7 +226,8 @@ function ConfirmDump({
   alias: string;
   truncate: boolean;
   deleting: number;
-  opened: boolean;
+  /** El recuento sale de las estadísticas del motor: se dice como aproximado. */
+  estimated: boolean;
   pending: boolean;
   error: unknown;
   onClose: () => void;
@@ -237,51 +239,51 @@ function ConfirmDump({
   const [word, setWord] = useState('');
   const ready = understood && typed === alias && (!truncate || word === TRUNCATE_WORD);
   return (
-    <Modal opened={opened} onClose={onClose} title={t('dump.apply.confirmTitle')}>
-      <Stack>
-        {error !== null && <ErrorAlert error={error} />}
-        <Alert color="red" title={t('dump.apply.cancelTitle')}>
-          {t('dump.apply.cancel', { alias })}
+    <Stack>
+      {error !== null && <ErrorAlert error={error} />}
+      <Alert color="red" title={t('dump.apply.cancelTitle')}>
+        {t('dump.apply.cancel', { alias })}
+      </Alert>
+      {truncate && (
+        <Alert color="red" title={t('dump.apply.truncateTitle')}>
+          {estimated
+            ? t('dump.apply.truncateEstimated', { rows: deleting })
+            : t('dump.apply.truncate', { count: deleting })}
         </Alert>
-        {truncate && (
-          <Alert color="red" title={t('dump.apply.truncateTitle')}>
-            {t('dump.apply.truncate', { count: deleting })}
-          </Alert>
-        )}
-        <Checkbox
-          label={t('dump.apply.understand')}
-          checked={understood}
-          onChange={(event) => setUnderstood(event.currentTarget.checked)}
-        />
+      )}
+      <Checkbox
+        label={t('dump.apply.understand')}
+        checked={understood}
+        onChange={(event) => setUnderstood(event.currentTarget.checked)}
+      />
+      <TextInput
+        label={t('dump.apply.typeAlias', { alias })}
+        value={typed}
+        onChange={(event) => setTyped(event.currentTarget.value)}
+        autoComplete="off"
+      />
+      {truncate && (
         <TextInput
-          label={t('dump.apply.typeAlias', { alias })}
-          value={typed}
-          onChange={(event) => setTyped(event.currentTarget.value)}
+          label={t('dump.apply.typeWord', { word: TRUNCATE_WORD })}
+          value={word}
+          onChange={(event) => setWord(event.currentTarget.value)}
           autoComplete="off"
         />
-        {truncate && (
-          <TextInput
-            label={t('dump.apply.typeWord', { word: TRUNCATE_WORD })}
-            value={word}
-            onChange={(event) => setWord(event.currentTarget.value)}
-            autoComplete="off"
-          />
-        )}
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            color="red"
-            disabled={!ready}
-            loading={pending}
-            onClick={() => onConfirm(truncate ? word : null)}
-          >
-            {t('dump.apply.submit')}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
+      )}
+      <Group justify="flex-end">
+        <Button variant="default" onClick={onClose}>
+          {t('common.cancel')}
+        </Button>
+        <Button
+          color="red"
+          disabled={!ready}
+          loading={pending}
+          onClick={() => onConfirm(truncate ? word : null)}
+        >
+          {t('dump.apply.submit')}
+        </Button>
+      </Group>
+    </Stack>
   );
 }
 
@@ -310,6 +312,10 @@ function DumpApplyPanel({ run, preview }: { run: RunDetail; preview: DumpPreview
       : stale
         ? t('dump.apply.stale')
         : null;
+  const close = () => {
+    setConfirming(false);
+    launch.reset();
+  };
 
   return (
     <Stack>
@@ -323,31 +329,30 @@ function DumpApplyPanel({ run, preview }: { run: RunDetail; preview: DumpPreview
           <Button color="red" onClick={() => setConfirming(true)}>
             {t(preview.truncate_target ? 'dump.apply.openTruncate' : 'dump.apply.open', { alias })}
           </Button>
-          <ConfirmDump
-            alias={alias}
-            truncate={preview.truncate_target}
-            deleting={rowsToDelete(preview)}
-            opened={confirming}
-            pending={launch.isPending}
-            error={confirming && launch.isError ? launch.error : null}
-            onClose={() => {
-              setConfirming(false);
-              launch.reset();
-            }}
-            onConfirm={(confirmTruncate) =>
-              launch.mutate(
-                {
-                  operation: 'dump_apply',
-                  params: {
-                    preview_run: run.id,
-                    confirm: alias,
-                    ...(confirmTruncate ? { confirm_truncate: confirmTruncate } : {}),
+          <Modal opened={confirming} onClose={close} title={t('dump.apply.confirmTitle')}>
+            <ConfirmDump
+              alias={alias}
+              truncate={preview.truncate_target}
+              deleting={rowsToDelete(preview)}
+              estimated={preview.tables.some((x) => x.target_rows_estimated)}
+              pending={launch.isPending}
+              error={confirming && launch.isError ? launch.error : null}
+              onClose={close}
+              onConfirm={(confirmTruncate) =>
+                launch.mutate(
+                  {
+                    operation: 'dump_apply',
+                    params: {
+                      preview_run: run.id,
+                      confirm: alias,
+                      ...(confirmTruncate ? { confirm_truncate: confirmTruncate } : {}),
+                    },
                   },
-                },
-                { onSuccess: (created) => void navigate(`/runs/${created.id}`) },
-              )
-            }
-          />
+                  { onSuccess: (created) => void navigate(`/runs/${created.id}`) },
+                )
+              }
+            />
+          </Modal>
         </Group>
       )}
       {(dumps.data ?? []).length > 0 && (

@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
+import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { ScrollTable } from '../../components/ScrollTable';
 import { formatDateTime } from '../../components/format';
@@ -166,7 +167,7 @@ export function ConnectionDetailPage() {
     <Stack maw={960}>
       <Group justify="space-between">
         <Group gap="xs">
-          <Title order={2}>{connection.name}</Title>
+          <PageTitle>{connection.name}</PageTitle>
           <Badge variant="light">{connection.db_type}</Badge>
           {connection.visibility === 'shared' && <Badge>{t('connections.visibility.shared')}</Badge>}
           {connection.read_only && (

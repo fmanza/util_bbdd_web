@@ -36,7 +36,8 @@ export function UserMenu() {
   }
 
   const onLogout = () => {
-    logout.mutate(undefined, { onSettled: () => void navigate('/login', { replace: true }) });
+    if (logout.isPending) return;
+    logout.mutate(undefined, { onSuccess: () => void navigate('/login', { replace: true }) });
   };
 
   return (
@@ -49,6 +50,7 @@ export function UserMenu() {
         onClose={() => {
           if (!preferences.isPending) preferences.reset();
           if (!language.isPending) language.reset();
+          if (!logout.isPending) logout.reset();
         }}
       >
         <Menu.Target>
@@ -159,13 +161,25 @@ export function UserMenu() {
             </Text>
           )}
           <Menu.Divider />
-          <Menu.Item onClick={onLogout} disabled={logout.isPending}>
+          {/* El menú sigue abierto hasta que el servidor responde: si falla, el aviso se ve aquí mismo. */}
+          <Menu.Item
+            onClick={onLogout}
+            closeMenuOnClick={false}
+            aria-disabled={logout.isPending}
+            data-disabled={logout.isPending}
+          >
             {t('auth.logout')}
           </Menu.Item>
+          {logout.isError && (
+            <Text size="sm" c="red" px="sm" py={4} maw={240}>
+              {t('auth.logoutFailed')}
+            </Text>
+          )}
         </Menu.Dropdown>
       </Menu>
       {preferences.isError && <VisuallyHidden role="alert">{t('theme.saveFailed')}</VisuallyHidden>}
       {language.isError && <VisuallyHidden role="alert">{t('language.saveFailed')}</VisuallyHidden>}
+      {logout.isError && <VisuallyHidden role="alert">{t('auth.logoutFailed')}</VisuallyHidden>}
     </>
   );
 }

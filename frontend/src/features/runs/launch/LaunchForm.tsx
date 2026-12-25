@@ -37,8 +37,8 @@ import { autoGrid } from './grid';
 import { LaunchCard } from './LaunchCard';
 import {
   DISABLED_WITHOUT,
-  ENGINE_GROUPS,
   engineApplies,
+  groupApplies,
   itemParams,
   type ResolvedCard,
   type ResolvedItem,
@@ -222,6 +222,7 @@ export function LaunchForm({
       )
     : new Set<string>();
 
+  const targetEngine = values['target_engine'];
   // Un parámetro con `requires` solo se ofrece si ese interruptor está activado (las opciones del Markdown); una
   // plantilla sin él, si su formato (`word`, `excel`) se va a generar; uno de `SHOWN_WHEN`, con ese valor.
   const paramVisible = (param: OperationParam) => {
@@ -231,6 +232,7 @@ export function LaunchForm({
         ? values[param.requires] === true
         : param.type !== 'template' || !param.template_kind || values[param.template_kind] === true) &&
       engineApplies(param.name, sourceType, targetType) &&
+      groupApplies(param.group, targetEngine) &&
       (!condition || values[condition.param] === condition.value) &&
       !dumpHidden.has(param.name)
     );
@@ -246,12 +248,14 @@ export function LaunchForm({
         // Con los motores ya conocidos: una opción de otro motor vuelve a su valor por defecto (W-B5).
         (sourceType !== undefined &&
           targetType !== undefined &&
-          !engineApplies(param.name, sourceType, targetType));
+          !engineApplies(param.name, sourceType, targetType)) ||
+        // Las del motor destino anterior: ya no se ven, así que no deben validarse ni enviarse.
+        !groupApplies(param.group, targetEngine);
       if (hidden && values[param.name] !== defaultValue(param)) {
         form.resetField(param.name);
       }
     }
-  }, [operation, values, form, shownWhen, sourceType, targetType]);
+  }, [operation, values, form, shownWhen, sourceType, targetType, targetEngine]);
   // Una ejecución anterior elegida que deja de ser comparable (otra conexión o schema) se quita.
   const selectedRun = runParam ? values[runParam.name] : undefined;
   useEffect(() => {
@@ -259,11 +263,6 @@ export function LaunchForm({
     const still = previousRuns.data.items.some((run) => run.id === selectedRun && comparable(run, values));
     if (!still) form.setValue(runParam.name, '');
   }, [runParam, selectedRun, previousRuns.data, values, form]);
-
-  const targetEngine = values['target_engine'];
-  const groupVisible = (group: string) =>
-    !ENGINE_GROUPS[group] ||
-    (typeof targetEngine === 'string' && ENGINE_GROUPS[group].includes(targetEngine));
 
   // «Tipos de datos» (2.8.0): el widget escribe `type_overrides` («TIPO=TIPO; …»); estable para su efecto de limpieza.
   const changeTypeOverrides = useCallback(
@@ -306,6 +305,7 @@ export function LaunchForm({
             (p.requires ||
               shownWhen[p.name] ||
               dumpHidden.has(p.name) ||
+              !groupApplies(p.group, targetEngine) ||
               !engineApplies(p.name, sourceType, targetType)) &&
             !nulled.has(p.name),
         )
@@ -462,7 +462,7 @@ export function LaunchForm({
         </Stack>
       );
     }
-    if (!groupVisible(item.group)) return null;
+    if (!groupApplies(item.group, targetEngine)) return null;
     return (
       <Box
         key={`group-${item.group}`}
@@ -483,7 +483,7 @@ export function LaunchForm({
   const renderCard = (card: ResolvedCard): ReactNode => {
     const visible = card.items.some((item) =>
       item.kind === 'group'
-        ? groupVisible(item.group) && item.params.some(paramVisible)
+        ? groupApplies(item.group, targetEngine) && item.params.some(paramVisible)
         : itemParams(item).some(paramVisible),
     );
     if (!visible && !card.widget) return null;

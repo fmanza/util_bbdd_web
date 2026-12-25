@@ -282,6 +282,33 @@ describe('lanzar el volcado', () => {
     });
   });
 
+  it('vaciando con filas estimadas: dice que el recuento es aproximado', async () => {
+    const tables = PREVIEW.tables.map((x) => ({ ...x, target_rows_estimated: x.target_rows !== null }));
+    stubPreview({ preview: { ...PREVIEW, truncate_target: true, row_count: 'estimate', tables } });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+    const dialog = await openConfirm(user, /Vaciar y volcar en «destino»/);
+    expect(within(dialog).getByText(/alrededor de 3, según las estadísticas del motor/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Se borrarán 3 filas/)).not.toBeInTheDocument();
+  });
+
+  it('al cerrar y reabrir hay que volver a escribir la confirmación', async () => {
+    stubPreview({ preview: { ...PREVIEW, truncate_target: true } });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+    const dialog = await openConfirm(user, /Vaciar y volcar en «destino»/);
+    await user.click(within(dialog).getByRole('checkbox', { name: /He revisado la vista previa/ }));
+    await user.type(within(dialog).getByRole('textbox', { name: /Escribe «VACIAR»/ }), 'VACIAR');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    const again = await openConfirm(user, /Vaciar y volcar en «destino»/);
+    expect(within(again).getByRole('checkbox', { name: /He revisado la vista previa/ })).not.toBeChecked();
+    expect(within(again).getByRole('textbox', { name: /Escribe «VACIAR»/ })).toHaveValue('');
+  });
+
   it('el error de la API se ve dentro del modal', async () => {
     stubPreview({
       post: { status: 409, body: { title: 'Conflicto', status: 409, detail: 'Ya hay un volcado en curso.' } },
@@ -455,6 +482,31 @@ describe('resultado del volcado', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar entre lotes' }));
     await waitFor(() => expect(callsTo(fetchMock, 'POST', `/api/v1/runs/${DUMP_ID}/cancel`)).toHaveLength(1));
     expect(screen.queryByText(/no se puede cancelar/)).not.toBeInTheDocument();
+  });
+});
+
+describe('cancelar una restauración de constraints', () => {
+  it('pide confirmación y avisa de lo que queda desactivado', async () => {
+    stubEventSource();
+    const id = '01JRESTRESTRESTRESTRESTRES';
+    const running = {
+      ...RUN, id, operation: 'dump_restore', status: 'running', my_role: 'owner', artifacts: [],
+      params: { dump_run: DUMP_ID, confirm: 'destino' },
+    }; // prettier-ignore
+    const fetchMock = stubApi({
+      ...session(ALLOWED),
+      [`GET /api/v1/runs/${id}`]: { body: running },
+      [`POST /api/v1/runs/${id}/cancel`]: { status: 202, body: { ...running, cancel_requested: true } },
+    });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Cancelar la restauración' });
+    expect(within(dialog).getByText(/seguirán desactivadas en el destino/)).toBeInTheDocument();
+    expect(callsTo(fetchMock, 'POST', `/api/v1/runs/${id}/cancel`)).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar la restauración' }));
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', `/api/v1/runs/${id}/cancel`)).toHaveLength(1));
   });
 });
 

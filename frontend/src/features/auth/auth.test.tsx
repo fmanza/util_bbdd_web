@@ -5,9 +5,10 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Providers } from '../../app/Providers';
+import { createQueryClient } from '../../app/queryClient';
 import { ADMIN, callsTo, session, stubApi, USER } from '../../test/api';
 import { renderRoute } from '../../test/render';
-import { type Me, safeNext } from './useAuth';
+import { type Me, meQueryKey, safeNext } from './useAuth';
 import { useColorSchemeSync } from './useColorSchemeSync';
 
 function clearCookies() {
@@ -47,7 +48,46 @@ describe('guardas de ruta', () => {
   });
 });
 
+describe('refresco del usuario', () => {
+  it('si falla con el usuario ya cargado, la aplicación sigue montada', async () => {
+    const fetchMock = stubApi({
+      ...session(ADMIN),
+      'GET /api/v1/auth/me': { status: 503, body: { title: 'Servicio no disponible', status: 503 } },
+    });
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(meQueryKey, ADMIN, { updatedAt: 1 }); // caducado: se refresca al montar
+
+    renderRoute('/', queryClient);
+
+    await waitFor(() => expect(queryClient.getQueryState(meQueryKey)?.status).toBe('error'));
+    expect(callsTo(fetchMock, 'GET', '/api/v1/auth/me').length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'Inicio' })).toBeInTheDocument();
+    expect(screen.queryByText('Servicio no disponible')).not.toBeInTheDocument();
+  });
+});
+
 describe('LoginPage', () => {
+  it('al entrar otro usuario no quedan en la caché los tokens ni los avisos del anterior', async () => {
+    stubApi({
+      ...session(null),
+      'GET /api/v1/auth/csrf': { body: { csrf_token: 'x' } },
+      'POST /api/v1/auth/login': { body: USER },
+    });
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(['auth', 'tokens'], { items: [{ id: 1, name: 'token de Admin' }] });
+    queryClient.setQueryData(['auth', 'notifications', 'list'], { items: [{ id: 1 }] });
+    const user = userEvent.setup();
+
+    renderRoute('/login', queryClient);
+    await user.type(await screen.findByRole('textbox', { name: /Usuario/ }), 'ana');
+    await user.type(screen.getByLabelText(/Contraseña/), 'frase-de-paso');
+    await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+
+    expect(await screen.findByRole('button', { name: /Menú de usuario de Ana/ })).toBeInTheDocument();
+    expect(queryClient.getQueryData(['auth', 'tokens'])).toBeUndefined();
+    expect(queryClient.getQueryData(['auth', 'notifications', 'list'])).toBeUndefined();
+  });
+
   it('inicia sesión con el token CSRF y vuelve a la ruta pedida', async () => {
     let loggedIn = false;
     const fetchMock = stubApi({
@@ -132,6 +172,43 @@ describe('menú de usuario', () => {
     expect(await screen.findByRole('button', { name: 'Iniciar sesión' }, slow)).toBeInTheDocument();
     const [logout] = callsTo(fetchMock, 'POST', '/api/v1/auth/logout');
     expect(logout?.headers.get('X-CSRF-Token')).toBe('desde-cookie');
+  }, 15_000);
+});
+
+describe('cierre de sesión con problemas', () => {
+  const slow = { timeout: 5000 };
+
+  async function logout(status: number) {
+    let closed = false;
+    stubApi({
+      ...session(ADMIN),
+      'GET /api/v1/auth/me': () =>
+        closed ? { status: 401, body: { title: 'No autenticado', status: 401 } } : { body: ADMIN },
+      'POST /api/v1/auth/logout': () => {
+        closed = status === 401;
+        return { status, body: { title: 'Fallo', status } };
+      },
+    });
+    const user = userEvent.setup();
+    renderRoute('/');
+    await user.click(await screen.findByRole('button', { name: /Menú de usuario de Admin/ }, slow));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión', hidden: true }, slow));
+  }
+
+  it('si el servidor falla, avisa de que sigue abierta y no muestra el login', async () => {
+    await logout(500);
+
+    expect(await screen.findByRole('alert', {}, slow)).toHaveTextContent(
+      'No se ha podido cerrar la sesión: sigue abierta. Inténtalo de nuevo.',
+    );
+    expect(screen.getByRole('button', { name: /Menú de usuario de Admin/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Iniciar sesión' })).not.toBeInTheDocument();
+  }, 15_000);
+
+  it('si la sesión ya había caducado (401), va al login', async () => {
+    await logout(401);
+
+    expect(await screen.findByRole('button', { name: 'Iniciar sesión' }, slow)).toBeInTheDocument();
   }, 15_000);
 });
 

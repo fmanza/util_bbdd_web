@@ -98,6 +98,8 @@ export function PlanViewer({ run }: { run: RunDetail }) {
     message: '',
     code: '',
   });
+  // Tipos elegidos por columna: aquí y no en su pestaña, que se desmonta al cambiar a otra.
+  const [columnTypes, setColumnTypes] = useState<Record<string, string> | null>(null);
   const eligible = plan.data?.warnings?.filter((w) => w.code === 'TYPE_CHOICE_AVAILABLE').length ?? 0;
   return (
     <ResultSection
@@ -208,7 +210,7 @@ export function PlanViewer({ run }: { run: RunDetail }) {
               <TablesBrowser plan={plan.data} />
             </Tabs.Panel>
             <Tabs.Panel value="columnTypes" pt="sm">
-              <ColumnChoices run={run} plan={plan.data} />
+              <ColumnChoices run={run} plan={plan.data} selection={columnTypes} onSelect={setColumnTypes} />
             </Tabs.Panel>
             <Tabs.Panel value="script" pt="sm">
               <ScriptView runId={run.id} script={script} />

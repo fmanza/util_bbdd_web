@@ -16,6 +16,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
+import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { ScrollTable } from '../../components/ScrollTable';
 import { DriverBadges } from './DriverBadges';
@@ -61,7 +62,7 @@ export function EngineDetailPage() {
       {/* Ficha a 1000 px; la tabla de parámetros usa todo el ancho para no partir nombres ni valores. */}
       <Stack maw={1000}>
         <Group justify="space-between">
-          <Title order={2}>{engine.name}</Title>
+          <PageTitle>{engine.name}</PageTitle>
           <Button component={Link} to={`/connections/new?db_type=${engine.db_type}`}>
             {t('engines.newConnection')}
           </Button>

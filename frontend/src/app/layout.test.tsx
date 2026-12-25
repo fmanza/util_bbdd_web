@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -139,5 +139,28 @@ describe('menú lateral', () => {
     expect(screen.getByRole('button', { name: 'Cerrar el menú' })).toBeInTheDocument();
     await user.click(within(await navigation()).getByRole('link', { name: 'Proyectos' }));
     expect(await screen.findByRole('button', { name: 'Abrir el menú' })).toBeInTheDocument();
+  });
+});
+
+describe('título de la pestaña del navegador (WCAG 2.4.2)', () => {
+  it('es el de cada página y cambia al navegar', async () => {
+    stubApi({ ...session(ADMIN), ...HEALTH, 'GET /api/v1/projects': { body: { items: [], total: 0 } } });
+    const { router } = renderRoute('/');
+    await screen.findByRole('heading', { name: 'Inicio' });
+    expect(document.title).toBe('Inicio · util_bbdd web');
+
+    await act(() => router.navigate('/projects'));
+    await screen.findByRole('heading', { name: 'Proyectos' });
+    expect(document.title).toBe('Proyectos · util_bbdd web');
+
+    await act(() => router.navigate('/no-existe'));
+    await waitFor(() => expect(document.title).toBe('Página no encontrada · util_bbdd web'));
+  });
+
+  it('el login tiene el suyo', async () => {
+    stubApi(session(null));
+    renderRoute('/login');
+    await screen.findByRole('button', { name: 'Iniciar sesión' });
+    expect(document.title).toBe('Iniciar sesión · util_bbdd web');
   });
 });
