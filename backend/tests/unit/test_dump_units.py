@@ -530,6 +530,17 @@ def test_strict_type_check_has_its_own_message() -> None:
     assert (error.message.key, error.message.params["warnings"]) == ("jobs.dump.type_check_failed", 3)
 
 
+def test_tables_gone_from_the_source_have_their_own_message() -> None:
+    """util_bbdd 10.1.0: una tabla borrada del origen después de la vista previa; antes se vaciaba la del destino."""
+    from util_bbdd.exceptions import DumpError
+
+    from app.jobs.operations.dump import _job_error
+
+    error = _job_error(DumpError("x", code="DUMP_SOURCE_TABLES_NOT_FOUND", params={"tables": ["a", "b"]}))
+    assert error.code == "invalid_params"
+    assert (error.message.key, error.message.params["tables"]) == ("jobs.dump.unknown_tables", "a, b")
+
+
 def test_same_table_and_name_collision_have_their_own_message(tmp_path: Path) -> None:
     """util_bbdd 9.6.0: se rechazan en la vista previa, antes de escribir."""
     from util_bbdd.exceptions import DumpError
