@@ -1,5 +1,5 @@
 import { Alert, Button, Group, NativeSelect, Stack, Text } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
@@ -25,7 +25,18 @@ const warningKey = (w: ColumnWarning) => columnKey(w.table, w.column);
  * selector con sus alternativas y «Replanificar», que lanza otro `migrate_plan` con los mismos parámetros y los tipos
  * elegidos por columna. Vacío = el tipo que le toque por tipo origen (`type_overrides`) o el de por defecto.
  */
-export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPlan }) {
+export function ColumnChoices({
+  run,
+  plan,
+  selection,
+  onSelect,
+}: {
+  run: RunDetail;
+  plan: MigrationPlan;
+  /** Tipos elegidos por columna; `null` = los del plan. Los guarda el visor: esta pestaña se desmonta al salir. */
+  selection: Record<string, string> | null;
+  onSelect: (selection: Record<string, string>) => void;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const launch = useLaunchRun(run.project_id);
@@ -53,7 +64,7 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
     }
     return { matched, kept };
   }, [columns, plan.column_overrides]);
-  const [chosen, setChosen] = useState<Record<string, string>>(initial.matched);
+  const chosen = selection ?? initial.matched;
 
   if (columns.length === 0) {
     return (
@@ -74,10 +85,8 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
         value={chosen[key] ?? ''}
         onChange={(event) => {
           const value = event.currentTarget.value;
-          setChosen((current) => {
-            const next = Object.fromEntries(Object.entries(current).filter(([k]) => k !== key));
-            return value ? { ...next, [key]: value } : next;
-          });
+          const next = Object.fromEntries(Object.entries(chosen).filter(([k]) => k !== key));
+          onSelect(value ? { ...next, [key]: value } : next);
         }}
         data={[
           { value: '', label: t('migrate.columnTypes.unchosen') },
@@ -92,7 +101,7 @@ export function ColumnChoices({ run, plan }: { run: RunDetail; plan: MigrationPl
       />
     );
   };
-  // Las elecciones viven aquí (`chosen`), no en la tabla: pasar de página o buscar no las pierde.
+  // Las elecciones (`chosen`) no viven en la tabla: pasar de página o buscar no las pierde.
   const tableColumns: Column<ColumnWarning>[] = [
     {
       key: 'column',

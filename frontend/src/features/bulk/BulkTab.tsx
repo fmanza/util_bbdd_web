@@ -30,6 +30,8 @@ import { UploadCard } from './UploadCard';
 
 const NO_TARGET = '';
 const OPERATIONS = ['insert', 'update', 'delete'] as const;
+/** Primera hoja y separador y codificación detectados. */
+const DETECT: ReadOptions = { sheet: null, delimiter: null, encoding: null };
 
 /** Pestaña *Carga* del proyecto (Fase 9): subir ficheros y lanzar la vista previa de una carga (ADR-010). */
 export function BulkTab({ project }: { project: Project }) {
@@ -43,9 +45,15 @@ export function BulkTab({ project }: { project: Project }) {
   const [schema, setSchema] = useState('');
   const [table, setTable] = useState('');
   const [operation, setOperation] = useState<(typeof OPERATIONS)[number]>('insert');
-  const [read, setRead] = useState<ReadOptions>({ sheet: null, delimiter: null, encoding: null });
+  const [read, setRead] = useState<ReadOptions>(DETECT);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [options, setOption] = useReducer(bulkOptionsReducer, INITIAL_BULK_OPTIONS);
+
+  // Elegido en la lista o recién subido: la hoja, el separador y la codificación eran del fichero anterior.
+  const chooseUpload = (id: string) => {
+    setUploadId(id);
+    setRead(DETECT);
+  };
 
   const info = useUploadInfo(project.id, uploadId || null, read);
   // Excel: el selector de hoja depende del tipo del fichero, no de que la última lectura fuera bien, y las hojas son
@@ -159,7 +167,7 @@ export function BulkTab({ project }: { project: Project }) {
 
   return (
     <Stack>
-      <UploadCard project={project} onUploaded={setUploadId} />
+      <UploadCard project={project} onUploaded={chooseUpload} />
 
       <Card withBorder>
         <Stack>
@@ -168,10 +176,7 @@ export function BulkTab({ project }: { project: Project }) {
             <NativeSelect
               label={t('bulk.form.file')}
               value={uploadId}
-              onChange={(event) => {
-                setUploadId(event.currentTarget.value);
-                setRead({ sheet: null, delimiter: null, encoding: null });
-              }}
+              onChange={(event) => chooseUpload(event.currentTarget.value)}
               data={[
                 { value: '', label: t('bulk.form.chooseFile') },
                 ...(uploads.data ?? []).map((u) => ({ value: u.id, label: u.filename })),

@@ -220,6 +220,23 @@ describe('visor del plan', () => {
     });
   });
 
+  it('los tipos elegidos siguen ahí al cambiar de pestaña y volver', async () => {
+    stubPlan({ plan: ELIGIBLE_PLAN });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PLAN_ID}`);
+    await user.click(await screen.findByRole('tab', { name: 'Tipos elegibles (2)' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Tipo destino de clientes.datos' }),
+      'LONGTEXT',
+    );
+    await user.click(screen.getByRole('tab', { name: 'Resumen' }));
+    await user.click(screen.getByRole('tab', { name: 'Tipos elegibles (2)' }));
+
+    expect(screen.getByRole('combobox', { name: 'Tipo destino de clientes.datos' })).toHaveValue('LONGTEXT');
+    expect(screen.getByRole('button', { name: 'Replanificar' })).toBeEnabled();
+  });
+
   it('muestra la versión mínima y la conversión de cada alternativa por columna (ola 16, W-1)', async () => {
     const fetchMock = stubPlan({
       plan: {
@@ -388,6 +405,30 @@ describe('aplicar un plan', () => {
         skip_missing_references: false,
       },
     });
+  });
+
+  it('al cerrar y reabrir hay que volver a confirmar, con las opciones por defecto', async () => {
+    stubPlan({ applications: [dryRun(new Date().toISOString())] });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PLAN_ID}`);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Conexión destino' }), 'destino');
+    await user.click(screen.getByRole('button', { name: 'Aplicar…' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('checkbox', { name: /Entiendo que no es atómico/ }));
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Escribe «destino» para confirmar' }),
+      'destino',
+    );
+    await user.click(within(dialog).getAllByRole('radio')[1] as HTMLElement);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Aplicar…' }));
+    const again = await screen.findByRole('dialog');
+    expect(within(again).getByRole('checkbox', { name: /Entiendo que no es atómico/ })).not.toBeChecked();
+    expect(within(again).getByRole('textbox', { name: 'Escribe «destino» para confirmar' })).toHaveValue('');
+    expect(within(again).getAllByRole('radio')[0]).toBeChecked();
   });
 
   it('un modo seco de hace más de una hora no permite aplicar', async () => {
@@ -636,6 +677,59 @@ describe('formulario de lanzamiento', () => {
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Motor destino' }), 'mysql');
     expect(within(dialog).getByRole('group', { name: 'Destino MariaDB/MySQL' })).toBeInTheDocument();
     expect(within(dialog).queryByRole('group', { name: 'Destino PostgreSQL' })).not.toBeInTheDocument();
+  });
+
+  it('al cambiar de motor destino no se envían las opciones del anterior', async () => {
+    stubEventSource();
+    const param = { required: false, description: 'x', minimum: null, maximum: null, default: null };
+    const MIGRATE_PLAN = {
+      name: 'migrate_plan',
+      title: 'Plan de migración DDL',
+      description: 'Plan',
+      form: true,
+      params: [
+        { ...param, name: 'source_connection', type: 'connection', required: true },
+        {
+          ...param,
+          name: 'target_engine',
+          type: 'string',
+          required: true,
+          options: ['mysql', 'postgresql'],
+        },
+        { ...param, name: 'charset', type: 'string', group: 'mysql' },
+        { ...param, name: 'pg_schema', type: 'string', group: 'postgresql' },
+      ],
+    };
+    const fetchMock = stubApi({
+      ...session(ALLOWED),
+      'GET /api/v1/projects/5': { body: PROJECT },
+      'GET /api/v1/projects/5/runs': { body: { items: [], total: 0 } },
+      'GET /api/v1/projects/5/connections': { body: [MYSQL_TARGET] },
+      'GET /api/v1/operations': { body: [NOOP, MIGRATE_PLAN] },
+      'POST /api/v1/projects/5/runs': { status: 202, body: { ...RUN, status: 'queued' } },
+    });
+    const user = userEvent.setup();
+
+    renderRoute('/projects/5');
+    await user.click(await screen.findByRole('button', { name: 'Lanzar ejecución' }));
+    const dialog = await screen.findByRole('dialog');
+    await chooseOperation(user, dialog, 'Plan de migración DDL');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Conexión origen' }), 'destino');
+    const engine = within(dialog).getByRole('combobox', { name: 'Motor destino' });
+    await user.selectOptions(engine, 'mysql');
+    const mysql = within(dialog).getByRole('group', { name: 'Destino MariaDB/MySQL' });
+    await user.type(within(mysql).getByRole('combobox'), 'utf8mb4');
+    await user.selectOptions(engine, 'postgresql');
+    const postgres = within(dialog).getByRole('group', { name: 'Destino PostgreSQL' });
+    await user.type(within(postgres).getByRole('textbox'), 'ventas');
+    await user.click(within(dialog).getByRole('button', { name: 'Lanzar' }));
+
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
+    const body = (await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()) as {
+      params: Record<string, unknown>;
+    };
+    expect(body.params).toMatchObject({ target_engine: 'postgresql', pg_schema: 'ventas' });
+    expect(body.params).not.toHaveProperty('charset');
   });
 
   it('elige el primer motor destino y solo ofrece NUMBER y ancho de INT con origen Oracle', async () => {

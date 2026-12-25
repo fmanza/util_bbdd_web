@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { createQueryClient } from '../../app/queryClient';
 import { ADMIN, callsTo, session, stubApi } from '../../test/api';
 import { stubEventSource } from '../../test/eventSource';
 import {
@@ -152,6 +153,76 @@ describe('RunDetailPage', () => {
     expect(await screen.findByText('Correcta')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Purgar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Relanzar' })).not.toBeInTheDocument();
+  });
+});
+
+describe('entre ejecuciones y listas', () => {
+  const OTHER_ID = '01JOTHEROTHEROTHEROTHEROTH';
+
+  it('una confirmación abierta no pasa a la ejecución siguiente', async () => {
+    stubEventSource();
+    stubApi({
+      ...session(ADMIN),
+      [`GET /api/v1/runs/${RUN_ID}`]: { body: FINISHED },
+      [`GET /api/v1/runs/${OTHER_ID}`]: { body: { ...FINISHED, id: OTHER_ID } },
+    });
+    const user = userEvent.setup();
+
+    const { router } = renderRoute(`/runs/${RUN_ID}`);
+    await user.click(await screen.findByRole('button', { name: 'Purgar' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await act(() => router.navigate(`/runs/${OTHER_ID}`));
+
+    expect(await screen.findByText(OTHER_ID)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  /** Caché con las listas donde sale la ejecución, recién leídas. */
+  function cachedLists() {
+    const queryClient = createQueryClient();
+    const lists = [
+      ['runs', 'mine', { page: 1 }],
+      ['projects', 5, 'runs', { page: 1 }],
+    ];
+    for (const key of lists) queryClient.setQueryData(key, { items: [], total: 0 });
+    return {
+      queryClient,
+      stale: () => lists.map((key) => queryClient.getQueryState(key)?.isInvalidated),
+    };
+  }
+
+  it('relanzar refresca las listas de ejecuciones', async () => {
+    stubEventSource();
+    stubApi({
+      ...session(ADMIN),
+      [`GET /api/v1/runs/${RUN_ID}`]: { body: FINISHED },
+      [`GET /api/v1/runs/${OTHER_ID}`]: { body: { ...RUN_DETAIL, id: OTHER_ID } },
+      [`POST /api/v1/runs/${RUN_ID}/relaunch`]: { status: 202, body: { ...RUN, id: OTHER_ID } },
+    });
+    const user = userEvent.setup();
+    const { queryClient, stale } = cachedLists();
+
+    renderRoute(`/runs/${RUN_ID}`, queryClient);
+    await user.click(await screen.findByRole('button', { name: 'Relanzar' }));
+
+    await waitFor(() => expect(stale()).toEqual([true, true]));
+  });
+
+  it('purgar refresca las listas de ejecuciones', async () => {
+    stubEventSource();
+    stubApi({
+      ...session(ADMIN),
+      [`GET /api/v1/runs/${RUN_ID}`]: { body: FINISHED },
+      [`DELETE /api/v1/runs/${RUN_ID}`]: { status: 204 },
+    });
+    const user = userEvent.setup();
+    const { queryClient, stale } = cachedLists();
+
+    renderRoute(`/runs/${RUN_ID}`, queryClient);
+    await user.click(await screen.findByRole('button', { name: 'Purgar' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Purgar' }));
+
+    await waitFor(() => expect(stale()).toEqual([true, true]));
   });
 });
 

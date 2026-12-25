@@ -280,6 +280,43 @@ describe('lanzar la carga', () => {
     });
   });
 
+  it('con 0 filas afectadas hay que escribir el 0: el campo vacío no vale', async () => {
+    stubPreview({ preview: { ...PREVIEW, operation: 'delete', matches: 0 } });
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+    const dialog = await confirmBase(user, /Borrar en «destino»/);
+    const submit = within(dialog).getByRole('button', { name: 'Cargar ahora' });
+    expect(submit).toBeDisabled();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Escribe el número de filas afectadas' }),
+      '0',
+    );
+    expect(submit).toBeEnabled();
+  });
+
+  it('al cerrar y reabrir hay que volver a confirmar', async () => {
+    stubPreview();
+    const user = userEvent.setup();
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+    const dialog = await confirmBase(user, /Insertar en «destino»/);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: /Insertar en «destino»/ }));
+    const again = await screen.findByRole('dialog');
+    expect(within(again).getByRole('checkbox', { name: /He revisado la vista previa/ })).not.toBeChecked();
+    expect(within(again).getByRole('textbox', { name: 'Escribe «destino» para confirmar' })).toHaveValue('');
+  });
+
+  it('una vista previa de carga no se relanza (la API la rechaza): se repite en la pestaña Carga', async () => {
+    stubPreview();
+    renderRoute(`/runs/${PREVIEW_ID}`);
+    expect(await screen.findByRole('button', { name: 'Purgar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Relanzar' })).not.toBeInTheDocument();
+  });
+
   it('con índices desactivados: aviso del motor y casilla del DDL', async () => {
     const hints = [{ code: 'indexes_oracle', params: { indexes: 2 } }];
     const fetchMock = stubPreview({

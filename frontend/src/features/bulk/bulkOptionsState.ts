@@ -28,16 +28,14 @@ export interface BulkOptionChange {
 }
 
 /**
- * Aplica un cambio respetando las exclusiones: paralelo ↔ desactivar índices (W-15.2) y excluir la PK ↔ forzar
- * identity (no tiene sentido cargar la PK y a la vez excluirla).
+ * Aplica un cambio respetando la exclusión entre excluir la PK y forzar identity (no tiene sentido cargar la PK y a la
+ * vez excluirla). Paralelo y desactivar índices se combinan desde util_bbdd 9.1.0 (W-06).
  */
 export function bulkOptionsReducer(
   state: BulkOptionsState,
   { option, value }: BulkOptionChange,
 ): BulkOptionsState {
   const next = { ...state, [option]: value };
-  if (value && option === 'parallel') next.disableIndexes = false;
-  if (value && option === 'disableIndexes') next.parallel = false;
   if (value && option === 'excludePk') next.overrideIdentity = false;
   if (value && option === 'overrideIdentity') next.excludePk = false;
   return next;
