@@ -7,6 +7,7 @@
 - rama: `fix/seguridad-consultas-conexiones-plantillas`, desde `develop` en `76c9acc`
 - skill: hotfix
 - fase: PLAN + AUDIT_PLAN (aprobado por el usuario) + IMPLEMENT + AUDIT_CODE propio
+- publicación: PR 89, versión 3.18.4
 
 ## Prompt issued
 
