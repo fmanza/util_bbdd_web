@@ -4,7 +4,7 @@
 
 - id: 2026-12-25-fix-auditoria-medios-bajos
 - fecha: 2026-12-25
-- rama: `fix/auditoria-backend` (con `fix/auditoria-frontend` unida), desde `release/3.18.4`
+- rama: `release/3.18.6`, sobre `develop` con la 3.18.5
 - skill: hotfix
 - fase: PLAN + IMPLEMENT + AUDIT_CODE propio, sin parada tras AUDIT_PLAN (el usuario pidió publicarlo). Backend y frontend
   en paralelo, en dos worktrees
@@ -21,7 +21,7 @@ Los 21 medios y los 15 bajos, uno por uno, en [el informe de la auditoría](../2
 ## Validación
 
 - Una prueba por arreglo, comprobada contra el código anterior (falla sin él). Sin prueba propia: B-15 (Compose).
-- Backend completo, ruff, mypy, contrato OpenAPI y `zensical build --strict`. Frontend: prettier, eslint, `tsc`, Vitest completo y
+- Backend completo (unido a la 3.18.5, con util_bbdd 10.1.0), ruff, mypy, contrato OpenAPI y `zensical build --strict`. Frontend: prettier, eslint, `tsc`, Vitest completo y
   `vite build`. Los E2E, en el CI.
 
 ## Directrices para Futuras IAs

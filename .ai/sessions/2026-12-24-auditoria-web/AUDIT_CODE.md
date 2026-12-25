@@ -24,7 +24,7 @@
 
 ## Medios
 
-Todos en la 3.18.6 (PR @PR@) salvo M-2.
+Todos en la 3.18.6 (PR 94) salvo M-2.
 
 | # | Hallazgo | Arreglo |
 |---|---|---|
@@ -52,7 +52,7 @@ Todos en la 3.18.6 (PR @PR@) salvo M-2.
 
 ## Bajos
 
-Todos en la 3.18.6 (PR @PR@).
+Todos en la 3.18.6 (PR 94).
 
 | # | Hallazgo | Arreglo |
 |---|---|---|
