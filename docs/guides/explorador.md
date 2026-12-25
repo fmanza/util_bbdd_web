@@ -98,6 +98,9 @@ terminar. Ctrl+Enter ejecuta.
 > En **SQL Server** tampoco se admiten `OPENROWSET`, `OPENQUERY` ni `OPENDATASOURCE` (leen de otros servidores o de
 > ficheros), y un nombre que coincida con una palabra reservada (`exec`, `open`…) va entre corchetes: `[open]`.
 >
+> En **MySQL y MariaDB** no se admiten los comentarios ejecutables (`/*! … */`) y en **PostgreSQL**, las funciones que abren
+> otra conexión (`dblink`), usan ficheros del servidor, actúan sobre otras sesiones o ejecutan SQL desde un texto.
+>
 > **SQL Server** no tiene transacciones de solo lectura: la consulta va en una transacción que se deshace al
 > terminar, y la protección principal es el análisis de la consulta. La pantalla lo avisa. En cualquier motor, lo
 > más seguro es que la conexión use un **usuario de BD con solo permisos `SELECT`**.

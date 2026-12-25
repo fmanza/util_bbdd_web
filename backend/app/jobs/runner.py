@@ -39,11 +39,26 @@ from app.workspace.layout import (
 logger = logging.getLogger("app.jobs.run")
 
 
+class RunLogFormatter(JsonFormatter):
+    """El log de la ejecución lo ven todos los miembros del proyecto: de las librerías, solo quién avisa y el tipo del
+    error. Su texto puede llevar el servidor de una conexión privada o valores de las filas."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        if record.name.split(".")[0] == "app":
+            return super().format(record)
+        exc_type = record.exc_info[0] if record.exc_info else None
+        clean = logging.makeLogRecord({"name": record.name, "levelname": record.levelname, "created": record.created})
+        clean.msg = "Aviso de una librería (texto omitido)"
+        if exc_type is not None:
+            clean.exc_type = exc_type.__name__
+        return super().format(clean)
+
+
 def _configure_child_logging(log_path: Path, level: str) -> None:
     """El log del hijo va solo a ``logs/run.log`` en JSON (sin secretos: nunca se registran ``conn_params``)."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
     handler = logging.FileHandler(log_path, encoding="utf-8")
-    handler.setFormatter(JsonFormatter())
+    handler.setFormatter(RunLogFormatter())
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(level.upper())

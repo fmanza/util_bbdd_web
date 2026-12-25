@@ -70,7 +70,10 @@ def login(
 
     valid, new_hash = verify_password(password, user.password_hash)
     if not valid:
-        user.failed_attempts += 1
+        # En la BD, no en memoria: dos intentos simultáneos contaban como uno.
+        user.failed_attempts = User.failed_attempts + 1
+        db.flush()
+        db.refresh(user, ["failed_attempts"])
         if user.failed_attempts >= settings.login_max_attempts:
             user.failed_attempts = 0
             user.locked_until = now + timedelta(minutes=settings.login_lockout_minutes)
@@ -85,6 +88,10 @@ def login(
                 details={"minutes": settings.login_lockout_minutes},
             )
         raise fail("bad_password", user)
+
+    db.refresh(user, ["locked_until"])
+    if user.locked_until is not None and user.locked_until > now:  # bloqueada mientras se comprobaba la contraseña
+        raise fail("locked", user)
 
     user.failed_attempts = 0
     user.locked_until = None

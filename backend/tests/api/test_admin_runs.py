@@ -156,3 +156,48 @@ def test_delete_project_runs_confirms_skips_and_reports(
     assert left == {pending_id, str(queued["id"])}
     entry = db.scalars(select(AuditEntry).where(AuditEntry.action == "project.runs_delete")).one()
     assert entry.details is not None and entry.details["deleted"] == 2
+
+
+def test_a_run_used_by_a_queued_one_is_not_deleted(
+    boss: TestClient,
+    user_client: TestClient,
+    project: dict[str, object],  # noqa: F811
+    worker: Worker,  # noqa: F811
+    db: Session,
+) -> None:
+    """De la vista previa sale el destino de la escritura: sin ella, otra podría empezar en la misma base."""
+    source = _finished(user_client, worker, db, project["id"])
+    active_id = launch(user_client, project["id"], steps=1, step_seconds=0)["id"]
+    active = db.get(Run, active_id)
+    assert active is not None
+    active.params = {**active.params, "preview_run": source.id}
+    db.commit()
+
+    assert boss.delete(f"{LIST}/{source.id}").status_code == 409
+    url = f"/api/v1/admin/projects/{project['id']}/runs/delete"
+    result = boss.post(url, json={"confirm": project["name"]}).json()
+
+    assert (result["deleted"], result["skipped_active"]) == (0, 2)
+
+
+def test_a_project_with_unrestored_constraints_is_not_deleted(
+    user_client: TestClient,
+    project: dict[str, object],  # noqa: F811
+    worker: Worker,  # noqa: F811
+    db: Session,
+    settings: Settings,
+) -> None:
+    dump = _finished(user_client, worker, db, project["id"])
+    dump.operation = "dump_apply"
+    db.commit()
+    journal = run_dir(settings.workspace_dir, dump.workspace_path or "") / "work" / "constraints_journal.json"
+    journal.parent.mkdir(parents=True, exist_ok=True)
+    journal.write_text("{}", encoding="utf-8")
+    url = f"/api/v1/projects/{project['id']}"
+
+    refused = user_client.delete(url)
+
+    assert refused.status_code == 409 and refused.json()["code"] == "projects.pending_constraints"
+    assert journal.is_file()
+    journal.unlink()
+    assert user_client.delete(url).status_code == 204

@@ -22,6 +22,7 @@ x-app: &app
     # IP del proxy inverso en el que confía uvicorn para X-Forwarded-For/Proto (rate limit por IP real, HSTS).
     FORWARDED_ALLOW_IPS: ${UBW_FORWARDED_ALLOW_IPS:-127.0.0.1}
     # Rate limiting por IP de lo que llega sin sesión y del inicio de sesión (Fase 10; el resto, por defecto).
+    UBW_RATE_LIMIT_ENABLED: ${UBW_RATE_LIMIT_ENABLED:-true}
     UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE: ${UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE:-300}
     UBW_RATE_LIMIT_LOGIN_PER_MINUTE: ${UBW_RATE_LIMIT_LOGIN_PER_MINUTE:-30}
     UBW_RATE_LIMIT_LOGIN_FAILURES: ${UBW_RATE_LIMIT_LOGIN_FAILURES:-10}

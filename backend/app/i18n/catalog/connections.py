@@ -56,6 +56,12 @@ ES: Final[dict[str, str]] = {
         "«{name}» debe ser una ruta dentro de la carpeta de ficheros del servidor (UBW_FILES_DIR)."
     ),
     "connections.jdbc_url": "«jdbc_url» debe ser jdbc:hsqldb:hsql://, hsqls://, http(s)://, file: o mem:.",
+    "connections.jdbc_url_credentials": (
+        "Quita el usuario y la contraseña de «jdbc_url»: van en sus campos, donde la contraseña se guarda cifrada."
+    ),
+    "connections.password_new_target": (
+        "Has cambiado el servidor de una conexión de otro usuario: escribe la contraseña para guardarla."
+    ),
     "connections.oracle_dsn": (
         "«dsn» debe ser servidor:puerto/servicio, un descriptor o un alias de tnsnames.ora, por TCP o TCPS y sin proxy."
     ),
@@ -127,6 +133,12 @@ EN: Final[dict[str, str]] = {
     "connections.param_empty": "“{name}” cannot be empty.",
     "connections.path_outside_files": "“{name}” must be a path inside the server's files folder (UBW_FILES_DIR).",
     "connections.jdbc_url": "“jdbc_url” must be jdbc:hsqldb:hsql://, hsqls://, http(s)://, file: or mem:.",
+    "connections.jdbc_url_credentials": (
+        "Remove the user and password from “jdbc_url”: they go in their own fields, where the password is encrypted."
+    ),
+    "connections.password_new_target": (
+        "You changed the server of another user's connection: type the password to save it."
+    ),
     "connections.oracle_dsn": (
         "“dsn” must be host:port/service, a descriptor or a tnsnames.ora alias, over TCP or TCPS and without a proxy."
     ),

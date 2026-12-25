@@ -3,6 +3,32 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Sin publicar]
+
+### Fixed
+
+- **Carga masiva**: dos columnas del fichero hacia la misma columna de la tabla (por la correspondencia o por una cabecera
+  repetida) son un error de la vista previa. Antes ganaba la última sin avisar.
+- **Conexiones**: el propietario de una conexión ya compartida puede editarla aunque su rol no tenga «Compartir conexiones».
+- **Proyectos y ejecuciones**: no se puede borrar un proyecto con constraints sin restaurar en el destino (se perdía el
+  diario con el que se restauran), ni una ejecución de la que parte otra en cola o en curso.
+- **Retención**: borrar las carpetas de las ejecuciones antiguas ya no bloquea la base de datos de la aplicación.
+- **Copia de seguridad en caliente**: ya no falla si se borra una ejecución mientras se copia.
+- **Explorador**: si la conexión cambia mientras se lee un esquema, no se guarda en la caché el de la base anterior.
+- **API**: un identificador enorme responde 404 y no 500.
+- **`UBW_RATE_LIMIT_ENABLED`** llega al contenedor: `docker-compose.yml` no la pasaba.
+
+### Security
+
+- **SQL libre y queries nombradas**: se rechazan los comentarios ejecutables de MySQL y MariaDB (`/*! … */`) y, en PostgreSQL,
+  las funciones con efectos fuera de la transacción de solo lectura (`dblink`, ficheros del servidor, sesiones ajenas…).
+- **Conexiones compartidas**: quien no es el propietario debe escribir la contraseña para llevarlas a otro servidor.
+- **HSQLDB**: el usuario y la contraseña no se admiten dentro de `jdbc_url`, donde se guardaban sin cifrar.
+- **Bloqueo de cuenta**: los intentos fallidos simultáneos cuentan todos.
+- **Plantillas**: se rechazan las que tienen partes que no están en UTF-8.
+- **`run.log`**: sin el texto de los avisos de las librerías, que podía llevar el servidor de una conexión privada. Los
+  errores de la base de datos de la aplicación ya no incluyen los parámetros de la sentencia.
+
 ## [3.18.4] - 2026-12-25
 
 ### Fixed

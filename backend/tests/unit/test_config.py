@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from app.core.config import Settings
 from app.db.session import SQLITE_PRAGMAS, build_engine
 
@@ -43,3 +45,15 @@ def test_util_bbdd_engines_available() -> None:
     from app.integrations.util_bbdd import supported_db_types
 
     assert {"oracle", "postgresql", "sqlserver", "sqlite"} <= set(supported_db_types())
+
+
+def test_database_errors_do_not_show_the_parameters() -> None:
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.db.session import build_engine
+
+    engine = build_engine("sqlite://")
+    with engine.connect() as connection, pytest.raises(SQLAlchemyError) as error:
+        connection.execute(text("SELECT * FROM no_existe WHERE a = :clave"), {"clave": "hash-secreto"})
+    assert "hash-secreto" not in str(error.value)

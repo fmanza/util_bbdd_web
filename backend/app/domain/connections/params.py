@@ -17,6 +17,8 @@ from app.integrations.util_bbdd.catalog import EngineDetail, ParamSpec, legacy_p
 from app.integrations.util_bbdd.oracle_dsn import UnsupportedDsnError, oracle_dsn_hosts
 
 _SQLITE_MEMORY = ":memory:"
+#: ``;user=…;password=…`` en la URL: se guardarían sin cifrar y la API los devolvería.
+_JDBC_CREDENTIALS = re.compile(r"[;?&]\s*(?:user|password)\s*=", re.IGNORECASE)
 _JDBC_HSQLDB = re.compile(r"^jdbc:hsqldb:(hsqls?|https?|file|mem):(.*)$", re.IGNORECASE)
 
 
@@ -81,6 +83,8 @@ def _check_jdbc_url(value: str, files_dir: Path) -> str:
     if not match:
         raise ConnectionParamsError(Msg("connections.jdbc_url"), field="jdbc_url")
     scheme, rest = match.group(1).lower(), match.group(2)
+    if _JDBC_CREDENTIALS.search(rest):
+        raise ConnectionParamsError(Msg("connections.jdbc_url_credentials"), field="jdbc_url")
     if scheme == "file":
         path, _, options = rest.partition(";")
         relative = _relative_inside(path, files_dir, "jdbc_url")

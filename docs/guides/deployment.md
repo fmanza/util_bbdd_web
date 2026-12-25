@@ -289,6 +289,7 @@ Límites en memoria del proceso `web` (429 con `Retry-After`):
 
 | Variable | Por defecto | Qué limita |
 |---|---|---|
+| `UBW_RATE_LIMIT_ENABLED` | `true` | `false` desactiva todos los límites de peticiones |
 | `UBW_RATE_LIMIT_API_PER_MINUTE` | 600 | Peticiones a `/api` por sesión válida |
 | `UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE` | 300 | Peticiones a `/api` sin sesión, por IP |
 | `UBW_RATE_LIMIT_LOGIN_PER_MINUTE` | 30 | Intentos de inicio de sesión por IP |
@@ -344,6 +345,8 @@ docker compose exec web python -m app.cli backup              # → /data/backup
 docker compose cp web:/data/backups/ubw-backup-<UTC> ./copias/
 docker compose exec web python -m app.cli verify-backup --from /data/backups/ubw-backup-<UTC>
 ```
+
+Lo que se borre mientras se copia (una ejecución que purga la retención) se omite, con un aviso en el log.
 
 `--dest <carpeta>` deja la copia en otra carpeta del contenedor (por defecto, `<UBW_DATA_DIR>/backups`). Cada copia
 tiene `config.db`, `workspace.tar.gz`, `files.tar.gz` y `manifest.json` (versión, revisión de Alembic y

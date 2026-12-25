@@ -1082,3 +1082,25 @@ def test_stream_passes_disable_indexes() -> None:
     _stream(crud, BulkOptions(table="t", operation="insert"), iter([]), "t")
     _stream(crud, BulkOptions(table="t", operation="insert", disable_indexes=True), iter([]), "t")
     assert calls == [False, "secondary"]
+
+
+@pytest.mark.parametrize(
+    ("columns", "mapping"),
+    [(["id", "nombre", "alias"], {"nombre": "nombre", "alias": "nombre"}), (["id", "nombre", "nombre"], {})],
+    ids=["correspondencia", "cabecera repetida"],
+)
+def test_two_file_columns_into_the_same_table_column_are_an_error(
+    tmp_path: Path, columns: list[str], mapping: dict[str, str]
+) -> None:
+    """Ganaba la última sin aviso."""
+    import pandas as pd
+
+    from app.integrations.util_bbdd.bulk import BulkOptions, build_bulk_preview
+
+    target, _ = _sqlite_target(tmp_path)
+    frame = pd.DataFrame([[2, "eva", "otra"]], columns=columns)
+    options = BulkOptions(table="clientes", operation="insert", mapping=mapping)
+
+    preview = build_bulk_preview(target, frame, options, outputs_dir=tmp_path / "p", work_dir=tmp_path / "w")  # type: ignore[arg-type]
+
+    assert any("misma columna de la tabla: nombre" in error for error in preview["errors"]), preview["errors"]

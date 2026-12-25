@@ -225,6 +225,9 @@ def test_dotx_too_large_uncompressed_is_rejected_before_reading_it(
         ({"word/embeddings/oleObject1.bin": b"OLE"}, "objetos incrustados"),
         ({"word/vbaProject.bin": b"VBA"}, "macros"),
         ({"word/document.xml": lambda xml: xml.replace(b"?>", b'?><!DOCTYPE x [<!ENTITY e "x">]>', 1)}, "DTD"),
+        ({"word/document.xml": lambda xml: xml.decode("utf-8").encode("utf-16")}, "UTF-8"),
+        ({"word/extra.xml": "<?xml version='1.0' encoding='utf-16be'?><a/>".encode("utf-16-be")}, "UTF-8"),
+        ({"word/extra.xml": b"<?xml version='1.0' encoding='utf-7'?><a/>"}, "UTF-8"),
     ],
 )
 def test_unsafe_word_templates_are_rejected(

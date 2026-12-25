@@ -4,7 +4,8 @@ Defensa en capas (el dominio comprueba además el permiso del usuario y que la c
 
 1. :func:`check_read_only`: una única sentencia ``SELECT``/``UNION``/``WITH … SELECT`` sin DML, DDL, ``INTO``,
    bloqueos ni comandos en ningún nodo (también dentro de CTE). En SQL Server, además, sin palabras reservadas que
-   empiecen otra sentencia ni accesos a otros servidores (:func:`_check_tsql`).
+   empiecen otra sentencia ni accesos a otros servidores (:func:`_check_tsql`); en MySQL y MariaDB, sin comentarios
+   ejecutables, y en PostgreSQL, sin funciones que escriben fuera de la transacción (:func:`_check_postgresql`).
 2. Transacción de solo lectura en el motor con ``execute_custom_result(read_only=True)`` de util_bbdd 5.0.0 (GAPS G19,
    G42): PostgreSQL, MySQL/MariaDB, Oracle y SQLite (``query_only``); en SQL Server, una transacción que se deshace.
 3. ``max_rows=limit + 1`` (G20), timeout del subproceso y corte en el servidor: ``statement_timeout`` en PostgreSQL y,
@@ -118,6 +119,37 @@ def _check_tsql(sql: str) -> None:
             raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=word))
 
 
+#: ``/*! … */`` y ``/*M! … */``: MySQL y MariaDB ejecutan su contenido; para ``sqlglot`` es un comentario.
+_EXECUTABLE_COMMENT: Final = re.compile(r"/\*M?!", re.IGNORECASE)
+
+#: Funciones de PostgreSQL con efectos que la transacción de solo lectura no impide: otras conexiones, ficheros del
+#: servidor, sesiones ajenas, configuración, y SQL en un texto (que esconde cualquiera de las anteriores).
+_POSTGRESQL_FORBIDDEN: Final = re.compile(
+    r"""
+    dblink\w* | postgres_fdw_\w+ | lo_(?:import|export) | pg_(?:read|ls|stat)_\w*(?:file|dir)\w* | pg_file_\w+ | set_config
+    | pg_(?:terminate|cancel)_backend | pg_(?:reload_conf|rotate_logfile\w*|promote|switch_wal|create_restore_point)
+    | pg_logical_emit_message | pg_\w*replication\w* | pg_(?:try_)?advisory\w*lock\w*
+    | (?:query|cursor)_to_xml\w* | xpath_table | ts_stat
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
+def _check_postgresql(sql: str) -> None:
+    """Rechaza las funciones de ``_POSTGRESQL_FORBIDDEN``. No cubre las propias de cada base: para eso están los
+    permisos del usuario de la conexión.
+
+    Raises:
+        ReadOnlyViolation: Con el nombre de la función.
+    """
+    import sqlglot
+    from sqlglot import exp
+
+    for function in sqlglot.parse_one(sql, read="postgres").find_all(exp.Anonymous):
+        if _POSTGRESQL_FORBIDDEN.fullmatch(function.name):
+            raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=function.name))
+
+
 def check_read_only(sql: str, db_type: str) -> None:
     """Valida que ``sql`` sea una única sentencia de lectura (``validate_read_only`` de util_bbdd 7.1.0, G65).
 
@@ -139,6 +171,10 @@ def check_read_only(sql: str, db_type: str) -> None:
         raise ReadOnlyViolation(Msg(key, node=node) if key.endswith("forbidden_node") else Msg(key)) from None
     if db_type == "sqlserver":
         _check_tsql(sql)
+    elif db_type == "postgresql":
+        _check_postgresql(sql)
+    elif db_type in ("mysql", "mariadb") and _EXECUTABLE_COMMENT.search(sql):
+        raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node="/*!"))
 
 
 def template_params(sql_template: str) -> list[str]:

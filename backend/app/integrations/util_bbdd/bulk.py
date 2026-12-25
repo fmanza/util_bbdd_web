@@ -47,6 +47,7 @@ from __future__ import annotations
 import logging
 import shutil
 import time
+from collections import Counter
 from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import closing
 from dataclasses import dataclass, field
@@ -172,11 +173,21 @@ _ISSUE_MESSAGES: Final[dict[str, str]] = {
         "Columnas GENERATED ALWAYS AS IDENTITY: {columns}. Activa «Conservar los valores de columnas identity» o "
         "ponlas en «(no cargar)» para que las asigne la BD."
     ),
+    "REPEATED_TARGET": "Varias columnas del fichero van a la misma columna de la tabla: {columns}. Deja solo una.",
 }
 
 
 def _issue_message(code: str, columns: list[str]) -> str:
     return _ISSUE_MESSAGES.get(code, code).format(columns=", ".join(columns))
+
+
+def _repeated_targets(frame: Any, resolved: dict[str, str]) -> list[str]:
+    """Columnas de la tabla a las que van varias del fichero, por la correspondencia o por un nombre repetido.
+
+    ``BulkCrud`` se queda con la última sin avisar.
+    """
+    targets = Counter(resolved[name] for name in frame.columns if name in resolved)
+    return [name for name, times in targets.items() if times > 1]
 
 
 def _count(engine: Any, table: Any) -> int:
@@ -257,6 +268,8 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     preview = crud.preview(frame, _qualified(schema, options.table), count_matches=False, **_preview_arguments(options))
     mapping = {"resolved": dict(preview.mapping), "ignored": list(preview.ignored_columns)}
     errors = [_issue_message(issue.code, list(issue.params.get("columns", []))) for issue in preview.issues]
+    if repeated := _repeated_targets(frame, dict(preview.mapping)):
+        errors.append(_issue_message("REPEATED_TARGET", repeated))
     prepared = {
         "crud": crud, "engine": engine, "table": table, "pk": pk,
         "schema": schema, "mapping": mapping, "errors": errors, "fingerprint": preview.fingerprint(),

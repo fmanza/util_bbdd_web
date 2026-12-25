@@ -154,6 +154,13 @@ def install_error_handlers(app: FastAPI) -> None:
         ]
         return problem(422, translate("title.validation", current_lang()), code="validation_error", errors=errors)
 
+    @app.exception_handler(OverflowError)
+    async def _overflow(request: Request, exc: OverflowError) -> JSONResponse:
+        """Un identificador que no cabe en un entero de SQLite no es de nada: 404, como cualquier otro que no existe."""
+        if "SQLite INTEGER" in str(exc):
+            return problem(404, http_title(404), code="http_404")
+        return await _unexpected(request, exc)
+
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
         logger.error("Error no controlado", extra={"path": request.url.path, "exc_type": type(exc).__name__})

@@ -71,6 +71,7 @@ def get_snapshot(
         cached = _load(db, connection.id, schema)
         if cached is not None:
             return cached
+    saved_params = dict(connection.params)
     params = connection_params(db, connection, settings)
     with probe_slot():
         data = task_value(
@@ -79,9 +80,13 @@ def get_snapshot(
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     payload = zlib.compress(raw, level=6)
     now = utcnow()
-    db.merge(
-        MetadataCache(connection_id=connection.id, schema=schema, fetched_at=now, size_bytes=len(raw), payload=payload)
-    )
+    # Si la conexión cambió o se borró durante la lectura, lo leído es de la base anterior: se devuelve sin guardarlo.
+    if db.scalar(select(Connection.params).where(Connection.id == connection.id)) == saved_params:
+        db.merge(
+            MetadataCache(
+                connection_id=connection.id, schema=schema, fetched_at=now, size_bytes=len(raw), payload=payload
+            )
+        )
     db.commit()
     return CachedSnapshot(dict(data), now, len(raw))
 
