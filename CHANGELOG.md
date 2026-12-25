@@ -3,6 +3,31 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.18.7] - 2026-12-25
+
+### Changed
+
+- util_bbdd 10.2.0.
+- **Contraseñas de las conexiones**: se envían tal como se guardaron. Antes se quitaban los espacios del principio y del final. Si
+  una conexión deja de entrar tras actualizar, vuelve a escribir su contraseña.
+- **Documentación de SQLite**: muestra el nombre del fichero y no su ruta completa.
+
+### Fixed
+
+- **SQL libre y queries nombradas**: un texto con una comilla sin cerrar da un mensaje claro. Antes salía un error interno.
+- **Queries nombradas**: un parámetro negativo detrás de un signo menos ya no convierte en comentario el resto de la línea.
+- **Documentación y comparación en Excel**: un carácter de control en el nombre de una columna ya no impide generar el fichero.
+
+### Security
+
+- **SQL libre y queries nombradas en PostgreSQL, MySQL, MariaDB y Oracle**: la ejecución de solo lectura cierra casos en los que una
+  sentencia podía escribir.
+- **Conexiones de Oracle con `dsn` y `tls_mode` `verify-ca` o `verify-full`**: si el `dsn` no usa TCPS o desactiva la comprobación
+  del nombre del servidor, la conexión se rechaza. Antes conectaba, incluso sin cifrar. Solución: un `dsn` con `tcps://`.
+- **Documentos e informes de comparación**: un nombre preparado de tabla o columna ya no puede añadir enlaces, fórmulas ni
+  sentencias a los ficheros HTML, Markdown, CSV y SQL.
+- **Mensajes de error y auditoría**: ocultan más contraseñas y valores de filas.
+
 ## [3.18.6] - 2026-12-25
 
 ### Added
