@@ -143,6 +143,35 @@ describe('Administración → Límites de las ejecuciones', () => {
     });
   });
 
+  it('con un campo vacío lo marca y no deja guardar', async () => {
+    const fetchMock = stubLimits();
+    const user = userEvent.setup();
+
+    renderRoute('/admin/run-limits');
+    const save = await screen.findByRole('button', { name: 'Guardar' });
+    const cancel = screen.getByRole('button', { name: 'Cancelar' });
+    for (const name of [
+      'Tiempo máximo general',
+      'Parada por inactividad',
+      'Límite de Grafo de relaciones',
+      'Ejecuciones simultáneas',
+      'Filas máximas de una consulta',
+    ]) {
+      const field = await screen.findByRole('textbox', { name });
+      await user.clear(field);
+      await user.tab();
+      expect(field).toHaveValue('');
+      expect(field).toBeInvalid();
+      expect(screen.getByText('Campo obligatorio')).toBeInTheDocument();
+      expect(save).toBeDisabled();
+      await user.click(cancel);
+      expect(field).toBeValid();
+      expect(field).not.toHaveValue('');
+    }
+
+    expect(callsTo(fetchMock, 'PATCH', URL)).toHaveLength(0);
+  });
+
   it('avisa si el servidor no puede medir la memoria', async () => {
     stubLimits({ ...LIMITS, memory_supported: false });
 

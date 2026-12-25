@@ -140,6 +140,9 @@ describe('UsersPage', () => {
     await user.click(within(dialog).getByRole('switch', { name: /Usar la cuota global/ }));
     const quota = within(dialog).getByRole('textbox', { name: /Cuota propia/ });
     await user.clear(quota);
+    await user.click(within(dialog).getByRole('button', { name: 'Crear usuario' }));
+    expect(quota).toBeInvalid();
+    expect(callsTo(fetchMock, 'POST', '/api/v1/users')).toHaveLength(0);
     await user.type(quota, '500');
     await user.click(within(dialog).getByRole('button', { name: 'Crear usuario' }));
 

@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { isIncomplete, type PendingNumber } from './pendingNumber';
 import { SettingNumberField, type SettingSpec } from './SettingNumberField';
 import { type RateLimits, useRateLimits, useUpdateRateLimits } from './useAdmin';
 
@@ -20,7 +21,7 @@ const SPECS: SettingSpec<LimitKey>[] = [
 function LimitsForm({ limits }: { limits: RateLimits }) {
   const { t } = useTranslation();
   const update = useUpdateRateLimits();
-  const [draft, setDraft] = useState<Partial<Record<LimitKey, number | null>>>({});
+  const [draft, setDraft] = useState<Partial<Record<LimitKey, PendingNumber>>>({});
   const [saved, setSaved] = useState(false);
   const dirty = Object.keys(draft).length > 0;
 
@@ -60,10 +61,10 @@ function LimitsForm({ limits }: { limits: RateLimits }) {
           {t('common.cancel')}
         </Button>
         <Button
-          disabled={!dirty}
+          disabled={!dirty || isIncomplete(draft)}
           loading={update.isPending}
           onClick={() =>
-            update.mutate(draft, {
+            update.mutate(draft as Partial<Record<LimitKey, number | null>>, {
               onSuccess: () => {
                 setDraft({});
                 setSaved(true);

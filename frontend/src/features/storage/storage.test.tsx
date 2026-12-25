@@ -82,6 +82,26 @@ describe('Administración → Almacenamiento', () => {
     expect(await callsTo(fetchMock, 'PATCH', URL)[0]?.json()).toEqual({ user_quota_mb: 300 });
   });
 
+  it('con un campo vacío lo marca y no deja guardar', async () => {
+    const fetchMock = stubAdmin();
+    const user = userEvent.setup();
+
+    renderRoute('/admin/storage');
+    const retention = await section('Cuota y retención');
+    const quota = within(retention).getByRole('textbox', { name: 'Cuota por usuario (MB)' });
+    await user.clear(quota);
+    await user.tab();
+
+    expect(quota).toHaveValue('');
+    expect(within(retention).getByText('Campo obligatorio')).toBeInTheDocument();
+    expect(within(retention).getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await user.type(quota, '0');
+    expect(within(retention).queryByText('Campo obligatorio')).toBeNull();
+    await user.click(within(retention).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(callsTo(fetchMock, 'POST', `${URL}/preview`)).toHaveLength(1));
+    expect(await callsTo(fetchMock, 'POST', `${URL}/preview`)[0]?.json()).toEqual({ user_quota_mb: 0 });
+  });
+
   it('restablece un ajuste a su variable UBW_*', async () => {
     const fetchMock = stubAdmin();
     const user = userEvent.setup();

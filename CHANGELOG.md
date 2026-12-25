@@ -3,6 +3,16 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Sin publicar]
+
+### Fixed
+
+- **Progreso en vivo**: seguir una ejecución ya no ocupa una conexión a la base de datos de la aplicación mientras dura. Con
+  unas 15 pestañas abiertas, la API dejaba de responder.
+- **Administración, campos numéricos vacíos** (límites, almacenamiento, sesiones, límites de peticiones y cuota de un
+  usuario): un campo vacío se marca como obligatorio y no deja guardar. Antes se guardaba el valor anterior, o el último
+  número a medio borrar, sin avisar.
+
 ## [3.18.3] - 2026-12-25
 
 ### Fixed

@@ -350,12 +350,14 @@ def get_run(run_id: str, user: CurrentUser, db: DbSession, settings: SettingsDep
     return detail if token is None else detail.model_copy(update={"site_url": None})
 
 
-def visible_run(run_id: str, user: CurrentUser, db: DbSession) -> service.RunAccess:
-    """Comprueba el acceso **antes** de abrir el stream SSE (un error dentro del generador ya no puede ser un 404)."""
-    return service.get_access(db, user, run_id)
+def check_visible_run(run_id: str, user: CurrentUser, db: DbSession) -> None:
+    """Comprueba el acceso **antes** de abrir el stream SSE (un error dentro del generador ya no puede ser un 404).
 
-
-VisibleRun = Annotated[service.RunAccess, Depends(visible_run)]
+    Suelta la conexión a ``config.db``: FastAPI no cierra la sesión de la petición hasta que acaba el stream, y unas
+    pocas pestañas abiertas agotarían el pool de toda la API.
+    """
+    service.get_access(db, user, run_id)
+    db.close()
 
 
 def _snapshot(run_id: str) -> dict[str, Any] | None:
@@ -372,9 +374,10 @@ def _snapshot(run_id: str) -> dict[str, Any] | None:
     response_class=EventSourceResponse,
     summary="Progreso en vivo (SSE)",
     responses={**_401, **_404},
+    dependencies=[Depends(check_visible_run)],
 )
 @allow_token("runs:read")
-async def run_events(run_id: str, _: VisibleRun) -> AsyncIterable[ServerSentEvent]:
+async def run_events(run_id: str) -> AsyncIterable[ServerSentEvent]:
     """Eventos ``run`` (instantánea al cambiar) y ``end`` al terminar; *keepalive* periódico."""
     last: dict[str, Any] | None = None
     while True:

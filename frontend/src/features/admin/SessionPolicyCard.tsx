@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { isIncomplete, type PendingNumber } from './pendingNumber';
 import { SettingNumberField, type SettingSpec } from './SettingNumberField';
 import { type SessionPolicy, useSessionPolicy, useUpdateSessionPolicy } from './useAdmin';
 
@@ -20,7 +21,7 @@ const SPECS: SettingSpec<PolicyKey>[] = [
 function PolicyForm({ policy }: { policy: SessionPolicy }) {
   const { t } = useTranslation();
   const update = useUpdateSessionPolicy();
-  const [draft, setDraft] = useState<Partial<Record<PolicyKey, number | null>>>({});
+  const [draft, setDraft] = useState<Partial<Record<PolicyKey, PendingNumber>>>({});
   const [saved, setSaved] = useState(false);
   const dirty = Object.keys(draft).length > 0;
 
@@ -56,10 +57,10 @@ function PolicyForm({ policy }: { policy: SessionPolicy }) {
           {t('common.cancel')}
         </Button>
         <Button
-          disabled={!dirty}
+          disabled={!dirty || isIncomplete(draft)}
           loading={update.isPending}
           onClick={() =>
-            update.mutate(draft, {
+            update.mutate(draft as Partial<Record<PolicyKey, number | null>>, {
               onSuccess: () => {
                 setDraft({});
                 setSaved(true);

@@ -20,8 +20,15 @@ import { useTranslation } from 'react-i18next';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatLimit } from '../../components/format';
 import { useOperations } from '../runs/useRuns';
+import { isIncomplete, type PendingNumber } from './pendingNumber';
 import { SettingNumberField, type SettingSpec } from './SettingNumberField';
-import { type OperationLimit, type RunLimits, useRunLimits, useUpdateRunLimits } from './useRunLimits';
+import {
+  type OperationLimit,
+  type RunLimits,
+  type RunLimitsUpdate,
+  useRunLimits,
+  useUpdateRunLimits,
+} from './useRunLimits';
 
 /** Rangos en minutos (los mismos que valida la API en segundos): de 1 min a 7 días; inactividad hasta 24 h. */
 const TIMEOUT_MAX_MIN = 7 * 24 * 60;
@@ -30,15 +37,15 @@ const IDLE_MAX_MIN = 24 * 60;
 type General = 'timeout' | 'idle_timeout';
 type CapacityKey = keyof RunLimits['capacity'];
 type ExplorerKey = keyof RunLimits['explorer'];
-/** Cambios pendientes (tiempos en segundos): un valor nuevo o `null` (volver al valor por defecto). */
+/** Cambios pendientes (tiempos en segundos): un valor nuevo, `null` (volver al valor por defecto) o texto si el campo
+ * está vacío. */
 interface Draft {
-  timeout?: number | null;
-  idle_timeout?: number | null;
-  operations: Record<string, number | null>;
-  capacity: Partial<Record<CapacityKey, number | null>>;
-  explorer: Partial<Record<ExplorerKey, number | null>>;
+  general: Partial<Record<General, PendingNumber>>;
+  operations: Record<string, PendingNumber>;
+  capacity: Partial<Record<CapacityKey, PendingNumber>>;
+  explorer: Partial<Record<ExplorerKey, PendingNumber>>;
 }
-const EMPTY: Draft = { operations: {}, capacity: {}, explorer: {} };
+const EMPTY: Draft = { general: {}, operations: {}, capacity: {}, explorer: {} };
 
 /** Capacidad (ADR-018); rangos de la web, más estrechos que los de las variables donde protegen la memoria. */
 const CAPACITY: SettingSpec<CapacityKey>[] = [
@@ -54,7 +61,12 @@ const EXPLORER: SettingSpec<ExplorerKey>[] = [
   { key: 'connection_test_timeout', env: 'UBW_CONNECTION_TEST_TIMEOUT', min: 1, max: 120, suffix: ' s' },
 ];
 
-const toMinutes = (seconds: number) => Math.max(0, Math.round(seconds / 60));
+const toMinutes = (seconds: number | string) =>
+  typeof seconds === 'string' ? seconds : Math.max(0, Math.round(seconds / 60));
+const toSeconds = (minutes: number | string) => (typeof minutes === 'string' ? minutes : minutes * 60);
+
+/** Límite en texto; nada con el campo vacío. */
+const limitText = (seconds: number | string) => (typeof seconds === 'string' ? '' : formatLimit(seconds));
 
 function SettingsCard({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
@@ -77,15 +89,12 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [saved, setSaved] = useState(false);
   const titles = new Map((operations.data ?? []).map((op) => [op.name, op.title]));
-  const dirty =
-    draft.timeout !== undefined ||
-    draft.idle_timeout !== undefined ||
-    Object.keys(draft.operations).length > 0 ||
-    Object.keys(draft.capacity).length > 0 ||
-    Object.keys(draft.explorer).length > 0;
+  const dirty = Object.values(draft).some((group: object) => Object.keys(group).length > 0);
+  const incomplete = Object.values(draft).some(isIncomplete);
+  const required = (value: number | string) => (typeof value === 'string' ? t('auth.required') : undefined);
 
   const generalValue = (key: General) => {
-    const pending = draft[key];
+    const pending = draft.general[key];
     return pending === undefined ? limits[key].value : (pending ?? limits[key].default);
   };
   const operationValue = (op: OperationLimit) => {
@@ -97,7 +106,7 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
     setDraft({ ...draft, ...next });
   };
   const resetGeneral = (key: General, field: string) =>
-    draft[key] === null ? (
+    draft.general[key] === null ? (
       <Text size="xs" c="dimmed">
         {t('runLimits.willReset')}
       </Text>
@@ -105,7 +114,7 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
       <Button
         size="compact-xs"
         variant="subtle"
-        onClick={() => change({ [key]: null })}
+        onClick={() => change({ general: { ...draft.general, [key]: null } })}
         aria-label={t('runLimits.resetLabel', { field })}
       >
         {t('runLimits.reset')}
@@ -115,12 +124,11 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
   const save = () =>
     update.mutate(
       {
-        ...(draft.timeout !== undefined ? { timeout: draft.timeout } : {}),
-        ...(draft.idle_timeout !== undefined ? { idle_timeout: draft.idle_timeout } : {}),
+        ...draft.general,
         ...(Object.keys(draft.operations).length > 0 ? { operations: draft.operations } : {}),
         ...(Object.keys(draft.capacity).length > 0 ? { capacity: draft.capacity } : {}),
         ...(Object.keys(draft.explorer).length > 0 ? { explorer: draft.explorer } : {}),
-      },
+      } as RunLimitsUpdate,
       {
         onSuccess: () => {
           setDraft(EMPTY);
@@ -139,7 +147,8 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
     const pending = draft.capacity[key];
     return pending === undefined ? limits.capacity[key].value : (pending ?? limits.capacity[key].default);
   };
-  const memoryMb = capacityValue('job_memory_limit_mb');
+  const memoryMb = Number(capacityValue('job_memory_limit_mb'));
+  const concurrency = Number(capacityValue('worker_concurrency'));
 
   return (
     <Stack>
@@ -159,10 +168,11 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
               allowDecimal={false}
               allowNegative={false}
               value={toMinutes(generalValue('timeout'))}
-              onChange={(next) => typeof next === 'number' && change({ timeout: next * 60 })}
+              onChange={(next) => change({ general: { ...draft.general, timeout: toSeconds(next) } })}
+              error={required(generalValue('timeout'))}
             />
             <Text size="xs" c="dimmed">
-              {formatLimit(generalValue('timeout'))}
+              {limitText(generalValue('timeout'))}
             </Text>
             {resetGeneral('timeout', timeoutLabel)}
           </Stack>
@@ -182,10 +192,13 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
               allowDecimal={false}
               allowNegative={false}
               value={toMinutes(generalValue('idle_timeout'))}
-              onChange={(next) => typeof next === 'number' && change({ idle_timeout: next * 60 })}
+              onChange={(next) => change({ general: { ...draft.general, idle_timeout: toSeconds(next) } })}
+              error={required(generalValue('idle_timeout'))}
             />
             <Text size="xs" c="dimmed">
-              {generalValue('idle_timeout') ? formatLimit(generalValue('idle_timeout')) : t('runLimits.off')}
+              {generalValue('idle_timeout') === 0
+                ? t('runLimits.off')
+                : limitText(generalValue('idle_timeout'))}
             </Text>
             {resetGeneral('idle_timeout', idleLabel)}
           </Stack>
@@ -239,12 +252,12 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
                         w={140}
                         value={toMinutes(operationValue(op))}
                         onChange={(next) =>
-                          typeof next === 'number' &&
-                          change({ operations: { ...draft.operations, [op.name]: next * 60 } })
+                          change({ operations: { ...draft.operations, [op.name]: toSeconds(next) } })
                         }
+                        error={required(operationValue(op))}
                       />
                       <Text size="xs" c="dimmed">
-                        {formatLimit(operationValue(op))}
+                        {limitText(operationValue(op))}
                       </Text>
                     </Table.Td>
                     <Table.Td style={{ whiteSpace: 'nowrap' }}>
@@ -292,11 +305,11 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
             />
           ))}
         </SimpleGrid>
-        {memoryMb > 0 && (
+        {memoryMb > 0 && concurrency > 0 && (
           <Text size="sm" c="dimmed">
             {t('runLimits.memoryTotal', {
-              concurrency: capacityValue('worker_concurrency'),
-              total: memoryMb * capacityValue('worker_concurrency'),
+              concurrency,
+              total: memoryMb * concurrency,
             })}
           </Text>
         )}
@@ -333,7 +346,7 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
         <Button variant="default" disabled={!dirty} onClick={() => setDraft(EMPTY)}>
           {t('common.cancel')}
         </Button>
-        <Button disabled={!dirty} loading={update.isPending} onClick={save}>
+        <Button disabled={!dirty || incomplete} loading={update.isPending} onClick={save}>
           {t('common.save')}
         </Button>
       </Group>

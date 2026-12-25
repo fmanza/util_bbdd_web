@@ -44,16 +44,20 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
   // Cuota propia en MB (ADR-012): `null` = la global; 0 = sin límite.
   const ownQuota = user?.storage_quota_mb ?? null;
   const [globalQuota, setGlobalQuota] = useState(ownQuota === null);
-  const [quotaMb, setQuotaMb] = useState<number>(ownQuota ?? 1024);
+  const [quotaMb, setQuotaMb] = useState<number | string>(ownQuota ?? 1024);
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
+  // La cuota propia, o `null` con la global (y con el campo vacío, que no llega a enviarse).
+  const quota = globalQuota || typeof quotaMb !== 'number' ? null : quotaMb;
   const invalid = {
+    quota: !globalQuota && typeof quotaMb !== 'number',
     username: !user && !USERNAME_PATTERN.test(username),
     displayName: !displayName.trim(),
     password: (!user || password !== '') && password.length < PASSWORD_MIN_LENGTH,
   };
   const errors = {
+    quota: submitted && invalid.quota ? t('auth.required') : undefined,
     username: submitted && invalid.username ? t('admin.users.usernameRule') : undefined,
     displayName: submitted && invalid.displayName ? t('auth.required') : undefined,
     password:
@@ -87,7 +91,6 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
       if (displayName.trim() !== user.display_name) body.display_name = displayName.trim();
       if (roleId !== null && roleId !== user.role.id) body.role_id = roleId;
       if (isActive !== user.is_active) body.is_active = isActive;
-      const quota = globalQuota ? null : quotaMb;
       if (quota !== ownQuota) body.storage_quota_mb = quota;
       if (password) body.password = password;
       update.mutate({ id: user.id, body }, { onSuccess: onClose });
@@ -99,7 +102,7 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
           password,
           role_id: roleId,
           is_active: isActive,
-          storage_quota_mb: globalQuota ? null : quotaMb,
+          storage_quota_mb: quota,
         },
         { onSuccess: onClose },
       );
@@ -172,7 +175,8 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
               allowDecimal={false}
               allowNegative={false}
               value={quotaMb}
-              onChange={(next) => typeof next === 'number' && setQuotaMb(next)}
+              onChange={setQuotaMb}
+              error={errors.quota}
             />
           )}
           <PasswordInput
