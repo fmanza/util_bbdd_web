@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from app.db.models import Run, Worker, utcnow
 
 
-def claim_next(db: Session, worker_id: str, *, now: datetime | None = None) -> str | None:
-    """Pasa a ``running`` la ejecución en cola más antigua y devuelve su id (``None`` si no hay).
+def claim_next(db: Session, worker_id: str, *, now: datetime | None = None) -> tuple[str, str] | None:
+    """Pasa a ``running`` la ejecución en cola más antigua y devuelve su id y su operación (``None`` si no hay).
 
     Un único ``UPDATE`` con subconsulta y ``RETURNING``: con SQLite (un escritor) dos workers nunca reclaman el mismo
     run, y la condición ``status = 'queued'`` lo protege de una cancelación simultánea.
@@ -30,10 +30,10 @@ def claim_next(db: Session, worker_id: str, *, now: datetime | None = None) -> s
             progress_message=None,
             progress_pct=None,
         )
-        .returning(Run.id)
-    ).scalar_one_or_none()
+        .returning(Run.id, Run.operation)
+    ).one_or_none()
     db.commit()
-    return claimed
+    return None if claimed is None else (claimed.id, claimed.operation or "")
 
 
 def heartbeat(db: Session, worker_id: str, run_ids: list[str], *, now: datetime | None = None) -> None:
@@ -65,15 +65,16 @@ def unregister_worker(db: Session, worker_id: str) -> None:
 
 
 def stale_running(
-    db: Session, *, stale_after: timedelta, exclude_worker: str, now: datetime | None = None
+    db: Session, *, stale_after: timedelta, exclude_runs: list[str], now: datetime | None = None
 ) -> list[str]:
-    """Runs en curso de otros workers sin latido reciente (huérfanos tras una caída o un reinicio)."""
+    """Runs en curso sin latido reciente (huérfanos tras una caída o un reinicio), salvo ``exclude_runs``: los que
+    tienen proceso en el worker que pregunta."""
     cutoff = (now or utcnow()) - stale_after
     return list(
         db.scalars(
             select(Run.id).where(
                 Run.status == "running",
-                (Run.worker_id.is_(None)) | (Run.worker_id != exclude_worker),
+                Run.id.not_in(exclude_runs),
                 (Run.heartbeat_at.is_(None)) | (Run.heartbeat_at < cutoff),
             )
         )
