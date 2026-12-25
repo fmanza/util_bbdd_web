@@ -3,6 +3,18 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.18.8] - 2026-12-25
+
+### Changed
+
+- util_bbdd 10.3.0.
+
+### Security
+
+- **SQL libre y queries nombradas en PostgreSQL**: se rechazan más funciones que ejecutan SQL escrito en un texto, como `crosstab`
+  y `connectby`.
+- **SQL libre y queries nombradas en SQL Server**: se rechaza una segunda sentencia pegada a un número.
+
 ## [3.18.7] - 2026-12-25
 
 ### Changed
