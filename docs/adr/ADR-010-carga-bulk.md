@@ -298,3 +298,20 @@ encontró tres formas de pasar el tope y una de pasar el límite de filas, medid
   `pyarrow` precargado), sin `setrlimit`. Si un fichero encontrara otra forma de pasar los topes, el núcleo mataría al
   hijo (el proceso más grande del contenedor `web`) y no a la API; un hijo que muere o no responde en 120 s deja el
   fichero como ilegible.
+
+## Enmienda (2026-12-24): lo que se carga es lo que dice el fichero
+
+Hotfix de cuatro defectos de la auditoría del 2026-12-24 (sesión `2026-12-24-hotfix-carga`), reproducidos en SQLite:
+
+- **CSV con más campos que la cabecera**: pandas usa las primeras columnas como índice y desplaza el resto. Un borrado de los
+  ids 1 y 2 quitó el 10 y el 11, con `verified`. Se rechaza si el índice leído no es un `RangeIndex`. Descartado
+  `index_col=False`: pandas quita el campo de más en silencio (G105).
+- **Parquet**: `to_pandas(ignore_metadata=True, integer_object_nulls=True)`. Los metadatos de pandas sacaban del
+  `DataFrame` las columnas que eran su índice, y un entero con nulos pasaba a `float` (2^53 + 1 perdía la última cifra).
+  Un índice con nombre de enteros equiespaciados solo está en los metadatos: se reconstruye si cuadra con las filas. El
+  índice sin nombre se sigue quitando.
+- **Números hacia columnas de texto**: los convierte la capa anticorrupción, sin `.0` ni notación científica, en la vista
+  previa, el recuento y la carga (G104).
+- **Excel con celdas muy alejadas**: calamine reserva el rectángulo entre la primera y la última celda, y si no cabe aborta el
+  proceso. `GET …/uploads/{id}/info` lo lee ahora en un subproceso (`run_isolated`, como la validación de Parquet, S-8).
+  No hay un tope de celdas: un libro así aún puede agotar la memoria del subproceso de un job, que termina con error.

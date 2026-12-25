@@ -86,6 +86,10 @@ Escribe las fechas en formato ISO (`AAAA-MM-DD` y `AAAA-MM-DD HH:MM:SS`) y los d
 de las columnas con valores que no son de su tipo y en **cuántas filas**, en todo el fichero; no impide cargar, porque
 algún motor puede aceptar otro formato. También avisa si se perderá la zona horaria de alguna fecha.
 
+Un número de un Excel o un Parquet que va a una columna de texto se guarda sin `.0` ni notación científica: `28001`, `10.5`.
+Las fechas y los lógicos de un Excel hacia una columna de texto no se admiten: la vista previa falla. Da a esas
+celdas formato de texto.
+
 En un Excel, una celda con formato de número ya perdió los ceros de la izquierda en el propio libro: dale formato de texto.
 
 ## 3. Cargar
@@ -219,6 +223,8 @@ A eso se suman la lectura del fichero y las comprobaciones: en la 2.13.2, de 0,5
 |---|---|---|
 | 413 al subir | Fichero mayor que el límite (o el proxy lo corta antes) | Divide el fichero; en el proxy, `client_max_body_size` |
 | 415 / 422 al subir | Extensión no admitida, contenido que no corresponde o Excel con macros | Guarda como `.csv` o `.xlsx` sin macros |
+| «El CSV tiene filas con más campos que la cabecera» | Un separador de más al final de cada fila, o decimales con coma sin comillas en un CSV separado por comas | Quita el separador, entrecomilla los decimales o exporta con `;` y punto decimal |
+| «El libro de Excel no cabe en memoria al leerlo» | Celdas sueltas muy alejadas de los datos: se reserva todo el rectángulo | Bórralas o copia los datos a un libro nuevo |
 | `invalid_file` | No se pudo leer (codificación, separador, hoja) o supera `UBW_BULK_MAX_ROWS` | Fija separador y codificación, o divide el fichero |
 | 403 al cargar | Sin «Escribir datos» o sin ser propietario | Pídelo a un administrador o al propietario |
 | 409 al cargar | La vista previa tiene errores u otra escritura en curso sobre el destino | Corrige y repite la vista previa, o espera |

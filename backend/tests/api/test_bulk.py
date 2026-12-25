@@ -206,6 +206,25 @@ def test_upload_and_row_limits_come_from_the_admin_settings(
     assert run.status == "failed" and "más de 2 filas" in str(run.error_message)
 
 
+def test_info_of_a_workbook_with_distant_cells_is_a_422_and_the_api_survives(
+    user_client: TestClient, project: dict[str, object]
+) -> None:
+    """calamine aborta el proceso que lo lee: tiene que ser un subproceso, no la API (A-4)."""
+    from openpyxl import Workbook
+
+    book = Workbook()
+    book.active["A1"] = "id"
+    book.active["XFD1048576"] = 1
+    buffer = io.BytesIO()
+    book.save(buffer)
+    created = upload(user_client, project["id"], "disperso.xlsx", buffer.getvalue())
+    assert created.status_code == 201, created.text
+
+    response = user_client.get(f"/api/v1/projects/{project['id']}/uploads/{created.json()['id']}/info")
+
+    assert response.status_code == 422 and "no cabe en memoria" in response.text
+
+
 def test_uploads_are_per_project_and_need_editor(
     user_client: TestClient, project: dict[str, object], make_user: Callable[..., User]
 ) -> None:

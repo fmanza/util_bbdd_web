@@ -50,6 +50,7 @@ import time
 from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import closing
 from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final, Literal, cast
 
@@ -203,7 +204,7 @@ def count_hints(seconds: float | None) -> list[dict[str, Any]]:
 def _frame_records(frame: Any, limit: int) -> list[list[str | None]]:
     rows: list[list[str | None]] = []
     for row in frame.head(limit).itertuples(index=False):
-        rows.append([None if v != v else str(v)[:200] for v in row])  # NaN != NaN
+        rows.append([None if v is None or v != v else str(v)[:200] for v in row])  # NaN != NaN
     return rows
 
 
@@ -259,7 +260,7 @@ def _prepare(target: Target, frame: Any, options: BulkOptions) -> dict[str, Any]
     prepared = {
         "crud": crud, "engine": engine, "table": table, "pk": pk,
         "schema": schema, "mapping": mapping, "errors": errors, "fingerprint": preview.fingerprint(),
-        "update_strategy": preview.update_strategy,
+        "update_strategy": preview.update_strategy, "text_columns": _text_columns(table, dict(preview.mapping)),
     }  # fmt: skip
     prepared["frame"] = _mapped(frame, prepared, options)
     return prepared
@@ -274,10 +275,57 @@ def _preview_arguments(options: BulkOptions) -> dict[str, Any]:
     }
 
 
+def _text_columns(table: Any, resolved: dict[str, str]) -> list[str]:
+    """Columnas del fichero que van a una columna de texto de la tabla."""
+    from sqlalchemy import String
+
+    texts = {column.name for column in table.columns if isinstance(column.type, String)}
+    return [source for source, name in resolved.items() if name in texts]
+
+
+def _number_text(value: Any) -> Any:
+    """Un número como texto: sin ``.0`` ni notación científica. Lo demás (lógicos, ``NaN``, infinito, texto), igual."""
+    if value is None or isinstance(value, str):
+        return value
+    import numpy as np
+
+    if isinstance(value, bool | np.bool_):
+        return value
+    if isinstance(value, int | np.integer):
+        return str(int(value))
+    if isinstance(value, float | np.floating):
+        return np.format_float_positional(value, trim="-") if np.isfinite(value) else value
+    if isinstance(value, Decimal):
+        return format(value, "f") if value.is_finite() else value
+    return value
+
+
+def _texts(frame: Any, prepared: dict[str, Any]) -> Any:
+    """``frame`` (columnas del fichero) con los números que van a columnas de texto como texto (G104).
+
+    ``BulkCrud`` convierte el texto hacia una columna numérica, pero no al revés: el SQL de la vista previa fallaba
+    (``CompileError``) y una clave numérica no encontraba la de texto. Devuelve una copia: el bloque de un Excel se
+    reutiliza en cada pasada.
+    """
+    import pandas as pd
+
+    changed: dict[str, Any] = {}
+    for name in prepared["text_columns"]:
+        series = frame[name]
+        if series.ndim > 1:  # nombre repetido en el fichero: sin cambios
+            continue
+        dtype = series.dtype
+        if pd.api.types.is_object_dtype(dtype) or (
+            pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_bool_dtype(dtype)
+        ):
+            changed[name] = pd.Series([_number_text(v) for v in series], index=frame.index, dtype=object)
+    return frame.assign(**changed) if changed else frame
+
+
 def _mapped(frame: Any, prepared: dict[str, Any], options: BulkOptions) -> Any:
     """Bloque con las columnas de la tabla (las del mapeo resuelto; en un borrado, solo la PK)."""
     resolved, pk = prepared["mapping"]["resolved"], prepared["pk"]
-    mapped = frame[list(resolved)].rename(columns=resolved)
+    mapped = _texts(frame, prepared)[list(resolved)].rename(columns=resolved)
     if options.operation == "delete" and pk and not prepared["errors"]:
         mapped = mapped[pk]
     return mapped
@@ -303,7 +351,9 @@ def _scan(frames: Frames, prepared: dict[str, Any], options: BulkOptions) -> Any
     chunks = frames()
     try:
         return prepared["crud"].preview_from_chunks(
-            chunks, _qualified(prepared["schema"], options.table), **_preview_arguments(options)
+            (_texts(chunk, prepared) for chunk in chunks),
+            _qualified(prepared["schema"], options.table),
+            **_preview_arguments(options),
         )
     finally:
         _close(chunks)
