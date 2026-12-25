@@ -6,7 +6,7 @@
 |---|---|---|
 | `docker compose up` falla con `secret … not found` | No existen `secrets/*.txt` | `python scripts/generate_secrets.py` |
 | `/api/health` → `"status": "degraded"`, `"database": "error"` | Volumen `data` no escribible o NFS/CIFS | Usar volumen con nombre local; comprobar permisos del uid 10001 |
-| `database is locked` en logs | Escritura larga en SQLite | Transacciones cortas; `busy_timeout` ya es 5 s; revisar jobs que escriben progreso fila a fila |
+| `database is locked` en logs | Escritura larga en SQLite. El worker lo registra («Fallo de config.db; se reintenta») y sigue con sus jobs | Transacciones cortas; `busy_timeout` ya es 5 s; revisar jobs que escriben progreso fila a fila |
 | `npm install` falla con `ERESOLVE` y TypeScript | TypeScript 6/7 no soportado por openapi-typescript / typescript-eslint | Mantener `typescript` 5.9 (ADR-001) |
 | `uv lock` falla por `exclude-newer` | Una dependencia exige una versión más nueva que el corte | Adelantar el corte o añadir una excepción justificada y fechada en `exclude-newer-package` (hoy no hay ninguna; ver el comentario de `[tool.uv]` en `backend/pyproject.toml`) |
 | Build de la imagen falla compilando `mariadb` | Falta `libmariadb-dev` en la etapa de build | Ya incluido en `backend-build`; en CI o local, instalar `libmariadb-dev` |
@@ -30,7 +30,7 @@
 | La API no arranca: `UBW_FERNET_KEYS … obligatoria` | Producción sin el secret `ubw_fernet_keys` | `python scripts/generate_secrets.py` |
 | Desde Docker no conecta con una BD en `127.0.0.1` del host | Dentro del contenedor, `127.0.0.1` es el propio contenedor | Usar `host.docker.internal` (Docker Desktop) o la IP del host, y añadirlo a la allowlist |
 | Las ejecuciones se quedan «En cola» | No hay worker (`/api/health` → `"worker": "absent"` o `"stale"`) | `docker compose up -d worker` y `docker compose logs worker` |
-| Ejecución «Fallida» con `interrupted` | El worker se reinició con el job en curso | Relanzar la ejecución |
+| Ejecución «Fallida» con `interrupted` | El worker se reinició con el job en curso. Si se reinicia en menos de 30 s, la ejecución puede seguir «En curso» unos 6 minutos antes de cerrarse | Relanzar la ejecución |
 | Ejecución «Fallida» con `job_timeout` («Superó el tiempo máximo de esta operación») | Superó el límite de la operación (6 h documentación, grafos, comparación, volcado y carga bulk; 1 h el resto) | Reducir el alcance (una tabla, un filtro) o subir el de esa operación en *Administración → Límites de las ejecuciones* ([ADR-017](../adr/ADR-017-limites-de-tiempo-de-los-jobs.md)); lo generado se conserva |
 | Grafo «Fallido» con `job_idle_timeout` («Se detuvo tras 30 min sin progreso») | Una tabla no terminó de dibujarse en `UBW_JOB_IDLE_TIMEOUT_SECONDS` | Grafo de esa tabla con menos niveles o sin ángulo recto; o subir o desactivar (`0`) la parada por inactividad en *Administración → Límites de las ejecuciones* |
 | Ejecución «Fallida» con `job_memory_limit` («Superó la memoria máxima por ejecución») | El job y sus procesos hijos pasaron de `UBW_JOB_MEMORY_LIMIT_MB` (o del valor de la web) | Reducir el alcance (una tabla, un filtro, sin plan paralelo); o subir la memoria máxima en *Administración → Límites de las ejecuciones → Capacidad* y, si hace falta, `UBW_WORKER_MEM_LIMIT`. El pico de cada job está en el log del worker («Memoria del job») |

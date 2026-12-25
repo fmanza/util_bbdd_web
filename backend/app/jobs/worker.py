@@ -7,9 +7,10 @@ Uso::
 El bucle reclama hasta ``UBW_WORKER_CONCURRENCY`` jobs (o lo que fije un admin, ADR-018), emite latidos, aplica
 cancelaciones, timeouts y el tope de memoria por job terminando el subproceso, cierra como ``worker_crash`` los hijos
 que mueren sin estado final (``out_of_memory`` si los mató el OOM del cgroup), recupera huérfanos de un worker
-anterior (y, si era un volcado que dejó constraints desactivadas, encola su restauración) y aplica la retención del workspace y la purga por cuota (al arrancar, cada hora y cuando un admin pulsa
+anterior al arrancar y cada minuto (y, si era un volcado que dejó constraints desactivadas, encola su restauración) y aplica la retención del workspace y la purga por cuota (al arrancar, cada hora y cuando un admin pulsa
 «Aplicar ahora»), con los ajustes efectivos de ADR-012. También lanza las ejecuciones programadas a su hora (M3). Termina limpio con ``SIGTERM``/``SIGINT``:
-los jobs en curso se terminan y quedan como ``interrupted``.
+los jobs en curso se terminan y quedan como ``interrupted``. Un error pasajero de ``config.db`` (``database is locked``)
+no lo para: se registra y la vuelta siguiente lo reintenta.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from pathlib import Path
 from typing import Final
 
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 from app.core import memory
 from app.core.config import Settings, get_settings
@@ -53,6 +55,10 @@ from app.jobs.runner import finalize_run, run_job
 logger = logging.getLogger(__name__)
 
 RETENTION_INTERVAL: Final = 3600.0
+#: Cada cuánto busca el worker ejecuciones huérfanas y cuánto deben llevar sin latido. Es más que ``stale_after`` (el del
+#: arranque): otro worker vivo puede retrasar sus latidos, p. ej. mientras aplica la retención.
+ORPHANS_INTERVAL: Final = 60.0
+ORPHANS_STALE_AFTER: Final = timedelta(minutes=5)
 #: Cada cuánto relee el worker los límites de tiempo y de capacidad que cambian los admins (ADR-017, ADR-018).
 LIMITS_REFRESH: Final = 10.0
 #: Origen de lo que audita el worker por su cuenta (purga por cuota).
@@ -116,6 +122,8 @@ class _Child:
     progress_at: float | None = None
     #: Pico de RSS medido del job y sus descendientes (bytes; 0 sin medida), para el log al terminar (ADR-018).
     peak_rss: int = 0
+    #: Cierre decidido (estado, código y mensaje) y aún sin guardar: si ``config.db`` falla, ``reap`` lo reintenta.
+    closing: tuple[str, str, Msg] | None = None
 
 
 class Worker:
@@ -127,6 +135,7 @@ class Worker:
         self.children: dict[str, _Child] = {}
         self._ctx = job_context(settings.worker_start_method)
         self._last_retention = 0.0
+        self._last_orphans = 0.0
         self._maintained_at: datetime | None = None
         self._memory_warned = False
         self.oom_events = OOM_EVENTS
@@ -142,7 +151,7 @@ class Worker:
             queue.register_worker(db, self.id, pid=os.getpid(), hostname=socket.gethostname())
         self._track_oom()
         self.recover_transfers()
-        self.recover_orphans()
+        self.recover_orphans(self.stale_after)
         self.maintenance(force=True)
         start_method = self._ctx.get_start_method()
         if start_method == "forkserver":  # precarga (unos 3 s) ya, en segundo plano; un job que llegue antes la espera
@@ -162,9 +171,17 @@ class Worker:
             logger.warning("Transferencias interrumpidas resueltas", extra={"journals": resolved})
         return resolved
 
-    def recover_orphans(self) -> list[str]:
+    def orphans(self) -> None:
+        """Repaso periódico: los huérfanos de un worker que murió poco antes de arrancar este aún tenían un latido
+        reciente, y una reclamación cortada a medias deja un run propio sin proceso."""
+        now = time.monotonic()
+        if now - self._last_orphans >= ORPHANS_INTERVAL:
+            self.recover_orphans(max(self.stale_after, ORPHANS_STALE_AFTER))
+
+    def recover_orphans(self, stale_after: timedelta) -> list[str]:
+        self._last_orphans = time.monotonic()
         with new_session() as db:
-            orphans = queue.stale_running(db, stale_after=self.stale_after, exclude_worker=self.id)
+            orphans = queue.stale_running(db, stale_after=stale_after, exclude_runs=list(self.children))
         for run_id in orphans:
             finalize_run(run_id, "failed", error_code="interrupted", error_message=Msg("jobs.interrupted"))
             self._restore_after(run_id)
@@ -198,7 +215,8 @@ class Worker:
 
     def _stop_child(self, run_id: str, status: str, code: str, message: Msg, *, kill: list[int] | None = None) -> None:
         """Termina el job (y antes, ``kill``: sus descendientes ya localizados) y cierra el run."""
-        child = self.children.pop(run_id)
+        child = self.children[run_id]
+        child.closing = (status, code, message)
         sigkill = getattr(signal, "SIGKILL", signal.SIGTERM)  # Windows no tiene SIGKILL (ni /proc: ``kill`` vacío)
         for pid in kill or ():
             with suppress(ProcessLookupError, PermissionError):
@@ -209,6 +227,7 @@ class Worker:
             child.process.kill()
             child.process.join(TERMINATE_GRACE)
         finalize_run(run_id, status, error_code=code, error_message=message)
+        del self.children[run_id]  # después de guardar el cierre: si falla, lo reintenta ``reap``
         logger.info("Job detenido", extra={"run_id": run_id, "status": status, "code": code})
         self._log_peak(run_id, child)
         self._restore_after(run_id)
@@ -235,14 +254,17 @@ class Worker:
         self._track_oom()  # después de ver los muertos: el contador ya contó su muerte
         for run_id, child in dead:
             child.process.join()
-            del self.children[run_id]
-            self._log_peak(run_id, child)
             exitcode = child.process.exitcode
-            if exitcode is not None and exitcode < 0 and self._claim_oom():  # muerto por una señal (OOM: SIGKILL)
-                code, message = "out_of_memory", Msg("jobs.out_of_memory")
-            else:
-                code, message = "worker_crash", Msg("jobs.worker_crash", exitcode=exitcode)
-            if finalize_run(run_id, "failed", error_code=code, error_message=message):
+            if child.closing is None:
+                if exitcode is not None and exitcode < 0 and self._claim_oom():  # muerto por una señal (OOM: SIGKILL)
+                    child.closing = ("failed", "out_of_memory", Msg("jobs.out_of_memory"))
+                else:
+                    child.closing = ("failed", "worker_crash", Msg("jobs.worker_crash", exitcode=exitcode))
+            status, code, message = child.closing
+            closed = finalize_run(run_id, status, error_code=code, error_message=message)
+            del self.children[run_id]  # después de guardar el cierre: si falla, se reintenta en la vuelta siguiente
+            self._log_peak(run_id, child)
+            if closed:
                 logger.warning("Job sin estado final", extra={"run_id": run_id, "exitcode": exitcode, "code": code})
                 self._restore_after(run_id)
 
@@ -390,11 +412,10 @@ class Worker:
         concurrency = self._limits(time.monotonic()).worker_concurrency  # administrable (ADR-018)
         while len(self.children) < concurrency:
             with new_session() as db:
-                run_id = queue.claim_next(db, self.id)
-            if run_id is None:
+                claimed = queue.claim_next(db, self.id)
+            if claimed is None:
                 return
-            with new_session() as db:
-                operation = db.scalar(select(Run.operation).where(Run.id == run_id)) or ""
+            run_id, operation = claimed
             process = self._ctx.Process(target=run_job, args=(run_id,), name=f"job-{run_id}")
             process.start()
             self.children[run_id] = _Child(process=process, started=time.monotonic(), operation=operation)
@@ -415,20 +436,30 @@ class Worker:
         self.enforce()
         self.schedules()
         self.claim()
+        self.orphans()
         self.maintenance()
 
     def shutdown(self) -> None:
         for run_id in list(self.children):
-            self._stop_child(run_id, "failed", "interrupted", Msg("jobs.interrupted"))
-        with new_session() as db:
-            queue.unregister_worker(db, self.id)
+            try:
+                self._stop_child(run_id, "failed", "interrupted", Msg("jobs.interrupted"))
+            except OperationalError as exc:  # el proceso ya está parado: el run lo cierra el siguiente worker
+                logger.error("Fallo de config.db cerrando un job", extra={"run_id": run_id, "reason": str(exc.orig)})
+        try:
+            with new_session() as db:
+                queue.unregister_worker(db, self.id)
+        except OperationalError as exc:
+            logger.error("Fallo de config.db dando de baja el worker", extra={"reason": str(exc.orig)})
         logger.info("Worker detenido", extra={"worker_id": self.id})
 
     def run_forever(self, stop: threading.Event) -> None:
         self.start()
         try:
             while not stop.is_set():
-                self.tick()
+                try:
+                    self.tick()
+                except OperationalError as exc:  # ``database is locked`` u otro fallo pasajero: los jobs siguen
+                    logger.error("Fallo de config.db; se reintenta", extra={"reason": str(exc.orig)})
                 stop.wait(self.settings.worker_poll_seconds)
         finally:
             self.shutdown()

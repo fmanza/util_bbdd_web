@@ -5,6 +5,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Fixed
+
+- **Worker**: un bloqueo pasajero de la base de datos de la aplicación (`database is locked`) ya no lo detiene ni interrumpe
+  las ejecuciones en curso; lo reintenta en la vuelta siguiente.
+- **Ejecuciones que se quedaban «En curso» para siempre** si el worker se caía y volvía a arrancar en menos de 30 segundos:
+  ahora se cierran solas en unos minutos y se pueden relanzar.
+
 ### Security
 
 - **SQL libre y queries nombradas en SQL Server**: la comprobación de solo lectura es más estricta. Se rechazan `OPENROWSET`,

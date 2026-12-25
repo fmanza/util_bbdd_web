@@ -373,7 +373,7 @@ def test_orphans_from_previous_worker_are_closed(
     )
     db.commit()
 
-    Worker(settings).recover_orphans()
+    Worker(settings).recover_orphans(timedelta(seconds=30))
 
     db.expire_all()
     run = db.get(Run, run_id)
