@@ -91,6 +91,9 @@ def _job_error(exc: Exception) -> JobError:
         return JobError("invalid_params", Msg("jobs.dump.type_check_failed", warnings=warnings))
     if getattr(exc, "code", None) == "DUMP_SAME_SOURCE_AND_TARGET":  # util_bbdd 9.6.0: nada escrito
         return JobError("invalid_params", Msg("jobs.dump.same_source_and_target"))
+    if getattr(exc, "code", None) == "DUMP_SOURCE_TABLES_NOT_FOUND":  # util_bbdd 10.1.0: nada escrito
+        tables = ", ".join(getattr(exc, "params", {}).get("tables", []))
+        return JobError("invalid_params", Msg("jobs.dump.unknown_tables", tables=tables))
     if getattr(exc, "code", None) == "DUMP_TARGET_COLLISION":
         params = getattr(exc, "params", {})
         tables = ", ".join(params.get("tables", []))
