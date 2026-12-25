@@ -260,6 +260,14 @@ def test_free_sql_task_leaves_the_oracledb_defaults_alone(tmp_path: object) -> N
     assert (oracledb.defaults.fetch_decimals, oracledb.defaults.fetch_lobs) == before == (False, True)
 
 
+@pytest.mark.parametrize("engine", ["postgresql", "mysql", "mariadb", "oracle", "sqlserver", "sqlite"])
+def test_unclosed_text_is_a_parse_error(engine: str) -> None:
+    """util_bbdd 10.2.0 (G106): antes salía ``TokenError`` de sqlglot, un error interno para el usuario."""
+    with pytest.raises(ReadOnlyViolation) as info:
+        check_read_only("SELECT 'abc", engine)
+    assert info.value.msg.key == "integrations.sql.parse_error"
+
+
 @pytest.mark.parametrize("engine", ["mysql", "mariadb"])
 @pytest.mark.parametrize("sql", ["SELECT 1 /*!50000 INTO OUTFILE '/tmp/x' */", "SELECT 1 /*M!100000 , 2 */"])
 def test_executable_comments_are_rejected(engine: str, sql: str) -> None:
