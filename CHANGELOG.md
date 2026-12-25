@@ -51,6 +51,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **`run.log`**: sin el texto de los avisos de las librerías, que podía llevar el servidor de una conexión privada. Los
   errores de la base de datos de la aplicación ya no incluyen los parámetros de la sentencia.
 
+## [3.18.5] - 2026-12-25
+
+### Changed
+
+- util_bbdd 10.1.0.
+
+### Fixed
+
+- **Carga masiva, actualizar y borrar**: solo se toca la fila cuya clave coincide exactamente. Antes el motor podía recortar o
+  redondear la clave y cambiar otra fila: en PostgreSQL, `abcdeXYZ` borraba `abcde` en un `VARCHAR(5)`.
+- **Carga masiva, PostgreSQL**: las tablas con columnas `CHAR(n)` se pueden cargar y actualizar. Antes la carga fallaba.
+- **Carga masiva, Oracle**: la vista previa cuenta también las claves más cortas que una columna `CHAR`. Antes contaba 0.
+- **Volcado con vaciado previo**: si vaciar una tabla borraría o cambiaría filas de otra que no se vuelca, la tabla queda en
+  error, sin vaciar ni cargar, y el mensaje nombra la otra. Solución: incluirla en el volcado.
+- **Volcado**: si una tabla desaparece del origen después de la vista previa, la ejecución falla con el motivo y sin tocar el
+  destino. Antes se vaciaba la del destino.
+
 ## [3.18.4] - 2026-12-25
 
 ### Fixed
