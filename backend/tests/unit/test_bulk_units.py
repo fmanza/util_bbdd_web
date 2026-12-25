@@ -1103,4 +1103,5 @@ def test_two_file_columns_into_the_same_table_column_are_an_error(
 
     preview = build_bulk_preview(target, frame, options, outputs_dir=tmp_path / "p", work_dir=tmp_path / "w")  # type: ignore[arg-type]
 
-    assert any("misma columna de la tabla: nombre" in error for error in preview["errors"]), preview["errors"]
+    assert sum("misma columna de la tabla: nombre" in error for error in preview["errors"]) == 1, preview["errors"]
+    assert not any("BULK_PREVIEW" in error for error in preview["errors"]), preview["errors"]
