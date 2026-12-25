@@ -406,6 +406,20 @@ describe('ChangePasswordPage', () => {
     expect(await screen.findByText('Contraseña cambiada')).toBeInTheDocument();
     await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/auth/password')).toHaveLength(1));
   });
+
+  it('pide la longitud mínima de la política vigente', async () => {
+    const fetchMock = stubApi(session({ ...USER, password_min_length: 20 }));
+    const user = userEvent.setup();
+
+    renderRoute('/account/password');
+    await user.type(await screen.findByLabelText(/Contraseña actual/), 'vieja');
+    await user.type(screen.getByLabelText(/^Contraseña nueva/), 'una-frase-larga');
+    await user.type(screen.getByLabelText(/Repite/), 'una-frase-larga');
+    await user.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+
+    expect(screen.getByText('Debe tener al menos 20 caracteres')).toBeInTheDocument();
+    expect(callsTo(fetchMock, 'POST', '/api/v1/auth/password')).toHaveLength(0);
+  });
 });
 
 describe('safeNext', () => {

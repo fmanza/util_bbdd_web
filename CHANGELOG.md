@@ -5,8 +5,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Added
+
+- **API**: `GET /api/v1/auth/me` da `password_min_length`, la longitud mínima vigente.
+
+### Changed
+
+- **Carga masiva**: «Paralelo» y «Desactivar los índices» se pueden combinar. Las vistas previas ya no ofrecen «Relanzar», que
+  siempre fallaba.
+- **Confirmaciones**: salir de un proyecto y cancelar una restauración de constraints la piden.
+- **Títulos**: cada página tiene el suyo en el navegador (WCAG 2.4.2).
+
 ### Fixed
 
+- **Confirmaciones escritas a mano**: se borran al cerrar el modal o cambiar de ejecución, y el campo de filas vacío ya no
+  cuenta como 0.
+- **Carga masiva**: un fichero recién subido ya no hereda la hoja, el separador ni la codificación del anterior.
+- **Volcado**: el aviso de vaciado dice cuándo el recuento es una estimación.
+- **Migración**: el plan ya no envía opciones del motor destino anterior y conserva los tipos elegidos al cambiar de pestaña.
+- **Sesión**: si falla el cierre, se avisa de que sigue abierta; al entrar otro usuario en la misma pestaña ya no se ven los
+  tokens ni los avisos del anterior; un fallo al refrescar el usuario ya no desmonta la aplicación.
+- **Contraseñas**: el mínimo que pide la interfaz es el de la política vigente, no 12 fijo.
+- **Errores del proxy** (413, 502, 503 y 504): explican qué ha pasado y qué hacer.
+- **Listas**: borrar la última fila de la última página muestra la anterior; relanzar y purgar las refrescan.
+- **SQL libre y queries nombradas**: el límite de filas se valida (de 1 a 10 000).
 - **Carga masiva**: dos columnas del fichero hacia la misma columna de la tabla (por la correspondencia o por una cabecera
   repetida) son un error de la vista previa. Antes ganaba la última sin avisar.
 - **Conexiones**: el propietario de una conexión ya compartida puede editarla aunque su rol no tenga «Compartir conexiones».

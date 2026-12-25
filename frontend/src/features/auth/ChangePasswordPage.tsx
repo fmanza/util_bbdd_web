@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
-import { PASSWORD_MIN_LENGTH, useChangePassword } from './useAuth';
+import { useChangePassword, usePasswordMinLength } from './useAuth';
 
 export function ChangePasswordPage() {
   const { t } = useTranslation();
   const change = useChangePassword();
+  const minLength = usePasswordMinLength();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -16,12 +17,12 @@ export function ChangePasswordPage() {
 
   const invalid = {
     current: !current,
-    next: next.length < PASSWORD_MIN_LENGTH,
+    next: next.length < minLength,
     confirm: confirm !== next,
   };
   const errors = {
     current: submitted && invalid.current ? t('auth.required') : undefined,
-    next: submitted && invalid.next ? t('auth.passwordTooShort', { min: PASSWORD_MIN_LENGTH }) : undefined,
+    next: submitted && invalid.next ? t('auth.passwordTooShort', { min: minLength }) : undefined,
     confirm: submitted && invalid.confirm ? t('auth.passwordMismatch') : undefined,
   };
 
@@ -66,7 +67,7 @@ export function ChangePasswordPage() {
           />
           <PasswordInput
             label={t('auth.newPassword')}
-            description={t('auth.passwordHint', { min: PASSWORD_MIN_LENGTH })}
+            description={t('auth.passwordHint', { min: minLength })}
             autoComplete="new-password"
             required
             value={next}

@@ -3980,6 +3980,11 @@
             "title": "Notify Runs",
             "type": "string"
           },
+          "password_min_length": {
+            "description": "Longitud mínima de una contraseña nueva (política vigente)",
+            "title": "Password Min Length",
+            "type": "integer"
+          },
           "permissions": {
             "description": "Permisos de su rol (ADR-014)",
             "items": {
@@ -4020,7 +4025,8 @@
           "permissions",
           "color_scheme",
           "language",
-          "notify_runs"
+          "notify_runs",
+          "password_min_length"
         ],
         "title": "Me",
         "type": "object"

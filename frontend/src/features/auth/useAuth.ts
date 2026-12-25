@@ -20,9 +20,6 @@ export function can(me: Me | null | undefined, permission: Permission): boolean 
 
 export const meQueryKey = ['auth', 'me'] as const;
 
-// La política real la valida el servidor (UBW_PASSWORD_MIN_LENGTH); aquí solo se adelanta el mínimo por defecto.
-export const PASSWORD_MIN_LENGTH = 12;
-
 /** Usuario de la sesión actual; `null` si no hay sesión (401). */
 export function useMe() {
   return useQuery({
@@ -39,6 +36,11 @@ export function useMe() {
     },
     staleTime: 5 * 60_000,
   });
+}
+
+/** Longitud mínima de una contraseña nueva, según la política vigente (la valida el servidor). */
+export function usePasswordMinLength(): number {
+  return useMe().data?.password_min_length ?? 12;
 }
 
 export function useLogin() {

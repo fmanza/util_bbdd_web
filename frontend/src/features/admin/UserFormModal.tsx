@@ -13,7 +13,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
-import { PASSWORD_MIN_LENGTH, useMe } from '../auth/useAuth';
+import { useMe, usePasswordMinLength } from '../auth/useAuth';
 import { grantable, roleLabel } from './roleLabel';
 import { type User, type UserUpdate, useCreateUser, useRoles, useUpdateUser } from './useAdmin';
 
@@ -46,6 +46,7 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
   const [globalQuota, setGlobalQuota] = useState(ownQuota === null);
   const [quotaMb, setQuotaMb] = useState<number | string>(ownQuota ?? 1024);
   const [password, setPassword] = useState('');
+  const minLength = usePasswordMinLength();
   const [submitted, setSubmitted] = useState(false);
 
   // La cuota propia, o `null` con la global (y con el campo vacío, que no llega a enviarse).
@@ -54,14 +55,13 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
     quota: !globalQuota && typeof quotaMb !== 'number',
     username: !user && !USERNAME_PATTERN.test(username),
     displayName: !displayName.trim(),
-    password: (!user || password !== '') && password.length < PASSWORD_MIN_LENGTH,
+    password: (!user || password !== '') && password.length < minLength,
   };
   const errors = {
     quota: submitted && invalid.quota ? t('auth.required') : undefined,
     username: submitted && invalid.username ? t('admin.users.usernameRule') : undefined,
     displayName: submitted && invalid.displayName ? t('auth.required') : undefined,
-    password:
-      submitted && invalid.password ? t('auth.passwordTooShort', { min: PASSWORD_MIN_LENGTH }) : undefined,
+    password: submitted && invalid.password ? t('auth.passwordTooShort', { min: minLength }) : undefined,
   };
 
   // Nadie asigna un rol con permisos que no tiene, ni cambia el de quien tiene más, ni el suyo (ADR-014).
@@ -182,7 +182,7 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
           <PasswordInput
             label={user ? t('admin.users.resetPassword') : t('auth.password')}
             description={
-              user ? t('admin.users.resetPasswordHint') : t('auth.passwordHint', { min: PASSWORD_MIN_LENGTH })
+              user ? t('admin.users.resetPasswordHint') : t('auth.passwordHint', { min: minLength })
             }
             autoComplete="new-password"
             required={!user}

@@ -43,6 +43,7 @@ export const ADMIN = {
   color_scheme: 'auto',
   language: 'es',
   notify_runs: 'long',
+  password_min_length: 12,
 } as const;
 export const USER = {
   id: 2,
@@ -53,6 +54,7 @@ export const USER = {
   color_scheme: 'auto',
   language: 'es',
   notify_runs: 'long',
+  password_min_length: 12,
 } as const;
 
 /** `me` sin algunos permisos (p. ej. un admin de pruebas sin «Escribir datos»). */
