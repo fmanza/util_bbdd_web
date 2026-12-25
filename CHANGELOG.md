@@ -3,6 +3,25 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.18.9] - 2026-12-25
+
+### Changed
+
+- util_bbdd 10.4.0.
+- **Migración desde SQL Server**: las columnas `geography` y `geometry` se crean como `GEOMETRY` en PostgreSQL, MySQL y MariaDB, y
+  como `CLOB` en Oracle, con un aviso. Antes eran texto. En PostgreSQL hace falta la extensión PostGIS; si no la tienes, elige otro
+  tipo de destino para la columna.
+- **SQL Server con un usuario sin el permiso `VIEW DEFINITION`**: los valores por defecto, las columnas calculadas, los `CHECK` y las
+  condiciones de índice que no se pueden leer salen como `<expresión>` en el explorador y la documentación. Antes no aparecían.
+
+### Fixed
+
+- **Comparación de esquemas de SQL Server**: lo que un usuario no puede leer en alguno de los dos lados sale en «elementos sin
+  comparar», y no como diferencia. El script SQL deja comentadas las sentencias que dependen de ello.
+- **SQL libre y queries nombradas**: un campo de texto o binario largo que el motor no puede leer da un error. Antes la celda
+  llegaba vacía.
+- **Documentación en Markdown con rutinas sobrecargadas**: `catalog.json` guarda cada una con su firma.
+
 ## [3.18.8] - 2026-12-25
 
 ### Changed
