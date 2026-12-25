@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { usePageTitle } from '../../components/usePageTitle';
 import { safeNext, useLogin, useMe } from './useAuth';
 
 export function LoginPage() {
@@ -16,6 +17,7 @@ export function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  usePageTitle(t('auth.login'));
 
   if (me) {
     return <Navigate to={next} replace />;

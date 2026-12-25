@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import shutil
 import sqlite3
 import tarfile
@@ -27,6 +28,8 @@ from app.core.config import Settings
 
 MANIFEST: Final = "manifest.json"
 FORMAT: Final = 1
+logger = logging.getLogger(__name__)
+
 _CHUNK: Final = 1024 * 1024
 
 
@@ -73,12 +76,26 @@ def _snapshot(source: Path, target: Path) -> None:
 
 
 def _tar(folder: Path, target: Path, *, exclude: Path | None = None) -> None:
+    excluded = exclude.resolve() if exclude is not None else None
     with tarfile.open(target, "w:gz") as archive:
         if folder.is_dir():
             for item in sorted(folder.iterdir()):
-                if exclude is not None and item.resolve() == exclude.resolve():
-                    continue
-                archive.add(item, arcname=item.name)
+                if item.resolve() != excluded:
+                    _add(archive, item, item.name)
+
+
+def _add(archive: tarfile.TarFile, path: Path, name: str) -> None:
+    """Añade ``path`` (y lo que contiene). Lo que se borre mientras tanto se omite: la copia se hace en caliente."""
+    try:
+        if path.is_dir() and not path.is_symlink():
+            children = sorted(path.iterdir())
+            archive.add(path, arcname=name, recursive=False)
+            for child in children:
+                _add(archive, child, f"{name}/{child.name}")
+        else:
+            archive.add(path, arcname=name)
+    except FileNotFoundError:
+        logger.warning("Borrado durante la copia: se omite", extra={"file": name})
 
 
 def create_backup(settings: Settings, dest: Path, *, now: datetime | None = None) -> BackupResult:

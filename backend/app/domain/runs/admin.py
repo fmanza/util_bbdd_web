@@ -22,7 +22,7 @@ from app.domain.identity import audit
 from app.domain.identity.audit import AuditAction, RequestContext
 from app.domain.projects.errors import ProjectNotFoundError
 from app.domain.runs.errors import RunNotFoundError, RunStateError
-from app.domain.runs.service import artifact_count, dump_journal
+from app.domain.runs.service import artifact_count, dump_journal, referenced_runs
 from app.domain.sorting import SortOrder, like_pattern, order_by
 from app.i18n import Msg
 from app.workspace.layout import UnsafePathError, remove_tree, run_dir
@@ -161,6 +161,8 @@ def delete_run(db: Session, actor: User, run_id: str, *, settings: Settings, ctx
         raise RunStateError(Msg("runs.delete_only_finished"))
     if dump_journal(run, settings) is not None:
         raise RunStateError(Msg("runs.delete_pending_constraints"))
+    if run.id in referenced_runs(db):
+        raise RunStateError(Msg("runs.delete_in_use"))
     folder = _folder(run, settings)
     audit.record(
         db, action=AuditAction.RUN_DELETE, ctx=ctx, actor_id=actor.id, target_type="run", target_id=run.id,
@@ -201,8 +203,9 @@ def delete_project_runs(
     if confirm != project.name:
         raise DeleteConfirmationError()
     runs = list(db.scalars(select(Run).where(Run.project_id == project_id)).unique().all())
-    active = [r for r in runs if r.status not in DELETABLE]
-    candidates = [r for r in runs if r.status in DELETABLE]
+    in_use = referenced_runs(db)
+    active = [r for r in runs if r.status not in DELETABLE or r.id in in_use]
+    candidates = [r for r in runs if r not in active]
     pending = [r for r in candidates if dump_journal(r, settings) is not None]
     chosen = [r for r in candidates if r not in pending]
     folders = [(r.id, _folder(r, settings)) for r in chosen]

@@ -261,7 +261,11 @@ export function useUpdateSessionPolicy() {
   return useMutation({
     mutationFn: async (body: SessionPolicyUpdate) =>
       unwrap(await api.PATCH('/api/v1/admin/session-policy', { body })),
-    onSuccess: (data) => queryClient.setQueryData(policyKey, data),
+    onSuccess: async (data) => {
+      queryClient.setQueryData(policyKey, data);
+      // `me` lleva la longitud mínima de contraseña.
+      await queryClient.invalidateQueries({ queryKey: meQueryKey });
+    },
   });
 }
 

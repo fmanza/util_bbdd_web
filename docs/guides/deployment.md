@@ -289,6 +289,7 @@ Límites en memoria del proceso `web` (429 con `Retry-After`):
 
 | Variable | Por defecto | Qué limita |
 |---|---|---|
+| `UBW_RATE_LIMIT_ENABLED` | `true` | `false` desactiva todos los límites de peticiones |
 | `UBW_RATE_LIMIT_API_PER_MINUTE` | 600 | Peticiones a `/api` por sesión válida |
 | `UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE` | 300 | Peticiones a `/api` sin sesión, por IP |
 | `UBW_RATE_LIMIT_LOGIN_PER_MINUTE` | 30 | Intentos de inicio de sesión por IP |
@@ -344,6 +345,8 @@ docker compose exec web python -m app.cli backup              # → /data/backup
 docker compose cp web:/data/backups/ubw-backup-<UTC> ./copias/
 docker compose exec web python -m app.cli verify-backup --from /data/backups/ubw-backup-<UTC>
 ```
+
+Lo que se borre mientras se copia (una ejecución que purga la retención) se omite, con un aviso en el log.
 
 `--dest <carpeta>` deja la copia en otra carpeta del contenedor (por defecto, `<UBW_DATA_DIR>/backups`). Cada copia
 tiene `config.db`, `workspace.tar.gz`, `files.tar.gz` y `manifest.json` (versión, revisión de Alembic y
@@ -417,7 +420,7 @@ anterior).
 | 3.0.1 – 3.5.0 | `0019` | Oracle con `oracle_client_path`: `oracle_client_mode = thick`, el modo que usaba con util_bbdd 7.x (la bajada no cambia nada) |
 | 3.6.0 | `0021` | Ejecuciones guardadas (`0020`, tabla `run_presets`), notificaciones y `users.notify_runs` (`0021`); la bajada a la `0019` las borra |
 | 3.7.0 | `0022` | Ejecuciones programadas (tabla `run_schedules`) y `runs.schedule_name`; la bajada a la `0021` las borra |
-| 3.8.0 – 3.18.5 | `0023` | Tokens de API (tabla `api_tokens`); la bajada a la `0022` los borra |
+| 3.8.0 – 3.18.6 | `0023` | Tokens de API (tabla `api_tokens`); la bajada a la `0022` los borra |
 
 Los `downgrade` de `0022`, `0021`, `0016`, `0015`, `0014`, `0013`, `0012` y, desde la 1.21.1, de `0010`, `0007`, `0006` y `0005` usan
 `ALTER TABLE … DROP COLUMN`, que necesita SQLite 3.35 o posterior; la imagen de la 1.21.0 trae la 3.40.1. Si cambias

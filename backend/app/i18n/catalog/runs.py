@@ -75,6 +75,7 @@ ES: Final[dict[str, str]] = {
     "runs.delete_pending_constraints": (
         "Este volcado dejó constraints sin restaurar en el destino: restáuralas antes de eliminarlo."
     ),
+    "runs.delete_in_use": "Una ejecución en cola o en curso parte de esta: espera a que termine o cancélala.",
     "runs.unknown_operation": "No existe la operación «{name}».",
     "runs.param_error": "{text}",
     # Parámetros de las operaciones (validadores propios)
@@ -176,6 +177,7 @@ ES: Final[dict[str, str]] = {
     "templates.not_zip": "La plantilla no es un documento de Office (no es un ZIP).",
     "templates.computed_field": "La plantilla contiene un campo cuyo tipo se calcula con otro campo.",
     "templates.dangerous_field": "La plantilla contiene un campo {field}, que no se admite.",
+    "templates.encoding": "La plantilla tiene partes que no están en UTF-8. Ábrela en Office y guárdala de nuevo.",
     "templates.dtd": "La plantilla contiene una DTD (<!DOCTYPE>), que Office no usa.",
     "templates.external_links": (
         "La plantilla enlaza ficheros externos (plantilla adjunta, imágenes u objetos enlazados); "
@@ -304,6 +306,7 @@ EN: Final[dict[str, str]] = {
     "runs.delete_pending_constraints": (
         "This dump left constraints unrestored in the target: restore them before deleting it."
     ),
+    "runs.delete_in_use": "A queued or running run is based on this one: wait for it to finish or cancel it.",
     "runs.unknown_operation": "The operation “{name}” does not exist.",
     "runs.param_error": "{text}",
     "runs.filter_too_many_patterns": "{field}: at most {max} patterns",
@@ -401,6 +404,7 @@ EN: Final[dict[str, str]] = {
     "templates.not_zip": "The template is not an Office document (it is not a ZIP).",
     "templates.computed_field": "The template contains a field whose type is computed from another field.",
     "templates.dangerous_field": "The template contains a {field} field, which is not allowed.",
+    "templates.encoding": "The template has parts that are not in UTF-8. Open it in Office and save it again.",
     "templates.dtd": "The template contains a DTD (<!DOCTYPE>), which Office does not use.",
     "templates.external_links": (
         "The template links to external files (attached template, linked images or objects); embed or remove them."

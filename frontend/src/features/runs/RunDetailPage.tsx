@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
+import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatBytes, formatDateTime, formatDuration } from '../../components/format';
 import { SavePresetButton } from '../presets/SavePresetButton';
@@ -53,13 +54,19 @@ const NOT_RELAUNCHABLE = new Set([
   'dump_apply',
   'bulk_apply',
   'dump_restore',
+  // Sale de la pestaña Carga, no del formulario de lanzamiento: hay que repetirla allí.
+  'bulk_preview',
 ]);
-/** Escrituras que en curso paran entre pasos (sentencias, lotes): se confirma antes (ADR-008/009/010). */
-const CANCEL_BETWEEN_STEPS: Record<string, 'migrate' | 'undo' | 'dump' | 'bulk'> = {
+/**
+ * Escrituras que en curso se confirman antes de cancelar: paran entre pasos (sentencias, lotes; ADR-008/009/010) o,
+ * en la restauración de constraints, se cortan y dejan el resto sin reactivar.
+ */
+const CONFIRM_CANCEL: Record<string, 'migrate' | 'undo' | 'dump' | 'bulk' | 'restore'> = {
   migrate_apply: 'migrate',
   migrate_undo: 'undo',
   dump_apply: 'dump',
   bulk_apply: 'bulk',
+  dump_restore: 'restore',
 };
 /** Textos del modal de confirmación de cada una. */
 const CANCEL_TEXTS = {
@@ -87,12 +94,23 @@ const CANCEL_TEXTS = {
     keep: 'runs.keepLoading',
     stop: 'runs.cancelBulk',
   },
+  restore: {
+    title: 'runs.cancelRestoreTitle',
+    body: 'runs.cancelRestoreBody',
+    keep: 'runs.keepRestoring',
+    stop: 'runs.cancelRestore',
+  },
 } as const;
 
+/** Cada ejecución monta su propia vista: lo escrito para confirmar en una no pasa a la siguiente. */
 export function RunDetailPage() {
+  const runId = useParams().runId ?? '';
+  return <RunDetailView key={runId} runId={runId} />;
+}
+
+function RunDetailView({ runId }: { runId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const runId = useParams().runId ?? '';
   const { data: run, isPending, isError, error, polling } = useLiveRun(runId);
   const cancel = useCancelRun(runId);
   const relaunch = useRelaunchRun(runId);
@@ -117,10 +135,10 @@ export function RunDetailPage() {
 
   const editor = canRole(run.my_role, 'editor');
   const active = isActive(run.status);
-  // Aplicar una migración, volcar o cargar datos se cancela solo entre pasos: se confirma antes.
+  // Aplicar una migración, volcar, cargar datos o restaurar constraints: se confirma antes.
   const stepKind =
     run.status === 'running' && (!run.operation.startsWith('migrate_') || run.params['mode'] === 'apply')
-      ? CANCEL_BETWEEN_STEPS[run.operation]
+      ? CONFIRM_CANCEL[run.operation]
       : undefined;
   const cancelTexts = CANCEL_TEXTS[stepKind ?? 'migrate'];
   const operation = operations.data?.find((op) => op.name === run.operation);
@@ -134,7 +152,7 @@ export function RunDetailPage() {
     <Stack maw={wide ? undefined : 1100}>
       <Group justify="space-between">
         <Stack gap={2}>
-          <Title order={2}>{t('runs.detailTitle', { operation: operation?.title ?? run.operation })}</Title>
+          <PageTitle>{t('runs.detailTitle', { operation: operation?.title ?? run.operation })}</PageTitle>
           <Text size="sm" c="dimmed">
             <Anchor component={Link} to={`/projects/${run.project_id}`}>
               {run.project_name}

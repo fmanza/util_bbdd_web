@@ -167,6 +167,9 @@ borrarlas: solo quien tiene ese permiso.
 
 Las conexiones **privadas** solo las ve su propietario; ni siquiera los administradores ven las privadas de otros.
 
+Quien edita una conexión compartida de otro usuario debe escribir la contraseña si cambia el servidor (host, puerto, `dsn`,
+`jdbc_url` o los ficheros de TLS): la guardada solo se usa con el servidor para el que se puso.
+
 ## Destinos permitidos (administradores)
 
 *Administración → Destinos permitidos* controla a qué servidores pueden conectar las conexiones (protección

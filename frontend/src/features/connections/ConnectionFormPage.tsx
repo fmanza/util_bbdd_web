@@ -23,6 +23,7 @@ import { Controller, type UseFormReturn, useForm, useWatch } from 'react-hook-fo
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { PageTitle } from '../../components/PageTitle';
 import { isApiError } from '../../api/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { zodResolver } from '../../components/zodResolver';
@@ -223,14 +224,18 @@ function ConnectionForm({ engine, connection, copy }: ConnectionFormProps) {
       description: values.description,
       params: values.params,
       read_only: values.read_only,
-      visibility: values.visibility,
       ...(values.password ? { password: values.password } : {}),
     };
     const onSuccess = (saved: ConnectionInfo) => void navigate(`/connections/${saved.id}`);
     if (connection) {
-      update.mutate(body, { onSuccess, onError });
+      // Sin permiso para compartir, el campo no se ve: no se envía y la visibilidad queda como estaba.
+      const visibility = can(me, 'connections.share') ? { visibility: values.visibility } : {};
+      update.mutate({ ...body, ...visibility }, { onSuccess, onError });
     } else {
-      create.mutate({ ...body, db_type: engine.db_type }, { onSuccess, onError });
+      create.mutate(
+        { ...body, visibility: values.visibility, db_type: engine.db_type },
+        { onSuccess, onError },
+      );
     }
   });
 
@@ -436,7 +441,7 @@ function CopyConnectionPage({ sourceId }: { sourceId: number }) {
   if (invalidId || source.isError) {
     return (
       <Stack>
-        <Title order={2}>{t('connections.newTitle')}</Title>
+        <PageTitle>{t('connections.newTitle')}</PageTitle>
         {invalidId ? (
           <Alert color="red" role="alert" title={t('connections.copy.invalidSource')} />
         ) : (
@@ -462,7 +467,7 @@ function CopyConnectionPage({ sourceId }: { sourceId: number }) {
   const name = copyName(source.data.name, taken, t('connections.copy.suffix'));
   return (
     <Stack>
-      <Title order={2}>{t('connections.copy.title', { name: source.data.name })}</Title>
+      <PageTitle>{t('connections.copy.title', { name: source.data.name })}</PageTitle>
       <ConnectionForm engine={engine.data} copy={{ connection: source.data, name }} />
     </Stack>
   );
@@ -485,7 +490,7 @@ function EmptyConnectionPage() {
 
   return (
     <Stack>
-      <Title order={2}>{t('connections.newTitle')}</Title>
+      <PageTitle>{t('connections.newTitle')}</PageTitle>
       {engines.isError && <ErrorAlert error={engines.error} />}
       <Select
         label={t('connections.form.engine')}
@@ -533,7 +538,7 @@ export function EditConnectionPage() {
   }
   return (
     <Stack>
-      <Title order={2}>{t('connections.editTitle', { name: connection.data.name })}</Title>
+      <PageTitle>{t('connections.editTitle', { name: connection.data.name })}</PageTitle>
       <ConnectionForm engine={engine.data} connection={connection.data} />
     </Stack>
   );

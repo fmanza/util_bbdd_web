@@ -19,7 +19,7 @@ from app.core.config import Settings
 from app.db.models import AllowlistEntry, AuditEntry, Connection, User
 from app.domain.connections import service
 from app.integrations.util_bbdd import probe
-from tests.conftest import USER_PASSWORD, do_login
+from tests.conftest import USER_PASSWORD, do_login, grant
 
 SECRET = "pg-secreta-123"
 PG = {
@@ -597,3 +597,39 @@ def test_unresolvable_host_is_connection_failed_not_allowlist(
     tested = user_client.post(f"/api/v1/connections/{connection_id}/test").json()
 
     assert tested["error"]["code"] == "connection_failed"
+
+
+def test_editor_of_a_shared_connection_cannot_send_its_password_elsewhere(
+    admin_client: TestClient, make_user: Callable[..., User], db: Session
+) -> None:
+    shared = admin_client.post("/api/v1/connections", json={**PG, "visibility": "shared"}).json()
+    ana = _second_user(admin_client, make_user, "ana")
+    grant(db, db.scalars(select(User).where(User.username == "ana")).one(), "connections.share")
+    url = f"/api/v1/connections/{shared['id']}"
+    moved = {**PG["params"], "host": "otro.corp.local"}  # type: ignore[dict-item]
+
+    refused = ana.patch(url, json={"params": moved})
+
+    assert refused.status_code == 422 and refused.json()["code"] == "connections.password_new_target"
+    assert ana.patch(url, json={"params": {**PG["params"], "database": "otra"}}).status_code == 200  # type: ignore[dict-item]
+    assert ana.patch(url, json={"params": moved, "password": "otra-clave"}).status_code == 200
+    assert admin_client.patch(url, json={"params": PG["params"]}).status_code == 200  # la propietaria
+
+
+def test_owner_without_the_share_permission_edits_a_connection_already_shared(
+    user_client: TestClient, user: User, db: Session
+) -> None:
+    grant(db, user, "connections.share")
+    shared = user_client.post("/api/v1/connections", json={**PG, "visibility": "shared"}).json()
+    grant(db, user)
+    url = f"/api/v1/connections/{shared['id']}"
+
+    assert user_client.patch(url, json={"description": "nueva", "visibility": "shared"}).status_code == 200
+    assert user_client.patch(url, json={"visibility": "private"}).status_code == 200
+    assert user_client.patch(url, json={"visibility": "shared"}).status_code == 403
+
+
+def test_an_id_that_does_not_fit_in_sqlite_is_404(user_client: TestClient) -> None:
+    response = user_client.get(f"/api/v1/connections/{2**64}")
+
+    assert response.status_code == 404 and response.json()["code"] == "http_404"

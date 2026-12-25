@@ -1,7 +1,7 @@
 import { MantineProvider } from '@mantine/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import '../i18n';
 import i18n from '../i18n';
@@ -102,6 +102,41 @@ describe('DataTable (cliente)', () => {
     await user.clear(screen.getByRole('textbox', { name: 'Buscar' }));
     await user.type(screen.getByRole('textbox', { name: 'Buscar' }), 'no existe');
     expect(screen.getByText('Nada')).toBeInTheDocument();
+  });
+});
+
+describe('DataTable (servidor)', () => {
+  function renderPage(page: number, total: number, rows: Row[]) {
+    const onPage = vi.fn();
+    render(
+      <MantineProvider env="test">
+        <DataTable
+          mode="server"
+          label="Tablas"
+          searchLabel="Buscar"
+          empty="Nada"
+          columns={COLUMNS}
+          rowKey={(r) => r.id}
+          rows={rows}
+          total={total}
+          page={page}
+          onPage={onPage}
+          sort={null}
+          onSort={() => undefined}
+          query=""
+          onQuery={() => undefined}
+        />
+      </MantineProvider>,
+    );
+    return onPage;
+  }
+
+  it('si la página pedida ya no existe (se borró su última fila), pide la última que hay', () => {
+    expect(renderPage(2, 25, [])).toHaveBeenCalledWith(1);
+  });
+
+  it('con la página dentro del total no pide otra', () => {
+    expect(renderPage(2, 30, ROWS.slice(25))).not.toHaveBeenCalled();
   });
 });
 

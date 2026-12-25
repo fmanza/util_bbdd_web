@@ -241,6 +241,7 @@ export function MembersTab({ project }: { project: Project }) {
   const remove = useRemoveMember(project.id);
   const [username, setUsername] = useState('');
   const [role, setRole] = useState<ProjectRole>('viewer');
+  const [leaving, setLeaving] = useState(false);
   const owner = canRole(project.my_role, 'owner');
   // Sugerencias del servidor con retardo; se puede seguir escribiendo el nombre a mano.
   const [typed] = useDebouncedValue(username, 300);
@@ -300,11 +301,7 @@ export function MembersTab({ project }: { project: Project }) {
               aria-label={
                 self ? t('projects.leave') : t('projects.removeMemberLabel', { username: member.username })
               }
-              onClick={() =>
-                remove.mutate(member.user_id, {
-                  onSuccess: () => (self ? void navigate('/projects') : undefined),
-                })
-              }
+              onClick={() => (self ? setLeaving(true) : remove.mutate(member.user_id))}
             >
               {self ? t('projects.leave') : t('admin.allowlist.remove')}
             </Button>
@@ -369,7 +366,9 @@ export function MembersTab({ project }: { project: Project }) {
           </InlineAction>
         </Group>
       )}
-      {[add, update, remove].map((m, i) => (m.isError ? <ErrorAlert key={i} error={m.error} /> : null))}
+      {[add, update, ...(leaving ? [] : [remove])].map((m, i) =>
+        m.isError ? <ErrorAlert key={i} error={m.error} /> : null,
+      )}
       {members.isPending && <Loader aria-label={t('common.loading')} />}
       {members.isError && <ErrorAlert error={members.error} />}
       {members.data && (
@@ -383,6 +382,37 @@ export function MembersTab({ project }: { project: Project }) {
           rows={members.data}
         />
       )}
+      <Modal
+        opened={leaving}
+        onClose={() => {
+          setLeaving(false);
+          remove.reset();
+        }}
+        title={t('projects.leave')}
+      >
+        <Stack>
+          <Text>{t('projects.leaveBody', { name: project.name })}</Text>
+          {remove.isError && <ErrorAlert error={remove.error} />}
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              onClick={() => {
+                setLeaving(false);
+                remove.reset();
+              }}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              color="red"
+              loading={remove.isPending}
+              onClick={() => me && remove.mutate(me.id, { onSuccess: () => void navigate('/projects') })}
+            >
+              {t('projects.leaveConfirm')}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
   );
 }

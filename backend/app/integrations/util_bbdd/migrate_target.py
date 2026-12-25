@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from app.integrations.util_bbdd.dump import redact_values
 from app.integrations.util_bbdd.excel_reports import TargetObjects
 from app.integrations.util_bbdd.migrate import plan_to_dict
 from app.integrations.util_bbdd.sql import _engine_message
@@ -152,7 +153,7 @@ class UndoReport:
 
 def _message(text: str | None) -> str | None:
     """Primera línea de un texto del motor, sin URL ni parámetros y recortada."""
-    return _engine_message(RuntimeError(text)) if text and text.strip() else None
+    return redact_values(_engine_message(RuntimeError(text))) if text and text.strip() else None
 
 
 def _sql(statement: str) -> str:
@@ -395,7 +396,7 @@ def _undo(
             report.cancelled = True
             result = exc.result
         except Exception as exc:  # frontera de util_bbdd: el informe de lo aplicado no se puede perder
-            report.error = _engine_message(exc.__cause__ or exc)
+            report.error = redact_values(_engine_message(exc.__cause__ or exc))
             return report
     if result is not None:
         report.raw.undo = result

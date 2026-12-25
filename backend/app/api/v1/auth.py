@@ -26,6 +26,7 @@ from app.core.errors import AppError
 from app.core.middleware import client_ip, session_key
 from app.core.ratelimit import Limit, RateLimitedError, SlidingWindowLimiter
 from app.core.security import new_csrf_token, session_csrf_token
+from app.db.models import User
 from app.domain.identity import auth, users
 from app.domain.identity.errors import WrongCurrentPasswordError
 from app.domain.storage.service import my_storage
@@ -57,6 +58,11 @@ def limit_password_failures(request: Request, settings: Settings) -> Iterator[No
         if settings.rate_limit_enabled:
             limiter.record(key)
         raise
+
+
+def _me(user: User, settings: Settings) -> Me:
+    own = {name: getattr(user, name) for name in Me.model_fields if name != "password_min_length"}
+    return Me.model_validate({**own, "password_min_length": settings.password_min_length}, from_attributes=True)
 
 
 @router.get("/csrf", response_model=CsrfToken, summary="Obtener token CSRF")
@@ -110,7 +116,7 @@ def login(
     if settings.rate_limit_enabled:
         limiter.trust(session_key(issued.token))
     set_auth_cookies(response, settings, issued.token)
-    return Me.model_validate(issued.session.user)
+    return _me(issued.session.user, settings)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Cerrar sesión", responses={**_401, **_403})
@@ -121,9 +127,9 @@ def logout(session: CurrentSession, response: Response, db: DbSession, settings:
 
 
 @router.get("/me", response_model=Me, summary="Usuario actual", responses=_401)
-def me(session: CurrentSession) -> Me:
+def me(session: CurrentSession, settings: SettingsDep) -> Me:
     """Usuario de la sesión actual."""
-    return Me.model_validate(session.user)
+    return _me(session.user, settings)
 
 
 @router.patch(
@@ -132,7 +138,7 @@ def me(session: CurrentSession) -> Me:
     summary="Guardar mis preferencias",
     responses={**_401, **_403, 422: {"description": "Valor no válido o campo desconocido"}},
 )
-def update_my_preferences(body: PreferencesUpdate, session: CurrentSession, db: DbSession) -> Me:
+def update_my_preferences(body: PreferencesUpdate, session: CurrentSession, db: DbSession, settings: SettingsDep) -> Me:
     """Guarda las preferencias del usuario de la sesión y devuelve el usuario actualizado.
 
     El tema (``color_scheme``: ``light``, ``dark`` o ``auto``), el idioma de la interfaz (``language``: ``es`` o
@@ -142,7 +148,7 @@ def update_my_preferences(body: PreferencesUpdate, session: CurrentSession, db: 
     user = users.update_preferences(
         db, session.user, color_scheme=body.color_scheme, language=body.language, notify_runs=body.notify_runs
     )
-    return Me.model_validate(user)
+    return _me(user, settings)
 
 
 @router.get("/me/storage", response_model=MyStorageOut, summary="Mi espacio", responses=_401)

@@ -21,20 +21,12 @@ from app.core.config import Settings
 from app.db.models import TERMINAL_STATUSES, Run, User, utcnow
 from app.domain.identity import audit
 from app.domain.identity.audit import AuditAction, RequestContext
-from app.domain.runs.service import ACTIVE_STATUSES, dump_journal, purge_run, usage_bytes
+from app.domain.runs.service import dump_journal, purge_run, referenced_runs, usage_bytes
 from app.domain.storage.settings import quota_bytes
 
 logger = logging.getLogger(__name__)
 
 PROTECTED_AGE: Final = timedelta(minutes=60)
-#: Parámetros con los que una ejecución cita otra (vista previa, plan y modo seco).
-_LINKS: Final = ("preview_run", "plan_run", "dry_run_run")
-
-
-def _referenced(db: Session) -> set[str]:
-    """Ejecuciones citadas por una en cola o en curso."""
-    active = db.scalars(select(Run).where(Run.status.in_(ACTIVE_STATUSES))).all()
-    return {str(run.params[key]) for run in active for key in _LINKS if run.params.get(key)}
 
 
 def _purgeable(db: Session, user_id: int, now: datetime) -> list[Run]:
@@ -49,7 +41,7 @@ def _purgeable(db: Session, user_id: int, now: datetime) -> list[Run]:
         )
         .order_by(Run.finished_at, Run.id)
     )
-    protected = _referenced(db)
+    protected = referenced_runs(db)
     return [run for run in db.scalars(query).all() if run.id not in protected]
 
 
@@ -101,8 +93,8 @@ def purge_for_quota(
             db, action=AuditAction.RUN_PURGE, ctx=ctx, actor_id=None, target_type="run", target_id=run.id,
             details={"reason": "quota", "user_id": user.id, "size_bytes": size},
         )  # fmt: skip
-    if runs:
         db.commit()
+    if runs:
         logger.info("Purga por cuota", extra={"user_id": user.id, "purged": len(runs)})
     return len(runs)
 

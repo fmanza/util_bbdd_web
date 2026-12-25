@@ -74,3 +74,45 @@ def test_last_admin_cannot_be_demoted_or_deactivated(
     # ``admin`` es ahora el único activo; otro admin (reactivado) no puede dejarlo sin rol.
     with pytest.raises(LastAdminError):
         update_user(db, admin, UserChanges(role=builtin_role(db, "user")), actor=other, settings=migrated, ctx=CTX)
+
+
+def test_simultaneous_failed_logins_all_count(
+    db: Session, migrated: Settings, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Otro intento fallido se guarda mientras este comprueba la contraseña: los dos cuentan."""
+    from app.db.session import new_session
+
+    real = auth.verify_password
+
+    def slow(password: str, hashed: str) -> tuple[bool, str | None]:
+        monkeypatch.setattr(auth, "verify_password", real)
+        with new_session() as other, pytest.raises(InvalidCredentialsError):
+            auth.login(other, username="ana", password="otra-mala", settings=migrated, ctx=CTX)
+        return real(password, hashed)
+
+    monkeypatch.setattr(auth, "verify_password", slow)
+    with pytest.raises(InvalidCredentialsError):
+        auth.login(db, username="ana", password="mala-contrasena", settings=migrated, ctx=CTX)
+
+    db.refresh(user)
+    assert user.failed_attempts == 2
+
+
+def test_right_password_does_not_enter_if_the_account_was_locked_meanwhile(
+    db: Session, migrated: Settings, user: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.db.session import new_session
+
+    real = auth.verify_password
+
+    def slow(password: str, hashed: str) -> tuple[bool, str | None]:
+        with new_session() as other:
+            locked = other.get(User, user.id)
+            assert locked is not None
+            locked.locked_until = utcnow() + timedelta(minutes=5)
+            other.commit()
+        return real(password, hashed)
+
+    monkeypatch.setattr(auth, "verify_password", slow)
+    with pytest.raises(InvalidCredentialsError):
+        auth.login(db, username="ana", password=USER_PASSWORD, settings=migrated, ctx=CTX)

@@ -225,6 +225,9 @@ describe('ExplorerPage', () => {
     await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
     expect(await screen.findByText('Solo identificadores o números')).toBeInTheDocument();
 
+    await user.type(screen.getByRole('textbox', { name: 'Máx. filas' }), '0');
+    expect(screen.getByRole('button', { name: 'Ejecutar' })).toBeDisabled();
+    await user.clear(screen.getByRole('textbox', { name: 'Máx. filas' }));
     await user.clear(screen.getByRole('textbox', { name: /^cliente/ }));
     await user.type(screen.getByRole('textbox', { name: /^cliente/ }), '1');
     await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
@@ -314,6 +317,18 @@ describe('consola SQL del proyecto', () => {
     await user.selectOptions(select, 'tienda');
 
     await user.type(screen.getByRole('textbox', { name: /^Consulta/ }), 'SELECT * FROM x');
+    // El límite se valida antes de enviar (la API admite de 1 a 10 000 filas).
+    const limit = screen.getByRole('textbox', { name: 'Máx. filas' });
+    for (const wrong of ['0', '10001', '1.5', 'diez']) {
+      await user.clear(limit);
+      await user.type(limit, wrong);
+      expect(screen.getByText('Un entero entre 1 y 10000')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Ejecutar' })).toBeDisabled();
+    }
+    await user.click(screen.getByRole('textbox', { name: /^Consulta/ }));
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/connections/tienda/sql')).toHaveLength(0);
+    await user.clear(limit);
     await user.click(screen.getByRole('button', { name: 'Ejecutar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('no such table: x');
 

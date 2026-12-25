@@ -172,6 +172,33 @@ describe('pestaña Carga', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
+  it('un fichero recién subido no hereda el separador ni la codificación del anterior', async () => {
+    const NEXT: Upload = { ...UPLOAD, id: '01JNEXTNEXTNEXTNEXTNEXTNEX', filename: 'pedidos.csv' };
+    let uploads = [UPLOAD];
+    const fetchMock = stubTab([UPLOAD], {
+      'GET /api/v1/projects/5/uploads': () => ({ body: uploads }),
+      [`GET /api/v1/projects/5/uploads/${NEXT.id}/info`]: { body: INFO },
+    });
+    stubXhr(() => {
+      uploads = [UPLOAD, NEXT];
+    });
+    const user = userEvent.setup();
+
+    await openTab(user);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Fichero' }), UPLOAD.id);
+    await user.selectOptions(await screen.findByRole('combobox', { name: /^Separador/ }), '|');
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    await user.upload(input as HTMLInputElement, new File(['ID;nombre\n1;Ana\n'], 'pedidos.csv'));
+    await user.click(screen.getByRole('button', { name: 'Subir' }));
+    await waitFor(() => expect(FakeXhr.last).not.toBeNull());
+    (FakeXhr.last as FakeXhr).respond(201, NEXT);
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Fichero' })).toHaveValue(NEXT.id));
+    expect(await screen.findByRole('combobox', { name: /^Separador/ })).toHaveValue('');
+    const info = callsTo(fetchMock, 'GET', `/api/v1/projects/5/uploads/${NEXT.id}/info`);
+    expect(info.map((request) => new URL(request.url).searchParams.get('delimiter'))).toEqual([null]);
+  });
+
   it('cancela una subida sin mostrar un error', async () => {
     stubTab([]);
     const user = userEvent.setup();
@@ -448,7 +475,7 @@ describe('pestaña Carga', () => {
     });
   });
 
-  it('desactivar índices: solo en el insert y excluyente con el plan paralelo', async () => {
+  it('desactivar índices: solo en el insert y combinable con el plan paralelo', async () => {
     const fetchMock = stubTab();
     const user = userEvent.setup();
 
@@ -466,14 +493,14 @@ describe('pestaña Carga', () => {
     await user.click(parallel);
     await user.click(indexes);
     expect(indexes).toBeChecked();
-    expect(parallel).not.toBeChecked();
+    expect(parallel).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Vista previa' }));
 
     await waitFor(() => expect(callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')).toHaveLength(1));
     const body = (await callsTo(fetchMock, 'POST', '/api/v1/projects/5/runs')[0]?.json()) as {
       params: Record<string, unknown>;
     };
-    expect(body.params).toMatchObject({ operation: 'insert', parallel: false, disable_indexes: true });
+    expect(body.params).toMatchObject({ operation: 'insert', parallel: true, disable_indexes: true });
   });
 
   it('comprobar el recuento del destino: activado por defecto y se puede desactivar en cualquier operación', async () => {

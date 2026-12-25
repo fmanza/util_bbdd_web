@@ -192,6 +192,8 @@ def files_settings(tmp_path: Path) -> Settings:
         ("sqlite", {"database": ":memory:"}, "memoria"),
         ("mysql", {"tls_key": "../../secrets/app_secret_key.txt"}, "UBW_FILES_DIR"),
         ("hsqldb", {"jdbc_url": "jdbc:hsqldb:res:/x"}, "jdbc_url"),
+        ("hsqldb", {"jdbc_url": "jdbc:hsqldb:hsql://hs/db;user=SA;PASSWORD=x"}, "contraseña"),
+        ("hsqldb", {"jdbc_url": "jdbc:hsqldb:file:dbs/x;password=x"}, "contraseña"),
         ("hsqldb", {"jdbc_url": "jdbc:hsqldb:file:../../data/x"}, "UBW_FILES_DIR"),
     ],
 )

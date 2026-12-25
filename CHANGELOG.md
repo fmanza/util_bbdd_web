@@ -3,6 +3,54 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.18.6] - 2026-12-25
+
+### Added
+
+- **API**: `GET /api/v1/auth/me` da `password_min_length`, la longitud mínima vigente.
+
+### Changed
+
+- **Carga masiva**: «Paralelo» y «Desactivar los índices» se pueden combinar. Las vistas previas ya no ofrecen «Relanzar», que
+  siempre fallaba.
+- **Confirmaciones**: salir de un proyecto y cancelar una restauración de constraints la piden.
+- **Títulos**: cada página tiene el suyo en el navegador (WCAG 2.4.2).
+
+### Fixed
+
+- **Confirmaciones escritas a mano**: se borran al cerrar el modal o cambiar de ejecución, y el campo de filas vacío ya no
+  cuenta como 0.
+- **Carga masiva**: un fichero recién subido ya no hereda la hoja, el separador ni la codificación del anterior.
+- **Volcado**: el aviso de vaciado dice cuándo el recuento es una estimación.
+- **Migración**: el plan ya no envía opciones del motor destino anterior y conserva los tipos elegidos al cambiar de pestaña.
+- **Sesión**: si falla el cierre, se avisa de que sigue abierta; al entrar otro usuario en la misma pestaña ya no se ven los
+  tokens ni los avisos del anterior; un fallo al refrescar el usuario ya no desmonta la aplicación.
+- **Contraseñas**: el mínimo que pide la interfaz es el de la política vigente, no 12 fijo.
+- **Errores del proxy** (413, 502, 503 y 504): explican qué ha pasado y qué hacer.
+- **Listas**: borrar la última fila de la última página muestra la anterior; relanzar y purgar las refrescan.
+- **SQL libre y queries nombradas**: el límite de filas se valida (de 1 a 10 000).
+- **Carga masiva**: dos columnas del fichero hacia la misma columna de la tabla (por la correspondencia o por una cabecera
+  repetida) son un error de la vista previa. Antes ganaba la última sin avisar.
+- **Conexiones**: el propietario de una conexión ya compartida puede editarla aunque su rol no tenga «Compartir conexiones».
+- **Proyectos y ejecuciones**: no se puede borrar un proyecto con constraints sin restaurar en el destino (se perdía el
+  diario con el que se restauran), ni una ejecución de la que parte otra en cola o en curso.
+- **Retención**: borrar las carpetas de las ejecuciones antiguas ya no bloquea la base de datos de la aplicación.
+- **Copia de seguridad en caliente**: ya no falla si se borra una ejecución mientras se copia.
+- **Explorador**: si la conexión cambia mientras se lee un esquema, no se guarda en la caché el de la base anterior.
+- **API**: un identificador enorme responde 404 y no 500.
+- **`UBW_RATE_LIMIT_ENABLED`** llega al contenedor: `docker-compose.yml` no la pasaba.
+
+### Security
+
+- **SQL libre y queries nombradas**: se rechazan los comentarios ejecutables de MySQL y MariaDB (`/*! … */`) y, en PostgreSQL,
+  las funciones con efectos fuera de la transacción de solo lectura (`dblink`, ficheros del servidor, sesiones ajenas…).
+- **Conexiones compartidas**: quien no es el propietario debe escribir la contraseña para llevarlas a otro servidor.
+- **HSQLDB**: el usuario y la contraseña no se admiten dentro de `jdbc_url`, donde se guardaban sin cifrar.
+- **Bloqueo de cuenta**: los intentos fallidos simultáneos cuentan todos.
+- **Plantillas**: se rechazan las que tienen partes que no están en UTF-8.
+- **`run.log`**: sin el texto de los avisos de las librerías, que podía llevar el servidor de una conexión privada. Los
+  errores de la base de datos de la aplicación ya no incluyen los parámetros de la sentencia.
+
 ## [3.18.5] - 2026-12-25
 
 ### Changed

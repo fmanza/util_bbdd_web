@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { ApiError, type Problem, api, ensureOk, unwrap } from '../../api/client';
@@ -161,12 +167,19 @@ export function useCancelRun(id: string) {
   });
 }
 
+/** Historiales donde sale una ejecución: el de su proyecto y «Ejecuciones». */
+const refreshLists = (queryClient: QueryClient) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['projects'] }),
+    queryClient.invalidateQueries({ queryKey: ['runs', 'mine'] }),
+  ]);
+
 export function useRelaunchRun(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () =>
       unwrap(await api.POST('/api/v1/runs/{run_id}/relaunch', { params: { path: { run_id: id } } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects'] }),
+    onSuccess: () => refreshLists(queryClient),
   });
 }
 
@@ -175,7 +188,13 @@ export function usePurgeRun(id: string) {
   return useMutation({
     mutationFn: async () =>
       ensureOk(await api.DELETE('/api/v1/runs/{run_id}', { params: { path: { run_id: id } } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: runKey(id) }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: runKey(id) }),
+        refreshLists(queryClient),
+        // «Mi espacio»: purgar libera ficheros.
+        queryClient.invalidateQueries({ queryKey: ['me', 'storage'] }),
+      ]),
   });
 }
 

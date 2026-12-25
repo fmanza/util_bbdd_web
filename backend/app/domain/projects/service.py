@@ -180,12 +180,17 @@ def delete_project(db: Session, user: User, membership: Membership, *, settings:
     """Borra el proyecto, sus ejecuciones y su carpeta del workspace.
 
     Raises:
-        ProjectBusyError: Hay ejecuciones en cola o en curso.
+        ProjectBusyError: Hay ejecuciones en cola o en curso, o un volcado con constraints sin restaurar (G31).
     """
+    from app.domain.runs.service import dump_journal  # importa este módulo
+
     project = membership.project
     busy = db.scalar(select(func.count()).where(Run.project_id == project.id, Run.status.in_(("queued", "running"))))
     if busy:
         raise ProjectBusyError(Msg("projects.busy"))
+    dumps = db.scalars(select(Run).where(Run.project_id == project.id, Run.operation == "dump_apply")).unique()
+    if any(dump_journal(run, settings) is not None for run in dumps):
+        raise ProjectBusyError(Msg("projects.pending_constraints"))
     folder = project_folder(settings.workspace_dir, project)
     audit.record(
         db, action=AuditAction.PROJECT_DELETE, ctx=ctx, actor_id=user.id, target_type="project",

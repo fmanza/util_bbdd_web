@@ -26,76 +26,83 @@ interface ConfirmApplyProps {
 }
 
 /** Confirmación de una aplicación (ADR-008): qué hacer si algo falla, casilla y destino escrito a mano. */
-export function ConfirmApply({
+export function ConfirmApply({ opened, ...form }: ConfirmApplyProps) {
+  const { t } = useTranslation();
+  return (
+    <Modal opened={opened} onClose={form.onClose} title={t('migrate.apply.confirmTitle')} size="lg">
+      <ConfirmApplyForm {...form} />
+    </Modal>
+  );
+}
+
+/** Dentro del `Modal`: se desmonta al cerrarlo y no conserva lo escrito ni lo elegido. */
+function ConfirmApplyForm({
   confirmText,
   missing,
-  opened,
   pending,
   error,
   onClose,
   onConfirm,
-}: ConfirmApplyProps) {
+}: Omit<ConfirmApplyProps, 'opened'>) {
   const { t } = useTranslation();
   const [understood, setUnderstood] = useState(false);
   const [typed, setTyped] = useState('');
   const [onError, setOnError] = useState<OnError>('undo');
   const [skipMissing, setSkipMissing] = useState(true);
   return (
-    <Modal opened={opened} onClose={onClose} title={t('migrate.apply.confirmTitle')} size="lg">
-      <Stack>
-        {error !== null && <ErrorAlert error={error} />}
-        <Alert color="red" title={t('migrate.apply.notAtomicTitle')}>
-          {t('migrate.apply.notAtomic', { alias: confirmText })}
-        </Alert>
-        <Radio.Group
-          label={t('migrate.apply.onError')}
-          value={onError}
-          onChange={(value) => setOnError(value as OnError)}
-        >
-          <Stack gap="xs" mt="xs">
-            {ON_ERROR.map((option) => (
-              <Radio
-                key={option}
-                value={option}
-                label={t(`migrate.apply.onErrorOptions.${option}.label`)}
-                description={t(`migrate.apply.onErrorOptions.${option}.hint`)}
-              />
-            ))}
-          </Stack>
-        </Radio.Group>
-        {missing > 0 && (
-          <Checkbox
-            label={t('migrate.apply.skipMissing', { count: missing })}
-            description={t('migrate.apply.skipMissingHint')}
-            checked={skipMissing}
-            onChange={(event) => setSkipMissing(event.currentTarget.checked)}
-          />
-        )}
+    <Stack>
+      {error !== null && <ErrorAlert error={error} />}
+      <Alert color="red" title={t('migrate.apply.notAtomicTitle')}>
+        {t('migrate.apply.notAtomic', { alias: confirmText })}
+      </Alert>
+      <Radio.Group
+        label={t('migrate.apply.onError')}
+        value={onError}
+        onChange={(value) => setOnError(value as OnError)}
+      >
+        <Stack gap="xs" mt="xs">
+          {ON_ERROR.map((option) => (
+            <Radio
+              key={option}
+              value={option}
+              label={t(`migrate.apply.onErrorOptions.${option}.label`)}
+              description={t(`migrate.apply.onErrorOptions.${option}.hint`)}
+            />
+          ))}
+        </Stack>
+      </Radio.Group>
+      {missing > 0 && (
         <Checkbox
-          label={t('migrate.apply.understand')}
-          checked={understood}
-          onChange={(event) => setUnderstood(event.currentTarget.checked)}
+          label={t('migrate.apply.skipMissing', { count: missing })}
+          description={t('migrate.apply.skipMissingHint')}
+          checked={skipMissing}
+          onChange={(event) => setSkipMissing(event.currentTarget.checked)}
         />
-        <TextInput
-          label={t('migrate.apply.typeAlias', { alias: confirmText })}
-          value={typed}
-          onChange={(event) => setTyped(event.currentTarget.value)}
-          autoComplete="off"
-        />
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            color="red"
-            disabled={!understood || typed !== confirmText}
-            loading={pending}
-            onClick={() => onConfirm({ onError, skipMissing: missing > 0 && skipMissing })}
-          >
-            {t('migrate.apply.submit')}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
+      )}
+      <Checkbox
+        label={t('migrate.apply.understand')}
+        checked={understood}
+        onChange={(event) => setUnderstood(event.currentTarget.checked)}
+      />
+      <TextInput
+        label={t('migrate.apply.typeAlias', { alias: confirmText })}
+        value={typed}
+        onChange={(event) => setTyped(event.currentTarget.value)}
+        autoComplete="off"
+      />
+      <Group justify="flex-end">
+        <Button variant="default" onClick={onClose}>
+          {t('common.cancel')}
+        </Button>
+        <Button
+          color="red"
+          disabled={!understood || typed !== confirmText}
+          loading={pending}
+          onClick={() => onConfirm({ onError, skipMissing: missing > 0 && skipMissing })}
+        >
+          {t('migrate.apply.submit')}
+        </Button>
+      </Group>
+    </Stack>
   );
 }

@@ -46,6 +46,23 @@ describe('ErrorAlert', () => {
     expect(screen.getByRole('alert')).not.toHaveTextContent('Bad Gateway');
   });
 
+  it.each([
+    [413, 'Demasiado grande', /supera el tamaño máximo/],
+    [502, 'La aplicación no responde', /Puede estar reiniciándose/],
+  ])('un %i del proxy (HTML) explica qué pasa y qué hacer', (status, title, detail) => {
+    let error: unknown;
+    try {
+      unwrap({ error: '<html><h1>nginx</h1></html>', response: new Response(null, { status }) });
+    } catch (e) {
+      error = e;
+    }
+    renderWithProviders(<ErrorAlert error={error} />);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(title);
+    expect(alert).toHaveTextContent(detail);
+    expect(alert).not.toHaveTextContent('nginx');
+  });
+
   it('sin referencia no muestra la línea', () => {
     renderWithProviders(<ErrorAlert error={new ApiError({ title: 'Conflicto', status: 409 })} />);
     expect(screen.getByRole('alert')).not.toHaveTextContent('Referencia');

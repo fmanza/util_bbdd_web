@@ -68,6 +68,8 @@ _FIELD_TOKEN = re.compile(
 _INSTR_ATTR = re.compile(r"\b(?:\w+:)?instr\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
 #: Tipos de campo que leen o ejecutan algo de fuera al abrir o actualizar el documento (la primera palabra del código).
 _DANGEROUS_FIELDS: Final = frozenset({"DDE", "DDEAUTO", "INCLUDE", "INCLUDETEXT", "INCLUDEPICTURE", "LINK", "IMPORT"})
+_XML_ENCODING = re.compile(r"\ufeff?\s*<\?xml\b[^>]*?\bencoding\s*=\s*[\"']([^\"']*)[\"']")
+_XML_ENCODINGS: Final = frozenset({"utf-8", "utf8", "us-ascii", "ascii"})
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -206,7 +208,14 @@ def _check_fields(text: str) -> None:
 
 def _check_part(name: str, data: bytes) -> None:
     """DTD, relaciones externas que no son hipervínculos y campos peligrosos de una parte XML."""
-    text = data.decode("utf-8", "replace")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise TemplateContentError(Msg("templates.encoding")) from None
+    declared = _XML_ENCODING.match(text)
+    # Con otra codificación, Office leería un texto distinto del que se comprueba aquí.
+    if "\x00" in text or (declared is not None and declared.group(1).lower() not in _XML_ENCODINGS):
+        raise TemplateContentError(Msg("templates.encoding"))
     if "<!DOCTYPE" in text.upper():
         raise TemplateContentError(Msg("templates.dtd"))
     if name.endswith(".rels"):

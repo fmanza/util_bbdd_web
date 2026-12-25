@@ -255,3 +255,12 @@ def _text_source() -> MagicMock:
 
     column = ColumnMeta("T", "A", 1, "VARCHAR2(20)", "VARCHAR2", length=20, nullable=True)
     return fake_manager("oracle", TableMeta("T", None), column)
+
+
+def test_engine_messages_do_not_show_row_values() -> None:
+    """El informe de una migración lo ven todos los miembros del proyecto."""
+    from app.integrations.util_bbdd.migrate_target import _message
+
+    text = _message("Duplicate entry '12345678Z' for key 'clientes.uq_nif'")
+
+    assert text is not None and "12345678Z" not in text and "Duplicate entry" in text

@@ -49,6 +49,9 @@ ES: Final[dict[str, str]] = {
     "identity.user_in_use": "Es miembro o creador de proyectos, o tiene conexiones compartidas o en uso.",
     # Proyectos
     "projects.busy": "Cancela o espera a que terminen antes de borrar el proyecto.",
+    "projects.pending_constraints": (
+        "Un volcado del proyecto dejó constraints sin restaurar en el destino: restáuralas antes de borrar el proyecto."
+    ),
     "projects.no_active_user": "No hay ningún usuario activo con ese nombre.",
     "projects.alias_not_found": "El proyecto no tiene ninguna conexión con el alias «{alias}».",
 }
@@ -94,6 +97,9 @@ EN: Final[dict[str, str]] = {
     "identity.transfer_blocked": "Review the reasons before transferring.",
     "identity.user_in_use": "They are a member or creator of projects, or have shared connections or connections in use.",
     "projects.busy": "Cancel the runs or wait for them to finish before deleting the project.",
+    "projects.pending_constraints": (
+        "A dump of this project left constraints unrestored in the target: restore them before deleting the project."
+    ),
     "projects.no_active_user": "There is no active user with that name.",
     "projects.alias_not_found": "The project has no connection with the alias “{alias}”.",
 }

@@ -17,7 +17,7 @@ miembro; los administradores de la aplicación tampoco ven los ajenos.
 - **Miembros** (pestaña *Miembros*): el propietario añade usuarios por su nombre de usuario y cambia su rol. Al
   escribir dos o más caracteres se sugieren los usuarios activos que coinciden (por usuario o nombre visible) y aún no
   son miembros; también se puede escribir el nombre completo. Siempre
-  debe quedar al menos un propietario. Cualquier miembro puede *Salir del proyecto*.
+  debe quedar al menos un propietario. Cualquier miembro puede *Salir del proyecto* (pide confirmación).
 - **Conexiones** (pestaña *Conexiones*): un editor asocia una conexión **propia o compartida** con un **alias**
   (`origen`, `destino`…). Las ejecuciones usan el alias; los demás miembros pueden usar la conexión **sin ver su
   contraseña**. Asociar una conexión privada tuya es, por tanto, permitir que el proyecto la use.

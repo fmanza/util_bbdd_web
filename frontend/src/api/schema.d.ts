@@ -4068,6 +4068,11 @@ export interface components {
              */
             notify_runs: "none" | "long" | "all";
             /**
+             * Password Min Length
+             * @description Longitud mínima de una contraseña nueva (política vigente)
+             */
+            password_min_length: number;
+            /**
              * Permissions
              * @description Permisos de su rol (ADR-014)
              */

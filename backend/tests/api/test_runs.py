@@ -498,3 +498,36 @@ def test_health_reports_worker(client: TestClient, worker: Worker) -> None:
 
 def test_health_without_worker(client: TestClient) -> None:
     assert client.get("/api/health").json()["worker"] == "absent"
+
+
+def test_retention_does_not_hold_the_write_lock_while_deleting(
+    user_client: TestClient,
+    project: dict[str, object],
+    worker: Worker,
+    db: Session,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Con la transacción abierta, borrar carpetas grandes bloqueaba a la API y al resto de workers."""
+    from sqlalchemy import text
+
+    from app.db.session import get_engine
+    from app.domain.runs import service
+
+    for _ in range(4):  # la primera escritura llega con la segunda purga
+        wait_for(worker, db, launch(user_client, project["id"], steps=1, step_seconds=0)["id"])
+    real, free = service.remove_tree, []
+
+    def remove(folder: Path) -> None:
+        with get_engine().connect() as other:
+            other.execute(text("PRAGMA busy_timeout=0"))
+            other.execute(text("BEGIN IMMEDIATE"))
+            other.rollback()
+            other.execute(text("PRAGMA busy_timeout=5000"))
+        free.append(folder)
+        real(folder)
+
+    monkeypatch.setattr(service, "remove_tree", remove)
+    purged = apply_retention(db, settings.model_copy(update={"run_retention_days": 0, "run_retention_per_project": 1}))
+
+    assert purged == len(free) == 3

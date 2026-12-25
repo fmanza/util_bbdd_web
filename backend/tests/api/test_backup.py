@@ -142,3 +142,29 @@ def test_cli_restore_refuses_a_newer_revision(migrated: Settings, tmp_path: Path
     manifest["files"]["config.db"] = {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     (result.folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     assert main(["restore", "--from", str(result.folder), "--force"]) == 1
+
+
+def test_hot_backup_skips_what_is_deleted_meanwhile(
+    migrated: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La retención puede borrar una ejecución mientras se copia: antes, la copia entera fallaba."""
+    import shutil
+
+    _seed(migrated)
+    runs = migrated.workspace_dir / "users" / "1" / "runs"
+    (runs / "R2").mkdir()
+    (runs / "R2" / "run.json").write_text("{}", encoding="utf-8")
+    real = tarfile.TarFile.add
+
+    def add(self: tarfile.TarFile, name: Path, *args: object, **kwargs: object) -> None:
+        if Path(name).name == "R1":
+            shutil.rmtree(runs / "R2", ignore_errors=True)
+        real(self, name, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(tarfile.TarFile, "add", add)
+    result = create_backup(migrated, tmp_path / "copias")
+
+    verify_backup(result.folder)
+    with tarfile.open(result.folder / "workspace.tar.gz") as archive:
+        names = archive.getnames()
+    assert "users/1/runs/R1/run.json" in names and not any("R2" in name for name in names)

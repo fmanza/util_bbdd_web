@@ -219,3 +219,24 @@ def test_dependent_options_fall_back_to_defaults_when_omitted() -> None:
         {"source_connection": "a", "target_connection": "b", "tables": False, "views": True, "sql": False},
     )
     assert (params["indexes"], params["sql_dialect"]) == (True, "auto")
+
+
+def test_run_log_hides_the_text_of_libraries() -> None:
+    """Lo leen todos los miembros: sin el servidor de una conexión privada ni valores de filas."""
+    import logging
+    import sys
+
+    from app.jobs.runner import RunLogFormatter
+
+    try:
+        raise ConnectionError("connection to server at db.privada.local failed")
+    except ConnectionError:
+        info = sys.exc_info()
+    library = logging.LogRecord("util_bbdd.managers", logging.ERROR, "x.py", 1, "host=db.privada.local", (), info)
+    own = logging.LogRecord("app.jobs.run", logging.INFO, "x.py", 1, "Ejecución iniciada", (), None)
+
+    text = RunLogFormatter().format(library)
+
+    assert "privada" not in text
+    assert json.loads(text)["logger"] == "util_bbdd.managers" and json.loads(text)["exc_type"] == "ConnectionError"
+    assert json.loads(RunLogFormatter().format(own))["msg"] == "Ejecución iniciada"

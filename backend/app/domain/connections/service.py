@@ -199,8 +199,9 @@ def get_editable(db: Session, user: User, connection_id: int) -> Connection:
 # --- escritura ---------------------------------------------------------------------------------------------------
 
 
-def _check_visibility(user: User, visibility: Visibility | None) -> None:
-    if visibility == "shared" and not user.can("connections.share"):
+def _check_visibility(user: User, visibility: Visibility | None, current: str | None = None) -> None:
+    """Compartir pide el permiso; dejar compartida la que ya lo está, no: su propietario puede editar el resto."""
+    if visibility == "shared" and visibility != current and not user.can("connections.share"):
         raise ConnectionForbiddenError(Msg("connections.share_permission"))
 
 
@@ -234,6 +235,25 @@ def _stored_password(connection: Connection, settings: Settings) -> str | None:
         return None
     password = secret_box(settings).decrypt(connection.secret_enc).get("password")
     return str(password) if password is not None else None
+
+
+#: Tipos de parámetro que deciden a qué servidor llega la contraseña (también ``dsn``, ``jdbc_url`` y la CA de TLS).
+_DESTINATION_KINDS: Final = frozenset({"host", "port", "path"})
+
+
+def _check_password_reuse(
+    user: User, connection: Connection, engine: EngineDetail, params: dict[str, Any], password: str | None
+) -> None:
+    """Quien no es el propietario debe escribir la contraseña para llevar la conexión a otro servidor.
+
+    Raises:
+        ConnectionParamsError: Cambia el destino y conserva la contraseña guardada.
+    """
+    if password is not None or not connection.secret_enc or connection.owner_id == user.id:
+        return
+    names = [spec.name for spec in engine.params if spec.kind in _DESTINATION_KINDS]
+    if any(params.get(name) != connection.params.get(name) for name in names):
+        raise ConnectionParamsError(Msg("connections.password_new_target"), field="password")
 
 
 def _encrypt_password(password: str | None, settings: Settings) -> str | None:
@@ -287,7 +307,7 @@ def update_connection(
 ) -> Connection:
     """Edita una conexión editable por ``user``. ``password`` sustituye a la guardada; si se omite, se conserva."""
     engine = get_engine(connection.db_type)
-    _check_visibility(user, data.visibility)
+    _check_visibility(user, data.visibility, connection.visibility)
     changed: list[str] = []
     if data.name is not None and data.name.strip() != connection.name:
         name = _check_name(db, connection.owner_id, data.name, exclude_id=connection.id)
@@ -302,6 +322,7 @@ def update_connection(
         changed.append("description")
     if data.params is not None or data.password is not None:
         params = validate_params(engine, data.params, settings) if data.params is not None else connection.params
+        _check_password_reuse(user, connection, engine, params, data.password)
         try:
             password = data.password if data.password is not None else _stored_password(connection, settings)
         except SecretDecryptError:

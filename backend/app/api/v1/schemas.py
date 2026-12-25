@@ -70,6 +70,7 @@ class Me(_Out):
     notify_runs: NotifyRuns = Field(
         description="Avisos de mis ejecuciones al terminar: ninguna, las de más de 1 minuto y los fallos, o todas"
     )
+    password_min_length: int = Field(description="Longitud mínima de una contraseña nueva (política vigente)")
 
 
 class PreferencesUpdate(BaseModel):

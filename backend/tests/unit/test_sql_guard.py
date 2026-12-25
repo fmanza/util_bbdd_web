@@ -258,3 +258,46 @@ def test_free_sql_task_leaves_the_oracledb_defaults_alone(tmp_path: object) -> N
 
     assert result["rows"] == [[1]]
     assert (oracledb.defaults.fetch_decimals, oracledb.defaults.fetch_lobs) == before == (False, True)
+
+
+@pytest.mark.parametrize("engine", ["mysql", "mariadb"])
+@pytest.mark.parametrize("sql", ["SELECT 1 /*!50000 INTO OUTFILE '/tmp/x' */", "SELECT 1 /*M!100000 , 2 */"])
+def test_executable_comments_are_rejected(engine: str, sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, engine)
+    check_read_only("SELECT /*+ MAX_EXECUTION_TIME(1000) */ 1 /* nota */", engine)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "dblink_exec('c', 'x')",
+        "public.dblink_exec('c', 'x')",
+        "\"dblink_exec\"('c', 'x')",
+        "DBLINK('c', 'x')",
+        "pg_read_file('x')",
+        "pg_catalog.pg_terminate_backend(1)",
+        "lo_export(1, 'x')",
+        "query_to_xml('SELECT 1', true, true, '')",
+        "set_config('a', 'b', false)",
+    ],
+)
+def test_postgresql_functions_with_effects_are_rejected(call: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(f"SELECT {call}", "postgresql")
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(f"WITH c AS (SELECT 1 AS a) SELECT a FROM c WHERE ({call}) IS NULL", "postgresql")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT dblink_exec FROM t",
+        "SELECT 'dblink_exec(1)' AS a",
+        "SELECT pg_size_pretty(pg_total_relation_size('t')), current_setting('x'), pg_backend_pid()",
+        "SELECT pg_get_viewdef('v'::regclass), to_tsvector('a'), xmlagg(x) FROM t",
+        "SELECT * FROM pg_stat_replication",
+    ],
+)
+def test_postgresql_reads_are_still_allowed(sql: str) -> None:
+    check_read_only(sql, "postgresql")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -349,3 +350,27 @@ def test_admin_toggles_sql_permission_and_me_reports_it(
 
 def test_user_cannot_grant_itself(user_client: TestClient, user: User) -> None:
     assert user_client.patch(f"/api/v1/users/{user.id}", json={"role_id": 1}).status_code == 403
+
+
+def test_a_schema_read_while_the_connection_changes_is_not_cached(
+    user_client: TestClient, connection_id: int, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Se guardaba el esquema de la base anterior después de que la edición vaciara la caché."""
+    from app.db.models import Connection
+    from app.db.session import new_session
+    from app.integrations.util_bbdd import metadata
+
+    real = metadata.read_snapshot
+
+    def slow(*args: Any, **kwargs: Any) -> Any:
+        with new_session() as other:
+            connection = other.get(Connection, connection_id)
+            assert connection is not None
+            connection.params = {**connection.params, "lock_timeout": 9}
+            other.commit()
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(metadata, "read_snapshot", slow)
+    assert user_client.get(f"/api/v1/connections/{connection_id}/metadata/schemas/main").status_code == 200
+
+    assert db.scalars(select(MetadataCache)).all() == []

@@ -1,7 +1,8 @@
-import { Anchor, Badge, Center, Loader, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Badge, Center, Loader, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { ErrorAlert } from '../../components/ErrorAlert';
@@ -76,7 +77,7 @@ export function EnginesPage() {
 
   return (
     <Stack>
-      <Title order={2}>{t('engines.title')}</Title>
+      <PageTitle>{t('engines.title')}</PageTitle>
       <Text c="dimmed">{t('engines.intro')}</Text>
       {isPending && (
         <Center>

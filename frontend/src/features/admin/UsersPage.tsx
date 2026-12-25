@@ -1,7 +1,8 @@
-import { Badge, Button, Center, Group, Loader, Select, Stack, Title } from '@mantine/core';
+import { Badge, Button, Center, Group, Loader, Select, Stack } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { formatDateTime } from '../../components/format';
@@ -136,7 +137,7 @@ export function UsersPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('admin.users.title')}</Title>
+        <PageTitle>{t('admin.users.title')}</PageTitle>
         <Button onClick={() => setEditing({ user: null })}>{t('admin.users.new')}</Button>
       </Group>
       {isPending && (

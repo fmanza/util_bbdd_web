@@ -55,6 +55,20 @@ def dump_journal(run: Run, settings: Settings) -> Path | None:
     return path if path.is_file() else None
 
 
+#: Parámetros con los que una ejecución cita otra (vista previa, plan, modo seco, migración aplicada y volcado).
+_LINKS: Final = ("preview_run", "plan_run", "dry_run_run", "apply_run", "dump_run")
+
+
+def referenced_runs(db: Session) -> set[str]:
+    """Ejecuciones citadas por una en cola o en curso.
+
+    De ellas sale también el destino de una escritura (``targets.write_target``): sin la fila, otra escritura podría
+    empezar a la vez en la misma base.
+    """
+    active = db.scalars(select(Run).where(Run.status.in_(ACTIVE_STATUSES))).all()
+    return {str(run.params[key]) for run in active for key in _LINKS if run.params.get(key)}
+
+
 @dataclass(frozen=True)
 class RunAccess:
     """Ejecución visible y el rol del usuario en su proyecto."""
@@ -426,7 +440,11 @@ def cancel(db: Session, user: User, access: RunAccess, *, ctx: RequestContext) -
 
 
 def purge_run(db: Session, run: Run, settings: Settings) -> None:
-    """Borra la carpeta y los artefactos de un run terminado; conserva la fila y su ``manifest`` (``purged``)."""
+    """Borra la carpeta y los artefactos de un run terminado; conserva la fila y su ``manifest`` (``purged``).
+
+    La carpeta se borra antes de escribir en la BD: si es grande, hacerlo con la transacción abierta bloquea a los demás.
+    Quien purga varios confirma tras cada uno.
+    """
     if run.workspace_path:
         try:
             remove_tree(run_dir(settings.workspace_dir, run.workspace_path))
@@ -491,6 +509,7 @@ def apply_retention(db: Session, settings: Settings, *, now: datetime | None = N
     candidates = retention_candidates(db, settings, now=now)
     for run in candidates:
         purge_run(db, run, settings)
+        db.commit()
     purge_old_notifications(db, now=now)
     db.commit()
     if candidates:

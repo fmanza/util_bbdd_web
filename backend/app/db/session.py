@@ -21,7 +21,8 @@ SQLITE_PRAGMAS: tuple[str, ...] = (
 
 def build_engine(url: str) -> Engine:
     """Engine SQLAlchemy que aplica los PRAGMA de SQLite en cada conexión nueva."""
-    engine = create_engine(url, connect_args={"check_same_thread": False})
+    # Los errores de SQLAlchemy llevan los parámetros de la sentencia (hashes, tokens): fuera de los mensajes.
+    engine = create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True)
 
     @event.listens_for(engine, "connect")
     def _set_pragmas(dbapi_connection: Any, _: Any) -> None:

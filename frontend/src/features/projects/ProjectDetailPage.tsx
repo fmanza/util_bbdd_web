@@ -1,7 +1,8 @@
-import { Badge, Center, Group, Loader, Stack, Tabs, Text, Title } from '@mantine/core';
+import { Badge, Center, Group, Loader, Stack, Tabs, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
+import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { useScreenHelp } from '../../help/helpContext';
 import { PROJECT_TAB_HELP } from '../../help/helpMap';
@@ -47,7 +48,7 @@ export function ProjectDetailPage() {
     <Stack>
       <Stack gap={4}>
         <Group gap="xs">
-          <Title order={2}>{project.name}</Title>
+          <PageTitle>{project.name}</PageTitle>
           <Badge variant="light">{t(`projects.roles.${project.my_role}`)}</Badge>
         </Group>
         {project.description && <Text c="dimmed">{project.description}</Text>}

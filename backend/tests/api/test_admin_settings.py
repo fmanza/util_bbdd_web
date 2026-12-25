@@ -218,3 +218,11 @@ def test_an_out_of_range_rate_limit_row_is_ignored(db: Session, settings: Settin
 def test_rate_limits_need_sessions_manage(user_client: TestClient) -> None:
     assert user_client.get(RATE_LIMITS).status_code == 403
     assert user_client.patch(RATE_LIMITS, json={"rate_limit_login_per_minute": 10}).status_code == 403
+
+
+def test_me_reports_the_current_minimum_password_length(admin_client: TestClient) -> None:
+    """La interfaz lo tenía fijo en 12: con otra política, pedía menos de lo que admite la API."""
+    before = admin_client.get("/api/v1/auth/me").json()["password_min_length"]
+    assert admin_client.patch(POLICY, json={"password_min_length": 20}).status_code == 200
+
+    assert (before, admin_client.get("/api/v1/auth/me").json()["password_min_length"]) == (12, 20)

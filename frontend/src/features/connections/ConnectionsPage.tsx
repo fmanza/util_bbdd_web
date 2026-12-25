@@ -1,7 +1,8 @@
-import { Anchor, Badge, Button, Center, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Badge, Button, Center, Group, Loader, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
@@ -77,7 +78,7 @@ export function ConnectionsPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t('connections.title')}</Title>
+        <PageTitle>{t('connections.title')}</PageTitle>
         <Button component={Link} to="/connections/new">
           {t('connections.new')}
         </Button>
