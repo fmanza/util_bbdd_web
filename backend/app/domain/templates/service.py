@@ -176,6 +176,7 @@ def save_template(
     _check_limit(db, project_id, settings)
     folder = templates_folder(settings.workspace_dir, project)
     folder.mkdir(parents=True, exist_ok=True)
+    max_uncompressed = effective_settings(db, settings).upload_max_uncompressed_mb * 1024 * 1024
     template_id = new_ulid()
     suffix = stored_suffix(kind, shown)
     tmp = folder / f".tmp-{template_id}.{suffix}"  # openpyxl exige la extensión; el mapa, para elegir el formato
@@ -185,10 +186,8 @@ def save_template(
         else:
             _store(stream, tmp, settings.template_max_mb * 1024 * 1024, settings.template_max_mb)
         if from_template:
-            untemplate(tmp, kind)
-        info = check_template(
-            tmp, kind, max_uncompressed=effective_settings(db, settings).upload_max_uncompressed_mb * 1024 * 1024
-        )
+            untemplate(tmp, kind, max_uncompressed=max_uncompressed)
+        info = check_template(tmp, kind, max_uncompressed=max_uncompressed)
         if kind == "trace" and (error := trace_map_error(tmp, shown)) is not None:
             # Esquema del mapa (G49): todos los errores, sin conectar; el texto es de util_bbdd (en español, G58).
             raise TemplateContentError(

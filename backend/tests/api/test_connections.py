@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.cli import main as cli_main
 from app.core.config import Settings
-from app.db.models import AuditEntry, Connection, User
+from app.db.models import AllowlistEntry, AuditEntry, Connection, User
 from app.domain.connections import service
 from app.integrations.util_bbdd import probe
 from tests.conftest import USER_PASSWORD, do_login
@@ -448,6 +448,35 @@ def test_target_not_in_allowlist_is_not_contacted(user_client: TestClient, monke
 
     assert tested["error"]["code"] == "not_allowed"
     assert "lista de destinos permitidos" in tested["error"]["message"]
+
+
+def test_oracle_dsn_checks_every_host_and_rejects_a_proxy(
+    user_client: TestClient, monkeypatch: pytest.MonkeyPatch, db: Session
+) -> None:
+    def fail(*_: object, **__: object) -> None:
+        raise AssertionError("no debe conectar")
+
+    monkeypatch.setattr(probe, "check_connection", fail)
+    db.add(AllowlistEntry(pattern="10.0.0.0/8", description=""))
+    db.commit()
+    several = {"user": "u", "dsn": "10.1.2.3:1521,192.0.2.7:1521/s"}
+    body = {"name": "Ora", "db_type": "oracle", "params": several, "password": SECRET}
+    connection_id = user_client.post("/api/v1/connections", json=body).json()["id"]
+    url = f"/api/v1/connections/{connection_id}/test"
+    assert user_client.post(url).json()["error"]["code"] == "not_allowed"
+
+    with_proxy = "10.1.2.3:1521/s?https_proxy=192.0.2.7&https_proxy_port=80"
+    rejected = user_client.post(
+        "/api/v1/connections", json={**body, "name": "Proxy", "params": {"user": "u", "dsn": with_proxy}}
+    )
+    assert rejected.status_code == 422
+    assert rejected.json()["errors"][0]["loc"] == ["body", "params", "dsn"]
+    # Guardada antes de que se comprobara al guardar: tampoco conecta.
+    stored = db.get(Connection, connection_id)
+    assert stored is not None
+    stored.params = {"user": "u", "dsn": with_proxy}
+    db.commit()
+    assert user_client.post(url).json()["error"]["code"] == "invalid_config"
 
 
 def test_allowlisted_target_is_probed_with_decrypted_password(

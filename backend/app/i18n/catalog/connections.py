@@ -56,6 +56,9 @@ ES: Final[dict[str, str]] = {
         "«{name}» debe ser una ruta dentro de la carpeta de ficheros del servidor (UBW_FILES_DIR)."
     ),
     "connections.jdbc_url": "«jdbc_url» debe ser jdbc:hsqldb:hsql://, hsqls://, http(s)://, file: o mem:.",
+    "connections.oracle_dsn": (
+        "«dsn» debe ser servidor:puerto/servicio, un descriptor o un alias de tnsnames.ora, por TCP o TCPS y sin proxy."
+    ),
     "connections.not_a_param": "«{name}» no es un parámetro de {engine}.",
     "connections.password_in_params": "La contraseña se envía en el campo «password», no en «params».",
     "connections.param_blocked": "«{name}» no se admite por seguridad.",
@@ -124,6 +127,9 @@ EN: Final[dict[str, str]] = {
     "connections.param_empty": "“{name}” cannot be empty.",
     "connections.path_outside_files": "“{name}” must be a path inside the server's files folder (UBW_FILES_DIR).",
     "connections.jdbc_url": "“jdbc_url” must be jdbc:hsqldb:hsql://, hsqls://, http(s)://, file: or mem:.",
+    "connections.oracle_dsn": (
+        "“dsn” must be host:port/service, a descriptor or a tnsnames.ora alias, over TCP or TCPS and without a proxy."
+    ),
     "connections.not_a_param": "“{name}” is not a parameter of {engine}.",
     "connections.password_in_params": "The password is sent in the “password” field, not in “params”.",
     "connections.param_blocked": "“{name}” is not allowed for security reasons.",

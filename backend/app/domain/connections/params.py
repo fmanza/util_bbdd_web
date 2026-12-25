@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.domain.connections.errors import ConnectionParamsError
 from app.i18n import Msg
 from app.integrations.util_bbdd.catalog import EngineDetail, ParamSpec, legacy_param
+from app.integrations.util_bbdd.oracle_dsn import UnsupportedDsnError, oracle_dsn_hosts
 
 _SQLITE_MEMORY = ":memory:"
 _JDBC_HSQLDB = re.compile(r"^jdbc:hsqldb:(hsqls?|https?|file|mem):(.*)$", re.IGNORECASE)
@@ -87,6 +88,22 @@ def _check_jdbc_url(value: str, files_dir: Path) -> str:
     return value
 
 
+def _check_oracle_dsn(value: str) -> None:
+    try:
+        oracle_dsn_hosts(value)
+    except UnsupportedDsnError:
+        raise ConnectionParamsError(Msg("connections.oracle_dsn"), field="dsn") from None
+
+
+def _check_target(db_type: str, name: str, value: Any, files_dir: Path) -> Any:
+    """Cadenas que llevan el destino dentro (URL JDBC de HSQLDB y ``dsn`` de Oracle); el resto, tal cual."""
+    if db_type == "hsqldb" and name == "jdbc_url":
+        return _check_jdbc_url(value, files_dir)
+    if db_type == "oracle" and name == "dsn":
+        _check_oracle_dsn(value)
+    return value
+
+
 def validate_params(engine: EngineDetail, params: dict[str, Any], settings: Settings) -> dict[str, Any]:
     """Valida y normaliza ``params`` (sin secretos) frente a la ficha del motor.
 
@@ -117,8 +134,8 @@ def validate_params(engine: EngineDetail, params: dict[str, Any], settings: Sett
                 raise ConnectionParamsError(Msg("connections.sqlite_memory"), field=name)
         elif spec.kind == "path":
             value = _relative_inside(value, files_dir, name)
-        elif engine.db_type == "hsqldb" and name == "jdbc_url":
-            value = _check_jdbc_url(value, files_dir)
+        else:
+            value = _check_target(engine.db_type, name, value, files_dir)
         clean[name] = value
     return clean
 

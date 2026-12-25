@@ -95,6 +95,9 @@ terminar. Ctrl+Enter ejecuta.
 - Las cabeceras son los nombres que da el motor: en Oracle, en mayúsculas salvo que el alias vaya entre comillas
   (`SELECT nombre AS "nombre" …`).
 
+> En **SQL Server** tampoco se admiten `OPENROWSET`, `OPENQUERY` ni `OPENDATASOURCE` (leen de otros servidores o de
+> ficheros), y un nombre que coincida con una palabra reservada (`exec`, `open`…) va entre corchetes: `[open]`.
+>
 > **SQL Server** no tiene transacciones de solo lectura: la consulta va en una transacción que se deshace al
 > terminar, y la protección principal es el análisis de la consulta. La pantalla lo avisa. En cualquier motor, lo
 > más seguro es que la conexión use un **usuario de BD con solo permisos `SELECT`**.
