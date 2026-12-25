@@ -37,8 +37,9 @@ ofrece callbacks de progreso ni cancelación (GAPS G1) y `DatabaseDocumentation`
   secretos que necesite. Escribe `run.json`, `logs/run.log` (JSON) y `outputs/`, y cierra el run (`finalize_run`).
 - **El padre** emite latidos (`workers`, `runs.heartbeat_at`), aplica cancelaciones (`cancel_requested` →
   `terminate`/`kill` → `cancelled`) y timeouts (por operación y por inactividad, [ADR-017](ADR-017-limites-de-tiempo-de-los-jobs.md) → `job_timeout`, `job_idle_timeout`) y el tope de memoria por job ([ADR-018](ADR-018-ajustes-administrables-y-memoria-por-job.md) → `job_memory_limit`), cierra como
-  `worker_crash` al hijo que muere sin estado final y, al arrancar, como `interrupted` los runs huérfanos de otro
-  worker sin latido. Con SIGTERM termina sus jobs (`interrupted`) y se da de baja.
+  `worker_crash` al hijo que muere sin estado final y, al arrancar y cada minuto, como `interrupted` los runs huérfanos: en curso, sin proceso en este
+  worker y sin latido (30 s al arrancar; 5 min después, porque otro worker vivo puede retrasar los suyos). Un
+  `database is locked` no lo para: lo registra y lo reintenta en la vuelta siguiente. Con SIGTERM termina sus jobs (`interrupted`) y se da de baja.
 - **Memoria** (sesión `2026-12-22-worker-mem-limit`): el contenedor `worker` tiene tope (`UBW_WORKER_MEM_LIMIT`,
   [Despliegue › Ficheros grandes en la carga](../guides/deployment.md#ficheros-grandes-en-la-carga)). Cada hijo sube su
   `oom_score_adj` a 500 al arrancar, para que al superarlo el núcleo mate el job (y sus `dot`) y no el worker ni el

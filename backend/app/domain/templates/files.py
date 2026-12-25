@@ -100,17 +100,24 @@ def kind_for(filename: str) -> tuple[Kind, bool]:
     return found
 
 
-def untemplate(path: Path, kind: Kind) -> None:
+def _check_uncompressed(archive: zipfile.ZipFile, max_uncompressed: int) -> None:
+    """Tamaño descomprimido declarado: ``zipfile`` nunca lee de una parte más de lo que declara."""
+    if sum(info.file_size for info in archive.infolist()) > max_uncompressed:
+        raise TemplateContentError(Msg("templates.uncompressed_too_large"))
+
+
+def untemplate(path: Path, kind: Kind, *, max_uncompressed: int) -> None:
     """Convierte en el sitio un ``.dotx``/``.xltx`` en documento (solo cambia el tipo de la parte principal).
 
     Raises:
-        TemplateContentError: No es un ZIP.
+        TemplateContentError: No es un ZIP o es demasiado grande descomprimido (se comprueba antes de leerlo).
     """
     if not zipfile.is_zipfile(path):
         raise TemplateContentError(Msg("templates.not_zip"))
     source, target = _TEMPLATE_TYPES[kind]
     buffer = io.BytesIO()
     with zipfile.ZipFile(path) as archive, zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as out:
+        _check_uncompressed(archive, max_uncompressed)
         for info in archive.infolist():
             data = archive.read(info.filename)
             if info.filename == "[Content_Types].xml":
@@ -216,8 +223,7 @@ def _check_package(path: Path, kind: Kind, max_uncompressed: int) -> None:
         raise TemplateContentError(Msg("templates.not_zip"))
     with zipfile.ZipFile(path) as archive:
         infos = archive.infolist()
-        if sum(info.file_size for info in infos) > max_uncompressed:
-            raise TemplateContentError(Msg("templates.uncompressed_too_large"))
+        _check_uncompressed(archive, max_uncompressed)
         names = [info.filename for info in infos]
         if _MAIN_PART[kind] not in names:
             raise TemplateContentError(Msg("templates.not_word" if kind == "word" else "templates.not_excel"))

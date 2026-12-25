@@ -26,6 +26,7 @@ from app.integrations.util_bbdd.catalog import (
     list_engines,
     migration_engines,
 )
+from app.integrations.util_bbdd.oracle_dsn import UnsupportedDsnError
 
 # --- cifrado -----------------------------------------------------------------------------------------------------
 
@@ -123,6 +124,18 @@ def test_allowlist_policy(patterns: list[str], host: str, allowed: bool) -> None
         ("oracle", {"dsn": "ora.corp:1521/FREEPDB1"}, ["ora.corp"]),
         ("oracle", {"dsn": "tcps://ora.corp:2484/svc"}, ["ora.corp"]),
         ("oracle", {"dsn": "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=a.corp)(PORT=1521)))"}, ["a.corp"]),
+        ("oracle", {"dsn": "a.corp:1521,b.corp:1522/s"}, ["a.corp", "b.corp"]),
+        ("oracle", {"dsn": "a.corp:1521;b.corp:1522/s"}, ["a.corp", "b.corp"]),
+        ("oracle", {"dsn": "a.corp,b.corp:1521/s"}, ["a.corp", "b.corp"]),
+        ("oracle", {"dsn": "[::1]:1521/s"}, ["::1"]),
+        (
+            "oracle",
+            {
+                "dsn": "(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST=a.corp)(PORT=1521))"
+                '(ADDRESS=(PROTOCOL=TCPS)(HOST="b.corp")(PORT=2484)))(CONNECT_DATA=(SID=x)))'
+            },
+            ["a.corp", "b.corp"],
+        ),
         ("oracle", {"host": "ora2", "service_name": "x"}, ["ora2"]),
         ("hsqldb", {"jdbc_url": "jdbc:hsqldb:hsql://hs.corp:9001/db"}, ["hs.corp"]),
         ("hsqldb", {"jdbc_url": "jdbc:hsqldb:mem:test"}, []),
@@ -131,6 +144,28 @@ def test_allowlist_policy(patterns: list[str], host: str, allowed: bool) -> None
 )
 def test_target_hosts(db_type: str, params: dict[str, str], hosts: list[str]) -> None:
     assert target_hosts(db_type, params) == hosts
+
+
+UNSUPPORTED_DSN = [
+    "a.corp/s?https_proxy=p.corp&https_proxy_port=80",
+    "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCPS)(HOST=a.corp)(PORT=1)(HTTPS_PROXY=p.corp)(HTTPS_PROXY_PORT=80))"
+    "(CONNECT_DATA=(SID=x)))",
+    "(DESCRIPTION=(ADDRESS=(PROTOCOL=IPC)(KEY=x)))",
+    "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(PORT=1521)))",
+    "ldap://a.corp/x",
+    "config-file:///etc/x.json",
+    "Config-File:///etc/x.json",
+    "alias_que_no_existe",
+]
+
+
+@pytest.mark.parametrize("dsn", UNSUPPORTED_DSN)
+def test_oracle_dsn_that_cannot_be_checked_is_rejected(dsn: str, files_settings: Settings) -> None:
+    with pytest.raises(UnsupportedDsnError):
+        target_hosts("oracle", {"dsn": dsn})
+    with pytest.raises(ConnectionParamsError) as error:
+        validate_params(engine_detail("oracle"), {"dsn": dsn}, files_settings)
+    assert error.value.detail is not None and error.value.detail.key == "connections.oracle_dsn"
 
 
 # --- parámetros --------------------------------------------------------------------------------------------------

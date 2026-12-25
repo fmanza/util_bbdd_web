@@ -55,7 +55,9 @@ Notas por motor:
   `ventas.db`). El administrador copia ahí los ficheros
   ([despliegue](deployment.md#destinos-y-ficheros-de-las-conexiones)).
 - **Oracle**: elige el destino con el selector: `service_name` (con `host` y `port`), `sid` o `dsn`
-  (`host:puerto/servicio`). Para Oracle 11g, `oracle_client_mode = thick` y `oracle_client_path` con la carpeta del
+  (`host:puerto/servicio`, un descriptor o un alias de `tnsnames.ora`). Si el `dsn` tiene varios servidores, **todos**
+  deben estar en los destinos permitidos; no se admiten proxies (`https_proxy`) ni protocolos distintos de TCP y TCPS.
+  Para Oracle 11g, `oracle_client_mode = thick` y `oracle_client_path` con la carpeta del
   Instant Client **dentro de la carpeta de ficheros** (p. ej. `instantclient_19_32`, la misma que
   `UBW_ORACLE_CLIENT_DIR`). El administrador prepara la imagen y copia el cliente
   ([despliegue](deployment.md#oracle-en-modo-thick-instant-client)). Con TLS (`tls_mode` `verify-ca` o

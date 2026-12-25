@@ -7,11 +7,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Fixed
 
+- **Worker**: un bloqueo pasajero de la base de datos de la aplicación (`database is locked`) ya no lo detiene ni interrumpe
+  las ejecuciones en curso; lo reintenta en la vuelta siguiente.
+- **Ejecuciones que se quedaban «En curso» para siempre** si el worker se caía y volvía a arrancar en menos de 30 segundos:
+  ahora se cierran solas en unos minutos y se pueden relanzar.
 - **Progreso en vivo**: seguir una ejecución ya no ocupa una conexión a la base de datos de la aplicación mientras dura. Con
   unas 15 pestañas abiertas, la API dejaba de responder.
 - **Administración, campos numéricos vacíos** (límites, almacenamiento, sesiones, límites de peticiones y cuota de un
   usuario): un campo vacío se marca como obligatorio y no deja guardar. Antes se guardaba el valor anterior, o el último
   número a medio borrar, sin avisar.
+
+### Security
+
+- **SQL libre y queries nombradas en SQL Server**: la comprobación de solo lectura es más estricta. Se rechazan `OPENROWSET`,
+  `OPENQUERY` y `OPENDATASOURCE`, y las palabras reservadas usadas como nombre sin corchetes.
+- **Conexiones de Oracle con `dsn`**: se comprueban todos los servidores del `dsn` contra los destinos permitidos. Una conexión
+  con proxy (`https_proxy`) o con un protocolo distinto de TCP o TCPS deja de admitirse.
+- **Plantillas `.dotx` y `.xltx`**: el tamaño descomprimido se comprueba antes de leer el fichero.
 
 ## [3.18.3] - 2026-12-25
 

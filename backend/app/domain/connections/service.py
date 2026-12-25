@@ -41,6 +41,7 @@ from app.domain.sorting import SortOrder, like_pattern, order_by
 from app.i18n import LocalizedError, Msg, current_lang
 from app.integrations.util_bbdd import probe
 from app.integrations.util_bbdd.catalog import EngineDetail, InvalidParamsError, build_params
+from app.integrations.util_bbdd.oracle_dsn import UnsupportedDsnError
 
 logger = logging.getLogger(__name__)
 
@@ -393,8 +394,12 @@ def prepare_connection(db: Session, connection: Connection, settings: Settings) 
         conn_params = build_params(engine.db_type, {**resolve_paths(engine, connection.params, settings), **secrets})
     except InvalidParamsError:
         return PreparedConnection(None, "invalid_config")
+    try:
+        hosts = allowlist.target_hosts(engine.db_type, conn_params)
+    except UnsupportedDsnError:  # conexión guardada antes de que ``validate_params`` lo comprobara
+        return PreparedConnection(None, "invalid_config")
     policy = allowlist.current_policy(db)
-    for host in allowlist.target_hosts(engine.db_type, conn_params):
+    for host in hosts:
         try:
             addresses = allowlist.resolve(host)
         except OSError:
