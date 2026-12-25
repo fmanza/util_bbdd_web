@@ -89,3 +89,5 @@
 | [2026-12-25-fix-sse-campos](2026-12-25-fix-sse-campos/TRACEABILITY.md) | hotfix | El SSE suelta la conexión a `config.db` y los campos numéricos vacíos no se guardan → 3.18.4 |
 | [2026-12-25-fix-worker](2026-12-25-fix-worker/TRACEABILITY.md) | hotfix | El worker sigue ante `database is locked` y cierra las ejecuciones huérfanas → 3.18.4 |
 | [2026-12-25-fix-seguridad](2026-12-25-fix-seguridad/TRACEABILITY.md) | hotfix | SQL de solo lectura en SQL Server, destinos de Oracle y tamaño de las plantillas; G106 → 3.18.4 |
+| [2026-12-24-auditoria-web](2026-12-24-auditoria-web/AUDIT_CODE.md) | audit_code | Auditoría de la web completa (3.18.2): 1 crítico, 11 altos, 21 medios y 15 bajos, con la versión que corrige cada uno |
+| [2026-12-25-fix-auditoria-medios-bajos](2026-12-25-fix-auditoria-medios-bajos/TRACEABILITY.md) | hotfix | Los 21 hallazgos medios y los 15 bajos de la auditoría de la web → 3.18.6 |
