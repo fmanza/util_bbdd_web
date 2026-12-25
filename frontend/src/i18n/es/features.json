@@ -1522,7 +1522,7 @@
         "EXPRESSIONS_OTHER_ENGINE": "{{object}}: de los CHECK, las columnas calculadas y los índices con expresiones solo se comprueba que existan, porque los motores son distintos.",
         "EXPRESSIONS_OTHER_VERSION": "{{object}}: revisa las expresiones; pueden ser iguales, porque cada versión del motor las escribe a su manera ({{detail}}).",
         "DETAILS_UNAVAILABLE": "No se han podido leer del catálogo de los dos lados: {{detail}}. Se ha comparado lo que da la lectura básica.",
-        "DEFINITION_UNAVAILABLE": "{{object}}: ninguno de los dos lados da su definición.",
+        "DEFINITION_UNAVAILABLE": "{{object}}: su definición no está disponible en al menos uno de los dos lados.",
         "ROUTINES_UNAVAILABLE": "Rutinas: el motor no las lista o no se han podido leer.",
         "unknown": "{{code}} {{object}} {{detail}}"
       },

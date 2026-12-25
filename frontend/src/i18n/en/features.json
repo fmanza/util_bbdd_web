@@ -1522,7 +1522,7 @@
         "EXPRESSIONS_OTHER_ENGINE": "{{object}}: CHECK constraints, generated columns and expression indexes are only checked for existence, because the engines differ.",
         "EXPRESSIONS_OTHER_VERSION": "{{object}}: review the expressions; they may be the same, because each server version writes them in its own way ({{detail}}).",
         "DETAILS_UNAVAILABLE": "Could not be read from the catalog on both sides: {{detail}}. Only the basic metadata was compared.",
-        "DEFINITION_UNAVAILABLE": "{{object}}: neither side provides its definition.",
+        "DEFINITION_UNAVAILABLE": "{{object}}: its definition is not available on at least one side.",
         "ROUTINES_UNAVAILABLE": "Routines: the engine does not list them or they could not be read.",
         "unknown": "{{code}} {{object}} {{detail}}"
       },
