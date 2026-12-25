@@ -3,7 +3,8 @@
 Defensa en capas (el dominio comprueba además el permiso del usuario y que la conexión sea ``read_only``):
 
 1. :func:`check_read_only`: una única sentencia ``SELECT``/``UNION``/``WITH … SELECT`` sin DML, DDL, ``INTO``,
-   bloqueos ni comandos en ningún nodo (también dentro de CTE).
+   bloqueos ni comandos en ningún nodo (también dentro de CTE). En SQL Server, además, sin palabras reservadas que
+   empiecen otra sentencia ni accesos a otros servidores (:func:`_check_tsql`).
 2. Transacción de solo lectura en el motor con ``execute_custom_result(read_only=True)`` de util_bbdd 5.0.0 (GAPS G19,
    G42): PostgreSQL, MySQL/MariaDB, Oracle y SQLite (``query_only``); en SQL Server, una transacción que se deshace.
 3. ``max_rows=limit + 1`` (G20), timeout del subproceso y corte en el servidor: ``statement_timeout`` en PostgreSQL y,
@@ -68,6 +69,55 @@ _READ_ONLY_MESSAGES: Final[dict[str, str]] = {
 }
 
 
+#: Palabras reservadas de T-SQL que empiezan una sentencia o abren otro origen de datos. Al ser reservadas, fuera de
+#: textos, comentarios y nombres entre corchetes o comillas no pueden ser un nombre ni un alias.
+_TSQL_FORBIDDEN: Final = frozenset(
+    """
+    ALTER BACKUP BEGIN BREAK CHECKPOINT CLOSE COMMIT CREATE DBCC DEALLOCATE DECLARE DELETE DENY DROP DUMP EXEC EXECUTE
+    EXIT GOTO GRANT IF INSERT INTO KILL LOAD OPEN OPENDATASOURCE OPENQUERY OPENROWSET PRINT RAISERROR READTEXT
+    RECONFIGURE RESTORE RETURN REVERT REVOKE ROLLBACK SAVE SET SHUTDOWN TRUNCATE UPDATE UPDATETEXT WAITFOR WHILE
+    WRITETEXT
+    """.split()
+)
+#: Reservadas que también aparecen en una consulta, solo delante de estas (``MERGE JOIN``, ``OPTION (USE HINT …)``).
+_TSQL_ONLY_BEFORE: Final[dict[str, frozenset[str]]] = {
+    "MERGE": frozenset({"JOIN", "UNION"}),
+    "USE": frozenset({"HINT", "PLAN"}),
+}
+#: Un comentario que contiene otro no encaja en ``skip`` y cae en ``nested``.
+_TSQL_TOKEN: Final = re.compile(
+    r"""
+    (?P<skip>\s+ | --[^\n]* | /\*(?:(?!/\*|\*/).)*+(?:\*/|\Z))
+    | (?P<nested>/\*)
+    | (?P<quoted>'(?:[^']|'')*+(?:'|\Z) | "(?:[^"]|"")*+(?:"|\Z) | \[(?:[^\]]|\]\])*+(?:\]|\Z))
+    | (?P<word>[^\W\d][\w@$\#]* | [@\#][\w@$\#]*)
+    | 0x[0-9a-f]* | \d+(?:e[+-]?\d+)? | .
+    """,
+    re.IGNORECASE | re.DOTALL | re.VERBOSE,
+)
+#: Saltos de línea que no todos los analizadores dan por final de un comentario ``--``.
+_ODD_LINE_BREAK: Final = re.compile("\r(?!\n)|[\x85\u2028\u2029]")
+
+
+def _check_tsql(sql: str) -> None:
+    """T-SQL no exige ``;`` entre sentencias y no tiene transacción de solo lectura: se rechaza cualquier palabra
+    reservada que empiece otra sentencia y los orígenes de datos externos (GAPS G106).
+
+    Raises:
+        ReadOnlyViolation: Con la palabra encontrada.
+    """
+    if _ODD_LINE_BREAK.search(sql):
+        raise ReadOnlyViolation(Msg("integrations.sql.parse_error"))
+    tokens = [match for match in _TSQL_TOKEN.finditer(sql) if match.lastgroup != "skip"]
+    if any(token.lastgroup == "nested" for token in tokens):
+        raise ReadOnlyViolation(Msg("integrations.sql.parse_error"))
+    words = [token.group().upper() if token.lastgroup == "word" else "" for token in tokens]
+    for word, following in zip(words, [*words[1:], ""], strict=True):
+        allowed_before = _TSQL_ONLY_BEFORE.get(word)
+        if word in _TSQL_FORBIDDEN or (allowed_before is not None and following not in allowed_before):
+            raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=word))
+
+
 def check_read_only(sql: str, db_type: str) -> None:
     """Valida que ``sql`` sea una única sentencia de lectura (``validate_read_only`` de util_bbdd 7.1.0, G65).
 
@@ -87,6 +137,8 @@ def check_read_only(sql: str, db_type: str) -> None:
         key = _READ_ONLY_MESSAGES.get(exc.code, "integrations.sql.select_only")
         node = str(exc.params.get("node", ""))
         raise ReadOnlyViolation(Msg(key, node=node) if key.endswith("forbidden_node") else Msg(key)) from None
+    if db_type == "sqlserver":
+        _check_tsql(sql)
 
 
 def template_params(sql_template: str) -> list[str]:

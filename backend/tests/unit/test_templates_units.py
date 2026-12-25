@@ -182,9 +182,25 @@ def test_dotx_is_converted_to_docx(tmp_path: Path) -> None:
     with _raises(TemplateContentError, match="python-docx"):
         check_template(path, "word", max_uncompressed=50 * MB)
 
-    untemplate(path, "word")
+    untemplate(path, "word", max_uncompressed=50 * MB)
 
     assert check_template(path, "word", max_uncompressed=50 * MB).table_style == "Table Grid"
+
+
+def test_dotx_too_large_uncompressed_is_rejected_before_reading_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _write(tmp_path, "t.dotx", as_office_template(word_template(), "word"))
+    before = path.read_bytes()
+
+    def read(*_: object, **__: object) -> bytes:
+        raise AssertionError("no debe descomprimir nada")
+
+    monkeypatch.setattr(zipfile.ZipFile, "read", read)
+    with _raises(TemplateContentError, match="demasiado grande"):
+        untemplate(path, "word", max_uncompressed=1024)
+
+    assert path.read_bytes() == before
 
 
 @pytest.mark.parametrize(
@@ -267,7 +283,7 @@ def test_valid_excel_template_and_xltx(tmp_path: Path) -> None:
     assert info.table_style == "TableStyleMedium2" and "TableStyleLight1" in info.table_styles
 
     path = _write(tmp_path, "t.xltx", as_office_template(excel_template(), "excel"))
-    untemplate(path, "excel")
+    untemplate(path, "excel", max_uncompressed=50 * MB)
     with zipfile.ZipFile(path) as archive:
         assert b"spreadsheetml.sheet.main+xml" in archive.read("[Content_Types].xml")
     assert check_template(path, "excel", max_uncompressed=50 * MB).table_styles

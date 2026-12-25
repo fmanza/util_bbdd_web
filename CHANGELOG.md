@@ -3,6 +3,16 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Sin publicar]
+
+### Security
+
+- **SQL libre y queries nombradas en SQL Server**: la comprobación de solo lectura es más estricta. Se rechazan `OPENROWSET`,
+  `OPENQUERY` y `OPENDATASOURCE`, y las palabras reservadas usadas como nombre sin corchetes.
+- **Conexiones de Oracle con `dsn`**: se comprueban todos los servidores del `dsn` contra los destinos permitidos. Una conexión
+  con proxy (`https_proxy`) o con un protocolo distinto de TCP o TCPS deja de admitirse.
+- **Plantillas `.dotx` y `.xltx`**: el tamaño descomprimido se comprueba antes de leer el fichero.
+
 ## [3.18.3] - 2026-12-25
 
 ### Fixed
