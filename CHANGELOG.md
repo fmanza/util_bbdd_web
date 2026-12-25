@@ -3,6 +3,25 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.18.10] - 2026-12-26
+
+### Changed
+
+- util_bbdd 10.5.0.
+- **Comparación de esquemas con un usuario que no lo ve todo** (Oracle, SQL Server, MySQL y MariaDB): las tablas, vistas y rutinas que
+  solo aparecen en un lado y que el usuario del otro quizá no puede ver salen en «elementos sin comparar», y no como diferencias. En
+  Oracle le pasa a cualquier usuario con `SELECT` concedido tabla a tabla.
+
+### Fixed
+
+- **Script SQL de la comparación**: podía llevar el `DROP` de tablas, vistas, rutinas, columnas o claves foráneas que existen, si el
+  usuario de la conexión de origen no tenía permiso para verlas. **Si has generado un script con un usuario limitado, revísalo antes
+  de ejecutarlo.**
+- **Comparación en MariaDB con un usuario que solo tiene `SELECT`**: las claves foráneas con `ON DELETE` u `ON UPDATE` ya no salen como
+  modificadas.
+- **Carga masiva en SQL Server con un usuario sin el permiso `VIEW DEFINITION`**: la vista previa ya no pide las columnas con valor por
+  defecto, y la carga ya no falla si el fichero trae una columna calculada.
+
 ## [3.18.9] - 2026-12-25
 
 ### Changed
