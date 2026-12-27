@@ -67,6 +67,10 @@ inexistente u omitida), el aviso `FK_TYPE_UNRESOLVED` es `ERROR` e impide aplica
 versión 1.3.0 pueden tener FK entre tipos distintos: el plan lo avisa y, con destino MariaDB o MySQL, que siempre
 rechazan esas FK, **no se puede aplicar** hasta volver a planificar.
 
+Desde la 3.18.11 (util_bbdd 10.7.0), una clave foránea de MySQL o MariaDB hacia un índice que no es único lleva el aviso
+`FK_TARGET_NOT_UNIQUE`, `ERROR`, que impide aplicar el plan salvo hacia MariaDB. Añade la clave única en el origen o quita la clave
+foránea, y vuelve a planificar.
+
 ### Elementos que cambian
 
 Desde la 3.11.0 (util_bbdd 9.7.0). Lo que el destino admite se traduce; lo demás lleva un aviso, que no impide aplicar:
@@ -80,6 +84,10 @@ Desde la 3.11.0 (util_bbdd 9.7.0). Lo que el destino admite se traduce; lo demá
 | Índices `DESC` e `INCLUDE` | `DESC`, siempre; `INCLUDE`, en PostgreSQL y SQL Server |
 | `FULLTEXT`, `GIN`, prefijos `c(10)`… | Índice normal sobre la columna entera |
 | Intercalación de una columna | Toma la del destino |
+| Vistas | Desde la 3.18.11 (util_bbdd 10.7.0), si algo no tiene equivalente comprobado en el destino, la vista se copia **sin reescribir**, con el motivo en el aviso. Puede fallar al crearse: pasa antes el modo seco |
+
+**Vuelve a planificar** los planes con vistas hechos con una versión anterior a la 3.18.11, y compara con el origen las vistas ya
+migradas: algunas podían devolver otros datos.
 
 Tabla completa y códigos: guía de migración DDL de util_bbdd.
 

@@ -86,6 +86,9 @@ Desde la 3.12.0, el script conserva lo que no cambia de cada columna, y lo que n
 destino queda comentado con un aviso `⚠`. Ejecútalo con el cliente del motor (usa `GO`, `DELIMITER` o `/`) y con el schema
 destino como schema por defecto.
 
+Desde la 3.18.11 (util_bbdd 10.7.0), en SQL Server las vistas y rutinas modificadas usan `CREATE OR ALTER`: hace falta SQL Server
+2016 SP1 o posterior.
+
 Desde la 1.17.0, el script se ve en *Artefactos* con resaltado SQL y un botón **Copiar SQL** (por encima de 200 000
 caracteres, sin resaltar).
 
