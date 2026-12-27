@@ -3,6 +3,13 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [4.0.1] - 2026-12-27
+
+### Changed
+
+- util_bbdd 11.0.1. Corrige fallos de las conexiones async, de escrituras en MariaDB y de Engine compartidos entre hilos, que la web no usa:
+  sin cambios visibles.
+
 ## [4.0.0] - 2026-12-27
 
 Sin cambios en la API. Es MAJOR porque una conexión con certificados TLS mal combinados deja de conectar, y una carga en SQLite puede
