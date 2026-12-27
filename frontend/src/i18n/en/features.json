@@ -1518,7 +1518,7 @@
       "intro": "“No differences” does not cover what is listed here.",
       "codes": {
         "TYPE_NOT_COMPARABLE": "{{object}}: type with no known equivalence between the two engines ({{detail}}).",
-        "NAME_CASE_COLLISION": "Tables whose names differ only in case; there is no way to tell which matches which: {{object}}.",
+        "NAME_CASE_COLLISION": "Names that differ only in case; there is no way to tell which matches which: {{object}}.",
         "EXPRESSIONS_OTHER_ENGINE": "{{object}}: CHECK constraints, generated columns and expression indexes are only checked for existence, because the engines differ.",
         "EXPRESSIONS_OTHER_VERSION": "{{object}}: review the expressions; they may be the same, because each server version writes them in its own way ({{detail}}).",
         "DETAILS_UNAVAILABLE": "Could not be read from the catalog on both sides: {{detail}}. Only the basic metadata was compared.",
@@ -1972,6 +1972,10 @@
         "error": "Error"
       },
       "constraints": "Constraints that were not re-enabled",
+      "index": "Index",
+      "indexesFailedTitle": "Some indexes were not rebuilt",
+      "indexesFailed": "The data is loaded, but these target indexes are missing or unusable: queries that rely on them will be slow or fail. Create them again on the target.",
+      "searchIndex": "Search index",
       "constraintStatus": {
         "enabled": "Enabled",
         "failed": "Failed",

@@ -225,9 +225,17 @@ def run_apply(ctx: JobContext) -> None:
         raise JobError("cancelled", Msg(key, loaded=loaded, total=total))
     failed = [t["table"] for t in result["tables"] if t["status"] == "error"]
     broken = [f"{c['table']}.{c['constraint']}" for c in result["constraints"] if c["status"] == "failed"]
+    lost_indexes = [f"{i['table']}.{i['index']}" for i in result["index_results"] if i["action"] == "failed"]
     loaded = sum(max(t["target_rows_after"] - t["target_rows_before"], 0) for t in result["tables"])
     ctx.logger.info(
-        "Volcado", extra={"failed": failed, "constraints_failed": broken, "rows": loaded, "pending": pending}
+        "Volcado",
+        extra={
+            "failed": failed,
+            "constraints_failed": broken,
+            "indexes_failed": lost_indexes,
+            "rows": loaded,
+            "pending": pending,
+        },
     )
     if failed or broken or pending:
         parts: list[Msg] = []
@@ -240,7 +248,9 @@ def run_apply(ctx: JobContext) -> None:
         raise JobError("dump_partial", Msg("jobs.dump.partial", details=msg_list(parts)))
     rejected = sum(t["rows_rejected"] for t in result["tables"])
     extra = f", {rejected} filas apartadas en rechazos.csv" if rejected else ""
-    ctx.progress("reporting", f"{len(result['tables'])} tablas volcadas{extra}", 100)
+    # Los datos están cargados: se avisa, como en la carga masiva, pero el volcado no falla.
+    indexes = f"; {len(lost_indexes)} índices sin reconstruir: revisa el resultado" if lost_indexes else ""
+    ctx.progress("reporting", f"{len(result['tables'])} tablas volcadas{extra}{indexes}", 100)
 
 
 def run_restore(ctx: JobContext) -> None:

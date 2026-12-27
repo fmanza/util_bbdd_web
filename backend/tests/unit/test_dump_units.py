@@ -568,6 +568,25 @@ def test_result_says_what_happened_with_rows_and_server_copy(tmp_path: Path) -> 
     assert (entry["row_difference"], entry["server_copy"]) == (1, "different_server")
 
 
+def test_result_lists_the_indexes_that_were_not_rebuilt() -> None:
+    from util_bbdd.dump import IndexActionResult
+
+    result = SimpleNamespace(
+        load_order=["t"], cycles_detected=[], table_results=[], constraint_results=[], pk_sync_results=None,
+        consistent_read=None,
+        index_results=[
+            IndexActionResult("t", "ix_a", "postgresql", "recreated"),
+            IndexActionResult("t", "ix_b", "oracle", "failed", "ORA-01652: unable to extend\n[SQL: CREATE INDEX x]"),
+        ],
+    )  # fmt: skip
+    assert result_to_dict(result, report_ok=True)["index_results"] == [
+        {"table": "t", "index": "ix_a", "action": "recreated", "error": None},
+        {"table": "t", "index": "ix_b", "action": "failed", "error": "ORA-01652: unable to extend"},
+    ]
+    result.index_results = None  # sin ``manage_indexes``
+    assert result_to_dict(result, report_ok=True)["index_results"] == []
+
+
 def test_consistent_read_goes_from_the_option_to_the_result(tmp_path: Path) -> None:
     """util_bbdd 9.10.0: la vista previa avisa de que se lee tabla por tabla y el resultado dice cómo se leyó."""
     rows = "INSERT INTO clientes VALUES (1, 'x');"

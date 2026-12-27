@@ -127,6 +127,18 @@ class DumpPkSyncOut(_Dump):
     error: str | None = None
 
 
+class DumpIndexResultOut(_Dump):
+    """Un índice del destino desactivado y restaurado en el volcado (``IndexActionResult`` de util_bbdd)."""
+
+    table: str
+    index: str
+    action: Literal["rebuilt", "recreated", "failed", "unsupported", "skipped"] = Field(
+        description="rebuilt (SQL Server, Oracle), recreated (PostgreSQL, MariaDB, MySQL), failed (ver error: el "
+        "índice quedó por reconstruir), unsupported o skipped (no se desactivó; ver error)"
+    )
+    error: str | None = Field(default=None, description="Primera línea del error del motor, sin valores")
+
+
 class DumpResultOut(_Dump):
     """Resultado de ``dump_apply``: por tabla, constraints reactivadas y contadores PK."""
 
@@ -141,6 +153,11 @@ class DumpResultOut(_Dump):
     tables: list[DumpTableResultOut]
     constraints: list[DumpConstraintOut] = []
     pk_sync: list[DumpPkSyncOut] = []
+    index_results: list[DumpIndexResultOut] = Field(
+        default=[],
+        description="Índices desactivados durante el volcado (manage_indexes); vacío si no se pidió o en resultados "
+        "anteriores a la 3.19.0",
+    )
     cancelled: bool = Field(
         default=False,
         description="Se canceló entre lotes: la tabla en curso se deshizo y las constraints se reactivaron; sin detalle "

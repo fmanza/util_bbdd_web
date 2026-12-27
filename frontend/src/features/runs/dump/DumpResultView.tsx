@@ -107,6 +107,48 @@ function Constraints({ result }: { result: DumpResult }) {
   );
 }
 
+type IndexResult = NonNullable<DumpResult['index_results']>[number];
+const indexName = (i: IndexResult) => `${i.table}.${i.index}`;
+
+/** Índices del destino que no se pudieron reconstruir; los datos sí están cargados. */
+function LostIndexes({ result }: { result: DumpResult }) {
+  const { t } = useTranslation();
+  const lost = (result.index_results ?? []).filter((i) => i.action === 'failed');
+  if (lost.length === 0) return null;
+  const columns: Column<IndexResult>[] = [
+    {
+      key: 'name',
+      header: t('dump.result.index'),
+      rowHeader: true,
+      sortable: true,
+      searchable: true,
+      value: indexName,
+      cell: indexName,
+    },
+    {
+      key: 'error',
+      header: t('dump.result.error'),
+      searchable: true,
+      value: (i) => i.error,
+      cell: (i) => i.error,
+    },
+  ];
+  return (
+    <Alert color="red" title={t('dump.result.indexesFailedTitle')}>
+      <Text size="sm">{t('dump.result.indexesFailed')}</Text>
+      <DataTable
+        mode="client"
+        rows={lost}
+        rowKey={indexName}
+        columns={columns}
+        label={t('dump.result.indexesFailedTitle')}
+        searchLabel={t('dump.result.searchIndex')}
+        empty={t('table.noMatches')}
+      />
+    </Alert>
+  );
+}
+
 /** Resultado de un volcado (`dump_apply`): filas por tabla, rechazos y constraints (Fase 8). */
 export function DumpResultView({ run }: { run: RunDetail }) {
   const { t } = useTranslation();
@@ -163,6 +205,7 @@ export function DumpResultView({ run }: { run: RunDetail }) {
             </Alert>
           )}
           <Constraints result={result.data} />
+          <LostIndexes result={result.data} />
           {result.data.consistent_read && (
             <Alert color="blue" title={t('dump.result.consistentTitle')}>
               {t(`dump.result.consistent.${result.data.consistent_read}`)}
