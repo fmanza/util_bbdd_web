@@ -3,6 +3,74 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.19.0] - 2026-12-27
+
+### Added
+
+- **Volcado, índices durante la carga**: el resultado avisa de los índices del destino que no se pudieron reconstruir, con su error.
+  Antes solo salían en el log.
+
+### Changed
+
+- util_bbdd 10.8.0.
+- **Migración, vistas**: una vista con una función que no existe o no da lo mismo en el destino se copia sin reescribir, con un aviso.
+  Puede fallar al crearse: revisa esos avisos y pasa el modo seco antes de aplicar.
+- **Migración, planes guardados**: conservan las vistas como las tradujo la versión anterior. Vuelve a planificar.
+- **Migración, decimales por encima del máximo del destino**: se ajustan con un aviso, conservando primero las cifras enteras. Antes la
+  tabla fallaba al crearse.
+- **Migración, claves foráneas con el mismo nombre en dos tablas**: la segunda se renombra, con el aviso `FK_RENAMED`.
+- **Oracle, columnas `INVISIBLE`**: se leen, se migran (como visibles) y se vuelcan si el destino las tiene. Repite las vistas previas
+  guardadas de esas tablas.
+- **Volcado**: un error no previsto en una tabla la deja en error y el volcado sigue con las demás. Las claves foráneas a otro schema
+  pueden cambiar el orden de carga y obligar a repetir una vista previa guardada.
+- **Comparación**: columnas, índices, claves, vistas y rutinas que solo difieren en mayúsculas, si no se sabe cuál corresponde a cuál,
+  salen como elementos sin comparar.
+- **Documentación**: la primera comparación con una generación anterior puede marcar cambios que no lo son, una sola vez.
+
+### Fixed
+
+- **Migración, vistas que devolvían otros datos sin avisar.** **Si has migrado vistas con una versión anterior, compáralas con el
+  origen**, sobre todo si usan `AVG` de enteros, `GREATEST` o `LEAST` con `NULL`, textos `CHAR(n)`, `LIKE` con escapes o corchetes,
+  `CAST(… AS CHAR)` de MySQL, o textos de otros alfabetos hacia SQL Server.
+- **Migración desde MariaDB con un usuario que solo tiene `SELECT`**: conserva `ON DELETE` y `ON UPDATE`, que se perdían.
+- **Migración**: ya se crean las vistas con columnas que se llaman como una palabra reservada, y las tablas de MySQL con la fecha actual
+  por defecto en una columna `DATE`.
+- **Script SQL de la comparación**: usa los nombres del destino si solo cambian en mayúsculas, y elimina las vistas antes que las tablas
+  que usan.
+- **Grafos y documentación**: una clave foránea a otro schema ya no se dibuja hacia la tabla local del mismo nombre.
+
+## [3.18.11] - 2026-12-27
+
+### Changed
+
+- util_bbdd 10.7.0 (incluye los cambios de la 10.6.0).
+- **Migración, vistas**: una vista con algo que no tiene equivalente comprobado en el destino se copia sin reescribir, con un aviso que
+  dice el motivo. Antes se daba por reescrita aunque devolviera otros datos. La vista copiada puede fallar al crearse, y entonces se
+  aplica lo elegido en *Si falla una sentencia* (por defecto en la pantalla, deshacer todo lo creado): **revisa esos avisos y pasa el
+  modo seco antes de aplicar**.
+- **Migración, planes guardados**: vuelve a planificar los hechos con una versión anterior. Algunos ya no se aceptan, y los demás
+  conservan las vistas como se tradujeron entonces.
+- **Migración desde MySQL o MariaDB**: una clave foránea hacia un índice no único impide aplicar el plan, salvo hacia MariaDB.
+- **Comparación de esquemas**: pueden salir diferencias que antes no se veían, en claves foráneas a otro schema y en columnas `NUMBER`
+  de Oracle frente a otro motor. En SQL Server, el script usa `CREATE OR ALTER` para las vistas y rutinas modificadas y necesita
+  SQL Server 2016 SP1 o posterior.
+- **Volcado y carga con columnas que solo difieren en mayúsculas**: si no se sabe a cuál va cada una, la operación falla antes de
+  escribir nada.
+
+### Fixed
+
+- **Migración**: vistas que se creaban y devolvían otros datos sin avisar. **Si has migrado vistas con una versión anterior,
+  compáralas con el origen**, sobre todo si tienen aritmética de fechas, `ROWNUM`, `TOP … PERCENT`, `WITH TIES`, conversiones de tipo,
+  textos concatenados con números o fechas, o `NOT ILIKE` de PostgreSQL hacia SQL Server, que daba las filas contrarias.
+- **Migración**: las tablas con una clave foránea hacia una clave `UNIQUE` ya se crean, y también las de MySQL y MariaDB cuyo
+  `AUTO_INCREMENT` no es la primera columna de la clave primaria.
+- **Script SQL de la comparación**: podía cambiar los textos que contienen el nombre del schema (`'dbo.example.com'`). **Si has
+  aplicado un script a columnas con textos así, revisa sus valores por defecto y sus `CHECK`.** También corrige sentencias que
+  fallaban en SQL Server, Oracle y MySQL.
+- **Volcado y carga con columnas que solo difieren en mayúsculas**: cada valor va a su columna. Antes uno se podía perder.
+- **Volcado de columnas `DOMAIN` de PostgreSQL**: ya no cambia los intervalos ni pierde dígitos en JSON.
+- **Borrado por fichero con claves `UUID` binarias**: borra las filas pedidas. En MySQL y MariaDB no borraba ninguna, sin error.
+
 ## [3.18.10] - 2026-12-26
 
 ### Changed
