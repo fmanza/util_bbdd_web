@@ -227,7 +227,7 @@ def _check_required(engine: EngineDetail, params: dict[str, Any], password: str 
     try:
         build_params(engine.db_type, {**resolve_paths(engine, params, settings), **secrets})
     except InvalidParamsError as exc:
-        raise ConnectionParamsError(exc_msg(exc, "connections.invalid_params")) from None
+        raise ConnectionParamsError(exc_msg(exc, "connections.invalid_params"), field=exc.field) from None
 
 
 def _stored_password(connection: Connection, settings: Settings) -> str | None:

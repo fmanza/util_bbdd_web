@@ -32,7 +32,7 @@ ciclo**, **Con filas en destino**) filtran la lista, y con más de 50 tablas emp
 - tablas con columnas **obligatorias en el destino** que el origen no tiene (su carga fallará);
 - destino **con filas** sin vaciar (se añaden; pueden duplicarse claves);
 - **ciclos** de FK;
-- motor sin gestión de constraints (SQLite: se cargan con las constraints activas);
+- motor sin gestión de constraints (hasta la 4.0.0, SQLite);
 - desde la 3.10.0, con vaciado, **tablas hijas que no se vuelcan** (`TRUNCATE_OUTSIDE_CHILDREN`): en MariaDB/MySQL sus
   filas quedan huérfanas; en los demás motores el vaciado puede fallar;
 - desde la 3.3.0, **Tipos y datos**: los avisos del plan de util_bbdd que no cubren los anteriores (`TYPE_NARROWING`,
@@ -134,8 +134,10 @@ retención tampoco lo purga).
   escribe el alias del destino. Una constraint que no se puede reactivar (filas que no la cumplen) sigue pendiente:
   corrige los datos y vuelve a restaurar.
 
-En MySQL/MariaDB las constraints se desactivan solo en la sesión del volcado y vuelven solas al cerrarse; SQLite no
-las toca.
+En MySQL/MariaDB las constraints se desactivan solo en la sesión del volcado y vuelven solas al cerrarse; en
+SQLite, desde la 4.0.0 (util_bbdd 11.0.0), se apagan durante la carga y se encienden al terminar, y las filas huérfanas
+salen en el resultado. Si una tabla que no se vuelca apunta a otra que se vacía, inclúyela en el volcado: si no,
+la tabla queda en error, sin vaciarse.
 
 ## Errores frecuentes
 
