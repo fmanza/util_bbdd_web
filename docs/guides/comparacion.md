@@ -61,7 +61,7 @@ como eliminado y el script podía llevar su `DROP`: **revisa los scripts generad
 | Motor | Tablas y vistas | Rutinas |
 |---|---|---|
 | Oracle | Ser el dueño del schema o tener `SELECT ANY TABLE` | Ser el dueño del schema o tener `EXECUTE ANY PROCEDURE` |
-| MySQL y MariaDB | `SELECT` sobre toda la base; en MariaDB, también `REFERENCES` | `EXECUTE` sobre toda la base |
+| MySQL y MariaDB | `SELECT` sobre toda la base (hasta la 3.18.11, en MariaDB también `REFERENCES`) | `EXECUTE` sobre toda la base |
 | SQL Server | `SELECT` sobre el schema | `VIEW DEFINITION` sobre el schema |
 | PostgreSQL y SQLite | Ninguno especial | Ninguno especial |
 
@@ -88,6 +88,9 @@ destino como schema por defecto.
 
 Desde la 3.18.11 (util_bbdd 10.7.0), en SQL Server las vistas y rutinas modificadas usan `CREATE OR ALTER`: hace falta SQL Server
 2016 SP1 o posterior.
+
+Desde la 3.19.0 (util_bbdd 10.8.0), si un nombre cambia solo en mayúsculas entre los dos lados, el script usa el del destino.
+Dentro de las vistas y las rutinas no se cambia: revísalas si el destino distingue mayúsculas.
 
 Desde la 1.17.0, el script se ve en *Artefactos* con resaltado SQL y un botón **Copiar SQL** (por encima de 200 000
 caracteres, sin resaltar).
