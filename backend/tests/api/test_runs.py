@@ -13,6 +13,7 @@ import time
 import zipfile
 from collections.abc import Callable, Iterator
 from datetime import timedelta
+from multiprocessing.process import BaseProcess
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from app.core.config import Settings
 from app.db.models import TERMINAL_STATUSES, Artifact, Run, User, utcnow
 from app.db.session import get_engine
 from app.domain.runs.service import apply_retention
+from app.jobs import queue
 from app.jobs.worker import Worker
 from app.workspace.layout import run_dir
 from tests.api.test_projects import login_as, new_project
@@ -53,6 +55,28 @@ def wait_for(
             return run
         time.sleep(0.2)
     raise AssertionError(f"La ejecución {run_id} no llegó a {sorted(statuses)}")
+
+
+def start_cancelled(client: TestClient, worker: Worker, monkeypatch: pytest.MonkeyPatch, run_id: str) -> BaseProcess:
+    """Lanza ``run_id`` con la cancelación ya pedida y devuelve su proceso.
+
+    La petición llega con el run en curso y antes de arrancar el proceso: si se hiciera después, un trabajo corto
+    podría terminar antes de verla, según la carga del equipo.
+    """
+    claim_next = queue.claim_next
+
+    def claim_and_cancel(db: Session, worker_id: str) -> tuple[str, str] | None:
+        claimed = claim_next(db, worker_id)
+        if claimed is not None and claimed[0] == run_id:
+            response = client.post(f"/api/v1/runs/{run_id}/cancel")
+            assert response.status_code == 202, response.text
+            assert (response.json()["status"], response.json()["cancel_requested"]) == ("running", True)
+        return claimed
+
+    with monkeypatch.context() as patch:
+        patch.setattr(queue, "claim_next", claim_and_cancel)
+        worker.tick()
+    return worker.children[run_id].process
 
 
 @pytest.fixture
