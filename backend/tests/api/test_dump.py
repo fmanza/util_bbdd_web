@@ -134,7 +134,7 @@ def test_preview_shows_order_cycles_rows_and_warnings(
     assert tables["sueltas"]["target_table"] is None
     assert (tables["pedidos"]["source_rows"], tables["pedidos"]["target_rows"]) == (2, 1)
     assert tables["a"]["in_cycle"] is True and tables["clientes"]["in_cycle"] is False
-    assert body["truncate_target"] is False and body["constraints_managed"] is False
+    assert body["truncate_target"] is False and body["constraints_managed"] is True
 
 
 def test_preview_rejects_unknown_tables_and_accepts_any_case(
