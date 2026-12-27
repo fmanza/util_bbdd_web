@@ -3,6 +3,38 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.18.11] - 2026-12-27
+
+### Changed
+
+- util_bbdd 10.7.0 (incluye los cambios de la 10.6.0).
+- **Migración, vistas**: una vista con algo que no tiene equivalente comprobado en el destino se copia sin reescribir, con un aviso que
+  dice el motivo. Antes se daba por reescrita aunque devolviera otros datos. La vista copiada puede fallar al crearse, y entonces se
+  aplica lo elegido en *Si falla una sentencia* (por defecto en la pantalla, deshacer todo lo creado): **revisa esos avisos y pasa el
+  modo seco antes de aplicar**.
+- **Migración, planes guardados**: vuelve a planificar los hechos con una versión anterior. Algunos ya no se aceptan, y los demás
+  conservan las vistas como se tradujeron entonces.
+- **Migración desde MySQL o MariaDB**: una clave foránea hacia un índice no único impide aplicar el plan, salvo hacia MariaDB.
+- **Comparación de esquemas**: pueden salir diferencias que antes no se veían, en claves foráneas a otro schema y en columnas `NUMBER`
+  de Oracle frente a otro motor. En SQL Server, el script usa `CREATE OR ALTER` para las vistas y rutinas modificadas y necesita
+  SQL Server 2016 SP1 o posterior.
+- **Volcado y carga con columnas que solo difieren en mayúsculas**: si no se sabe a cuál va cada una, la operación falla antes de
+  escribir nada.
+
+### Fixed
+
+- **Migración**: vistas que se creaban y devolvían otros datos sin avisar. **Si has migrado vistas con una versión anterior,
+  compáralas con el origen**, sobre todo si tienen aritmética de fechas, `ROWNUM`, `TOP … PERCENT`, `WITH TIES`, conversiones de tipo,
+  textos concatenados con números o fechas, o `NOT ILIKE` de PostgreSQL hacia SQL Server, que daba las filas contrarias.
+- **Migración**: las tablas con una clave foránea hacia una clave `UNIQUE` ya se crean, y también las de MySQL y MariaDB cuyo
+  `AUTO_INCREMENT` no es la primera columna de la clave primaria.
+- **Script SQL de la comparación**: podía cambiar los textos que contienen el nombre del schema (`'dbo.example.com'`). **Si has
+  aplicado un script a columnas con textos así, revisa sus valores por defecto y sus `CHECK`.** También corrige sentencias que
+  fallaban en SQL Server, Oracle y MySQL.
+- **Volcado y carga con columnas que solo difieren en mayúsculas**: cada valor va a su columna. Antes uno se podía perder.
+- **Volcado de columnas `DOMAIN` de PostgreSQL**: ya no cambia los intervalos ni pierde dígitos en JSON.
+- **Borrado por fichero con claves `UUID` binarias**: borra las filas pedidas. En MySQL y MariaDB no borraba ninguna, sin error.
+
 ## [3.18.10] - 2026-12-26
 
 ### Changed
