@@ -279,6 +279,26 @@ def test_oracle_tls_ca_is_rejected_in_thick_mode(user_client: TestClient) -> Non
     assert "tls_ca" in response.json()["detail"]
 
 
+@pytest.mark.parametrize(
+    ("tls", "field", "text"),
+    [
+        ({"tls_ca": "ca.pem"}, "tls_mode", "«tls_ca» no protege la conexión"),
+        ({"tls_mode": "disable", "tls_ca": "ca.pem"}, "tls_mode", "«disable»"),
+        ({"tls_mode": "verify-ca", "tls_key": "k.pem"}, "tls_cert", "necesita también «tls_cert»"),
+    ],
+)
+def test_tls_files_that_do_not_protect_are_rejected(
+    user_client: TestClient, tls: dict[str, str], field: str, text: str
+) -> None:
+    """util_bbdd 11.0.0: antes se guardaban y la conexión seguía sin validar el certificado, solo con un aviso."""
+    response = user_client.post("/api/v1/connections", json={**PG, "params": {**PG["params"], **tls}})
+
+    assert response.status_code == 422, response.text
+    error = response.json()["errors"][0]
+    assert error["loc"] == ["body", "params", field]
+    assert text in error["msg"]
+
+
 def test_missing_required_param_points_to_util_bbdd_message(user_client: TestClient) -> None:
     response = user_client.post("/api/v1/connections", json={**PG, "params": {"host": "db", "database": "x"}})
 

@@ -68,6 +68,10 @@ ES: Final[dict[str, str]] = {
     "connections.not_a_param": "«{name}» no es un parámetro de {engine}.",
     "connections.password_in_params": "La contraseña se envía en el campo «password», no en «params».",
     "connections.param_blocked": "«{name}» no se admite por seguridad.",
+    "connections.tls_files_unused": (
+        "Con «tls_mode» = «{mode}», {files} no protege la conexión. Elige «verify-ca» o «verify-full», o quita el certificado."
+    ),
+    "connections.tls_key_without_cert": "«tls_key» necesita también «tls_cert».",
     "connections.sqlite_memory": "Las BD en memoria no tienen sentido en el servidor.",
     "connections.allowlist_pattern": (
         "Usa una red CIDR (10.0.0.0/8), una IP, un nombre de host (db.empresa.local) o un comodín (*.empresa.local)."
@@ -145,6 +149,11 @@ EN: Final[dict[str, str]] = {
     "connections.not_a_param": "“{name}” is not a parameter of {engine}.",
     "connections.password_in_params": "The password is sent in the “password” field, not in “params”.",
     "connections.param_blocked": "“{name}” is not allowed for security reasons.",
+    "connections.tls_files_unused": (
+        "With «tls_mode» = «{mode}», {files} does not protect the connection. Choose «verify-ca» or «verify-full», or "
+        "remove the certificate."
+    ),
+    "connections.tls_key_without_cert": "«tls_key» also needs «tls_cert».",
     "connections.sqlite_memory": "In-memory databases make no sense on the server.",
     "connections.allowlist_pattern": (
         "Use a CIDR network (10.0.0.0/8), an IP, a host name (db.company.local) or a wildcard (*.company.local)."

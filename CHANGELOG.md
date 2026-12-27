@@ -3,6 +3,23 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [4.0.0] - 2026-12-27
+
+Sin cambios en la API. Es MAJOR porque una conexión con certificados TLS mal combinados deja de conectar, y una carga en SQLite puede
+borrar también filas hijas.
+
+### Changed
+
+- util_bbdd 11.0.0.
+- **Conexiones con certificados TLS**: un `tls_ca`, `tls_cert` o `tls_key` que el `tls_mode` elegido no usa es un error al guardar y al
+  conectar, y el formulario señala el campo. **Una conexión guardada así deja de conectar hasta que la corrijas.** Antes conectaba sin
+  validar el servidor.
+- **Carga masiva en SQLite**: comprueba las claves foráneas. Rechaza las filas sin padre, y **borrar una fila con `ON DELETE CASCADE`
+  borra también sus filas hijas**.
+- **Volcado a SQLite**: apaga las claves durante la carga, las enciende al terminar y muestra las filas huérfanas en el resultado. Una
+  tabla que se vacía y a la que apunta otra que no se vuelca queda en error, sin vaciarse.
+- **Volcado, vistas previas guardadas**: hay que repetirlas. La comprobación cubre ahora también las columnas que se copian.
+
 ## [3.19.0] - 2026-12-27
 
 ### Added

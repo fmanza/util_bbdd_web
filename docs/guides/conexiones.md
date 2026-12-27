@@ -80,6 +80,11 @@ Notas por motor:
     | SQL Server | `disable`, `prefer`, `require`, `verify-full` (`prefer`) | Ninguno: solo `tls_mode` |
     | Oracle | `disable`, `verify-ca`, `verify-full` (`disable`) | Solo `tls_ca`, y solo en modo thin |
 
+    Desde la 4.0.0 (util_bbdd 11.0.0), un certificado que el `tls_mode` elegido no usa es un **error** al guardar y al
+    conectar: `tls_ca` pide `verify-ca` o `verify-full` (en PostgreSQL vale también `require`), y `tls_key` necesita
+    `tls_cert`. Antes la conexión seguía sin validar el servidor, con solo un aviso en el log. Una conexión guardada así
+    no conecta hasta que la corrijas.
+
 - **MySQL y MariaDB** (desde la 3.2.0): `query_timeout` y `lock_timeout`, en segundos (0, sin límite), en el grupo
   *Tiempos de espera*. En MariaDB `query_timeout` corta **cualquier** sentencia, también las escrituras, igual que en
   PostgreSQL: en una conexión que sea destino de un volcado o una carga, déjalo en 0 o pon un valor holgado. En MySQL

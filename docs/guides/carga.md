@@ -105,6 +105,13 @@ previa desactiva índices, también hay que aceptar el DDL sobre la tabla destin
 
 <a id="indices-durante-la-carga"></a>
 
+### Claves foráneas en SQLite
+
+Desde la 4.0.0 (util_bbdd 11.0.0), la carga comprueba las claves foráneas de SQLite, como en los demás motores:
+
+- insertar una fila cuyo padre no existe la rechaza: carga antes las tablas referenciadas;
+- **borrar una fila con `ON DELETE CASCADE` borra también sus filas hijas**. Antes quedaban huérfanas.
+
 ### Índices durante la carga
 
 Con «Desactivar los índices secundarios», util_bbdd (`bulk_insert_from_chunks(disable_indexes="secondary")`) trata

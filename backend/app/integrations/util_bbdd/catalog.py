@@ -384,7 +384,20 @@ def list_engines(lang: Lang = "es") -> list[EngineDetail]:
 
 class InvalidParamsError(LocalizedError, ValueError):
     """``build_conn_params`` rechaza los parámetros (faltan requeridos o combinación no válida); ``msg`` lleva el
-    texto de util_bbdd como parámetro (``reason``)."""
+    texto de util_bbdd como parámetro (``reason``). ``field``: el parámetro que hay que corregir, si se sabe."""
+
+    def __init__(self, msg: Msg, *, field: str | None = None) -> None:
+        super().__init__(msg)
+        self.field = field
+
+
+def _tls_files_error(params: dict[str, Any]) -> InvalidParamsError:
+    """``CONNECTION_TLS_FILES_UNUSED`` (util_bbdd 11.0.0) en el idioma del usuario y con el campo que lo arregla."""
+    files, mode = list(params.get("files", ())), str(params.get("mode", ""))
+    if files == ["tls_key"] and mode != "disable":
+        return InvalidParamsError(Msg("connections.tls_key_without_cert"), field="tls_cert")
+    names = ", ".join(f"«{name}»" for name in files)
+    return InvalidParamsError(Msg("connections.tls_files_unused", files=names, mode=mode), field="tls_mode")
 
 
 def build_params(db_type: str, params: dict[str, Any]) -> dict[str, Any]:
@@ -401,6 +414,8 @@ def build_params(db_type: str, params: dict[str, Any]) -> dict[str, Any]:
     try:
         return dict(build_conn_params(db_type, **params))
     except ValueError as exc:
+        if getattr(exc, "code", None) == "CONNECTION_TLS_FILES_UNUSED":
+            raise _tls_files_error(dict(getattr(exc, "params", None) or {})) from None
         raise InvalidParamsError(Msg("integrations.invalid_conn_params", reason=str(exc))) from None
 
 

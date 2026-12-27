@@ -241,10 +241,10 @@ def test_catalog_lists_all_util_bbdd_engines() -> None:
     assert engines["hsqldb"].capabilities.async_supported is False
     assert engines["sqlserver"].driver_package == "pymssql"  # default_driver también en SQL Server (G14)
     assert "cx_Oracle" not in {d.name for d in engines["oracle"].drivers}  # G8
-    # G5: sin SQLAlchemy, HSQLDB no compara, ni vuelca ni carga; SQLite vuelca sin gestionar constraints.
+    # G5: sin SQLAlchemy, HSQLDB no compara, ni vuelca ni carga; SQLite gestiona sus claves foráneas en el volcado (11.0.0).
     hsqldb, sqlite = engines["hsqldb"].capabilities, engines["sqlite"].capabilities
     assert (hsqldb.documentation, hsqldb.compare, hsqldb.dump, hsqldb.bulk) == (True, False, False, False)
-    assert (sqlite.dump, sqlite.dump_constraints, sqlite.migrate_source) == (True, False, False)
+    assert (sqlite.dump, sqlite.dump_constraints, sqlite.migrate_source) == (True, True, False)
     assert next(d for d in engines["sqlite"].drivers if d.name == "sqlite3").installed
 
 
