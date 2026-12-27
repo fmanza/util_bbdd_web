@@ -3,6 +3,42 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [3.19.0] - 2026-12-27
+
+### Added
+
+- **Volcado, índices durante la carga**: el resultado avisa de los índices del destino que no se pudieron reconstruir, con su error.
+  Antes solo salían en el log.
+
+### Changed
+
+- util_bbdd 10.8.0.
+- **Migración, vistas**: una vista con una función que no existe o no da lo mismo en el destino se copia sin reescribir, con un aviso.
+  Puede fallar al crearse: revisa esos avisos y pasa el modo seco antes de aplicar.
+- **Migración, planes guardados**: conservan las vistas como las tradujo la versión anterior. Vuelve a planificar.
+- **Migración, decimales por encima del máximo del destino**: se ajustan con un aviso, conservando primero las cifras enteras. Antes la
+  tabla fallaba al crearse.
+- **Migración, claves foráneas con el mismo nombre en dos tablas**: la segunda se renombra, con el aviso `FK_RENAMED`.
+- **Oracle, columnas `INVISIBLE`**: se leen, se migran (como visibles) y se vuelcan si el destino las tiene. Repite las vistas previas
+  guardadas de esas tablas.
+- **Volcado**: un error no previsto en una tabla la deja en error y el volcado sigue con las demás. Las claves foráneas a otro schema
+  pueden cambiar el orden de carga y obligar a repetir una vista previa guardada.
+- **Comparación**: columnas, índices, claves, vistas y rutinas que solo difieren en mayúsculas, si no se sabe cuál corresponde a cuál,
+  salen como elementos sin comparar.
+- **Documentación**: la primera comparación con una generación anterior puede marcar cambios que no lo son, una sola vez.
+
+### Fixed
+
+- **Migración, vistas que devolvían otros datos sin avisar.** **Si has migrado vistas con una versión anterior, compáralas con el
+  origen**, sobre todo si usan `AVG` de enteros, `GREATEST` o `LEAST` con `NULL`, textos `CHAR(n)`, `LIKE` con escapes o corchetes,
+  `CAST(… AS CHAR)` de MySQL, o textos de otros alfabetos hacia SQL Server.
+- **Migración desde MariaDB con un usuario que solo tiene `SELECT`**: conserva `ON DELETE` y `ON UPDATE`, que se perdían.
+- **Migración**: ya se crean las vistas con columnas que se llaman como una palabra reservada, y las tablas de MySQL con la fecha actual
+  por defecto en una columna `DATE`.
+- **Script SQL de la comparación**: usa los nombres del destino si solo cambian en mayúsculas, y elimina las vistas antes que las tablas
+  que usan.
+- **Grafos y documentación**: una clave foránea a otro schema ya no se dibuja hacia la tabla local del mismo nombre.
+
 ## [3.18.11] - 2026-12-27
 
 ### Changed
