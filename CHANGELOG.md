@@ -3,6 +3,16 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [4.0.2] - 2026-12-27
+
+### Security
+
+- util_bbdd 11.0.2, en las comparaciones de esquemas:
+    - **Script SQL de PostgreSQL**: el nombre de una función o un procedimiento con un paréntesis salía en parte sin citar en su `DROP`, y podía
+      añadir sentencias al script. Ahora se cita entero. **Revisa los scripts generados con versiones anteriores antes de ejecutarlos.**
+    - **Informe Markdown**: un comentario de la base de datos con llaves podía acabar como atributo HTML al publicarlo en un sitio web. Ahora
+      las llaves se escapan.
+
 ## [4.0.1] - 2026-12-27
 
 ### Changed
