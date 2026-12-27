@@ -21,7 +21,7 @@ from app.db.models import User
 from app.jobs.worker import Worker
 from app.workspace.layout import run_dir
 from tests.api.test_projects import new_project
-from tests.api.test_runs import wait_for, worker  # noqa: F401  (fixture)
+from tests.api.test_runs import start_cancelled, wait_for, worker  # noqa: F401  (fixture)
 
 needs_dot = pytest.mark.skipif(shutil.which("dot") is None, reason="Graphviz (dot) no está instalado")
 
@@ -352,16 +352,13 @@ def test_cancelled_documentation_stops_by_itself(
     worker: Worker,  # noqa: F811
     db: Session,
     settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """GAPS G1 (util_bbdd 4.1.0): la documentación para entre tablas y el run termina ``cancelled`` sin matarlo."""
     run_id = launch(user_client, project["id"], "documentation", connection="tienda", graphs=False)
-    worker.tick()  # lanza el subproceso
-    assert user_client.post(f"/api/v1/runs/{run_id}/cancel").json()["cancel_requested"] is True
-    process = worker.children[run_id].process
+    process = start_cancelled(user_client, worker, monkeypatch, run_id)
 
-    from tests.api.test_runs import wait_for as wait
-
-    run = wait(worker, db, run_id, timeout=120)
+    run = wait_for(worker, db, run_id, timeout=120)
 
     assert (run.status, run.error_code) == ("cancelled", "cancelled")
     process.join(30)
