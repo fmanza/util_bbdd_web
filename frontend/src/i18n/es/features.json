@@ -1518,7 +1518,7 @@
       "intro": "«Sin diferencias» no incluye lo que aparece aquí.",
       "codes": {
         "TYPE_NOT_COMPARABLE": "{{object}}: tipo sin equivalencia conocida entre los dos motores ({{detail}}).",
-        "NAME_CASE_COLLISION": "Tablas cuyos nombres solo difieren en mayúsculas; no se sabe cuál corresponde a cuál: {{object}}.",
+        "NAME_CASE_COLLISION": "Nombres que solo difieren en mayúsculas; no se sabe cuál corresponde a cuál: {{object}}.",
         "EXPRESSIONS_OTHER_ENGINE": "{{object}}: de los CHECK, las columnas calculadas y los índices con expresiones solo se comprueba que existan, porque los motores son distintos.",
         "EXPRESSIONS_OTHER_VERSION": "{{object}}: revisa las expresiones; pueden ser iguales, porque cada versión del motor las escribe a su manera ({{detail}}).",
         "DETAILS_UNAVAILABLE": "No se han podido leer del catálogo de los dos lados: {{detail}}. Se ha comparado lo que da la lectura básica.",
@@ -1972,6 +1972,10 @@
         "error": "Error"
       },
       "constraints": "Constraints que no se reactivaron",
+      "index": "Índice",
+      "indexesFailedTitle": "Hay índices sin reconstruir",
+      "indexesFailed": "Los datos están cargados, pero estos índices del destino faltan o no se pueden usar: las consultas que los usan irán lentas o fallarán. Vuelve a crearlos en el destino.",
+      "searchIndex": "Buscar índice",
       "constraintStatus": {
         "enabled": "Activa",
         "failed": "Fallida",

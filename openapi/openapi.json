@@ -2356,6 +2356,50 @@
         "title": "DumpConstraintOut",
         "type": "object"
       },
+      "DumpIndexResultOut": {
+        "description": "Un índice del destino desactivado y restaurado en el volcado (``IndexActionResult`` de util_bbdd).",
+        "properties": {
+          "action": {
+            "description": "rebuilt (SQL Server, Oracle), recreated (PostgreSQL, MariaDB, MySQL), failed (ver error: el índice quedó por reconstruir), unsupported o skipped (no se desactivó; ver error)",
+            "enum": [
+              "rebuilt",
+              "recreated",
+              "failed",
+              "unsupported",
+              "skipped"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Primera línea del error del motor, sin valores",
+            "title": "Error"
+          },
+          "index": {
+            "title": "Index",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "index",
+          "action"
+        ],
+        "title": "DumpIndexResultOut",
+        "type": "object"
+      },
       "DumpJournalConstraintOut": {
         "properties": {
           "constraint": {
@@ -2797,6 +2841,15 @@
               "type": "array"
             },
             "title": "Cycles",
+            "type": "array"
+          },
+          "index_results": {
+            "default": [],
+            "description": "Índices desactivados durante el volcado (manage_indexes); vacío si no se pidió o en resultados anteriores a la 3.19.0",
+            "items": {
+              "$ref": "#/components/schemas/DumpIndexResultOut"
+            },
+            "title": "Index Results",
             "type": "array"
           },
           "load_order": {

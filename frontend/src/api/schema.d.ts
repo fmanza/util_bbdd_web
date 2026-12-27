@@ -3293,6 +3293,27 @@ export interface components {
             /** Table */
             table: string;
         };
+        /**
+         * DumpIndexResultOut
+         * @description Un índice del destino desactivado y restaurado en el volcado (``IndexActionResult`` de util_bbdd).
+         */
+        DumpIndexResultOut: {
+            /**
+             * Action
+             * @description rebuilt (SQL Server, Oracle), recreated (PostgreSQL, MariaDB, MySQL), failed (ver error: el índice quedó por reconstruir), unsupported o skipped (no se desactivó; ver error)
+             * @enum {string}
+             */
+            action: "rebuilt" | "recreated" | "failed" | "unsupported" | "skipped";
+            /**
+             * Error
+             * @description Primera línea del error del motor, sin valores
+             */
+            error?: string | null;
+            /** Index */
+            index: string;
+            /** Table */
+            table: string;
+        };
         /** DumpJournalConstraintOut */
         DumpJournalConstraintOut: {
             /** Constraint */
@@ -3502,6 +3523,12 @@ export interface components {
             constraints: components["schemas"]["DumpConstraintOut"][];
             /** Cycles */
             cycles: string[][];
+            /**
+             * Index Results
+             * @description Índices desactivados durante el volcado (manage_indexes); vacío si no se pidió o en resultados anteriores a la 3.19.0
+             * @default []
+             */
+            index_results: components["schemas"]["DumpIndexResultOut"][];
             /** Load Order */
             load_order: string[];
             /**

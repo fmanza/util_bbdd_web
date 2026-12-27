@@ -117,6 +117,9 @@ descarga con **Informe del volcado (Excel)**, el botón principal de *Resultado 
 `result.json` y el rastro de auditoría `volcado.jsonl` (JSON Lines, un registro por línea), ambos con vista previa
 resaltada, y `rechazos.csv` (si se apartaron filas: contiene datos de negocio).
 
+Desde la 3.19.0, si el volcado desactivó índices y alguno no se pudo reconstruir, el resultado muestra **Hay índices sin
+reconstruir** con el error de cada uno. Los datos están cargados y el volcado no falla: vuelve a crear esos índices en el destino.
+
 ### Constraints sin restaurar
 
 Con destino SQL Server, PostgreSQL u Oracle, util_bbdd anota qué desactiva antes de cargar. Si el proceso del volcado

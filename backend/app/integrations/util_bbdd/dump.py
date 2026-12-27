@@ -411,6 +411,7 @@ def cancelled_result(preview: dict[str, Any], completed: list[str]) -> dict[str,
         "tables": [],
         "constraints": [],
         "pk_sync": [],
+        "index_results": [],
         "cancelled": True,
         "completed_tables": list(completed),
     }
@@ -616,5 +617,15 @@ def result_to_dict(result: Any, report_ok: bool) -> dict[str, Any]:
                 "error": clean_message(str(getattr(p, "error_msg", "") or "")),
             }
             for p in (result.pk_sync_results or [])
+        ],
+        # Con ``manage_indexes``: un ``failed`` es un índice que el destino tenía y que ya no está o no se puede usar.
+        "index_results": [
+            {
+                "table": i.table_name,
+                "index": i.index_name,
+                "action": i.action,
+                "error": clean_message(i.error_msg) if i.error_msg else None,
+            }
+            for i in (getattr(result, "index_results", None) or [])
         ],
     }

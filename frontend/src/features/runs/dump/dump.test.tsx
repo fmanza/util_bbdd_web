@@ -342,6 +342,7 @@ describe('resultado del volcado', () => {
     ],
     constraints: [{ table: 'pedidos', constraint: 'fk_cli', status: 'failed', error: 'orphan rows' }],
     pk_sync: [],
+    index_results: [],
     cancelled: false,
     completed_tables: [],
   }; // prettier-ignore
@@ -400,6 +401,36 @@ describe('resultado del volcado', () => {
     const alert = (await screen.findByText('Lectura consistente aplicada')).closest('[role="alert"]');
     expect(alert).toHaveTextContent('tal como estaban en un mismo momento');
     expect(screen.getAllByText('No: lectura consistente')).toHaveLength(2);
+  });
+
+  it('avisa de los índices que no se pudieron reconstruir', async () => {
+    stubEventSource();
+    stubApi({
+      ...session(ALLOWED),
+      [`GET /api/v1/runs/${DUMP_ID}`]: {
+        body: {
+          ...FINISHED, id: DUMP_ID, operation: 'dump_apply', my_role: 'owner',
+          params: { preview_run: PREVIEW_ID, confirm: 'destino' },
+        },
+      },
+      [`GET /api/v1/runs/${DUMP_ID}/dump-result`]: {
+        body: {
+          ...RESULT, constraints: [],
+          index_results: [
+            { table: 'pedidos', index: 'ix_alta', action: 'recreated', error: null },
+            { table: 'pedidos', index: 'ix_cliente', action: 'failed', error: 'permission denied' },
+          ],
+        },
+      },
+    }); // prettier-ignore
+
+    renderRoute(`/runs/${DUMP_ID}`);
+
+    const title = await screen.findByText('Hay índices sin reconstruir', { selector: 'span' });
+    const alert = title.closest('[role="alert"]');
+    expect(alert).toHaveTextContent('pedidos.ix_cliente');
+    expect(alert).toHaveTextContent('permission denied');
+    expect(alert).not.toHaveTextContent('ix_alta');
   });
 
   it('muestra filas, rechazos y constraints sin reactivar, sin relanzar ni cancelar', async () => {
