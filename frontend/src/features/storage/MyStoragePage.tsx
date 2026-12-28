@@ -1,8 +1,9 @@
-import { Alert, Card, Group, List, Loader, Progress, Stack, Text } from '@mantine/core';
+import { Alert, Card, Group, List, Progress, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { formatBytes } from '../../components/format';
 import { useMyStorage } from './useStorage';
 
@@ -19,7 +20,7 @@ export function MyStoragePage() {
   return (
     <Stack maw={640}>
       <PageTitle>{t('storage.mine.title')}</PageTitle>
-      {storage.isPending && <Loader aria-label={t('common.loading')} />}
+      {storage.isPending && <Loading />}
       {storage.isError && <ErrorAlert error={storage.error} />}
       {data && (
         <Card withBorder>

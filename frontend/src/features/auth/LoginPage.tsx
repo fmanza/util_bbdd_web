@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { focusFirstInvalid } from '../../components/focus';
 import { usePageTitle } from '../../components/usePageTitle';
 import { safeNext, useLogin, useMe } from './useAuth';
 
@@ -28,13 +29,21 @@ export function LoginPage() {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = event.currentTarget;
     setSubmitted(true);
     if (!username.trim() || !password) {
+      focusFirstInvalid(form);
       return;
     }
     login.mutate(
       { username: username.trim(), password },
-      { onSuccess: () => void navigate(next, { replace: true }), onError: () => setPassword('') },
+      {
+        onSuccess: () => void navigate(next, { replace: true }),
+        onError: () => {
+          setPassword('');
+          focusFirstInvalid(form);
+        },
+      },
     );
   };
 
@@ -66,6 +75,7 @@ export function LoginPage() {
               value={password}
               onChange={(event) => setPassword(event.currentTarget.value)}
               error={passwordError}
+              aria-invalid={Boolean(passwordError)}
             />
             <Button type="submit" loading={login.isPending}>
               {t('auth.login')}

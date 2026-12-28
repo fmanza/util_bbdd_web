@@ -1,9 +1,10 @@
-import { Button, Code, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Button, Code, Group, Stack, Text, Title } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useResolvedColorScheme } from '../../app/colorScheme';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { formatBytes } from '../../components/format';
 import { frameBaseStyle } from './documentation/frameTheme';
 import { highlightStyle } from './documentation/markdownFrame';
@@ -46,7 +47,7 @@ export function MarkdownPreview({ title, source }: { title: string; source: stri
     };
   }, [source, scheme]);
 
-  if (rendered === null) return <Loader size="sm" />;
+  if (rendered === null) return <Loading size="sm" />;
   return (
     <iframe
       title={title}
@@ -89,7 +90,7 @@ function Preview({ runId, artifact }: { runId: string; artifact: Artifact }) {
       />
     );
   }
-  if (text.isPending) return <Loader size="sm" aria-label={t('common.loading')} />;
+  if (text.isPending) return <Loading size="sm" />;
   if (text.isError) return <ErrorAlert error={text.error} />;
   if (artifact.kind === 'markdown') {
     return (

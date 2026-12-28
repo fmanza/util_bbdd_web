@@ -171,6 +171,10 @@ describe('pestaña Carga', () => {
     xhr.respond(201, UPLOAD);
     expect(await screen.findByRole('combobox', { name: 'Fichero' })).toHaveValue(UPLOAD.id);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    // El final de la subida se anuncia: la barra de progreso solo desaparece.
+    expect(screen.getAllByRole('status').some((region) => region.textContent?.includes('clientes.csv'))).toBe(
+      true,
+    );
   });
 
   it('un fichero recién subido no hereda el separador ni la codificación del anterior', async () => {

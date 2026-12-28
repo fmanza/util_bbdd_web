@@ -1,9 +1,10 @@
-import { Alert, Badge, Loader, NativeSelect, Stack, Text, Title } from '@mantine/core';
+import { Alert, Badge, NativeSelect, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
 import { formatDateTime } from '../../../components/format';
 import type { Column } from '../../../components/tableState';
 import { NO_CLIP_BADGE } from '../results/badges';
@@ -133,7 +134,7 @@ export function DiffEvolutionPanel({ runId, projectId }: { runId: string; projec
           ]}
         />
       )}
-      {evolution.isPending && baseline !== null && <Loader size="sm" aria-label={t('common.loading')} />}
+      {evolution.isPending && baseline !== null && <Loading size="sm" />}
       {evolution.isError && <ErrorAlert error={evolution.error} />}
       {evolution.data && (
         <Stack>

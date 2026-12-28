@@ -15,7 +15,10 @@
     "yes": "Yes",
     "no": "No",
     "delete": "Delete",
-    "reference": "Reference: {{id}}"
+    "reference": "Reference: {{id}}",
+    "close": "Close",
+    "closeNotice": "Close the notice",
+    "clearFile": "Remove the chosen file"
   },
   "roles": {
     "admin": "Administrator",

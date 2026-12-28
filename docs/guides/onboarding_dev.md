@@ -99,6 +99,8 @@ UBW_PORT=8082` en el `docker compose up` y en el script, y `UBW_E2E_URL=http://1
   `backend/`, `uv run python -m tests.integration.e2e_migrate_fixture setup`. En Windows Hyper-V suele reservar 55432:
   publica otros puertos y pásalos en `UTIL_BBDD_BENCH_POSTGRES_PORT`/`UTIL_BBDD_BENCH_MYSQL_PORT` (al fixture y a
   Playwright); `netsh interface ipv4 show excludedportrange protocol=tcp` lista los reservados.
+- `e2e/a11y.spec.ts` pasa axe (WCAG 2.2 A y AA) por las pantallas principales en claro y en oscuro, y comprueba el foco con
+  teclado. No desactives reglas para que pase: las tres excepciones están justificadas en el propio fichero.
 - Todos los specs importan `test` de `e2e/fixtures.ts`, que falla ante una violación de la CSP de la SPA.
 - La suite hace muchos inicios de sesión desde la misma IP: arranca el compose con límites altos,
   `UBW_RATE_LIMIT_ANONYMOUS_PER_MINUTE=2000 UBW_RATE_LIMIT_LOGIN_PER_MINUTE=300 UBW_RATE_LIMIT_LOGIN_FAILURES=100

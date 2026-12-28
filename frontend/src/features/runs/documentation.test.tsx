@@ -191,11 +191,11 @@ describe('resultados de la documentación', () => {
     const open = screen.getByRole('link', { name: 'Abrir en pestaña nueva' });
     expect(open).toHaveAttribute('href', SITE_URL);
     expect(open).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(screen.getByRole('link', { name: 'Descargar documentacion.docx' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Descargar documentacion\.docx \(/ })).toHaveAttribute(
       'href',
       `/api/v1/runs/${RUN_ID}/artifacts/21`,
     );
-    expect(screen.getByRole('link', { name: 'Descargar documentacion.xlsx' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Descargar documentacion\.xlsx \(/ })).toBeInTheDocument();
 
     // Los ficheros del sitio, Word y Excel no se listan; el Markdown se renderiza en un iframe sin permisos.
     expect(screen.getByText('2 ficheros del sitio HTML: ábrelo en su sección.')).toBeInTheDocument();
@@ -251,11 +251,11 @@ describe('resultados de la documentación', () => {
     expect(within(html).getByTitle('Sitio HTML de la documentación')).toHaveAttribute('src', SITE_URL);
     // Markdown: auxiliares para descargar (sin mermaid.min.js) y portada en el iframe sin permisos.
     expect(within(markdown).getByText('2 páginas')).toBeInTheDocument();
-    expect(within(markdown).getByRole('link', { name: 'Descargar catalog.json' })).toHaveAttribute(
+    expect(within(markdown).getByRole('link', { name: /^Descargar catalog\.json \(/ })).toHaveAttribute(
       'href',
       `/api/v1/runs/${RUN_ID}/artifacts/73`,
     );
-    expect(within(markdown).getByRole('link', { name: 'Descargar zensical.toml' })).toBeInTheDocument();
+    expect(within(markdown).getByRole('link', { name: /^Descargar zensical\.toml \(/ })).toBeInTheDocument();
     // README.md (util_bbdd 5.5.0): aviso con su descarga; no es una página del visor (sigue en 2 páginas)
     expect(within(markdown).getByText('Cómo ver la documentación fuera de la web')).toBeInTheDocument();
     expect(within(markdown).getByRole('link', { name: 'Descargar README.md' })).toHaveAttribute(
@@ -263,7 +263,7 @@ describe('resultados de la documentación', () => {
       `/api/v1/runs/${RUN_ID}/artifacts/77`,
     );
     expect(
-      within(markdown).queryByRole('link', { name: 'Descargar mermaid.min.js' }),
+      within(markdown).queryByRole('link', { name: /Descargar mermaid\.min\.js/ }),
     ).not.toBeInTheDocument();
     const index = await within(markdown).findByTitle('Página Markdown index.md');
     expect(index.getAttribute('srcdoc')).toContain('<h1>Portada</h1>');

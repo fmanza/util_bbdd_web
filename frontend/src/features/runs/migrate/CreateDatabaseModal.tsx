@@ -1,19 +1,10 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Loader,
-  Modal,
-  NativeSelect,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core';
+import { Alert, Button, Group, NativeSelect, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
+import { Modal } from '../../../components/Modal';
 import { collationsOf, defaultCollation, type PlanText, proposedText, sameText } from './databaseText';
 import {
   type CreatedDatabase,
@@ -44,7 +35,7 @@ export function CreateDatabaseModal(props: CreateDatabaseModalProps) {
   return (
     <Modal opened={opened} onClose={onClose} title={t('migrate.database.createTitle', { alias })}>
       {options.isPending ? (
-        <Loader size="sm" aria-label={t('common.loading')} />
+        <Loading size="sm" />
       ) : options.isError ? (
         <ErrorAlert error={options.error} />
       ) : (

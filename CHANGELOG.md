@@ -23,6 +23,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Changed
 
+- **Aspecto**: azules, verdes, rojos y textos atenuados más oscuros en claro, y bordes y foco más visibles en los dos temas, para llegar al
+  contraste de WCAG 2.2 AA.
 - util_bbdd 11.2.0 (incluye la 11.1.0). Lo que más se nota:
     - **Volcado de MySQL o MariaDB**: un `TIME` hacia una columna de texto se guarda como `01:30:00`. **Lo cargado antes sigue como
       `P0DT1H30M0S`.**
@@ -33,6 +35,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Fixed
 
+- **Accesibilidad**:
+    - **Teclado**: el foco vuelve a su sitio al cerrar un diálogo, al borrar una fila y tras un error de inicio de sesión. La sección
+      «Administración» del menú se despliega con teclado y los contadores que filtran muestran el foco.
+    - **Lectores de pantalla**: tienen nombre los botones de cerrar y de quitar un fichero, y se anuncian las cargas, las búsquedas sin
+      resultados, «Copiado» y el fin de una subida.
 - **Conexiones**: probar una con un nombre de host no válido daba un error interno. Ahora responde que no se pudo conectar.
 - **Conexiones SQLite de solo lectura**: si el fichero no existe, la conexión falla. Antes se creaba vacío y la prueba salía bien.
 - **Conexiones Oracle**: un DSN con dos `HOST` en la misma dirección se rechaza al guardar.

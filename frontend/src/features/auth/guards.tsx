@@ -1,23 +1,22 @@
-import { Center, Loader } from '@mantine/core';
-import { useTranslation } from 'react-i18next';
+import { Center } from '@mantine/core';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
 import { adminPermission } from '../../app/navigation';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { NoPermission } from '../../components/NoPermission';
 import { can, useMe } from './useAuth';
 
 /** Rutas con sesión: sin ella redirige a `/login?next=<ruta actual>`. */
 export function RequireAuth() {
-  const { t } = useTranslation();
   const location = useLocation();
   const { data: me, isPending, error } = useMe();
 
   if (isPending) {
     return (
       <Center h="100vh">
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       </Center>
     );
   }

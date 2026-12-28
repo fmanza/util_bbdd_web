@@ -6,8 +6,6 @@ import {
   Checkbox,
   Group,
   List,
-  Loader,
-  Modal,
   NativeSelect,
   Stack,
   Table,
@@ -22,6 +20,8 @@ import { Link, useNavigate } from 'react-router';
 
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
+import { Modal } from '../../../components/Modal';
 import { ScrollTable } from '../../../components/ScrollTable';
 import { formatDateTime } from '../../../components/format';
 import { type Column, SHORT_LIST } from '../../../components/tableState';
@@ -397,7 +397,7 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
       help={operationTopic('dump_preview')}
       actions={<ExcelBook run={run} content="preview" primary />}
     >
-      {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {preview.isPending && <Loading size="sm" />}
       {preview.isError && <ErrorAlert error={preview.error} />}
       {data && (
         <>

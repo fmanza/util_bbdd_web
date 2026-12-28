@@ -6,8 +6,6 @@ import {
   Code,
   Grid,
   Group,
-  Loader,
-  Modal,
   NativeSelect,
   Stack,
   Text,
@@ -19,7 +17,10 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
 import { useResolvedColorScheme } from '../../../app/colorScheme';
+import { guardFocus } from '../../../components/focus';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
+import { Modal } from '../../../components/Modal';
 import { NameList } from '../../../components/NameList';
 import { stripFrontMatter } from '../markdown';
 import { renderMermaidBlocks } from '../mermaid';
@@ -112,7 +113,7 @@ function MarkdownFrame({ runId, page, hash, lang, onLink }: FrameProps) {
   );
 
   if (text.isError) return <ErrorAlert error={text.error} />;
-  if (srcDoc === null) return <Loader size="sm" aria-label={t('common.loading')} />;
+  if (srcDoc === null) return <Loading size="sm" />;
   return (
     <iframe
       ref={frame}
@@ -325,7 +326,10 @@ export function MarkdownViewer({
               <Alert
                 color="yellow"
                 withCloseButton
-                onClose={() => setNotice(null)}
+                onClose={() => {
+                  guardFocus();
+                  setNotice(null);
+                }}
                 title={t('runs.markdownViewer.missing')}
               >
                 <Code>{notice.href}</Code>
@@ -335,7 +339,10 @@ export function MarkdownViewer({
               <Alert
                 color="blue"
                 withCloseButton
-                onClose={() => setNotice(null)}
+                onClose={() => {
+                  guardFocus();
+                  setNotice(null);
+                }}
                 title={t('runs.markdownViewer.notAPage')}
               >
                 <Anchor href={downloadUrl(runId, notice.artifact.id)}>

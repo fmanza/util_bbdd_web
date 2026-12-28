@@ -5,7 +5,6 @@ import {
   Card,
   Center,
   Group,
-  Loader,
   NumberInput,
   SimpleGrid,
   Stack,
@@ -18,7 +17,9 @@ import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
+import { guardFocus } from '../../components/focus';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { formatLimit } from '../../components/format';
 import { useOperations } from '../runs/useRuns';
 import { isIncomplete, type PendingNumber } from './pendingNumber';
@@ -115,7 +116,10 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
       <Button
         size="compact-xs"
         variant="subtle"
-        onClick={() => change({ general: { ...draft.general, [key]: null } })}
+        onClick={(event) => {
+          guardFocus(event.currentTarget, event.currentTarget.parentElement?.querySelector('input') ?? null);
+          change({ general: { ...draft.general, [key]: null } });
+        }}
         aria-label={t('runLimits.resetLabel', { field })}
       >
         {t('runLimits.reset')}
@@ -270,7 +274,13 @@ function LimitsForm({ limits }: { limits: RunLimits }) {
                         <Button
                           size="compact-xs"
                           variant="subtle"
-                          onClick={() => change({ operations: { ...draft.operations, [op.name]: null } })}
+                          onClick={(event) => {
+                            guardFocus(
+                              event.currentTarget,
+                              event.currentTarget.closest('tr')?.querySelector('input') ?? null,
+                            );
+                            change({ operations: { ...draft.operations, [op.name]: null } });
+                          }}
                           aria-label={t('runLimits.resetLabel', { field: title })}
                         >
                           {t('runLimits.reset')}
@@ -368,7 +378,7 @@ export function RunLimitsPage() {
       </Text>
       {limits.isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {limits.isError && <ErrorAlert error={limits.error} />}

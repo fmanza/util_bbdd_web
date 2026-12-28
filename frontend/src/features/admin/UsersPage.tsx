@@ -1,10 +1,12 @@
-import { Badge, Button, Center, Group, Loader, Select, Stack } from '@mantine/core';
+import { Badge, Button, Center, Group, Select, Stack } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
+import { guardFocus } from '../../components/focus';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { formatDateTime } from '../../components/format';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
@@ -112,7 +114,10 @@ export function UsersPage() {
               variant="light"
               color="orange"
               loading={unlock.isPending && unlock.variables === u.id}
-              onClick={() => unlock.mutate(u.id)}
+              onClick={() => {
+                guardFocus();
+                unlock.mutate(u.id);
+              }}
               aria-label={t('admin.users.unlockLabel', { username: u.username })}
             >
               {t('admin.users.unlock')}
@@ -142,7 +147,7 @@ export function UsersPage() {
       </Group>
       {isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {isError && <ErrorAlert error={error} />}

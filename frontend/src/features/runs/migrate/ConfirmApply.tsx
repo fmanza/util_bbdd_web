@@ -1,8 +1,9 @@
-import { Alert, Button, Checkbox, Group, Modal, Radio, Stack, TextInput } from '@mantine/core';
+import { Alert, Button, Checkbox, Group, Radio, Stack, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Modal } from '../../../components/Modal';
 
 /** Qué se hace si falla una sentencia (3.15.0); la primera es la que sale elegida. */
 const ON_ERROR = ['undo', 'continue', 'stop'] as const;

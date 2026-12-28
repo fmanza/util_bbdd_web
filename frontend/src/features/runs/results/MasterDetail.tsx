@@ -103,6 +103,7 @@ export function MasterDetail<T>({
           )}
           <Text size="xs" c="dimmed" aria-live="polite">
             {t('results.masterDetail.count', { shown: matches.length, total: items.length })}
+            {matches.length === 0 && ` · ${t('results.masterDetail.noMatches')}`}
           </Text>
           <Stack gap={0} role="list" aria-label={listLabel}>
             {shown.map((item) => {
@@ -124,11 +125,6 @@ export function MasterDetail<T>({
               );
             })}
           </Stack>
-          {matches.length === 0 && (
-            <Text size="sm" c="dimmed">
-              {t('results.masterDetail.noMatches')}
-            </Text>
-          )}
           <ListPagination pages={pages} page={current} onPage={setPage} />
           {footer}
         </Stack>

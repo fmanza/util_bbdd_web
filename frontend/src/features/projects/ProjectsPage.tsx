@@ -1,16 +1,4 @@
-import {
-  Anchor,
-  Badge,
-  Button,
-  Center,
-  Group,
-  Loader,
-  Modal,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
+import { Anchor, Badge, Button, Center, Group, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +10,8 @@ import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { formatDateTime } from '../../components/format';
 import { zodResolver } from '../../components/zodResolver';
 import { type Project, useCreateProject, useProjects } from './useProjects';
@@ -135,7 +125,7 @@ export function ProjectsPage() {
       </Group>
       {isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {isError && <ErrorAlert error={error} />}

@@ -121,22 +121,24 @@ export function HelpCenterPage() {
               onChange={(event) => setQuery(event.currentTarget.value)}
             />
             {query.trim().length >= 2 ? (
-              <Stack gap={2} role="list" aria-label={t('help.results')}>
+              <>
                 <Text size="xs" c="dimmed" aria-live="polite">
                   {t('help.resultsCount', { count: results.length })}
                 </Text>
-                {results.map((r) => (
-                  <div role="listitem" key={`${r.slug}#${r.anchor ?? ''}#${r.section}`}>
-                    <NavLink
-                      component="button"
-                      type="button"
-                      label={r.section ? `${r.pageTitle} › ${r.section}` : r.pageTitle}
-                      description={r.snippet}
-                      onClick={() => open({ page: r.slug, anchor: r.anchor })}
-                    />
-                  </div>
-                ))}
-              </Stack>
+                <Stack gap={2} role="list" aria-label={t('help.results')}>
+                  {results.map((r) => (
+                    <div role="listitem" key={`${r.slug}#${r.anchor ?? ''}#${r.section}`}>
+                      <NavLink
+                        component="button"
+                        type="button"
+                        label={r.section ? `${r.pageTitle} › ${r.section}` : r.pageTitle}
+                        description={r.snippet}
+                        onClick={() => open({ page: r.slug, anchor: r.anchor })}
+                      />
+                    </div>
+                  ))}
+                </Stack>
+              </>
             ) : (
               <>
                 <NavLink
@@ -182,7 +184,7 @@ export function HelpCenterPage() {
           </Card>
           <Text size="xs" c="dimmed" mt="xs">
             {t('help.shortcut')}{' '}
-            <Anchor component={Link} to="/help?page=inicio#ayuda" size="xs">
+            <Anchor component={Link} to="/help?page=inicio#ayuda" size="xs" underline="always">
               {t('help.howTo')}
             </Anchor>
           </Text>

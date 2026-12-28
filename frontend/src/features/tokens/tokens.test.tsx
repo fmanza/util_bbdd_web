@@ -39,7 +39,10 @@ describe('Tokens de API', () => {
     await user.type(within(dialog).getByLabelText('Tu contraseña'), 'mi-frase-de-paso');
     await user.click(within(dialog).getByRole('button', { name: 'Crear token' }));
 
-    expect(await screen.findByText(secret)).toBeInTheDocument();
+    // El formulario desaparece con el foco dentro: pasa al secreto, que solo se ve esta vez.
+    const field = await screen.findByRole('textbox', { name: 'Token' });
+    expect(field).toHaveTextContent(secret);
+    await waitFor(() => expect(field).toHaveFocus());
     expect(await callsTo(fetchMock, 'POST', URL)[0]?.json()).toEqual({
       name: 'CI nocturno',
       scopes: ['runs:read', 'runs:launch'],

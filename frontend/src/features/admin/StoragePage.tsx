@@ -4,8 +4,6 @@ import {
   Button,
   Card,
   Group,
-  Loader,
-  Modal,
   NumberInput,
   Progress,
   SimpleGrid,
@@ -18,8 +16,11 @@ import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
+import { guardFocus } from '../../components/focus';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { formatBytes } from '../../components/format';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
@@ -96,7 +97,10 @@ function useSettingsDraft(settings: StorageSettings) {
       <Button
         size="compact-xs"
         variant="subtle"
-        onClick={() => set(key, null)}
+        onClick={(event) => {
+          guardFocus(event.currentTarget, event.currentTarget.parentElement?.querySelector('input') ?? null);
+          set(key, null);
+        }}
         aria-label={t('storage.resetLabel', { field: t(`storage.fields.${key}`) })}
       >
         {t('storage.reset')}
@@ -370,7 +374,7 @@ function UsageTable() {
     <Card withBorder>
       <Stack>
         <Title order={3}>{t('storage.usageTitle')}</Title>
-        {usage.isPending && <Loader aria-label={t('common.loading')} />}
+        {usage.isPending && <Loading />}
         {usage.isError && <ErrorAlert error={usage.error} />}
         {usage.data && (
           <DataTable
@@ -399,7 +403,7 @@ export function StoragePage() {
     <Stack maw={1100}>
       <PageTitle>{t('storage.title')}</PageTitle>
       <Text c="dimmed">{t('storage.intro')}</Text>
-      {settings.isPending && <Loader aria-label={t('common.loading')} />}
+      {settings.isPending && <Loading />}
       {settings.isError && <ErrorAlert error={settings.error} />}
       {settings.data && (
         <>

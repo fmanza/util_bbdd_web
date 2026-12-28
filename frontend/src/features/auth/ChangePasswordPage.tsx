@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { focusFirstInvalid } from '../../components/focus';
 import { useChangePassword, usePasswordMinLength } from './useAuth';
 
 export function ChangePasswordPage() {
@@ -30,6 +31,7 @@ export function ChangePasswordPage() {
     event.preventDefault();
     setSubmitted(true);
     if (Object.values(invalid).some(Boolean)) {
+      focusFirstInvalid(event.currentTarget);
       return;
     }
     change.mutate(
@@ -64,6 +66,7 @@ export function ChangePasswordPage() {
             value={current}
             onChange={(event) => setCurrent(event.currentTarget.value)}
             error={errors.current}
+            aria-invalid={Boolean(errors.current)}
           />
           <PasswordInput
             label={t('auth.newPassword')}
@@ -73,6 +76,7 @@ export function ChangePasswordPage() {
             value={next}
             onChange={(event) => setNext(event.currentTarget.value)}
             error={errors.next}
+            aria-invalid={Boolean(errors.next)}
           />
           <PasswordInput
             label={t('auth.confirmPassword')}
@@ -81,6 +85,7 @@ export function ChangePasswordPage() {
             value={confirm}
             onChange={(event) => setConfirm(event.currentTarget.value)}
             error={errors.confirm}
+            aria-invalid={Boolean(errors.confirm)}
           />
           <Button type="submit" loading={change.isPending} w="fit-content">
             {t('auth.changePassword')}

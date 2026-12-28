@@ -7,8 +7,6 @@ import {
   Code,
   Group,
   List,
-  Loader,
-  Modal,
   Progress,
   Stack,
   Text,
@@ -19,7 +17,11 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { PageTitle } from '../../components/PageTitle';
+import { PageError } from '../../components/PageError';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
+import { guardFocus } from '../../components/focus';
 import { formatBytes, formatDateTime, formatDuration } from '../../components/format';
 import { SavePresetButton } from '../presets/SavePresetButton';
 import { canRole } from '../projects/useProjects';
@@ -125,12 +127,12 @@ function RunDetailView({ runId }: { runId: string }) {
   if (isPending) {
     return (
       <Center>
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       </Center>
     );
   }
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return <PageError title={t('runs.unavailable')} error={error} />;
   }
 
   const editor = canRole(run.my_role, 'editor');
@@ -154,7 +156,7 @@ function RunDetailView({ runId }: { runId: string }) {
         <Stack gap={2}>
           <PageTitle>{t('runs.detailTitle', { operation: operation?.title ?? run.operation })}</PageTitle>
           <Text size="sm" c="dimmed">
-            <Anchor component={Link} to={`/projects/${run.project_id}`}>
+            <Anchor component={Link} to={`/projects/${run.project_id}`} underline="always">
               {run.project_name}
             </Anchor>{' '}
             · <Code>{run.id}</Code>
@@ -166,6 +168,8 @@ function RunDetailView({ runId }: { runId: string }) {
               color="orange"
               variant="light"
               onClick={() => (stepKind ? setConfirmCancel(true) : cancel.mutate())}
+              // Desaparece solo, al terminar la ejecución.
+              onFocus={(event) => guardFocus(event.currentTarget)}
               loading={cancel.isPending}
               disabled={run.cancel_requested}
             >

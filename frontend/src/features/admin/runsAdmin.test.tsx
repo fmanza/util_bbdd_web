@@ -98,7 +98,7 @@ describe('Administración → Ejecuciones', () => {
     renderRoute('/admin/runs');
 
     const [first] = await screen.findAllByRole('button', {
-      name: 'Eliminar todas las ejecuciones de Ventas',
+      name: 'Todas las del proyecto Ventas: eliminar',
     });
     if (!first) throw new Error('Sin botón');
     await user.click(first);

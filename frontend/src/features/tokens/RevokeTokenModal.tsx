@@ -1,7 +1,8 @@
-import { Button, Group, Modal, Stack, Text } from '@mantine/core';
+import { Button, Group, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Modal } from '../../components/Modal';
 import type { ApiToken } from './useTokens';
 
 /** Confirmación de revocar un token, propio o de otro usuario (`username`). */

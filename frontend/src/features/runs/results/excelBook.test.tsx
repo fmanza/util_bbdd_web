@@ -131,7 +131,9 @@ describe('libro Excel de una ejecución', () => {
     renderRoute(`/runs/${RUN_ID}`);
 
     const region = await screen.findByRole('region', { name: item.region });
-    const link = within(region).getByRole('link', { name: `Descargar ${item.file}` });
+    const link = within(region).getByRole('link', {
+      name: (name) => name.startsWith(item.label) && name.endsWith(`: Descargar ${item.file}`),
+    });
     expect(link).toHaveAttribute('href', `/api/v1/runs/${RUN_ID}/artifacts/71`);
     expect(link).toHaveTextContent(item.label);
     expect(screen.getByText('1 libro Excel: descárgalo en su sección.')).toBeInTheDocument();

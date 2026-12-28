@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, Center, Group, Loader, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Button, Center, Group, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -7,6 +7,7 @@ import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { formatDateTime } from '../../components/format';
 import { type ConnectionInfo, targetSummary, useConnections } from './useConnections';
 
@@ -85,7 +86,7 @@ export function ConnectionsPage() {
       </Group>
       {isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {isError && <ErrorAlert error={error} />}

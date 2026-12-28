@@ -1,4 +1,5 @@
 import '@mantine/core/styles.css';
+import './app/global.css';
 import './i18n';
 
 import { StrictMode } from 'react';

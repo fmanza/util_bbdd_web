@@ -1,9 +1,11 @@
-import { Box, Flex, Loader, Modal } from '@mantine/core';
+import { Box, Flex } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import type { ProjectConnection } from '../projects/useProjects';
 import { categorize } from './launch/launchLayout';
 import { LaunchForm } from './launch/LaunchForm';
@@ -45,7 +47,7 @@ export function LaunchRunModal({
       styles={{ title: { fontWeight: 700, fontSize: 'var(--mantine-font-size-lg)' } }}
     >
       {operations.isError && <ErrorAlert error={operations.error} />}
-      {operations.isPending && <Loader aria-label={t('common.loading')} />}
+      {operations.isPending && <Loading />}
       {selected && (
         <Flex direction={{ base: 'column', md: 'row' }} gap="lg" align="flex-start">
           <Box w={{ base: '100%', md: 260 }} style={{ flexShrink: 0 }}>

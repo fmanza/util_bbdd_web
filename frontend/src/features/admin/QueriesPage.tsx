@@ -1,15 +1,4 @@
-import {
-  Button,
-  Code,
-  Group,
-  Loader,
-  Modal,
-  NativeSelect,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
+import { Button, Code, Group, NativeSelect, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +7,8 @@ import { isApiError } from '../../api/client';
 import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { useEngines } from '../engines/useEngines';
 import { type NamedQuery, useAdminQueries, useDeleteQuery, useSaveQuery } from '../explorer/useExplorer';
 
@@ -174,7 +165,7 @@ export function QueriesPage() {
         <Button onClick={() => setEditing({ query: null })}>{t('admin.queries.new')}</Button>
       </Group>
       <Text c="dimmed">{t('admin.queries.intro')}</Text>
-      {queries.isPending && <Loader aria-label={t('common.loading')} />}
+      {queries.isPending && <Loading />}
       {queries.isError && <ErrorAlert error={queries.error} />}
       {queries.data && queries.data.length === 0 && <Text c="dimmed">{t('admin.queries.empty')}</Text>}
       {queries.data && queries.data.length > 0 && (

@@ -95,6 +95,8 @@ describe('centro de ayuda (H2)', () => {
     );
     const results = await within(index).findByRole('list', { name: 'Resultados de la búsqueda' });
     const first = within(results).getAllByRole('button')[0] as HTMLElement;
+    // En una lista solo hay elementos de lista: el recuento va fuera.
+    expect([...results.children].every((el) => el.getAttribute('role') === 'listitem')).toBe(true);
     expect(first.textContent).toMatch(/Plan de migración DDL/);
     await user.click(first);
     expect(

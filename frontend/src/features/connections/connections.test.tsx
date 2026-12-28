@@ -329,8 +329,9 @@ describe('duplicar conexión', () => {
 
     renderRoute('/connections/new?copy_from=5');
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Se han copiado la descripción y los parámetros.',
+    // Mientras carga, el estado es «Cargando…».
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Se han copiado la descripción y los parámetros.'),
     );
     expect(screen.getByRole('status')).not.toHaveTextContent(/contraseña/);
     expect(screen.getByRole('textbox', { name: /^Nombre/ })).toHaveValue('Local (copia)');

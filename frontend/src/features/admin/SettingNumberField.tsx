@@ -2,6 +2,7 @@ import { Button, NumberInput, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import type { PendingNumber } from './pendingNumber';
+import { guardFocus } from '../../components/focus';
 
 /** Ajuste administrable tal como lo devuelve la API: valor aplicado, el de su variable `UBW_*` y si se cambió. */
 export interface SettingValue {
@@ -70,7 +71,13 @@ export function SettingNumberField({
         <Button
           size="compact-xs"
           variant="subtle"
-          onClick={() => onChange(null)}
+          onClick={(event) => {
+            guardFocus(
+              event.currentTarget,
+              event.currentTarget.parentElement?.querySelector('input') ?? null,
+            );
+            onChange(null);
+          }}
           aria-label={t('adminSettings.resetLabel', { field: label })}
           style={{ alignSelf: 'flex-start' }}
         >

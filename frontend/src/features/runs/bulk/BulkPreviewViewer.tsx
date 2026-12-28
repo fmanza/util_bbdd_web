@@ -4,9 +4,7 @@ import {
   Checkbox,
   Group,
   List,
-  Loader,
   type MantineColor,
-  Modal,
   NumberInput,
   SimpleGrid,
   Stack,
@@ -21,6 +19,8 @@ import { useNavigate } from 'react-router';
 
 import { ScrollTable } from '../../../components/ScrollTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
+import { Modal } from '../../../components/Modal';
 import { can, useMe } from '../../auth/useAuth';
 import { type BulkPreview, useBulkPreview } from '../../bulk/useBulk';
 import { useProjectConnections } from '../../projects/useProjects';
@@ -230,7 +230,7 @@ function GeneratedSql({ run, file }: { run: RunDetail; file: string }) {
   const artifact = run.artifacts.find((a) => a.path === `outputs/${file}`) ?? null;
   const text = useArtifactText(run.id, artifact);
   if (!artifact) return null;
-  if (text.isPending) return <Loader size="sm" aria-label={t('common.loading')} />;
+  if (text.isPending) return <Loading size="sm" />;
   if (text.isError) return <Text c="dimmed">{t('bulk.preview.sqlTooBig')}</Text>;
   const lines = text.data.split('\n');
   return (
@@ -286,7 +286,7 @@ export function BulkPreviewViewer({ run }: { run: RunDetail }) {
       title={t('bulk.preview.title')}
       help={operationTopic('bulk_preview')}
     >
-      {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {preview.isPending && <Loading size="sm" />}
       {preview.isError && <ErrorAlert error={preview.error} />}
       {data && (
         <>

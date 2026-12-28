@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { InlineAction } from '../../components/InlineAction';
 import { ScrollTable } from '../../components/ScrollTable';
+import { guardFocus } from '../../components/focus';
 import { formatBytes, formatDateTime } from '../../components/format';
 import { type Project } from '../projects/useProjects';
 import { useMyStorage } from '../storage/useStorage';
@@ -52,7 +53,10 @@ function UploadsList({ project, uploads }: { project: Project; uploads: Upload[]
                   variant="subtle"
                   color="red"
                   aria-label={t('bulk.uploads.delete', { name: u.filename })}
-                  onClick={() => remove.mutate(u.id)}
+                  onClick={() => {
+                    guardFocus();
+                    remove.mutate(u.id);
+                  }}
                 >
                   ×
                 </ActionIcon>
@@ -73,6 +77,7 @@ export function UploadCard({ project, onUploaded }: { project: Project; onUpload
   // Máximo vigente (Administración → Almacenamiento): se avisa antes de enviar un fichero que no cabe.
   const maxMb = useMyStorage().data?.upload_max_mb;
   const [file, setFile] = useState<File | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
   const tooBig = Boolean(file && maxMb && file.size > maxMb * 1024 * 1024);
   const uploadedPct = send.progress?.total
     ? Math.min(100, Math.round((send.progress.loaded * 100) / send.progress.total))
@@ -97,7 +102,10 @@ export function UploadCard({ project, onUploaded }: { project: Project; onUpload
             description={maxMb ? t('bulk.uploads.max', { max: maxMb }) : undefined}
             accept=".csv,.csv.gz,.xlsx,.parquet"
             value={file}
-            onChange={setFile}
+            onChange={(next) => {
+              setFile(next);
+              setSent(null);
+            }}
             clearable
             disabled={send.isPending}
             w={320}
@@ -112,6 +120,7 @@ export function UploadCard({ project, onUploaded }: { project: Project; onUpload
                   send.mutate(file, {
                     onSuccess: (created) => {
                       setFile(null);
+                      setSent(created.filename);
                       onUploaded(created.id);
                     },
                   })
@@ -120,31 +129,38 @@ export function UploadCard({ project, onUploaded }: { project: Project; onUpload
                 {t('bulk.uploads.send')}
               </Button>
               {send.isPending && (
-                <Button variant="default" onClick={send.cancel}>
+                <Button
+                  variant="default"
+                  onClick={send.cancel}
+                  onFocus={(event) => guardFocus(event.currentTarget)}
+                >
                   {t('bulk.uploads.cancel')}
                 </Button>
               )}
             </Group>
           </InlineAction>
         </Group>
-        {send.progress && (
-          <Stack gap={4}>
+        <Stack gap={4}>
+          {send.progress && (
             <Progress
               value={uploadedPct}
               animated={uploadedPct >= 100}
               aria-label={t('bulk.uploads.progressLabel')}
             />
-            <Text size="xs" c="dimmed" role="status">
-              {uploadedPct >= 100
+          )}
+          {/* Siempre montado, para que se anuncie también el final (WCAG 4.1.3). */}
+          <Text size="xs" c="dimmed" role="status">
+            {!send.progress
+              ? sent && t('bulk.uploads.sent', { name: sent })
+              : uploadedPct >= 100
                 ? t('bulk.uploads.checking')
                 : t('bulk.uploads.progress', {
                     pct: uploadedPct,
                     loaded: formatBytes(send.progress.loaded),
                     total: formatBytes(send.progress.total),
                   })}
-            </Text>
-          </Stack>
-        )}
+          </Text>
+        </Stack>
         {uploads.isError && <ErrorAlert error={uploads.error} />}
         {uploads.data && <UploadsList project={project} uploads={uploads.data} />}
       </Stack>

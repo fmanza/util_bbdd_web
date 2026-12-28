@@ -160,9 +160,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         />
         {toolbar}
       </Group>
-      {rows.length === 0 ? (
-        <Text c="dimmed">{empty}</Text>
-      ) : (
+      {rows.length > 0 && (
         <Table.ScrollContainer minWidth={minWidth}>
           <Table striped highlightOnHover aria-label={label}>
             {caption && <Table.Caption>{caption}</Table.Caption>}
@@ -194,8 +192,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
         </Table.ScrollContainer>
       )}
       <Group justify="space-between">
-        <Text size="xs" c="dimmed" aria-live="polite">
-          {total > 0 ? t('table.range', { first, last, total }) : ''}
+        {/* Una sola región viva, siempre montada: anuncia tanto el recuento como que no hay filas (WCAG 4.1.3). */}
+        <Text size={rows.length > 0 ? 'xs' : 'md'} c="dimmed" aria-live="polite">
+          {rows.length > 0 ? t('table.range', { first, last, total }) : empty}
         </Text>
         <ListPagination pages={pages} page={page} onPage={onPage} />
       </Group>

@@ -132,6 +132,7 @@ describe('LoginPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Credenciales no válidas');
     expect(screen.getByLabelText(/Contraseña/)).toHaveValue('');
+    await waitFor(() => expect(screen.getByLabelText(/Contraseña/)).toHaveFocus());
   });
 
   it('valida campos obligatorios sin llamar a la API', async () => {
@@ -142,6 +143,10 @@ describe('LoginPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Iniciar sesión' }));
 
     expect(screen.getAllByText('Campo obligatorio')).toHaveLength(2);
+    // El foco va al primer campo con error, que anuncia su mensaje.
+    const username = screen.getByLabelText(/Usuario/);
+    expect(username).toHaveFocus();
+    expect(username).toHaveAccessibleDescription('Campo obligatorio');
     expect(callsTo(fetchMock, 'POST', '/api/v1/auth/login')).toHaveLength(0);
   });
 });
@@ -397,6 +402,7 @@ describe('ChangePasswordPage', () => {
     await user.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
     expect(screen.getByText('Debe tener al menos 12 caracteres')).toBeInTheDocument();
     expect(screen.getByText('Las contraseñas no coinciden')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Contraseña nueva/)).toHaveFocus();
 
     await user.clear(screen.getByLabelText(/^Contraseña nueva/));
     await user.type(screen.getByLabelText(/^Contraseña nueva/), 'una-frase-larga');

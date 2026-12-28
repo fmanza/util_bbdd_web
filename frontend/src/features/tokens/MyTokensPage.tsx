@@ -1,10 +1,11 @@
-import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import type { Column } from '../../components/tableState';
 import { can, useMe } from '../auth/useAuth';
 import { CreateTokenModal } from './CreateTokenModal';
@@ -50,7 +51,7 @@ export function MyTokensPage() {
       </Group>
       <Text c="dimmed">{t('tokens.intro')}</Text>
       {me && !allowed && <Alert color="blue">{t('tokens.noPermission')}</Alert>}
-      {tokens.isPending && <Loader aria-label={t('common.loading')} />}
+      {tokens.isPending && <Loading />}
       {tokens.isError && <ErrorAlert error={tokens.error} />}
       {tokens.data && (allowed || tokens.data.items.length > 0) && (
         <DataTable

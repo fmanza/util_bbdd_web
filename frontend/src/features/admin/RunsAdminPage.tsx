@@ -5,8 +5,6 @@ import {
   Code,
   Group,
   List,
-  Loader,
-  Modal,
   NativeSelect,
   Stack,
   Text,
@@ -19,6 +17,8 @@ import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import type { Column, SortState } from '../../components/tableState';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { formatBytes, formatDateTime } from '../../components/format';
 import { RunStatusBadge } from '../runs/RunStatusBadge';
 import {
@@ -112,7 +112,7 @@ function DeleteProjectRunsModal({
         </Stack>
       ) : (
         <Stack>
-          {summary.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+          {summary.isPending && <Loading size="sm" />}
           {summary.isError && <ErrorAlert error={summary.error} />}
           {summary.data && (
             <Text size="sm">
@@ -219,7 +219,7 @@ export function RunsAdminPage() {
       </Text>
       {runs.isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {runs.isError && <ErrorAlert error={runs.error} />}

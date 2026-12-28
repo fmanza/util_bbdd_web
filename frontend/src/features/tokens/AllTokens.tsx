@@ -1,9 +1,10 @@
-import { Button, Loader, Stack, Text, Title } from '@mantine/core';
+import { Button, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
 import { RevokeTokenModal } from './RevokeTokenModal';
@@ -43,7 +44,7 @@ export function AllTokens() {
     <Stack>
       <Title order={3}>{t('tokens.title')}</Title>
       <Text c="dimmed">{t('tokens.adminIntro')}</Text>
-      {tokens.isPending && <Loader aria-label={t('common.loading')} />}
+      {tokens.isPending && <Loading />}
       {tokens.isError && <ErrorAlert error={tokens.error} />}
       {tokens.data && (
         <DataTable

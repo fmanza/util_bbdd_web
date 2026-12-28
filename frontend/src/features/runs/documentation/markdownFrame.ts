@@ -27,6 +27,8 @@ function frameStyle(scheme: FrameScheme): string {
   const p = FRAME_PALETTES[scheme];
   return (
     frameBaseStyle(scheme) +
+    // Índices: cada enlace de una lista, de 24 px o más de alto (WCAG 2.5.8).
+    'li>a:only-child{display:inline-block;padding:3px 0}' +
     'a[href]{cursor:pointer}.mermaid-diagram{overflow:auto}' +
     // Bloques de código: barra con «Copiar» encima (no tapa el código) y colores del SQL (contraste AA, frameTheme).
     'pre{padding:8px 12px;overflow:auto}pre code{padding:0}' +

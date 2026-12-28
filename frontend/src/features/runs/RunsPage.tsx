@@ -1,8 +1,9 @@
-import { Center, Loader, Stack, Text } from '@mantine/core';
+import { Center, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { useListState } from '../../components/useListState';
 import { RunsTable } from './RunsTable';
 import { useMyRuns } from './useRuns';
@@ -19,7 +20,7 @@ export function RunsPage() {
       <Text c="dimmed">{t('runs.intro')}</Text>
       {isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {isError && <ErrorAlert error={error} />}

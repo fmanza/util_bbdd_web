@@ -1,22 +1,11 @@
-import {
-  Alert,
-  Button,
-  Center,
-  Group,
-  List,
-  Loader,
-  Modal,
-  Select,
-  Stack,
-  Switch,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Alert, Button, Center, Group, List, Select, Stack, Switch, Text, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import {
   type TransferItem,
   type User,
@@ -140,7 +129,7 @@ export function TransferUserModal({ user, onClose, onDone }: TransferUserModalPr
           value={target?.value ?? null}
           onChange={(value, option) => setTarget(value && option ? { value, label: option.label } : null)}
           nothingFoundMessage={t('admin.users.empty')}
-          rightSection={options.isFetching ? <Loader size="xs" aria-label={t('common.loading')} /> : null}
+          rightSection={options.isFetching ? <Loading size="xs" /> : null}
         />
         <Switch
           label={t('admin.users.transfer.removeMemberships')}
@@ -151,7 +140,7 @@ export function TransferUserModal({ user, onClose, onDone }: TransferUserModalPr
         <Stack aria-live="polite">
           {preview.isFetching && !preview.data && (
             <Center>
-              <Loader aria-label={t('admin.users.transfer.checking')} />
+              <Loading label={t('admin.users.transfer.checking')} />
             </Center>
           )}
           {preview.isError && <ErrorAlert error={preview.error} />}

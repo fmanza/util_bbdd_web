@@ -1,0 +1,50 @@
+/* Accesibilidad (WCAG 2.2 AA) que el tema de Mantine no permite fijar con props. Va después de sus estilos. Los colores
+   salen de `palette.ts`. */
+
+/* 2.4.11: al retroceder con Mayús+Tab, el elemento enfocado no queda bajo la cabecera fija (56 px). */
+html {
+  scroll-padding-top: 72px;
+}
+
+/* 1.4.11: contorno de foco; el de Mantine (color primario) no llega a 3:1 sobre las tarjetas en oscuro. */
+:root .mantine-focus-auto:focus-visible,
+:root .mantine-focus-always:focus,
+:root .mantine-Switch-input:focus-visible + .mantine-Switch-track {
+  outline-color: var(--ubw-focus);
+}
+
+/* 1.4.11: borde de campos, casillas, radios y páginas sin marcar, a 3:1 o más de su fondo. */
+:root .mantine-Input-wrapper[data-variant='default'] {
+  --input-bd-focus: var(--ubw-focus);
+}
+
+:root .mantine-Input-wrapper[data-variant='default']:not([data-error], [data-success]) {
+  --input-bd: var(--ubw-control-border);
+}
+
+:root .mantine-Checkbox-input:not(:checked, :disabled, [data-indeterminate], [data-error]),
+:root .mantine-Radio-radio:not(:checked, :disabled, [data-error]),
+:root .mantine-Pagination-control:not([data-active], :disabled, [data-disabled]) {
+  border-color: var(--ubw-control-border);
+}
+
+/* 1.4.11: interruptor apagado, en claro (en oscuro ya se distingue por su botón blanco). */
+:root[data-mantine-color-scheme='light']
+  .mantine-Switch-input:not(:checked, :disabled)
+  + .mantine-Switch-track {
+  --switch-bg: var(--ubw-control-border);
+}
+
+/* 1.4.3: enlaces y texto atenuado dentro de un aviso de color. */
+:root .mantine-Alert-root {
+  --mantine-color-anchor: var(--mantine-color-blue-light-color);
+}
+
+:root[data-mantine-color-scheme='dark'] .mantine-Alert-root {
+  --mantine-color-dimmed: var(--mantine-color-text);
+}
+
+/* 1.4.1: un enlace dentro de un texto no se distingue solo por el color. */
+.ubw-help a {
+  text-decoration: underline;
+}

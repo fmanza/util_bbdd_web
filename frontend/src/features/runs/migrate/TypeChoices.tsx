@@ -1,8 +1,10 @@
-import { Alert, Loader, NativeSelect, SimpleGrid, Text } from '@mantine/core';
+import { Alert, NativeSelect, SimpleGrid, Text } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { guardFocus } from '../../../components/focus';
+import { Loading } from '../../../components/Loading';
 import { type TypeChoice, useTypeChoices } from '../../engines/useEngines';
 import { alternativeLabel, formatOverrides, parseOverrides } from './typeOverrides';
 
@@ -75,7 +77,10 @@ export function TypeChoices({
       color="yellow"
       withCloseButton
       closeButtonLabel={t('runs.types.removedClose')}
-      onClose={() => setRemoved([])}
+      onClose={() => {
+        guardFocus();
+        setRemoved([]);
+      }}
       mb="sm"
     >
       {t('runs.types.removed', { count: removed.length, list: removed.join(', ') })}
@@ -89,7 +94,7 @@ export function TypeChoices({
       </Text>
     );
   }
-  if (choices.isLoading) return <Loader size="sm" aria-label={t('runs.types.loading')} />;
+  if (choices.isLoading) return <Loading size="sm" label={t('runs.types.loading')} />;
   if (choices.isError) return <ErrorAlert error={choices.error} />;
   if (!choices.data?.length) {
     return (

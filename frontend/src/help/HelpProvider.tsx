@@ -57,7 +57,6 @@ export function HelpProvider({ children }: { children: ReactNode }) {
         // Por encima de los modales (200 en Mantine): la ayuda se abre también desde «Lanzar ejecución».
         zIndex={400}
         title={t('help.title')}
-        aria-label={t('help.title')}
       >
         {topic && (
           <Stack>

@@ -112,11 +112,13 @@ describe('RolesPage', () => {
     const user = userEvent.setup();
 
     renderRoute('/admin/roles');
-    await user.click(await screen.findByRole('button', { name: 'Editar el rol Usuario' }));
+    await user.click(await screen.findByRole('button', { name: 'Ver el rol Usuario' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Es un rol base: no se puede cambiar ni borrar.')).toBeInTheDocument();
     expect(within(dialog).getByRole('checkbox', { name: 'Gestionar usuarios' })).toBeDisabled();
     expect(within(dialog).queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
+    // El nombre está desactivado: el foco entra igualmente en el diálogo.
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
   });
 });
 

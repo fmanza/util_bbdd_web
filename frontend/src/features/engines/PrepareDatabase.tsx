@@ -1,7 +1,8 @@
-import { Alert, Badge, Card, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Alert, Badge, Card, Group, Stack, Text, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { byCategory } from './readiness';
 import { useReadinessChecks } from './useEngines';
 
@@ -20,7 +21,7 @@ export function PrepareDatabase({ dbType }: { dbType: string }) {
         {t('engines.prepare.intro')}
       </Text>
       {checks.isError && <ErrorAlert error={checks.error} />}
-      {checks.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {checks.isPending && <Loading size="sm" />}
       {checks.data?.length === 0 && <Alert color="gray">{t('engines.prepare.empty')}</Alert>}
       {checks.data &&
         byCategory(checks.data).map(([category, items]) => (

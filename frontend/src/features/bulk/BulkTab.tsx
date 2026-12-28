@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { ScrollTable } from '../../components/ScrollTable';
 import { useSchemas, useSchemaTree, useTable } from '../explorer/useExplorer';
 import { type Project, useProjectConnections } from '../projects/useProjects';
@@ -217,7 +218,7 @@ export function BulkTab({ project }: { project: Project }) {
                 setTable('');
                 setOverrides({});
               }}
-              rightSection={schemas.isFetching ? <Loader size="xs" /> : null}
+              rightSection={schemas.isFetching ? <Loading size="xs" /> : null}
             />
             <Autocomplete
               label={t('bulk.form.table')}
@@ -234,7 +235,7 @@ export function BulkTab({ project }: { project: Project }) {
                 setTable(value);
                 setOverrides({});
               }}
-              rightSection={tree.isFetching ? <Loader size="xs" /> : null}
+              rightSection={tree.isFetching ? <Loading size="xs" /> : null}
             />
             {isExcel ? (
               <NativeSelect

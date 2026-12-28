@@ -5,7 +5,6 @@ import {
   Button,
   Group,
   Indicator,
-  Loader,
   NativeSelect,
   Popover,
   Stack,
@@ -18,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { formatDateTime, formatDuration } from '../../components/format';
 import { useMe } from '../auth/useAuth';
 import { useOperations } from '../runs/useRuns';
@@ -129,21 +129,20 @@ export function NotificationBell() {
         trapFocus
         returnFocus
       >
-        <Popover.Target>
-          <Indicator label={unread > 99 ? '99+' : unread} size={16} disabled={unread === 0} offset={6}>
+        {/* El `Target` pone `aria-expanded` y `aria-haspopup` en su hijo: el botón, no el contenedor del recuento. */}
+        <Indicator label={unread > 99 ? '99+' : unread} size={16} disabled={unread === 0} offset={6}>
+          <Popover.Target>
             <ActionIcon
               variant="subtle"
               color="gray"
               size="lg"
               aria-label={label}
-              aria-expanded={opened}
-              aria-haspopup="dialog"
               onClick={() => setOpened((o) => !o)}
             >
               <IconBell size={20} stroke={1.6} aria-hidden />
             </ActionIcon>
-          </Indicator>
-        </Popover.Target>
+          </Popover.Target>
+        </Indicator>
         <Popover.Dropdown role="dialog" aria-labelledby={titleId}>
           <Stack gap="sm">
             <Group justify="space-between">
@@ -160,7 +159,7 @@ export function NotificationBell() {
                 {t('notifications.markAll')}
               </Button>
             </Group>
-            {list.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+            {list.isPending && <Loading size="sm" />}
             {list.isError && <ErrorAlert error={list.error} />}
             {markRead.isError && <ErrorAlert error={markRead.error} />}
             {list.data &&

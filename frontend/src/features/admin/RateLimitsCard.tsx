@@ -1,8 +1,9 @@
-import { Alert, Button, Card, Center, Group, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Card, Center, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { isIncomplete, type PendingNumber } from './pendingNumber';
 import { SettingNumberField, type SettingSpec } from './SettingNumberField';
 import { type RateLimits, useRateLimits, useUpdateRateLimits } from './useAdmin';
@@ -95,7 +96,7 @@ export function RateLimitsCard() {
         </Text>
         {limits.isPending && (
           <Center>
-            <Loader aria-label={t('common.loading')} />
+            <Loading />
           </Center>
         )}
         {limits.isError && <ErrorAlert error={limits.error} />}

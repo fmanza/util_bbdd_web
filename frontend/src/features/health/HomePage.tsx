@@ -16,7 +16,7 @@ export function HomePage() {
       <GettingStarted />
       <Card withBorder>
         {isPending && (
-          <Group>
+          <Group role="status">
             <Loader size="sm" />
             <Text>{t('health.loading')}</Text>
           </Group>

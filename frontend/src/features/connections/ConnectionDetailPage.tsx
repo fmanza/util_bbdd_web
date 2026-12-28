@@ -7,8 +7,6 @@ import {
   Code,
   Group,
   Input,
-  Loader,
-  Modal,
   SegmentedControl,
   Stack,
   Table,
@@ -20,7 +18,10 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { PageTitle } from '../../components/PageTitle';
+import { PageError } from '../../components/PageError';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { ScrollTable } from '../../components/ScrollTable';
 import { formatDateTime } from '../../components/format';
 import { byCategory, READINESS_PURPOSES, type ReadinessPurpose } from '../engines/readiness';
@@ -153,12 +154,12 @@ export function ConnectionDetailPage() {
   if (isPending) {
     return (
       <Center>
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       </Center>
     );
   }
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return <PageError title={t('connections.unavailable')} error={error} />;
   }
 
   const params = Object.entries(connection.params as Record<string, unknown>);

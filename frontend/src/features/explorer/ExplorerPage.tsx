@@ -6,7 +6,6 @@ import {
   Box,
   Checkbox,
   Group,
-  Loader,
   NativeSelect,
   NavLink,
   ScrollArea,
@@ -21,7 +20,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { PageTitle } from '../../components/PageTitle';
+import { PageError } from '../../components/PageError';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { formatDateTime } from '../../components/format';
 import { NameList } from '../../components/NameList';
 import { useConnection } from '../connections/useConnections';
@@ -93,7 +94,7 @@ function MetadataPanel({ connectionId }: { connectionId: number }) {
   if (schemas.isPending) {
     return (
       <Center>
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       </Center>
     );
   }
@@ -151,7 +152,7 @@ function MetadataPanel({ connectionId }: { connectionId: number }) {
             {t('explorer.refresh')}
           </Button>
         </Group>
-        {tree.isPending && schema && <Loader size="sm" aria-label={t('common.loading')} />}
+        {tree.isPending && schema && <Loading size="sm" />}
         {tree.isError && <ErrorAlert error={tree.error} />}
         {tree.data && (
           <ScrollArea
@@ -223,7 +224,7 @@ export function ExplorerPage() {
   const connection = useConnection(connectionId);
   const [tab, setTab] = useState<string | null>('metadata');
 
-  if (connection.isError) return <ErrorAlert error={connection.error} />;
+  if (connection.isError) return <PageError title={t('connections.unavailable')} error={connection.error} />;
 
   return (
     <Stack>
