@@ -300,9 +300,8 @@ def _texts(frame: Any, prepared: dict[str, Any]) -> Any:
 
     Desde util_bbdd 11.2.0 ``BulkCrud`` convierte los números, los enteros igual que la web, pero los decimales como los
     guardaría cada motor: ``28001.0`` de un Parquet sería ``28001.0`` en PostgreSQL, SQL Server y SQLite, y dejaría de
-    encontrar la clave ``28001`` ya cargada. Aquí se guarda ``28001`` en todos. Además, en SQL Server un número con
-    exponente se queda como número y altera los textos de su bloque (G110). Devuelve una copia: el bloque de un Excel se
-    reutiliza en cada pasada.
+    encontrar la clave ``28001`` ya cargada. Aquí se guarda ``28001`` en todos. Devuelve una copia: el bloque de un
+    Excel se reutiliza en cada pasada.
     """
     import pandas as pd
 

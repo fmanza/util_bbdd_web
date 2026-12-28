@@ -116,6 +116,16 @@ def test_numbers_into_a_text_column_are_the_same_in_every_engine(engine: str, tm
     assert _names(engine) == {1: "ana", 2: "01234", 3: "0.0000001", 4: "28001", 5: "28001", 6: "1.50", 7: "0.5"}
 
 
+def test_booleans_into_a_text_column_are_loaded_in_every_engine(engine: str, tmp_path: Path) -> None:
+    """G111: en Oracle pasaban la vista previa y fallaban al cargar; si iban los primeros, alteraban a los demás."""
+    frame = pd.DataFrame({"id": range(2, 6), "nombre": pd.Series([True, "01234", 7, False], dtype=object)})
+    preview, result = _run(engine, frame, BulkOptions(table=PARENT, operation="insert"), tmp_path)
+
+    assert preview["errors"] == [] and result["error"] is None, result
+    names = _names(engine)
+    assert (names[3], names[4]) == ("01234", "7") and names[2] != names[5], names
+
+
 def test_a_decimal_key_finds_the_text_key(engine: str, tmp_path: Path) -> None:
     text_type = "VARCHAR2(20)" if engine == "oracle" else "VARCHAR(20)"
     _execute(engine, [f"DROP TABLE {CHILD}", f"DROP TABLE {PARENT}",
