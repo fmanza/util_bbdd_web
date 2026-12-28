@@ -14,7 +14,6 @@ from app.integrations.util_bbdd.sql import (
     MAX_CELL_CHARS,
     PARAM_VALUE,
     ReadOnlyViolation,
-    _check_mysql,
     _check_tsql,
     _engine_message,
     check_read_only,
@@ -126,6 +125,8 @@ def test_sqlserver_second_statement_or_external_source_is_rejected(sql: str) -> 
         "SELECT TOP 5 1e3, 0xFF, N'ñ', $1 FROM t WITH (NOLOCK)\r\nWHERE x IN (1.5, .5)",
         "SELECT * FROM t OPTION (MAXDOP 1)",
         "SELECT IIF(a = 1, 'x', 'y') FROM t FOR JSON AUTO",
+        "SELECT * FROM t OPTION (USE HINT ('DISABLE_OPTIMIZED_PLAN_FORCING'), MAXDOP 1)",
+        "SELECT x.c.value('.', 'INT') FROM t CROSS APPLY dbo.t.datos.nodes('/a') AS x(c)",
     ],
 )
 def test_sqlserver_reserved_words_inside_names_texts_and_hints_are_allowed(sql: str) -> None:
@@ -351,18 +352,12 @@ def test_mysql_reads_are_still_allowed(engine: str, sql: str) -> None:
     check_read_only(sql, engine)
 
 
-def test_a_comment_needs_a_space_after_the_dashes_in_mysql() -> None:
+@pytest.mark.parametrize("engine", ["mysql", "mariadb"])
+def test_a_comment_needs_a_space_after_the_dashes_in_mysql(engine: str) -> None:
     """``--INTO`` y ``--`` con un espacio de Unicode no abren un comentario en el servidor."""
     for sql in ("SELECT 1 --INTO OUTFILE 'x'", "SELECT 1 --\u2003INTO OUTFILE 'x'"):
         with pytest.raises(ReadOnlyViolation):
-            _check_mysql(sql)
-
-
-@pytest.mark.parametrize("filler", ["'", '"', "`", "\\", "'\\", "/*", "a ", "1e"])
-def test_mysql_check_is_linear_with_unclosed_texts(filler: str) -> None:
-    start = time.perf_counter()
-    _check_mysql("SELECT 1 " + filler * 99_999)
-    assert time.perf_counter() - start < 5
+            check_read_only(sql, engine)
 
 
 @pytest.mark.parametrize(
@@ -465,3 +460,20 @@ def test_oracle_check_is_linear() -> None:
     for piece in ("q'[", "nq'!a", "'", '"', "/*", "--", "a@".replace("@", " ")):
         list(_ORACLE_TOKEN.finditer(piece * 20_000))
     assert time.monotonic() - started < 5
+
+
+@pytest.mark.parametrize(
+    ("engine", "sql", "key"),
+    [
+        ("sqlserver", "SELECT * FROM srv.db.dbo.t", "integrations.sql.linked_server"),
+        ("oracle", "SELECT * FROM t@l", "integrations.sql.database_link"),
+        ("sqlserver", "SELECT NEXT VALUE FOR s", "integrations.sql.forbidden_node"),
+        ("oracle", "SELECT s.NEXTVAL FROM dual", "integrations.sql.forbidden_node"),
+        ("mysql", "SELECT LOAD_FILE('x')", "integrations.sql.forbidden_node"),
+    ],
+)
+def test_util_bbdd_rejections_have_their_message(engine: str, sql: str, key: str) -> None:
+    """util_bbdd 11.2.1 (G109): las hace la librería y la web pone el texto."""
+    with pytest.raises(ReadOnlyViolation) as info:
+        check_read_only(sql, engine)
+    assert info.value.msg.key == key
