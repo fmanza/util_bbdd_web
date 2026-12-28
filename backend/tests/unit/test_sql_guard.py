@@ -10,6 +10,7 @@ import uuid
 import pytest
 
 from app.integrations.util_bbdd.sql import (
+    _ORACLE_TOKEN,
     MAX_CELL_CHARS,
     PARAM_VALUE,
     ReadOnlyViolation,
@@ -405,10 +406,62 @@ def test_sqlserver_names_of_up_to_three_parts_are_allowed(sql: str) -> None:
         "SELECT s.NEXTVAL FROM dual",
         'SELECT a.s."NEXTVAL" FROM dual',
         "SELECT s.nextval n FROM t",
-        "SELECT s.nextval@l FROM dual",
     ],
 )
 def test_oracle_sequences_do_not_advance(sql: str) -> None:
     with pytest.raises(ReadOnlyViolation):
         check_read_only(sql, "oracle")
     check_read_only("SELECT 's.NEXTVAL', nextval, s.CURRVAL FROM t", "oracle")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM t@l",
+        "SELECT * FROM e.t@l.dominio.es",
+        "SELECT * FROM t @ l",
+        "SELECT * FROM t/* */@/* */l",
+        'SELECT * FROM "t"@"l"',
+        "SELECT * FROM a WHERE EXISTS (SELECT 1 FROM b@l)",
+        "WITH x AS (SELECT * FROM t@l) SELECT * FROM x",
+        "SELECT f@l(1) FROM dual",
+        "SELECT p.f@l(1) FROM dual",
+        "SELECT s.nextval@l FROM dual",
+        "SELECT s.currval@l FROM dual",
+        # Un texto que acaba antes de lo que parece.
+        "SELECT 'a\\' x, t.* FROM t@l -- '",
+        "SELECT q'[a'b]' x, t.* FROM t@l -- '",
+        "SELECT nq'{a'b}' x, t.* FROM t@l -- '",
+        "SELECT Q'!a'b!' x, t.* FROM t@l -- '",
+        "SELECT q''a'' x FROM dual",
+        # Un retorno de carro suelto: no se sabe si acaba el comentario.
+        "SELECT * --\r FROM t@l --\n FROM t",
+        "SELECT * --\r '\n FROM t",
+    ],
+)
+def test_oracle_database_links_are_rejected(sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, "oracle")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM t WHERE correo = 'ana@ejemplo.es'",
+        "SELECT * FROM t WHERE correo LIKE '%''@%'",
+        "SELECT q'[l'ana@ejemplo.es]' x FROM dual",
+        "SELECT nq'<ana@ejemplo.es>' x FROM dual",
+        'SELECT "a@b" FROM t',
+        "SELECT 1 /* a@b */ FROM t -- c@d\r\n",
+        "SELECT 1 -- c@d",
+    ],
+)
+def test_oracle_at_sign_in_texts_names_and_comments_is_allowed(sql: str) -> None:
+    check_read_only(sql, "oracle")
+
+
+def test_oracle_check_is_linear() -> None:
+    started = time.monotonic()
+    for piece in ("q'[", "nq'!a", "'", '"', "/*", "--", "a@".replace("@", " ")):
+        list(_ORACLE_TOKEN.finditer(piece * 20_000))
+    assert time.monotonic() - started < 5

@@ -133,3 +133,34 @@ def test_oracle_connects_to_the_host_that_was_checked(dsn: str) -> None:
     assert oracle_dsn_hosts(dsn) == [bench["host"]]
     params = build_params("oracle", {"user": bench["user"], "password": PASSWORD, "dsn": dsn})
     assert check_connection("oracle", params, timeout=60).ok
+
+
+def test_oracle_database_link_is_not_followed() -> None:
+    """Enlace al propio servidor: sin el guardián, la consulta remota devuelve datos."""
+    bench = BENCH["oracle"]
+    link = f"{TABLE}_l"
+    # ``bench`` no puede crear enlaces.
+    system = build_params("oracle", {**bench, "user": "system", "password": PASSWORD})
+    manager = SyncDatabaseManager("oracle", system, use_pool=False)
+    drop = text(f"BEGIN EXECUTE IMMEDIATE 'DROP DATABASE LINK {link}'; EXCEPTION WHEN OTHERS THEN NULL; END;")
+    with manager, manager.get_sqlalchemy_engine().begin() as connection:
+        connection.execute(drop)
+        connection.exec_driver_sql(
+            f"""CREATE DATABASE LINK {link} CONNECT TO {bench["user"]} IDENTIFIED BY "{PASSWORD}"
+            USING 'localhost:1521/{bench["service_name"]}'"""
+        )
+    try:
+        for sql in (
+            f"SELECT 7 FROM dual@{link}",  # noqa: S608
+            f"SELECT 7 FROM dual @ {link}",  # noqa: S608
+            f'SELECT 7 FROM "DUAL"@"{link.upper()}"',  # noqa: S608
+            f"SELECT 7, q'[a'b]' x FROM dual@{link} -- '",  # noqa: S608
+        ):
+            assert _scalar("oracle", system, sql) == 7
+            result = run_free_sql("oracle", system, sql, limit=1, timeout=60)
+            assert result.error is not None and "integrations.sql.database_link" in repr(result), sql
+        allowed = "SELECT q'[l'ana@ejemplo.es]' x, 'a@b' y FROM dual -- c@d"
+        assert run_free_sql("oracle", system, allowed, limit=1, timeout=60).error is None
+    finally:
+        with manager, manager.get_sqlalchemy_engine().begin() as connection:
+            connection.execute(drop)

@@ -11,7 +11,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
     - **MySQL y MariaDB**: `INTO` y los comentarios ejecutables se detectan con cualquier `sql_mode` del servidor, y no se admite `LOAD_FILE`.
       Un texto que contenga `/*!` sí se admite ahora.
     - **SQL Server**: las funciones que leen ficheros del servidor o dicen cuáles hay, `NEXT VALUE FOR` y las tablas de servidores vinculados.
-    - **Oracle**: `secuencia.NEXTVAL`.
+    - **Oracle**: `secuencia.NEXTVAL` y los enlaces a otra base (`tabla@enlace`). También en las queries nombradas que ya estén guardadas.
 
 ### Added
 

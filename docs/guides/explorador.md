@@ -100,7 +100,9 @@ terminar. Ctrl+Enter ejecuta.
 > partes en el `FROM`, que son tablas de un servidor vinculado (como columna, `base.esquema.tabla.columna` sí se admite).
 > Un nombre que coincida con una palabra reservada (`exec`, `open`…) va entre corchetes: `[open]`.
 >
-> En **Oracle** no se admite `secuencia.NEXTVAL`: la secuencia avanzaría aunque la consulta sea de lectura.
+> En **Oracle** no se admite `secuencia.NEXTVAL`: la secuencia avanzaría aunque la consulta sea de lectura. Tampoco los
+> enlaces a otra base (`tabla@enlace`): crea una conexión a esa base. Una vista o un sinónimo que use un enlace sí se puede consultar;
+> para impedirlo, quita ese permiso al usuario de la conexión.
 >
 > En **MySQL y MariaDB** no se admiten `INTO`, `LOAD_FILE` ni los comentarios ejecutables (`/*! … */`); una columna que se
 > llame `into` va entre acentos graves. En **PostgreSQL**, las funciones que abren

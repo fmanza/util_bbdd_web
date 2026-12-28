@@ -39,4 +39,5 @@ textos de más de 2 000 caracteres llegan cortados y terminan en «…», tambi�
 Con el permiso *Ejecutar SQL libre*, siendo editor del proyecto y sobre una conexión **Solo lectura**, la pestaña
 *SQL* del proyecto ejecuta consultas de lectura. Tienen un tiempo máximo y un máximo de filas.
 
-No se admiten las que leen ficheros del servidor, avanzan una secuencia o consultan un servidor vinculado de SQL Server.
+No se admiten las que leen ficheros del servidor, avanzan una secuencia o consultan otro servidor
+(servidores vinculados de SQL Server y enlaces `tabla@enlace` de Oracle).

@@ -215,17 +215,40 @@ def _check_mysql(sql: str) -> None:
             raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=function))
 
 
+#: Oracle: los textos no tienen escapes, salvo la comilla doblada, y ``q'[…]'`` acaba en su propio delimitador.
+_ORACLE_TOKEN: Final = re.compile(
+    r"""
+    (?P<comment>--[^\n]*) | /\*(?:(?!\*/).)*+(?:\*/|\Z)
+    | (?P<ambiguous>n?q'')
+    | n?q'(?:\[.*?(?:\]'|\Z) | \{.*?(?:\}'|\Z) | <.*?(?:>'|\Z) | \(.*?(?:\)'|\Z) | (?P<mark>[^\s\[{<(]).*?(?:(?P=mark)'|\Z))
+    | '(?:[^']|'')*+(?:'|\Z) | "[^"]*+(?:"|\Z)
+    | [^\W\d][\w$\#]*
+    | (?P<link>@)
+    | .
+    """,
+    re.IGNORECASE | re.DOTALL | re.VERBOSE,
+)
+
+
 def _check_oracle(sql: str) -> None:
-    """Rechaza ``secuencia.NEXTVAL``: avanza la secuencia aunque la transacción sea de solo lectura.
+    """Rechaza los enlaces a otra base (``tabla@enlace``, también en funciones y secuencias) y ``secuencia.NEXTVAL``, que
+    avanza la secuencia aunque la transacción sea de solo lectura.
 
     Raises:
-        ReadOnlyViolation: Hay alguna.
+        ReadOnlyViolation: Hay alguno, o no se sabe dónde acaba un comentario o un texto.
     """
     import sqlglot
     from sqlglot import exp
 
+    for token in _ORACLE_TOKEN.finditer(sql):
+        # El carácter siguiente al comentario distingue un final de línea de Windows de un retorno de carro suelto.
+        odd = token.lastgroup == "comment" and _ODD_LINE_BREAK.search(sql[token.start() : token.end() + 1])
+        if odd or token.lastgroup == "ambiguous":
+            raise ReadOnlyViolation(Msg("integrations.sql.parse_error"))
+        if token.lastgroup == "link":
+            raise ReadOnlyViolation(Msg("integrations.sql.database_link"))
     for column in sqlglot.parse_one(sql, read="oracle").find_all(exp.Column):
-        if column.table and column.name.upper().partition("@")[0] == "NEXTVAL":  # ``s.NEXTVAL@enlace``
+        if column.table and column.name.upper() == "NEXTVAL":
             raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node="NEXTVAL"))
 
 
