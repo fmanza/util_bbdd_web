@@ -8,6 +8,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Security
 
 - **SQL libre**: se rechazan más consultas. Una que hoy funcione puede dejar de hacerlo:
+    - **PostgreSQL**: las comprobaciones valen también con `standard_conforming_strings` desactivado.
     - **MySQL y MariaDB**: `INTO` y los comentarios ejecutables se detectan con cualquier `sql_mode` del servidor, y no se admite `LOAD_FILE`.
       Un texto que contenga `/*!` sí se admite ahora.
     - **SQL Server**: las funciones que leen ficheros del servidor o dicen cuáles hay, `NEXT VALUE FOR` y las tablas de servidores vinculados.
@@ -25,7 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - **Aspecto**: azules, verdes, rojos y textos atenuados más oscuros en claro, y bordes y foco más visibles en los dos temas, para llegar al
   contraste de WCAG 2.2 AA.
-- util_bbdd 11.2.0 (incluye la 11.1.0). Lo que más se nota:
+- util_bbdd 11.2.1 (incluye la 11.1.0 y la 11.2.0). Lo que más se nota:
     - **Volcado de MySQL o MariaDB**: un `TIME` hacia una columna de texto se guarda como `01:30:00`. **Lo cargado antes sigue como
       `P0DT1H30M0S`.**
     - **Carga masiva en PostgreSQL**: los lógicos hacia una columna de un carácter se guardan como `1` y `0`, no como `t` y `f`. **Una
@@ -35,6 +36,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Fixed
 
+- **Carga masiva en Oracle**: un lógico hacia una columna de texto daba error. Ahora se carga.
+- **Comparación, informe HTML**: los textos llegan al contraste mínimo de WCAG 2.2 AA.
+- **SQL libre en SQL Server**: se admite `OPTION (USE HINT ('…'))`.
 - **Accesibilidad**:
     - **Teclado**: el foco vuelve a su sitio al cerrar un diálogo, al borrar una fila y tras un error de inicio de sesión. La sección
       «Administración» del menú se despliega con teclado y los contadores que filtran muestran el foco.
