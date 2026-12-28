@@ -627,6 +627,8 @@ def test_restore_job_and_automatic_restore(
     """El worker encola la restauración de un volcado cuyo proceso murió; el job reactiva y deja ``restore.json``."""
     import json
 
+    from util_bbdd.exceptions import InvalidArgumentError
+
     from app.domain.identity.audit import RequestContext
     from app.domain.runs.dumps import enqueue_automatic_restore
     from app.jobs.context import JobContext, JobError
@@ -665,6 +667,16 @@ def test_restore_job_and_automatic_restore(
     with pytest.raises(JobError) as partial:
         job.run_restore(ctx)
     assert partial.value.code == "restore_partial" and "pedidos.fk" in partial.value.message.render("es")
+
+    def other_database(target: Any, path: Any) -> dict[str, Any]:
+        raise InvalidArgumentError("diario de ventas en srv1", code="DUMP_JOURNAL_DATABASE_MISMATCH")
+
+    monkeypatch.setattr(job, "restore_constraints", other_database)
+    with pytest.raises(JobError) as mismatch:
+        job.run_restore(ctx)
+    assert (mismatch.value.code, mismatch.value.message.key) == ("invalid_params", "jobs.dump.journal_other_database")
+    assert journal.exists() and "srv1" not in mismatch.value.message.render("es")
+    monkeypatch.setattr(job, "restore_constraints", fake_restore)
     outcome["status"] = "enabled"
     job.run_restore(ctx)
     written = json.loads((ctx.run_dir / job.RESTORE_PATH).read_text(encoding="utf-8"))

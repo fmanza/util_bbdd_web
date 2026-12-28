@@ -20,6 +20,7 @@ const UPLOAD: Upload = {
 const INFO: UploadInfo = {
   columns: ['ID', 'nombre', 'notas'],
   sample: [['1', 'Ana', null]],
+  renamed_columns: [],
   delimiter: ';',
   encoding: 'utf-8',
   sheets: null,
@@ -285,6 +286,32 @@ describe('pestaña Carga', () => {
         timezone_policy: 'naive',
       },
     });
+  });
+
+  it('avisa de las columnas repetidas de la cabecera y deja asignar cada una', async () => {
+    stubTab([UPLOAD], {
+      [`GET /api/v1/projects/5/uploads/${UPLOAD.id}/info`]: {
+        body: {
+          ...INFO,
+          columns: ['ID', 'nombre', 'nombre.1'],
+          sample: [['1', 'Ana', 'Lugo']],
+          renamed_columns: ['nombre.1'],
+        },
+      },
+    });
+    const user = userEvent.setup();
+
+    await openTab(user);
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Fichero' }), UPLOAD.id);
+    const title = await screen.findByText('La cabecera repite nombres de columna');
+    expect(title.closest('[role="alert"]')).toHaveTextContent('llevan un número al final: nombre.1.');
+
+    const first = screen.getByRole('textbox', { name: 'Columna de la tabla para «nombre»' });
+    const second = screen.getByRole('textbox', { name: 'Columna de la tabla para «nombre.1»' });
+    await user.clear(second);
+    await user.type(second, 'ciudad');
+    expect(first).toHaveValue('nombre');
+    expect(second).toHaveValue('ciudad');
   });
 
   it('mientras lee el fichero lo indica y explica por qué no se puede lanzar la vista previa', async () => {

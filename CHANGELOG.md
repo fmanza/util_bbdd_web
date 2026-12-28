@@ -3,6 +3,32 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Sin publicar]
+
+### Added
+
+- **Carga masiva**: si la cabecera repite un nombre de columna, un aviso lo dice y nombra las columnas repetidas. En la API,
+  `renamed_columns` en la información del fichero.
+- **Migración**: textos en los dos idiomas para las columnas que pierden precisión, los autoincrementales que pasan a columnas normales
+  y las restricciones que el origen tiene desactivadas.
+- **Volcado**: aviso cuando el usuario de la conexión no ve todas las tablas de un destino MariaDB o MySQL que se va a vaciar.
+
+### Changed
+
+- util_bbdd 11.2.0 (incluye la 11.1.0). Lo que más se nota:
+    - **Volcado de MySQL o MariaDB**: un `TIME` hacia una columna de texto se guarda como `01:30:00`. **Lo cargado antes sigue como
+      `P0DT1H30M0S`.**
+    - **Carga masiva en PostgreSQL**: los lógicos hacia una columna de un carácter se guardan como `1` y `0`, no como `t` y `f`. **Una
+      columna ya cargada puede tener las dos formas.**
+    - **Comparación**: las claves foráneas de las tablas nuevas van al final del script SQL.
+    - **Migración hacia SQL Server**: se omiten, con un aviso, las acciones en cascada que el servidor rechaza (error 1785).
+
+### Fixed
+
+- **Carga masiva**: dos columnas que solo se diferenciaban en los espacios del nombre no se podían asignar por separado.
+- **Volcado, restaurar constraints**: si la conexión apunta ahora a otra base de datos, se dice y se conserva lo pendiente. Antes se daba por
+  restaurado sin hacer nada.
+
 ## [4.0.2] - 2026-12-27
 
 ### Security

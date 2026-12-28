@@ -102,6 +102,7 @@ export function BulkTab({ project }: { project: Project }) {
     return (detail.data?.primary_key?.columns ?? []).filter((c) => identity.has(c));
   }, [detail.data]);
   const fileColumns = useMemo(() => info.data?.columns ?? [], [info.data]);
+  const renamed = info.data?.renamed_columns ?? []; // el servidor numera las que repiten nombre
 
   // Mapeo efectivo: lo elegido por el usuario o, si no, la propuesta por nombre.
   const mapping = useMemo(
@@ -305,6 +306,11 @@ export function BulkTab({ project }: { project: Project }) {
                 {tableColumns.length ? t('bulk.form.mappingHint') : t('bulk.form.mappingFree')}
                 {operation === 'insert' && ` ${t('bulk.form.pkHint')}`}
               </Text>
+              {renamed.length > 0 && (
+                <Alert color="yellow" title={t('bulk.form.renamedTitle')}>
+                  {t('bulk.form.renamed', { columns: renamed.join(', ') })}
+                </Alert>
+              )}
               <ScrollTable withTableBorder label={t('bulk.form.mapping')}>
                 <Table.Thead>
                   <Table.Tr>

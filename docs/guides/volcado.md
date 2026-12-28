@@ -35,6 +35,8 @@ ciclo**, **Con filas en destino**) filtran la lista, y con más de 50 tablas emp
 - motor sin gestión de constraints (hasta la 4.0.0, SQLite);
 - desde la 3.10.0, con vaciado, **tablas hijas que no se vuelcan** (`TRUNCATE_OUTSIDE_CHILDREN`): en MariaDB/MySQL sus
   filas quedan huérfanas; en los demás motores el vaciado puede fallar;
+- con vaciado en MariaDB/MySQL, si el usuario **no ve todas las tablas** del destino (`TRUNCATE_CHILDREN_UNKNOWN`): puede
+  haber hijas que no se nombran;
 - desde la 3.3.0, **Tipos y datos**: los avisos del plan de util_bbdd que no cubren los anteriores (`TYPE_NARROWING`,
   `TYPE_LOB_TO_VARCHAR`, `TYPE_TZ_LOSS`, `TYPE_UNSUPPORTED_SOURCE`, `ORACLE_EMPTY_STRING`…), 10 como mucho.
 
@@ -148,5 +150,6 @@ la tabla queda en error, sin vaciarse.
 | `preview_changed` | Cambiaron tablas o columnas desde la vista previa | Repite la vista previa y revísala |
 | `dump_partial` | Alguna tabla falló o alguna constraint no se reactivó | Revisa el resultado por tabla; corrige los datos o el destino |
 | 409 «constraints sin restaurar» | Un volcado anterior sobre ese destino las dejó desactivadas | Restáuralas desde el resultado de ese volcado |
+| «La conexión apunta ahora a otra base de datos» | Se editó la conexión destino después del volcado | Haz que vuelva a apuntar a la base del volcado y restaura; no se ha cambiado nada |
 | `restore_partial` | Alguna constraint no se pudo reactivar al restaurar | Corrige las filas que no la cumplen y vuelve a restaurar |
 | `invalid_params` | Tabla o schema inexistente en el origen, o ninguna tabla casa con los patrones | Revisa los nombres en el explorador o usa **Probar patrones** |

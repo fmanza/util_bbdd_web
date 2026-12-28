@@ -9758,6 +9758,15 @@
             ],
             "title": "Encoding"
           },
+          "renamed_columns": {
+            "default": [],
+            "description": "Nombres dados a las columnas que repiten el de otra (`nombre.1`)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Renamed Columns",
+            "type": "array"
+          },
           "sample": {
             "items": {
               "items": {

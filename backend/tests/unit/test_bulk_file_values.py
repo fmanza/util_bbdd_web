@@ -105,6 +105,53 @@ def test_a_quoted_decimal_comma_is_not_an_extra_field(tmp_path: Path) -> None:
     assert frame.to_dict("records") == [{"id": "1", "importe": "10,50"}]
 
 
+# --- cabeceras con nombres repetidos (util_bbdd 11.2.0 los deja repetidos) ----------------------------------------
+
+
+@pytest.mark.parametrize("kind", ["csv", "csv.gz", "xlsx"])
+@pytest.mark.parametrize("second", ["nombre", " nombre "])
+def test_repeated_header_names_can_be_loaded_separately(tmp_path: Path, kind: Kind, second: str) -> None:
+    path = tmp_path / f"f.{kind}"
+    if kind == "xlsx":
+        _xlsx(path, ["id", "nombre", second], [1, "Ana", "Lugo"])
+    else:
+        text = f"id,nombre,{second}\n1,Ana,Lugo\n".encode()
+        path.write_bytes(gzip.compress(text) if kind == "csv.gz" else text)
+
+    info = describe(path, kind, ReadOptions())
+
+    assert info["columns"] == ["id", "nombre", "nombre.1"] and info["renamed_columns"] == ["nombre.1"]
+    preview, result, final = _load(
+        tmp_path, path, kind, "CREATE TABLE t (id INTEGER PRIMARY KEY, nombre TEXT, ciudad TEXT)", [],
+        mapping={"id": "id", "nombre": "nombre", "nombre.1": "ciudad"},
+    )  # fmt: skip
+    assert preview["errors"] == [] and result["committed"] == 1 and final == [(1, "Ana", "Lugo")]
+
+
+def test_a_repeated_name_that_is_not_loaded_is_listed_as_ignored(tmp_path: Path) -> None:
+    path = tmp_path / "f.csv"
+    path.write_text("id,nombre,nombre\n1,Ana,Lugo\n", encoding="utf-8")
+
+    preview, _, final = _load(tmp_path, path, "csv", "CREATE TABLE t (id INTEGER PRIMARY KEY, nombre TEXT)", [])
+
+    assert preview["ignored_columns"] == ["nombre.1"] and final == [(1, "Ana")]
+
+
+@pytest.mark.parametrize(
+    ("names", "expected"),
+    [
+        (["a", "b"], ["a", "b"]),
+        (["a", "a", "a"], ["a", "a.1", "a.2"]),
+        (["a", "a", "a.1"], ["a", "a.2", "a.1"]),  # el nombre real del fichero no cambia
+        (["a.1", "a", "a", "a.1"], ["a.1", "a", "a.2", "a.1.1"]),
+    ],
+)
+def test_unique_names(names: list[str], expected: list[str]) -> None:
+    from app.domain.uploads.files import _unique_names
+
+    assert _unique_names(names) == expected
+
+
 # --- Parquet ------------------------------------------------------------------------------------------------------
 
 

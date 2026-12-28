@@ -10,6 +10,9 @@ tab: first a **preview** (writes nothing), then the **load**.
 Upload the file, choose the target connection, the table and the **operation** (insert, update or delete). Map each
 file column to a table column, or “(do not load)”. To update and delete, the primary key must be in the file.
 
+If the header repeats a name, the repeated columns have a number (`name`, `name.1`) and a warning says so: check which
+table column each one goes to.
+
 <a id="opciones"></a>
 
 ## Options
