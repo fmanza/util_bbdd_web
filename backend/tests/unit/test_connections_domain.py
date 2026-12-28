@@ -380,3 +380,20 @@ def test_probe_task_pings_sqlite(tmp_path: Path) -> None:
     sqlite3.connect(database).close()
 
     assert test_task("sqlite", build_params("sqlite", {"database": str(database)}))["server_version"]
+
+
+def test_a_repeated_host_in_an_oracle_dsn_is_rejected() -> None:
+    from app.integrations.util_bbdd.oracle_dsn import UnsupportedDsnError, oracle_dsn_hosts
+
+    address = "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP){hosts}(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=s)))"
+    assert oracle_dsn_hosts(address.format(hosts="(HOST=a)")) == ["a"]
+    with pytest.raises(UnsupportedDsnError):
+        oracle_dsn_hosts(address.format(hosts="(HOST=a)(HOST=b)"))
+
+
+@pytest.mark.parametrize("host", ["a" * 64 + ".example.test", "a..example.test"])
+def test_a_host_name_with_an_invalid_label_does_not_resolve(host: str) -> None:
+    from app.domain.connections import allowlist
+
+    with pytest.raises(OSError):
+        allowlist.resolve(host)

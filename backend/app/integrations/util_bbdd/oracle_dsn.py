@@ -6,9 +6,13 @@ cuenta se queda atrás en cuanto el driver admite otra forma de escribirla.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Final
 
 _PROTOCOLS: Final = frozenset({"tcp", "tcps"})
+#: Un nombre o una IP. Un ``HOST`` repetido en la misma dirección llega como el texto de una lista (``"['a', 'b']"``), y
+#: cada cliente de Oracle se queda con uno distinto.
+_HOST: Final = re.compile(r"[^\s'\"(){},]+")
 
 
 class UnsupportedDsnError(ValueError):
@@ -39,6 +43,6 @@ def oracle_dsn_hosts(dsn: str) -> list[str]:
     hosts = _as_list(params.host)
     if any(_as_list(params.https_proxy)):
         raise UnsupportedDsnError("proxy")
-    if not hosts or not all(hosts):
+    if not hosts or not all(host and _HOST.fullmatch(str(host)) for host in hosts):
         raise UnsupportedDsnError("host")
     return list(dict.fromkeys(str(host) for host in hosts))
