@@ -13,6 +13,7 @@ from app.integrations.util_bbdd.sql import (
     MAX_CELL_CHARS,
     PARAM_VALUE,
     ReadOnlyViolation,
+    _check_mysql,
     _check_tsql,
     _engine_message,
     check_read_only,
@@ -309,3 +310,105 @@ def test_postgresql_functions_with_effects_are_rejected(call: str) -> None:
 )
 def test_postgresql_reads_are_still_allowed(sql: str) -> None:
     check_read_only(sql, "postgresql")
+
+
+@pytest.mark.parametrize("engine", ["mysql", "mariadb"])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # Con ``NO_BACKSLASH_ESCAPES`` la barra no escapa; con ``ANSI_QUOTES`` las comillas dobles delimitan nombres.
+        "SELECT 'a\\' INTO OUTFILE '/tmp/x' -- '",
+        "SELECT 'a\\' INTO DUMPFILE '/tmp/x' # '",
+        "SELECT 'a\\' /*! INTO OUTFILE '/tmp/x' */ -- '",
+        "SELECT 'a\\' iNtO/**/OUTFILE '/tmp/x' -- '",
+        "SELECT 'a\\', 1.5INTO OUTFILE '/tmp/x' -- '",
+        "SELECT 'a\\', 1e5INTO OUTFILE '/tmp/x' -- '",
+        'SELECT 1 AS "a\\" INTO OUTFILE \'/tmp/x\' -- "',
+        "SELECT LOAD_FILE('/etc/hostname')",
+        "SELECT load_file /**/ ('/etc/hostname')",
+        "SELECT `load_file`('/etc/hostname')",
+        "SELECT 'a\\', LOAD_FILE('/etc/hostname') -- '",
+    ],
+)
+def test_mysql_files_are_rejected_with_any_sql_mode(engine: str, sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, engine)
+
+
+@pytest.mark.parametrize("engine", ["mysql", "mariadb"])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT '/*! no es un comentario */' AS a",
+        "SELECT 'it\\'s', 'it''s', \"dice \"\"hola\"\"\", 'a\\\\' FROM t",
+        "SELECT 'INSERT INTO t', \"SELECT 1 INTO OUTFILE\" FROM t -- into\nWHERE a = 1 # into",
+        "SELECT `into`, into_date, load_file FROM t /* into outfile */",
+        "SELECT a--1, 5 - -1, 1e3, 0xFF, .5 FROM t",
+    ],
+)
+def test_mysql_reads_are_still_allowed(engine: str, sql: str) -> None:
+    check_read_only(sql, engine)
+
+
+def test_a_comment_needs_a_space_after_the_dashes_in_mysql() -> None:
+    """``--INTO`` y ``--`` con un espacio de Unicode no abren un comentario en el servidor."""
+    for sql in ("SELECT 1 --INTO OUTFILE 'x'", "SELECT 1 --\u2003INTO OUTFILE 'x'"):
+        with pytest.raises(ReadOnlyViolation):
+            _check_mysql(sql)
+
+
+@pytest.mark.parametrize("filler", ["'", '"', "`", "\\", "'\\", "/*", "a ", "1e"])
+def test_mysql_check_is_linear_with_unclosed_texts(filler: str) -> None:
+    start = time.perf_counter()
+    _check_mysql("SELECT 1 " + filler * 99_999)
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM sys.dm_os_file_exists('C:\\x')",
+        "SELECT * FROM sys.[dm_os_enumerate_filesystem]('C:\\', '*')",
+        "SELECT * FROM SYS.FN_TRACE_GETTABLE ('C:\\x.trc', 1)",
+        "SELECT * FROM [sys].[fn_xe_file_target_read_file]/**/('x', null, null, null)",
+        "SELECT * FROM sys.fn_get_audit_file('x', default, default)",
+        "SELECT * FROM sys.\uff46n_trace_gettable('x', 1)",
+        "SELECT NEXT VALUE FOR dbo.s",
+        "SELECT NEXT/**/VALUE\nFOR s AS n",
+        "SELECT * FROM srv.db.dbo.t",
+        "SELECT a.id FROM t JOIN [srv].[db].dbo.t AS a ON a.id = t.id",
+        "SELECT * FROM srv...t",
+        "SELECT (SELECT COUNT(*) FROM srv.db..t) AS n",
+    ],
+)
+def test_sqlserver_files_sequences_and_linked_servers_are_rejected(sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, "sqlserver")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT db.dbo.t.id FROM db.dbo.t",
+        "SELECT * FROM db..t",
+        "SELECT 'srv.db.dbo.t', fn_trace_gettable, next, value FROM t",
+        "SELECT name, current_value FROM sys.sequences",
+    ],
+)
+def test_sqlserver_names_of_up_to_three_parts_are_allowed(sql: str) -> None:
+    check_read_only(sql, "sqlserver")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT s.NEXTVAL FROM dual",
+        'SELECT a.s."NEXTVAL" FROM dual',
+        "SELECT s.nextval n FROM t",
+        "SELECT s.nextval@l FROM dual",
+    ],
+)
+def test_oracle_sequences_do_not_advance(sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, "oracle")
+    check_read_only("SELECT 's.NEXTVAL', nextval, s.CURRVAL FROM t", "oracle")

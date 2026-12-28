@@ -38,3 +38,5 @@ characters arrives cut and ends in "…", in the CSV too.
 
 With the *Run free SQL* permission, being an editor of the project and on a **Read-only** connection, the project's
 *SQL* tab runs read queries. They have a maximum time and a maximum number of rows.
+
+Queries that read files on the server, advance a sequence or read from a SQL Server linked server are not allowed.

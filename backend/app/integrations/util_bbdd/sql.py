@@ -3,9 +3,11 @@
 Defensa en capas (el dominio comprueba además el permiso del usuario y que la conexión sea ``read_only``):
 
 1. :func:`check_read_only`: una única sentencia ``SELECT``/``UNION``/``WITH … SELECT`` sin DML, DDL, ``INTO``,
-   bloqueos ni comandos en ningún nodo (también dentro de CTE). En SQL Server, además, sin palabras reservadas que
-   empiecen otra sentencia ni accesos a otros servidores (:func:`_check_tsql`); en MySQL y MariaDB, sin comentarios
-   ejecutables, y en PostgreSQL, sin funciones que escriben fuera de la transacción (:func:`_check_postgresql`).
+   bloqueos ni comandos en ningún nodo (también dentro de CTE). Además, por motor: en SQL Server, sin palabras
+   reservadas que empiecen otra sentencia, accesos a otros servidores, lectura de ficheros ni secuencias
+   (:func:`_check_tsql`); en MySQL y MariaDB, sin ``INTO``, comentarios ejecutables ni ``LOAD_FILE``
+   (:func:`_check_mysql`); en PostgreSQL, sin funciones que escriben fuera de la transacción
+   (:func:`_check_postgresql`), y en Oracle, sin ``NEXTVAL`` (:func:`_check_oracle`).
 2. Transacción de solo lectura en el motor con ``execute_custom_result(read_only=True)`` de util_bbdd 5.0.0 (GAPS G19,
    G42): PostgreSQL, MySQL/MariaDB, Oracle y SQLite (``query_only``); en SQL Server, una transacción que se deshace.
 3. ``max_rows=limit + 1`` (G20), timeout del subproceso y corte en el servidor: ``statement_timeout`` en PostgreSQL y,
@@ -27,7 +29,9 @@ import json
 import re
 import tempfile
 import time
+import unicodedata
 import uuid
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, Final
 
@@ -85,6 +89,13 @@ _TSQL_ONLY_BEFORE: Final[dict[str, frozenset[str]]] = {
     "MERGE": frozenset({"JOIN", "UNION"}),
     "USE": frozenset({"HINT", "PLAN"}),
 }
+#: Funciones que leen ficheros del servidor o dicen cuáles hay.
+_TSQL_FILE_FUNCTIONS: Final = frozenset(
+    """
+    dm_os_file_exists dm_os_enumerate_filesystem fn_xe_file_target_read_file fn_trace_gettable fn_get_audit_file
+    fn_get_audit_file_v2 fn_dump_dblog fn_dump_dblog_xtp
+    """.split()
+)
 #: Un comentario que contiene otro no encaja en ``skip`` y cae en ``nested``.
 _TSQL_TOKEN: Final = re.compile(
     r"""
@@ -100,9 +111,26 @@ _TSQL_TOKEN: Final = re.compile(
 _ODD_LINE_BREAK: Final = re.compile("\r(?!\n)|[\x85\u2028\u2029]")
 
 
+def _function_name(token: str) -> str:
+    """Nombre de una función sin delimitadores y como lo compara el servidor, que según la intercalación no distingue
+    mayúsculas, acentos, ancho ni caracteres sin peso."""
+    return re.sub(r"[^a-z0-9_]", "", unicodedata.normalize("NFKD", token).lower())
+
+
+def _called(tokens: list[re.Match[str]], names: frozenset[str]) -> str | None:
+    """La primera función de ``names`` que se llama en ``tokens`` (sin espacios ni comentarios)."""
+    for token, following in pairwise(tokens):
+        if following.group() == "(" and token.lastgroup in ("word", "quoted"):
+            name = _function_name(token.group())
+            if name in names:
+                return name
+    return None
+
+
 def _check_tsql(sql: str) -> None:
     """T-SQL no exige ``;`` entre sentencias y no tiene transacción de solo lectura: se rechaza cualquier palabra
-    reservada que empiece otra sentencia y los orígenes de datos externos (GAPS G106).
+    reservada que empiece otra sentencia y los orígenes de datos externos (GAPS G106), y también la lectura de ficheros
+    del servidor y ``NEXT VALUE FOR``, que deshacer la transacción no revierte.
 
     Raises:
         ReadOnlyViolation: Con la palabra encontrada.
@@ -117,10 +145,89 @@ def _check_tsql(sql: str) -> None:
         allowed_before = _TSQL_ONLY_BEFORE.get(word)
         if word in _TSQL_FORBIDDEN or (allowed_before is not None and following not in allowed_before):
             raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=word))
+    if any(following == ("NEXT", "VALUE", "FOR") for following in zip(words, words[1:], words[2:], strict=False)):
+        raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node="NEXT VALUE FOR"))
+    if (function := _called(tokens, _TSQL_FILE_FUNCTIONS)) is not None:
+        raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=function))
 
 
-#: ``/*! … */`` y ``/*M! … */``: MySQL y MariaDB ejecutan su contenido; para ``sqlglot`` es un comentario.
-_EXECUTABLE_COMMENT: Final = re.compile(r"/\*M?!", re.IGNORECASE)
+def _check_linked_servers(sql: str) -> None:
+    """Rechaza en SQL Server las tablas de cuatro partes (``servidor.base.esquema.tabla``): son de otro servidor.
+
+    Raises:
+        ReadOnlyViolation: Hay alguna.
+    """
+    import sqlglot
+    from sqlglot import exp
+
+    for table in sqlglot.parse_one(sql, read="tsql").find_all(exp.Table):
+        if table.args.get("catalog") is not None and isinstance(table.this, exp.Dot):
+            raise ReadOnlyViolation(Msg("integrations.sql.linked_server"))
+
+
+def _mysql_tokens(*texts: str) -> re.Pattern[str]:
+    """Analizador léxico de MySQL y MariaDB con las formas ``texts`` de escribir un texto o un nombre delimitado."""
+    return re.compile(
+        rf"""
+        (?P<executable>/\*M?!)
+        | (?P<skip>\s+ | \#[^\n]* | --(?=[\x00-\x20\x7f]|\Z)[^\n]* | /\*(?:(?!\*/).)*+(?:\*/|\Z))
+        | (?P<quoted>{" | ".join(texts)} | `(?:[^`]|``)*+(?:`|\Z))
+        | \d+(?:e[+-]?\d+)?
+        | (?P<word>[^\W\d][\w$]*)
+        | .
+        """,
+        re.IGNORECASE | re.DOTALL | re.VERBOSE,
+    )
+
+
+def _delimited(quote: str, *, backslash: bool) -> str:
+    """Texto entre ``quote``, donde ``quote`` doble es el carácter y la barra invertida escapa o no."""
+    if backslash:
+        return rf"{quote}(?:[^{quote}\\]|\\(?:.|\Z)|{quote}{quote})*+(?:{quote}|\Z)"
+    return rf"{quote}(?:[^{quote}]|{quote}{quote})*+(?:{quote}|\Z)"
+
+
+#: Dónde acaba un texto depende del ``sql_mode`` del servidor, que aquí no se conoce: se lee de las tres formas.
+_MYSQL_TOKENS: Final = tuple(
+    _mysql_tokens(_delimited("'", backslash=single), _delimited('"', backslash=double))
+    for single, double in ((True, True), (True, False), (False, False))
+)
+_MYSQL_FILE_FUNCTIONS: Final = frozenset({"load_file"})
+
+
+def _check_mysql(sql: str) -> None:
+    """Rechaza ``INTO``, los comentarios ejecutables (``/*! … */`` y ``/*M! … */``, que para ``sqlglot`` son comentarios) y
+    ``LOAD_FILE`` si aparecen fuera de textos, nombres y comentarios con cualquier ``sql_mode``.
+
+    La transacción de solo lectura no impide escribir ni leer ficheros del servidor.
+
+    Raises:
+        ReadOnlyViolation: Con lo encontrado.
+    """
+    for pattern in _MYSQL_TOKENS:
+        tokens = [match for match in pattern.finditer(sql) if match.lastgroup != "skip"]
+        for token in tokens:
+            if token.lastgroup == "executable":
+                raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node="/*!"))
+            if token.lastgroup == "word" and token.group().upper() == "INTO":
+                raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node="INTO"))
+        if (function := _called(tokens, _MYSQL_FILE_FUNCTIONS)) is not None:
+            raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=function))
+
+
+def _check_oracle(sql: str) -> None:
+    """Rechaza ``secuencia.NEXTVAL``: avanza la secuencia aunque la transacción sea de solo lectura.
+
+    Raises:
+        ReadOnlyViolation: Hay alguna.
+    """
+    import sqlglot
+    from sqlglot import exp
+
+    for column in sqlglot.parse_one(sql, read="oracle").find_all(exp.Column):
+        if column.table and column.name.upper().partition("@")[0] == "NEXTVAL":  # ``s.NEXTVAL@enlace``
+            raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node="NEXTVAL"))
+
 
 #: Funciones de PostgreSQL con efectos que la transacción de solo lectura no impide: otras conexiones, ficheros del
 #: servidor, sesiones ajenas, configuración, y SQL en un texto (que esconde cualquiera de las anteriores).
@@ -171,10 +278,13 @@ def check_read_only(sql: str, db_type: str) -> None:
         raise ReadOnlyViolation(Msg(key, node=node) if key.endswith("forbidden_node") else Msg(key)) from None
     if db_type == "sqlserver":
         _check_tsql(sql)
+        _check_linked_servers(sql)
     elif db_type == "postgresql":
         _check_postgresql(sql)
-    elif db_type in ("mysql", "mariadb") and _EXECUTABLE_COMMENT.search(sql):
-        raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node="/*!"))
+    elif db_type in ("mysql", "mariadb"):
+        _check_mysql(sql)
+    elif db_type == "oracle":
+        _check_oracle(sql)
 
 
 def template_params(sql_template: str) -> list[str]:
