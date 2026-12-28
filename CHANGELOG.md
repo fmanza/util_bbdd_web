@@ -5,6 +5,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Security
+
+- **SQL libre**: se rechazan más consultas. Una que hoy funcione puede dejar de hacerlo:
+    - **MySQL y MariaDB**: `INTO` y los comentarios ejecutables se detectan con cualquier `sql_mode` del servidor, y no se admite `LOAD_FILE`.
+      Un texto que contenga `/*!` sí se admite ahora.
+    - **SQL Server**: las funciones que leen ficheros del servidor o dicen cuáles hay, `NEXT VALUE FOR` y las tablas de servidores vinculados.
+    - **Oracle**: `secuencia.NEXTVAL`.
+
 ### Added
 
 - **Carga masiva**: si la cabecera repite un nombre de columna, un aviso lo dice y nombra las columnas repetidas. En la API,
@@ -25,6 +33,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Fixed
 
+- **Conexiones**: probar una con un nombre de host no válido daba un error interno. Ahora responde que no se pudo conectar.
+- **Conexiones SQLite de solo lectura**: si el fichero no existe, la conexión falla. Antes se creaba vacío y la prueba salía bien.
+- **Conexiones Oracle**: un DSN con dos `HOST` en la misma dirección se rechaza al guardar.
 - **Carga masiva**: dos columnas que solo se diferenciaban en los espacios del nombre no se podían asignar por separado.
 - **Volcado, restaurar constraints**: si la conexión apunta ahora a otra base de datos, se dice y se conserva lo pendiente. Antes se daba por
   restaurado sin hacer nada.
