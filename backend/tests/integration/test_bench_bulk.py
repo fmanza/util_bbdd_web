@@ -7,6 +7,7 @@ las filas afectadas contadas por PK; errores sin valores de filas.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -93,6 +94,38 @@ def test_failure_message_hides_the_row_values(engine: str, tmp_path: Path) -> No
     assert "secreto" not in result["error"] and "[SQL" not in result["error"], result["error"]
     assert result["target_rows_after"] == 1
     assert (result["committed"], result["verified"]) == (0, None), result  # atómica y fallida: no suma
+
+
+def _names(engine: str) -> dict[int, str]:
+    from sqlalchemy import text
+    from util_bbdd import SyncDatabaseManager
+
+    with SyncDatabaseManager(engine, _params(engine), use_pool=False) as manager:
+        with manager.get_sqlalchemy_engine().connect() as connection:
+            rows = connection.execute(text(f"SELECT id, nombre FROM {PARENT} ORDER BY id")).all()  # noqa: S608
+            return {int(row[0]): str(row[1]) for row in rows}
+
+
+def test_numbers_into_a_text_column_are_the_same_in_every_engine(engine: str, tmp_path: Path) -> None:
+    """G104 y G110: en SQL Server, un número con exponente alteraba los demás textos de su bloque."""
+    values = ["01234", 1e-7, 28001.0, 28001, Decimal("1.50"), 0.5]
+    frame = pd.DataFrame({"id": range(2, 8), "nombre": pd.Series(values, dtype=object)})
+    preview, result = _run(engine, frame, BulkOptions(table=PARENT, operation="insert"), tmp_path)
+
+    assert preview["errors"] == [] and result["error"] is None, result
+    assert _names(engine) == {1: "ana", 2: "01234", 3: "0.0000001", 4: "28001", 5: "28001", 6: "1.50", 7: "0.5"}
+
+
+def test_a_decimal_key_finds_the_text_key(engine: str, tmp_path: Path) -> None:
+    text_type = "VARCHAR2(20)" if engine == "oracle" else "VARCHAR(20)"
+    _execute(engine, [f"DROP TABLE {CHILD}", f"DROP TABLE {PARENT}",
+                      f"CREATE TABLE {PARENT} (id {text_type} PRIMARY KEY, nombre {text_type})",
+                      f"INSERT INTO {PARENT} VALUES ('28001', 'ana')"])  # fmt: skip
+    frame = pd.DataFrame({"id": [28001.0], "nombre": ["eva"]})
+    preview, result = _run(engine, frame, BulkOptions(table=PARENT, operation="update"), tmp_path)
+
+    assert preview["matches"] == 1 and result["error"] is None and result["matches"] == 1, result
+    assert _names(engine) == {28001: "eva"}
 
 
 #: Aviso de la vista previa con «Desactivar índices» (W-15.2): coste propio del motor o sin efecto (InnoDB atómico).
