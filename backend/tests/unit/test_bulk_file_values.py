@@ -250,8 +250,8 @@ def test_a_numeric_key_matches_a_text_primary_key(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        (np.int64(7), "7"),
-        (BIG, str(BIG)),
+        (np.int64(7), np.int64(7)),  # los enteros los convierte util_bbdd (11.2.0)
+        (BIG, BIG),
         (28001.0, "28001"),
         (1e-7, "0.0000001"),  # sin notación científica
         (np.float32(0.1), "0.1"),
@@ -273,7 +273,7 @@ def test_number_as_text(value: object, expected: object) -> None:
 def test_a_repeated_column_name_does_not_break_the_preview(tmp_path: Path) -> None:
     from app.integrations.util_bbdd.bulk import _texts
 
-    frame = pd.DataFrame([[1, 2, 3]], columns=["a", "a", "b"])
+    frame = pd.DataFrame([[1.0, 2.0, 3.0]], columns=["a", "a", "b"])
 
     texts = _texts(frame, {"text_columns": ["a", "b"]})
 

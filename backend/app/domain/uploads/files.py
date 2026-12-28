@@ -393,24 +393,10 @@ def _reading() -> Iterator[None]:
     except UploadContentError:
         raise
     except Exception as exc:
-        # util_bbdd 11.2.0 rechaza al leer la primera fila con campos de más, antes de llegar a ``_csv_fields``.
+        # Filas con más campos que la cabecera (util_bbdd 11.2.0, G105): mensaje con lo que hay que revisar.
         if getattr(exc, "code", None) == "TABULAR_EXTRA_FIELDS":
             raise UploadContentError(Msg("uploads.csv_extra_fields")) from None
         raise UploadContentError(Msg("uploads.unreadable", exc_type=type(exc).__name__)) from None
-
-
-def _csv_fields(frame: Any) -> Any:
-    """``frame`` de un CSV cuyas filas no tienen más campos que la cabecera.
-
-    Si la primera fila los tiene, pandas toma las primeras columnas como índice y desplaza el resto: con ``id,importe``
-    y ``1,10,50``, ``id`` valía ``10`` y un borrado quitaba otras filas (C-1, hotfix 2026-12-24). Con ``index_col=False``
-    descartaría el campo de más en silencio. En las filas siguientes ya es un error de lectura.
-    """
-    import pandas as pd
-
-    if len(frame) and not isinstance(frame.index, pd.RangeIndex):
-        raise UploadContentError(Msg("uploads.csv_extra_fields"))
-    return frame
 
 
 def _unique_names(names: list[str]) -> list[str]:
@@ -574,7 +560,7 @@ def _load(path: Path, kind: Kind, options: ReadOptions, limit: int) -> tuple[Any
             frame = tabular.read_csv(
                 path, delimiter=delimiter, encoding=_codec(encoding), compressed=kind == "csv.gz", nrows=limit
             )
-            return _csv_fields(frame), None
+            return frame, None
         if kind == "parquet":
             return _read_parquet(path, limit), None
         return _read_xlsx(path, options, limit)
@@ -628,7 +614,7 @@ def iter_frames(
             rows += len(frame)
             if rows > max_rows:
                 raise UploadContentError(Msg("uploads.too_many_rows", max_rows=max_rows))
-            yield _columns(_csv_fields(frame))
+            yield _columns(frame)
 
 
 def _iter_parquet(path: Path, *, max_rows: int, chunk_rows: int) -> Iterator[Any]:
