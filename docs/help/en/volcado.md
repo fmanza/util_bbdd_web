@@ -86,7 +86,8 @@ detects while planning: columns that may not fit, LOBs turned into text, lost ti
 empty strings into Oracle (with more than 10 warnings, a table with search, a filter by
 kind of warning and CSV). If you are going to empty the target,
 **Emptying affects tables that are not dumped** names the child tables left out: in MariaDB and MySQL their rows become
-orphans; in the other engines emptying may fail. With a consistent read, the **Consistent read** warning says whether
+orphans; in the other engines emptying may fail. In MariaDB and MySQL, **Emptying the target may affect tables that are
+not visible** warns that the connection user cannot see every table in the target. With a consistent read, the **Consistent read** warning says whether
 parallelism is lost and which tables are left out; the result confirms that it was applied.
 
 **Preview (Excel)** downloads a workbook with the summary, the load order, the warnings and the columns with no match.

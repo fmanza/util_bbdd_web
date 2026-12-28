@@ -188,6 +188,27 @@ describe('vista previa del volcado', () => {
     expect(within(alert).queryByText(/no cabe/)).not.toBeInTheDocument();
   });
 
+  it('avisa aparte de que el vaciado puede afectar a tablas que no se ven (util_bbdd 11.1.0)', async () => {
+    stubPreview({
+      preview: {
+        ...PREVIEW,
+        warnings: [
+          { code: 'TYPE_NARROWING', table: 'pedidos', message: 'no cabe' },
+          { code: 'TRUNCATE_CHILDREN_UNKNOWN', table: null, message: 'El usuario no ve todas las tablas' },
+        ],
+      },
+    });
+
+    renderRoute(`/runs/${PREVIEW_ID}`);
+
+    const title = await screen.findByText('El vaciado puede afectar a tablas que no se ven');
+    const alert = title.closest('[role="alert"]') as HTMLElement;
+    expect(within(alert).getByText('Hijas no visibles')).toBeInTheDocument();
+    expect(within(alert).getByText(/El usuario no ve todas las tablas/)).toBeInTheDocument();
+    expect(within(alert).queryByText(/no cabe/)).not.toBeInTheDocument();
+    expect(screen.queryByText('El vaciado afecta a tablas que no se vuelcan')).not.toBeInTheDocument();
+  });
+
   it('con lectura consistente lo indica y agrupa sus avisos aparte de los de tipos', async () => {
     stubPreview({
       preview: {

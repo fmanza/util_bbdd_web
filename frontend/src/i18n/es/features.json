@@ -1792,7 +1792,11 @@
       "INDEX_PREFIX_LOST": "Índices sobre los primeros caracteres de una columna, que pasan a la columna entera",
       "INDEX_INCLUDE_LOST": "Índices que pierden sus columnas INCLUDE",
       "TEXT_KEY_UNSUPPORTED": "Claves o índices sobre un tipo que el destino no admite en ellos; su sentencia fallará. Elige un tipo con longitud en «Tipo por columna»",
-      "TIME_RANGE_REDUCED": "TIME de MySQL/MariaDB guarda hasta 838 horas y el destino, solo una hora del día; la carga falla con los valores que no caben"
+      "TIME_RANGE_REDUCED": "TIME de MySQL/MariaDB guarda hasta 838 horas y el destino, solo una hora del día; la carga falla con los valores que no caben",
+      "TIME_RANGE_REDUCED_TEXT": "TIME de MySQL/MariaDB con fracciones de segundo que pasa a un texto de Oracle donde no caben las horas negativas ni las de 100 en adelante; la carga falla con ellas. INTERVAL DAY TO SECOND las guarda",
+      "PRECISION_REDUCED": "Columnas que guardan menos cifras en el destino; los valores que no caben se redondean o se recortan",
+      "AUTO_INCREMENT_LOST": "Autoincrementales que pasan a columnas normales, porque el destino solo admite una por tabla; los INSERT tendrán que darles valor",
+      "CONSTRAINT_DISABLED_IN_SOURCE": "Restricciones desactivadas o sin validar en el origen que se crean activas; la carga falla con los datos que no las cumplen"
     },
     "database": {
       "label": "Base de datos",
@@ -2016,8 +2020,10 @@
       "title": "Tipos y datos",
       "consistentRead": "Lectura consistente",
       "outsideChildren": "El vaciado afecta a tablas que no se vuelcan",
+      "unknownChildren": "El vaciado puede afectar a tablas que no se ven",
       "codes": {
         "TRUNCATE_OUTSIDE_CHILDREN": "Tablas hijas fuera",
+        "TRUNCATE_CHILDREN_UNKNOWN": "Hijas no visibles",
         "CONSISTENT_READ_SERIALIZED": "Sin paralelo",
         "CONSISTENT_READ_NON_TRANSACTIONAL": "Fuera de la lectura",
         "TYPE_NARROWING": "Puede no caber",
@@ -2094,6 +2100,8 @@
       "auto": "Automático ({{value}})",
       "tab": "Tabulador",
       "mapping": "Columnas",
+      "renamedTitle": "La cabecera repite nombres de columna",
+      "renamed": "Las columnas repetidas llevan un número al final: {{columns}}. Comprueba qué columna de la tabla recibe cada una.",
       "mappingHint": "Columna de la tabla para cada columna del fichero; «no cargar» la ignora.",
       "mappingFree": "Escribe la columna de la tabla para cada columna del fichero (vacío = no cargar).",
       "fileColumn": "Columna del fichero",

@@ -1792,7 +1792,11 @@
       "INDEX_PREFIX_LOST": "Indexes on the first characters of a column, which become the whole column",
       "INDEX_INCLUDE_LOST": "Indexes that lose their INCLUDE columns",
       "TEXT_KEY_UNSUPPORTED": "Keys or indexes on a type the target does not accept in them; their statement will fail. Choose a type with a length in “Type per column”",
-      "TIME_RANGE_REDUCED": "MySQL/MariaDB TIME holds up to 838 hours and the target only a time of day; the load fails with values that do not fit"
+      "TIME_RANGE_REDUCED": "MySQL/MariaDB TIME holds up to 838 hours and the target only a time of day; the load fails with values that do not fit",
+      "TIME_RANGE_REDUCED_TEXT": "MySQL/MariaDB TIME with fractional seconds converted to an Oracle text type that cannot hold negative hours or hours of 100 or more; the load fails with them. INTERVAL DAY TO SECOND can hold them",
+      "PRECISION_REDUCED": "Columns that keep fewer digits in the target; values that do not fit are rounded or truncated",
+      "AUTO_INCREMENT_LOST": "Auto-increment columns that become regular columns, because the target allows only one per table; INSERT statements will have to provide their value",
+      "CONSTRAINT_DISABLED_IN_SOURCE": "Constraints disabled or not validated in the source that are created enabled; the load fails with data that violates them"
     },
     "database": {
       "label": "Database",
@@ -2016,8 +2020,10 @@
       "title": "Types and data",
       "consistentRead": "Consistent read",
       "outsideChildren": "Emptying affects tables that are not dumped",
+      "unknownChildren": "Emptying the target may affect tables that are not visible",
       "codes": {
         "TRUNCATE_OUTSIDE_CHILDREN": "Child tables left out",
+        "TRUNCATE_CHILDREN_UNKNOWN": "Children not visible",
         "CONSISTENT_READ_SERIALIZED": "Not in parallel",
         "CONSISTENT_READ_NON_TRANSACTIONAL": "Left out of the read",
         "TYPE_NARROWING": "May not fit",
@@ -2094,6 +2100,8 @@
       "auto": "Automatic ({{value}})",
       "tab": "Tab",
       "mapping": "Columns",
+      "renamedTitle": "The header repeats column names",
+      "renamed": "Repeated columns have a number at the end: {{columns}}. Check which table column each one goes to.",
       "mappingHint": "Table column for each file column; “do not load” ignores it.",
       "mappingFree": "Type the table column for each file column (empty = do not load).",
       "fileColumn": "File column",
