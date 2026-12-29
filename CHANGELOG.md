@@ -26,7 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - **Aspecto**: azules, verdes, rojos y textos atenuados más oscuros en claro, y bordes y foco más visibles en los dos temas, para llegar al
   contraste de WCAG 2.2 AA.
-- util_bbdd 11.2.1 (incluye la 11.1.0 y la 11.2.0). Lo que más se nota:
+- util_bbdd 11.2.2 (incluye de la 11.1.0 a la 11.2.1). Lo que más se nota:
     - **Volcado de MySQL o MariaDB**: un `TIME` hacia una columna de texto se guarda como `01:30:00`. **Lo cargado antes sigue como
       `P0DT1H30M0S`.**
     - **Carga masiva en PostgreSQL**: los lógicos hacia una columna de un carácter se guardan como `1` y `0`, no como `t` y `f`. **Una
