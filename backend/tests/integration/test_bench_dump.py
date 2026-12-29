@@ -172,12 +172,13 @@ DECIMALS = ["12345678901234567890.5", "0.12345678901234567891", "3"]
         ("postgresql", "DOUBLE PRECISION", "sqlserver", "NVARCHAR(60)", ["1234567.891", "0.0000000001", "3"]),
         ("oracle", "NUMBER", "mariadb", "VARCHAR(60)", ["100000000000000000000", "5"]),
         ("oracle", "NUMBER", "mariadb", "DECIMAL(40,2)", ["-100000000000000000000", "0.5"]),
+        ("mysql", "DOUBLE", "postgresql", "INTEGER", ["3", "5"]),
     ],
 )
 def test_numbers_keep_their_value(
     source: str, number: str, target: str, stored_as: str, values: list[str], tmp_path: Path
 ) -> None:
-    """Se guardaban con otro valor, sin error.
+    """Se guardaban con otro valor, sin error; el último caso (util_bbdd 11.2.6) no se cargaba.
 
     Decimales hacia texto de SQL Server (util_bbdd 11.2.4), ``FLOAT`` hacia texto de SQL Server (seis cifras) y enteros
     de más de 64 bits hacia MariaDB (``18446744073709551615``), estos dos antes de util_bbdd 11.2.5.
