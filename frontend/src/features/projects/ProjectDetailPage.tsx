@@ -1,9 +1,10 @@
-import { Badge, Center, Group, Loader, Stack, Tabs, Text } from '@mantine/core';
+import { Badge, Center, Group, Stack, Tabs, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
 import { PageTitle } from '../../components/PageTitle';
-import { ErrorAlert } from '../../components/ErrorAlert';
+import { PageError } from '../../components/PageError';
+import { Loading } from '../../components/Loading';
 import { useScreenHelp } from '../../help/helpContext';
 import { PROJECT_TAB_HELP } from '../../help/helpMap';
 import { BulkTab } from '../bulk/BulkTab';
@@ -36,12 +37,12 @@ export function ProjectDetailPage() {
   if (isPending) {
     return (
       <Center>
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       </Center>
     );
   }
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return <PageError title={t('projects.unavailable')} error={error} />;
   }
 
   return (

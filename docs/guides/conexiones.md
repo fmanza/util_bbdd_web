@@ -54,6 +54,8 @@ Notas por motor:
 - **SQLite**: `database` es la ruta del fichero **dentro de la carpeta de ficheros del servidor** (por ejemplo,
   `ventas.db`). El administrador copia ahí los ficheros
   ([despliegue](deployment.md#destinos-y-ficheros-de-las-conexiones)).
+  Con la conexión en **Solo lectura**, si el fichero no existe la prueba falla. Con permiso de escritura se crea vacío:
+  sirve para preparar una base de destino.
 - **Oracle**: elige el destino con el selector: `service_name` (con `host` y `port`), `sid` o `dsn`
   (`host:puerto/servicio`, un descriptor o un alias de `tnsnames.ora`). Si el `dsn` tiene varios servidores, **todos**
   deben estar en los destinos permitidos; no se admiten proxies (`https_proxy`) ni protocolos distintos de TCP y TCPS.

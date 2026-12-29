@@ -40,7 +40,12 @@ describe('Campana de notificaciones', () => {
     const user = userEvent.setup();
 
     renderRoute('/projects');
-    await user.click(await screen.findByRole('button', { name: 'Notificaciones: 1 sin leer' }));
+    const bell = await screen.findByRole('button', { name: 'Notificaciones: 1 sin leer' });
+    expect(bell).toHaveAttribute('aria-haspopup', 'dialog');
+    await user.click(bell);
+    // El estado del panel, solo en el botón: su contenedor no tiene rol.
+    expect(document.querySelectorAll('header [aria-expanded="true"][aria-haspopup]')).toHaveLength(1);
+    expect(bell).toHaveAttribute('aria-expanded', 'true');
     const panel = await screen.findByRole('dialog', { name: 'Notificaciones' });
     expect(within(panel).getByText('Fallida')).toBeInTheDocument();
     expect(within(panel).getByText(/Migración 2026/)).toBeInTheDocument();

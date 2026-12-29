@@ -1,8 +1,10 @@
-import { Alert, Button, Center, Group, List, Loader, Modal, Stack, Text, Title } from '@mantine/core';
+import { Alert, Button, Center, Group, List, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { TransferUserModal } from './TransferUserModal';
 import { type User, type UserDeletionCheck, useDeleteUser, useDeletionCheck } from './useAdmin';
 
@@ -88,7 +90,7 @@ export function DeleteUserModal({ user, onClose }: DeleteUserModalProps) {
       <Stack aria-live="polite">
         {check.isPending && (
           <Center>
-            <Loader aria-label={t('admin.users.deleteChecking')} />
+            <Loading label={t('admin.users.deleteChecking')} />
           </Center>
         )}
         {check.isError && <ErrorAlert error={check.error} />}

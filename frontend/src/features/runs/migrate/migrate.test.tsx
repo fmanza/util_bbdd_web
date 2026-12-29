@@ -83,7 +83,7 @@ describe('visor del plan', () => {
     // 2.4.0: el script es la descarga principal del plan y no se lista en Artefactos.
     expect(
       within(screen.getByRole('region', { name: 'Plan de migración' })).getByRole('link', {
-        name: 'Descargar migracion_mysql.sql',
+        name: /: Descargar migracion_mysql\.sql$/,
       }),
     ).toHaveAttribute('href', `/api/v1/runs/${PLAN_ID}/artifacts/52`);
     expect(

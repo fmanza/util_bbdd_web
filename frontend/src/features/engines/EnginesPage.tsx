@@ -1,4 +1,4 @@
-import { Anchor, Badge, Center, Loader, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Center, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -6,6 +6,7 @@ import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { DriverBadges } from './DriverBadges';
 import { type Engine, useEngines } from './useEngines';
 
@@ -81,7 +82,7 @@ export function EnginesPage() {
       <Text c="dimmed">{t('engines.intro')}</Text>
       {isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {isError && <ErrorAlert error={error} />}

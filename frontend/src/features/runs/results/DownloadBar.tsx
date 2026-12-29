@@ -24,6 +24,7 @@ export function DownloadButton({
 }) {
   const { t } = useTranslation();
   const name = fileName(artifact);
+  const size = formatBytes(artifact.size_bytes);
   return (
     <Button
       component="a"
@@ -31,9 +32,14 @@ export function DownloadButton({
       variant={primary ? 'filled' : 'light'}
       size="xs"
       leftSection={<IconDownload size={14} aria-hidden />}
-      aria-label={t('runs.outputs.downloadLabel', { name })}
+      // El nombre incluye el texto visible, para quien maneja la página con la voz (WCAG 2.5.3).
+      aria-label={
+        label
+          ? t('runs.outputs.downloadAs', { label, size, name })
+          : t('runs.outputs.downloadSized', { name, size })
+      }
     >
-      {label ?? name} ({formatBytes(artifact.size_bytes)})
+      {label ?? name} ({size})
     </Button>
   );
 }

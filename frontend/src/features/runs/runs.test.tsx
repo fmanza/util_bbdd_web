@@ -141,6 +141,16 @@ describe('RunDetailPage', () => {
     expect(await screen.findByText(/Actualización cada 2 s/)).toBeInTheDocument();
   });
 
+  it('una ejecución que no existe también tiene título y encabezado', async () => {
+    stubApi({ ...session(ADMIN), 'GET /api/v1/operations': { body: [NOOP] } });
+
+    renderRoute(`/runs/${RUN_ID}`);
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Ejecución no disponible' }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe('Ejecución no disponible · util_bbdd web');
+  });
+
   it('un lector no puede cancelar ni purgar', async () => {
     stubEventSource();
     stubApi({

@@ -270,8 +270,11 @@ def run_restore(ctx: JobContext) -> None:
     ctx.progress("running", f"Reactivando las constraints de «{alias}»")
     try:
         result = restore_constraints(Endpoint(db_type, conn_params, None), journal)
-    except ValueError:
-        raise JobError("invalid_params", Msg("jobs.dump.journal_invalid")) from None
+    except ValueError as exc:
+        # util_bbdd 11.1.0: el diario es de otra base de datos (p. ej. se editó la conexión); no se ha cambiado nada.
+        other = getattr(exc, "code", None) == "DUMP_JOURNAL_DATABASE_MISMATCH"
+        key = "jobs.dump.journal_other_database" if other else "jobs.dump.journal_invalid"
+        raise JobError("invalid_params", Msg(key)) from None
     except Exception as exc:  # frontera de util_bbdd
         ctx.logger.error("Restauración de constraints fallida", extra={"exc_type": type(exc).__name__})
         raise _job_error(exc) from None

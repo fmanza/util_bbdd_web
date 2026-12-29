@@ -285,15 +285,9 @@ def _text_columns(table: Any, resolved: dict[str, str]) -> list[str]:
 
 
 def _number_text(value: Any) -> Any:
-    """Un número como texto: sin ``.0`` ni notación científica. Lo demás (lógicos, ``NaN``, infinito, texto), igual."""
-    if value is None or isinstance(value, str):
-        return value
+    """Un número con decimales como texto: sin ``.0`` ni notación científica. Lo demás, igual."""
     import numpy as np
 
-    if isinstance(value, bool | np.bool_):
-        return value
-    if isinstance(value, int | np.integer):
-        return str(int(value))
     if isinstance(value, float | np.floating):
         return np.format_float_positional(value, trim="-") if np.isfinite(value) else value
     if isinstance(value, Decimal):
@@ -302,11 +296,12 @@ def _number_text(value: Any) -> Any:
 
 
 def _texts(frame: Any, prepared: dict[str, Any]) -> Any:
-    """``frame`` (columnas del fichero) con los números que van a columnas de texto como texto (G104).
+    """``frame`` (columnas del fichero) con los decimales que van a columnas de texto como texto (G104).
 
-    ``BulkCrud`` convierte el texto hacia una columna numérica, pero no al revés: el SQL de la vista previa fallaba
-    (``CompileError``) y una clave numérica no encontraba la de texto. Devuelve una copia: el bloque de un Excel se
-    reutiliza en cada pasada.
+    Desde util_bbdd 11.2.0 ``BulkCrud`` convierte los números, los enteros igual que la web, pero los decimales como los
+    guardaría cada motor: ``28001.0`` de un Parquet sería ``28001.0`` en PostgreSQL, SQL Server y SQLite, y dejaría de
+    encontrar la clave ``28001`` ya cargada. Aquí se guarda ``28001`` en todos. Devuelve una copia: el bloque de un
+    Excel se reutiliza en cada pasada.
     """
     import pandas as pd
 
@@ -317,7 +312,9 @@ def _texts(frame: Any, prepared: dict[str, Any]) -> Any:
             continue
         dtype = series.dtype
         if pd.api.types.is_object_dtype(dtype) or (
-            pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_bool_dtype(dtype)
+            pd.api.types.is_numeric_dtype(dtype)
+            and not pd.api.types.is_bool_dtype(dtype)
+            and not pd.api.types.is_integer_dtype(dtype)
         ):
             changed[name] = pd.Series([_number_text(v) for v in series], index=frame.index, dtype=object)
     return frame.assign(**changed) if changed else frame

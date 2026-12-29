@@ -1,10 +1,12 @@
-import { Badge, Button, Group, Loader, Modal, Stack, Text, TextInput } from '@mantine/core';
+import { Badge, Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { formatDateTime } from '../../components/format';
 import type { Column } from '../../components/tableState';
 import { canRole, type Project } from '../projects/useProjects';
@@ -181,7 +183,7 @@ export function PresetsTab({ project }: { project: Project }) {
   return (
     <Stack>
       <Text c="dimmed">{t('presets.intro')}</Text>
-      {presets.isPending && <Loader aria-label={t('common.loading')} />}
+      {presets.isPending && <Loading />}
       {presets.isError && <ErrorAlert error={presets.error} />}
       {schedules.isError && <ErrorAlert error={schedules.error} />}
       {launch.isError && <ErrorAlert error={launch.error} />}

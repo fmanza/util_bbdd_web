@@ -16,6 +16,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Final, Literal
 
 from sqlalchemy import delete, func, or_, select
@@ -403,6 +404,12 @@ def _fixed(addresses: list[allowlist.IPAddress]) -> allowlist.Resolver:
     return resolve
 
 
+def _missing_sqlite_file(db_type: str, conn_params: dict[str, Any]) -> bool:
+    """El fichero de SQLite no existe: al abrirlo se crearía vacío y la conexión parecería correcta."""
+    database = str(conn_params.get("database", ""))
+    return db_type == "sqlite" and database != ":memory:" and not Path(database).is_file()
+
+
 def prepare_connection(db: Session, connection: Connection, settings: Settings) -> PreparedConnection:
     """``conn_params`` listos para conectar, o el código de error que impide intentarlo."""
     engine = get_engine(connection.db_type)
@@ -415,6 +422,8 @@ def prepare_connection(db: Session, connection: Connection, settings: Settings) 
         conn_params = build_params(engine.db_type, {**resolve_paths(engine, connection.params, settings), **secrets})
     except InvalidParamsError:
         return PreparedConnection(None, "invalid_config")
+    if connection.read_only and _missing_sqlite_file(engine.db_type, conn_params):
+        return PreparedConnection(None, "connection_failed")
     try:
         hosts = allowlist.target_hosts(engine.db_type, conn_params)
     except UnsupportedDsnError:  # conexión guardada antes de que ``validate_params`` lo comprobara

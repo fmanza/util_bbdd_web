@@ -6,8 +6,6 @@ import {
   Checkbox,
   Group,
   List,
-  Loader,
-  Modal,
   NativeSelect,
   Stack,
   Table,
@@ -22,6 +20,8 @@ import { Link, useNavigate } from 'react-router';
 
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
+import { Modal } from '../../../components/Modal';
 import { ScrollTable } from '../../../components/ScrollTable';
 import { formatDateTime } from '../../../components/format';
 import { type Column, SHORT_LIST } from '../../../components/tableState';
@@ -89,6 +89,8 @@ type PlanWarning = NonNullable<DumpPreview['warnings']>[number];
 
 /** Con vaciado: tablas hijas por FK que no entran en el volcado. */
 const OUTSIDE_CHILDREN = 'TRUNCATE_OUTSIDE_CHILDREN';
+/** Con vaciado en MariaDB/MySQL: puede haber hijas que el usuario de la conexión no ve (util_bbdd 11.1.0). */
+const UNKNOWN_CHILDREN = 'TRUNCATE_CHILDREN_UNKNOWN';
 /** Límites de la lectura consistente en este origen (util_bbdd 9.10.0). */
 const CONSISTENT_READ = 'CONSISTENT_READ_';
 
@@ -395,7 +397,7 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
       help={operationTopic('dump_preview')}
       actions={<ExcelBook run={run} content="preview" primary />}
     >
-      {preview.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {preview.isPending && <Loading size="sm" />}
       {preview.isError && <ErrorAlert error={preview.error} />}
       {data && (
         <>
@@ -438,13 +440,20 @@ export function DumpPreviewViewer({ run }: { run: RunDetail }) {
             color="orange"
           />
           <PlanWarnings
+            warnings={(data.warnings ?? []).filter((w) => w.code === UNKNOWN_CHILDREN)}
+            title={t('dump.planWarnings.unknownChildren')}
+            file={`volcado_tablas_no_visibles_${run.id}`}
+            color="orange"
+          />
+          <PlanWarnings
             warnings={(data.warnings ?? []).filter((w) => w.code.startsWith(CONSISTENT_READ))}
             title={t('dump.planWarnings.consistentRead')}
             file={`volcado_lectura_consistente_${run.id}`}
           />
           <PlanWarnings
             warnings={(data.warnings ?? []).filter(
-              (w) => w.code !== OUTSIDE_CHILDREN && !w.code.startsWith(CONSISTENT_READ),
+              (w) =>
+                ![OUTSIDE_CHILDREN, UNKNOWN_CHILDREN].includes(w.code) && !w.code.startsWith(CONSISTENT_READ),
             )}
             title={t('dump.planWarnings.title')}
             file={`volcado_avisos_${run.id}`}

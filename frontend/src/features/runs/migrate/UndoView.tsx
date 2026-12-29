@@ -1,10 +1,12 @@
-import { Alert, Anchor, Button, Group, Loader, Modal, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 
 import { isApiError } from '../../../api/client';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
+import { Modal } from '../../../components/Modal';
 import { operationTopic } from '../../../help/helpMap';
 import { can, useMe } from '../../auth/useAuth';
 import { ExcelBook, ExcelMissing } from '../results/ExcelBook';
@@ -87,7 +89,7 @@ export function UndoReportView({ run }: { run: RunDetail }) {
           {t('migrate.report.pending')}
         </Text>
       )}
-      {report.isPending && finished && <Loader size="sm" aria-label={t('common.loading')} />}
+      {report.isPending && finished && <Loading size="sm" />}
       {report.isError && !isApiError(report.error, 404) && <ErrorAlert error={report.error} />}
       {report.data && (
         <Stack>

@@ -38,6 +38,8 @@ export function Stat({ label, value, color, onClick, active }: Omit<StatTile, 'k
       padding="sm"
       component="button"
       type="button"
+      // `Paper` quita el contorno de foco (`outline: 0`); esta clase de Mantine lo devuelve (WCAG 2.4.7).
+      className="mantine-focus-auto"
       onClick={onClick}
       aria-pressed={active === true}
       style={{

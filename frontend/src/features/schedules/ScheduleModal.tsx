@@ -1,7 +1,6 @@
 import {
   Button,
   Group,
-  Modal,
   NativeSelect,
   NumberInput,
   Select,
@@ -14,6 +13,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Modal } from '../../components/Modal';
 import { useMe } from '../auth/useAuth';
 import {
   type Schedule,

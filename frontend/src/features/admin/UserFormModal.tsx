@@ -1,18 +1,10 @@
-import {
-  Button,
-  Group,
-  Modal,
-  NumberInput,
-  PasswordInput,
-  Select,
-  Stack,
-  Switch,
-  TextInput,
-} from '@mantine/core';
+import { Button, Group, NumberInput, PasswordInput, Select, Stack, Switch, TextInput } from '@mantine/core';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Modal } from '../../components/Modal';
+import { focusFirstInvalid } from '../../components/focus';
 import { useMe, usePasswordMinLength } from '../auth/useAuth';
 import { grantable, roleLabel } from './roleLabel';
 import { type User, type UserUpdate, useCreateUser, useRoles, useUpdateUser } from './useAdmin';
@@ -84,6 +76,7 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
     event.preventDefault();
     setSubmitted(true);
     if (Object.values(invalid).some(Boolean)) {
+      focusFirstInvalid(event.currentTarget);
       return;
     }
     if (user) {
@@ -189,6 +182,7 @@ export function UserFormModal({ user, lastAdmin = false, opened, onClose }: User
             value={password}
             onChange={(event) => setPassword(event.currentTarget.value)}
             error={errors.password}
+            aria-invalid={Boolean(errors.password)}
           />
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>

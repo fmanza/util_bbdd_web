@@ -7,7 +7,6 @@ import {
   Code,
   Group,
   List,
-  Loader,
   Stack,
   Table,
   Text,
@@ -17,7 +16,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { PageTitle } from '../../components/PageTitle';
-import { ErrorAlert } from '../../components/ErrorAlert';
+import { PageError } from '../../components/PageError';
+import { Loading } from '../../components/Loading';
 import { ScrollTable } from '../../components/ScrollTable';
 import { DriverBadges } from './DriverBadges';
 import { YesNo } from './EnginesPage';
@@ -49,12 +49,12 @@ export function EngineDetailPage() {
   if (isPending) {
     return (
       <Center>
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       </Center>
     );
   }
   if (isError) {
-    return <ErrorAlert error={error} />;
+    return <PageError title={t('engines.unavailable')} error={error} />;
   }
 
   return (

@@ -1,9 +1,10 @@
-import { Alert, Anchor, Loader, SimpleGrid, Table, Text } from '@mantine/core';
+import { Alert, Anchor, SimpleGrid, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { isApiError } from '../../../api/client';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
 import { ScrollTable } from '../../../components/ScrollTable';
 import { type BulkResult, useBulkResult } from '../../bulk/useBulk';
 import { isActive, type RunDetail } from '../useRuns';
@@ -62,7 +63,7 @@ export function BulkResultView({ run }: { run: RunDetail }) {
           {t('bulk.result.pending')}
         </Text>
       )}
-      {result.isPending && finished && <Loader size="sm" aria-label={t('common.loading')} />}
+      {result.isPending && finished && <Loading size="sm" />}
       {result.isError && !isApiError(result.error, 404) && <ErrorAlert error={result.error} />}
       {data && (
         <>

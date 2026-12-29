@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { api, unwrap } from '../api/client';
+import { guardFocus } from '../components/focus';
 import { useHelp } from './helpContext';
 
 /** Preferencia de este navegador: la tarjeta se ocultó a mano. */
@@ -56,6 +57,7 @@ export function GettingStarted() {
   if (hidden || loading || allDone) return null;
 
   const hide = () => {
+    guardFocus();
     try {
       window.localStorage.setItem(HIDDEN_KEY, 'hidden');
     } catch {

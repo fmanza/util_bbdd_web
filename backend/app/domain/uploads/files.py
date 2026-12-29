@@ -393,28 +393,42 @@ def _reading() -> Iterator[None]:
     except UploadContentError:
         raise
     except Exception as exc:
+        # Filas con más campos que la cabecera (util_bbdd 11.2.0, G105): mensaje con lo que hay que revisar.
+        if getattr(exc, "code", None) == "TABULAR_EXTRA_FIELDS":
+            raise UploadContentError(Msg("uploads.csv_extra_fields")) from None
         raise UploadContentError(Msg("uploads.unreadable", exc_type=type(exc).__name__)) from None
 
 
-def _csv_fields(frame: Any) -> Any:
-    """``frame`` de un CSV cuyas filas no tienen más campos que la cabecera.
+def _unique_names(names: list[str]) -> list[str]:
+    """``names`` sin repetidos: ``nombre``, ``nombre`` → ``nombre``, ``nombre.1``, sin usar uno que ya esté en el fichero.
 
-    Si la primera fila los tiene, pandas toma las primeras columnas como índice y desplaza el resto: con ``id,importe``
-    y ``1,10,50``, ``id`` valía ``10`` y un borrado quitaba otras filas (C-1, hotfix 2026-12-24). Con ``index_col=False``
-    descartaría el campo de más en silencio. En las filas siguientes ya es un error de lectura.
+    El mapeo va por nombre, así que dos columnas iguales no se podrían asignar por separado. Hasta util_bbdd 11.1.0 las
+    distinguía pandas, pero antes de quitar los espacios: ``nombre`` y ``nombre `` seguían chocando.
     """
-    import pandas as pd
-
-    if len(frame) and not isinstance(frame.index, pd.RangeIndex):
-        raise UploadContentError(Msg("uploads.csv_extra_fields"))
-    return frame
+    taken = set(names)
+    seen: set[str] = set()
+    numbers: dict[str, int] = {}
+    unique = []
+    for name in names:
+        candidate = name
+        if name in seen:
+            number = numbers.get(name, 0) + 1
+            while f"{name}.{number}" in taken:
+                number += 1
+            numbers[name] = number
+            candidate = f"{name}.{number}"
+            taken.add(candidate)
+        seen.add(candidate)
+        unique.append(candidate)
+    return unique
 
 
 def _columns(frame: Any) -> Any:
-    """``frame`` con los nombres de columna limpios; sin columnas (p. ej. una hoja vacía), ``NoColumnsError``."""
+    """``frame`` con los nombres de columna limpios y sin repetir; sin columnas (p. ej. una hoja vacía),
+    ``NoColumnsError``."""
     if len(frame.columns) == 0:
         raise NoColumnsError(Msg("uploads.no_columns"))
-    frame.columns = [str(c).strip() for c in frame.columns]
+    frame.columns = _unique_names([str(c).strip() for c in frame.columns])
     return frame
 
 
@@ -546,7 +560,7 @@ def _load(path: Path, kind: Kind, options: ReadOptions, limit: int) -> tuple[Any
             frame = tabular.read_csv(
                 path, delimiter=delimiter, encoding=_codec(encoding), compressed=kind == "csv.gz", nrows=limit
             )
-            return _csv_fields(frame), None
+            return frame, None
         if kind == "parquet":
             return _read_parquet(path, limit), None
         return _read_xlsx(path, options, limit)
@@ -600,7 +614,7 @@ def iter_frames(
             rows += len(frame)
             if rows > max_rows:
                 raise UploadContentError(Msg("uploads.too_many_rows", max_rows=max_rows))
-            yield _columns(_csv_fields(frame))
+            yield _columns(frame)
 
 
 def _iter_parquet(path: Path, *, max_rows: int, chunk_rows: int) -> Iterator[Any]:
@@ -631,6 +645,7 @@ def describe(path: Path, kind: Kind, options: ReadOptions) -> dict[str, Any]:
     vez: hojas, columnas y muestra salen de la misma apertura.
     """
     frame, sheets = _load(path, kind, options, 5)
+    header = [str(c).strip() for c in frame.columns]
     try:
         frame = _columns(frame)
     except NoColumnsError:
@@ -638,6 +653,7 @@ def describe(path: Path, kind: Kind, options: ReadOptions) -> dict[str, Any]:
             raise
         return {"columns": [], "sample": [], "sheets": sheets}
     info: dict[str, Any] = {"columns": list(frame.columns), "sample": _records(frame)}
+    info["renamed_columns"] = [new for new, old in zip(frame.columns, header, strict=True) if new != old]
     if sheets is not None:
         info["sheets"] = sheets
     elif kind in CSV_KINDS:

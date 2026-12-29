@@ -1,10 +1,12 @@
-import { Badge, Button, Center, Group, Loader, Modal, Stack, Text } from '@mantine/core';
+import { Badge, Button, Center, Group, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { formatDateTime } from '../../components/format';
 import type { Column } from '../../components/tableState';
 import { useListState } from '../../components/useListState';
@@ -92,7 +94,7 @@ export function SessionsPage() {
       <Text c="dimmed">{t('admin.sessions.intro')}</Text>
       {isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {isError && <ErrorAlert error={error} />}

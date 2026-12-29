@@ -1,8 +1,8 @@
-import { Loader, Typography } from '@mantine/core';
+import { Typography } from '@mantine/core';
 import { type MouseEvent, useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../components/ErrorAlert';
+import { Loading } from '../components/Loading';
 import { type HelpTopic, topicFromHref } from './helpMap';
 import { HELP_ID_PREFIX, useHelpPage } from './useHelpPage';
 
@@ -18,7 +18,6 @@ export function HelpContent({
   topic: HelpTopic;
   onNavigate: (topic: HelpTopic) => void;
 }) {
-  const { t } = useTranslation();
   const page = useHelpPage(topic.page);
   const container = useRef<HTMLDivElement>(null);
 
@@ -50,12 +49,12 @@ export function HelpContent({
     link.rel = 'noopener noreferrer';
   };
 
-  if (page.isPending) return <Loader size="sm" aria-label={t('common.loading')} />;
+  if (page.isPending) return <Loading size="sm" />;
   if (page.isError) return <ErrorAlert error={page.error} />;
   return (
     <Typography>
-      {/* Al saltar a una sección, que no quede bajo la cabecera fija del panel o de la aplicación. */}
-      <style>{'.ubw-help, .ubw-help [id] { scroll-margin-top: 72px; }'}</style>
+      {/* Al saltar a una sección, que no quede bajo la cabecera fija del panel (la de la aplicación, `global.css`). */}
+      <style>{'[role=dialog] :is(.ubw-help, .ubw-help [id]) { scroll-margin-top: 72px; }'}</style>
       {/* Salida de `marked` saneada con DOMPurify (`sanitizeMarkdownHtml`). */}
       <div
         ref={container}

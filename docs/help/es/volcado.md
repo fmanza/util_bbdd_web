@@ -86,7 +86,8 @@ planificar: columnas que pueden no caber, LOB que pasan a texto, zonas horarias 
 y cadenas vacías hacia Oracle (con más de 10 avisos, una tabla con búsqueda, filtro por tipo
 de aviso y CSV). Si vas a vaciar el destino, **El
 vaciado afecta a tablas que no se vuelcan** nombra las tablas hijas que quedan fuera: en MariaDB y MySQL sus filas
-quedan huérfanas; en los demás motores el vaciado puede fallar. Con la lectura consistente, el aviso **Lectura
+quedan huérfanas; en los demás motores el vaciado puede fallar. En MariaDB y MySQL, **El vaciado puede afectar a tablas
+que no se ven** avisa de que el usuario de la conexión no ve todas las tablas del destino. Con la lectura consistente, el aviso **Lectura
 consistente** dice si se pierde el paralelo y qué tablas quedan fuera; el resultado confirma que se aplicó.
 
 **Vista previa (Excel)** descarga un libro con el resumen, el orden de carga, los avisos y las columnas sin

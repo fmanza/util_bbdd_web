@@ -6446,6 +6446,12 @@ export interface components {
             delimiter?: string | null;
             /** Encoding */
             encoding?: string | null;
+            /**
+             * Renamed Columns
+             * @description Nombres dados a las columnas que repiten el de otra (`nombre.1`)
+             * @default []
+             */
+            renamed_columns: string[];
             /** Sample */
             sample: (string | null)[][];
             /** Sheets */

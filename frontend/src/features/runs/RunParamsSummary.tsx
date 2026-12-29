@@ -4,7 +4,6 @@ import {
   Box,
   Code,
   Group,
-  Loader,
   Paper,
   Stack,
   Switch,
@@ -18,6 +17,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { Loading } from '../../components/Loading';
 import { useProjectConnections } from '../projects/useProjects';
 import { useTemplates } from '../templates/useTemplates';
 import { autoGrid } from './launch/grid';
@@ -165,7 +165,7 @@ export function RunParamsSummary({
       {open && (
         <Box id="run-config">
           {operationPending ? (
-            <Loader size="sm" aria-label={t('common.loading')} />
+            <Loading size="sm" />
           ) : view.cards.length === 0 ? (
             <Text size="sm" c="dimmed">
               {t(onlyChanged ? 'runs.detail.noneChanged' : 'runs.detail.noParams')}

@@ -5,8 +5,6 @@ import {
   Card,
   FileInput,
   Group,
-  Loader,
-  Modal,
   NativeSelect,
   Stack,
   Text,
@@ -20,6 +18,8 @@ import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { InlineAction } from '../../components/InlineAction';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { formatBytes, formatDateTime } from '../../components/format';
 import {
   baseTemplateUrl,
@@ -335,7 +335,7 @@ export function TemplatesPanel({ scope, canEdit }: { scope: TemplateScope; canEd
           {t('templates.readOnly')}
         </Text>
       )}
-      {templates.isPending && <Loader aria-label={t('common.loading')} />}
+      {templates.isPending && <Loading />}
       {templates.isError && <ErrorAlert error={templates.error} />}
       {templates.data && templates.data.length === 0 && <Text c="dimmed">{t('templates.empty')}</Text>}
       {templates.data && templates.data.length > 0 && (

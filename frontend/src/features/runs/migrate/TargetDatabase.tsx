@@ -1,8 +1,9 @@
-import { Alert, Button, Group, Loader, NativeSelect, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Group, NativeSelect, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { InlineAction } from '../../../components/InlineAction';
+import { Loading } from '../../../components/Loading';
 import { CreateDatabaseModal } from './CreateDatabaseModal';
 import type { PlanText } from './databaseText';
 import { type CreatedDatabase, useTargetDatabases } from './useMigrate';
@@ -67,7 +68,7 @@ export function TargetDatabase({ projectId, alias, engine, value, onChange, plan
             onChange={(event) => onChange(event.currentTarget.value)}
             data={options}
             disabled={databases.isPending}
-            rightSection={databases.isFetching ? <Loader size="xs" /> : undefined}
+            rightSection={databases.isFetching ? <Loading size="xs" /> : undefined}
           />
         )}
         <InlineAction>

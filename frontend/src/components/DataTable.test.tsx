@@ -91,6 +91,19 @@ describe('DataTable (cliente)', () => {
     expect(header()).toHaveAttribute('aria-sort', 'none');
   });
 
+  it('una búsqueda sin resultados se anuncia en la misma región que el recuento', async () => {
+    const user = userEvent.setup();
+    renderTable();
+    const live = screen.getByText('1-25 de 30');
+    expect(live).toHaveAttribute('aria-live', 'polite');
+
+    await user.type(screen.getByRole('textbox', { name: 'Buscar' }), 'zzz');
+    expect(live).toHaveTextContent('Nada');
+    expect(screen.getAllByText('Nada')).toHaveLength(1);
+    await user.clear(screen.getByRole('textbox', { name: 'Buscar' }));
+    expect(live).toHaveTextContent('1-25 de 30');
+  });
+
   it('busca en las columnas buscables y vuelve a la primera página', async () => {
     const user = userEvent.setup();
     renderTable();

@@ -173,6 +173,23 @@ describe('avisos con código', () => {
     }
   });
 
+  it('TIME_RANGE_REDUCED distingue el destino de texto de Oracle de una hora del día (util_bbdd 11.2.0)', () => {
+    const time = (target_type: string) =>
+      warningText(
+        i18n.getFixedT('es'),
+        warning('t', 'x', { column: null, code: 'TIME_RANGE_REDUCED', target_type, proposals: ['hora'] }),
+      );
+    expect(time('TIME')).toMatch(/solo una hora del día.*: hora$/);
+    expect(time('VARCHAR2')).toMatch(/texto de Oracle.*INTERVAL DAY TO SECOND las guarda: hora$/);
+  });
+
+  it('las FK sin ON DELETE u ON UPDATE conservan el mensaje de util_bbdd, que nombra las tablas', () => {
+    for (const code of ['FK_ON_DELETE_IGNORED', 'FK_ON_UPDATE_IGNORED']) {
+      const w = warning('a', "FK 'f' de 'a' a 'b': SQL Server no admite…", { category: 'FOREIGN_KEY', code });
+      expect(warningText(i18n.getFixedT('es'), w)).toBe(w.message);
+    }
+  });
+
   it('sin tipo origen o con otro código, el mensaje de util_bbdd', () => {
     const t = i18n.getFixedT('es');
     expect(warningText(t, { ...TEXT_EXCEEDED, source_type: null })).toBe(TEXT_EXCEEDED.message);

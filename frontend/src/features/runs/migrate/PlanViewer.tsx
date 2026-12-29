@@ -1,9 +1,10 @@
-import { Alert, Loader, Stack, Table, Tabs, Text } from '@mantine/core';
+import { Alert, Stack, Table, Tabs, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
 import { SHORT_LIST } from '../../../components/tableState';
 import { DownloadButton } from '../results/DownloadBar';
 import { ExcelBook, ExcelMissing } from '../results/ExcelBook';
@@ -115,7 +116,7 @@ export function PlanViewer({ run }: { run: RunDetail }) {
         </>
       }
     >
-      {plan.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {plan.isPending && <Loading size="sm" />}
       {plan.isError && <ErrorAlert error={plan.error} />}
       {plan.data && (
         <>

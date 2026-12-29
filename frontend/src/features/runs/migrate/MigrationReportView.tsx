@@ -1,9 +1,10 @@
-import { Alert, Anchor, Loader, Stack, Text } from '@mantine/core';
+import { Alert, Anchor, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { isApiError } from '../../../api/client';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
 import { isActive, type RunDetail } from '../useRuns';
 import { FkMismatches } from './PlanViewer';
 import { Conflicts, RejectedObjects, ViewChecks } from './ReportLists';
@@ -59,7 +60,7 @@ export function MigrationReportView({ run }: { run: RunDetail }) {
           {t('migrate.report.pending')}
         </Text>
       )}
-      {report.isPending && finished && <Loader size="sm" aria-label={t('common.loading')} />}
+      {report.isPending && finished && <Loading size="sm" />}
       {report.isError && !noReport && <ErrorAlert error={report.error} />}
       {report.data && (
         <Stack>

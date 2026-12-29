@@ -122,6 +122,10 @@ ES: Final[dict[str, str]] = {
     "jobs.dump.pending_constraints": "quedan constraints sin restaurar: restáuralas desde el resultado",
     "jobs.dump.confirm_mismatch": "La confirmación no es el alias de la conexión destino.",
     "jobs.dump.journal_invalid": "El diario de constraints no es válido para este destino.",
+    "jobs.dump.journal_other_database": (
+        "La conexión apunta ahora a otra base de datos, distinta de la del volcado. No se ha cambiado nada: haz que la "
+        "conexión vuelva a apuntar a la base del volcado y restaura de nuevo."
+    ),
     "jobs.dump.restore_partial": (
         "No se pudieron reactivar todas las constraints; corrige los datos y vuelve a restaurar."
     ),
@@ -236,6 +240,8 @@ ES: Final[dict[str, str]] = {
     "integrations.sql.single_statement": "Escribe una única sentencia (sin «;» entre varias).",
     "integrations.sql.select_only": "Solo se admiten consultas SELECT (también con WITH o UNION).",
     "integrations.sql.forbidden_node": "La consulta contiene una operación no permitida ({node}).",
+    "integrations.sql.linked_server": "No se admiten tablas de otro servidor (nombres de cuatro partes).",
+    "integrations.sql.database_link": "No se admiten enlaces a otra base de datos («@»).",
     "integrations.sql.invalid_template_param": "Parámetro no válido en la plantilla: «{{{field}}}»",
     "integrations.sql.engine_error": "{reason}",
     "integrations.sql.invalid_query_params": "Parámetros no válidos para la query ({exc_type}).",
@@ -346,6 +352,10 @@ EN: Final[dict[str, str]] = {
     "jobs.dump.pending_constraints": "some constraints were not restored: restore them from the result",
     "jobs.dump.confirm_mismatch": "The confirmation is not the alias of the target connection.",
     "jobs.dump.journal_invalid": "The constraint journal is not valid for this target.",
+    "jobs.dump.journal_other_database": (
+        "The connection now points to a different database from the one in the dump. Nothing has been changed: point the "
+        "connection back to the database of the dump and restore again."
+    ),
     "jobs.dump.restore_partial": "Not all constraints could be re-enabled; fix the data and restore again.",
     "jobs.dump.restore_partial_list": (
         "Not all constraints could be re-enabled: {constraints}; fix the data and restore again."
@@ -445,6 +455,8 @@ EN: Final[dict[str, str]] = {
     "integrations.sql.single_statement": "Write a single statement (no “;” between several).",
     "integrations.sql.select_only": "Only SELECT queries are allowed (also with WITH or UNION).",
     "integrations.sql.forbidden_node": "The query contains an operation that is not allowed ({node}).",
+    "integrations.sql.linked_server": "Tables from another server (four-part names) are not allowed.",
+    "integrations.sql.database_link": "Links to another database (“@”) are not allowed.",
     "integrations.sql.invalid_template_param": "Invalid parameter in the template: “{{{field}}}”",
     "integrations.sql.engine_error": "{reason}",
     "integrations.sql.invalid_query_params": "Invalid parameters for the query ({exc_type}).",

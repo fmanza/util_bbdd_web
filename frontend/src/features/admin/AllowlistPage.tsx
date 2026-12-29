@@ -1,4 +1,4 @@
-import { Button, Center, Code, Group, Loader, Modal, Stack, Text, TextInput } from '@mantine/core';
+import { Button, Center, Code, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,8 @@ import { DataTable } from '../../components/DataTable';
 import { InlineAction } from '../../components/InlineAction';
 import type { Column } from '../../components/tableState';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
 import { formatDateTime } from '../../components/format';
 import { zodResolver } from '../../components/zodResolver';
 import {
@@ -124,7 +126,7 @@ export function AllowlistPage() {
       {add.isError && <ErrorAlert error={add.error} />}
       {isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {isError && <ErrorAlert error={error} />}

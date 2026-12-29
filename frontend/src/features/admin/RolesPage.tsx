@@ -5,8 +5,6 @@ import {
   Checkbox,
   Fieldset,
   Group,
-  Loader,
-  Modal,
   Stack,
   Text,
   TextInput,
@@ -18,6 +16,9 @@ import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../../components/PageTitle';
 import { DataTable } from '../../components/DataTable';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
+import { focusFirstInvalid } from '../../components/focus';
 import type { Column } from '../../components/tableState';
 import { useMe } from '../auth/useAuth';
 import { permissionGroups } from './permissionGroups';
@@ -58,7 +59,10 @@ function RoleFormModal({
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(true);
-    if (!builtin && !name.trim()) return;
+    if (!builtin && !name.trim()) {
+      focusFirstInvalid(event.currentTarget);
+      return;
+    }
     // Se envían en el orden del catálogo.
     const ordered = catalog.map((p) => p.name).filter((p) => permissions.includes(p));
     if (role) {
@@ -90,7 +94,8 @@ function RoleFormModal({
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
             error={nameError}
-            data-autofocus
+            // Desactivado no puede recibirlo, y el foco se quedaría detrás del diálogo.
+            data-autofocus={!builtin || undefined}
           />
           {permissionGroups(catalog).map((group) => {
             const title = t(group.title);
@@ -231,7 +236,9 @@ export function RolesPage() {
               size="xs"
               variant="light"
               onClick={() => setEditing({ role: r })}
-              aria-label={t('admin.roles.editLabel', { name: roleLabel(t, r) })}
+              aria-label={t(r.builtin ? 'admin.roles.viewLabel' : 'admin.roles.editLabel', {
+                name: roleLabel(t, r),
+              })}
             >
               {r.builtin ? t('admin.roles.view') : t('common.edit')}
             </Button>
@@ -269,7 +276,7 @@ export function RolesPage() {
       <Text c="dimmed">{t('admin.roles.intro')}</Text>
       {(roles.isPending || catalog.isPending) && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {roles.isError && <ErrorAlert error={roles.error} />}

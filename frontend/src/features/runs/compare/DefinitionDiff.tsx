@@ -1,7 +1,8 @@
-import { Loader, ScrollArea, Table, Text } from '@mantine/core';
+import { ScrollArea, Table, Text } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Loading } from '../../../components/Loading';
 import { type DiffRow, type Side, toRows } from './diffRows';
 
 const MONO = {
@@ -39,7 +40,7 @@ export function DefinitionDiff({ source, target }: { source: string; target: str
     };
   }, [source, target]);
 
-  if (rows === null) return <Loader size="sm" aria-label={t('common.loading')} />;
+  if (rows === null) return <Loading size="sm" />;
   if (!source && !target) return <Text c="dimmed">{t('diff.noDefinition')}</Text>;
   const changed = rows.filter((row) => row.source?.changed || row.target?.changed).length;
   return (

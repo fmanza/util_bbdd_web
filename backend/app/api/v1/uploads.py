@@ -7,7 +7,7 @@ from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, File, Query, Request, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import Context, CurrentUser, DbSession, SettingsDep
 from app.domain.projects.service import get_membership
@@ -43,6 +43,9 @@ class UploadInfoOut(BaseModel):
 
     columns: list[str]
     sample: list[list[str | None]]
+    renamed_columns: list[str] = Field(
+        default=[], description="Nombres dados a las columnas que repiten el de otra (`nombre.1`)"
+    )
     sheets: list[str] | None = None
     delimiter: str | None = None
     encoding: str | None = None

@@ -7,7 +7,6 @@ import {
   Fieldset,
   Group,
   Input,
-  Loader,
   PasswordInput,
   SegmentedControl,
   Select,
@@ -24,8 +23,10 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { PageTitle } from '../../components/PageTitle';
+import { PageError } from '../../components/PageError';
 import { isApiError } from '../../api/client';
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { zodResolver } from '../../components/zodResolver';
 import { can, useMe } from '../auth/useAuth';
 import { type EngineDetail, type EngineParam, useEngine, useEngines } from '../engines/useEngines';
@@ -342,6 +343,7 @@ function ConnectionForm({ engine, connection, copy }: ConnectionFormProps) {
                           !connection?.has_password
                         }
                         error={form.formState.errors.password?.message}
+                        aria-invalid={Boolean(form.formState.errors.password?.message)}
                       />
                     )}
                   />
@@ -455,11 +457,11 @@ function CopyConnectionPage({ sourceId }: { sourceId: number }) {
       </Stack>
     );
   }
-  if (engine.isError) return <ErrorAlert error={engine.error} />;
+  if (engine.isError) return <PageError title={t('connections.newTitle')} error={engine.error} />;
   if (!source.data || !engine.data || !me || own.isPending || own.isPlaceholderData) {
     return (
       <Center>
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       </Center>
     );
   }
@@ -504,7 +506,7 @@ function EmptyConnectionPage() {
       />
       {dbType && engine.isPending && (
         <Center>
-          <Loader aria-label={t('common.loading')} />
+          <Loading />
         </Center>
       )}
       {engine.isError && <ErrorAlert error={engine.error} />}
@@ -520,20 +522,23 @@ export function EditConnectionPage() {
   const connection = useConnection(id);
   const engine = useEngine(connection.data?.db_type);
 
-  if (connection.isError) return <ErrorAlert error={connection.error} />;
-  if (engine.isError) return <ErrorAlert error={engine.error} />;
+  if (connection.isError) return <PageError title={t('connections.unavailable')} error={connection.error} />;
+  if (engine.isError) return <PageError title={t('connections.unavailable')} error={engine.error} />;
   if (!connection.data || !engine.data) {
     return (
       <Center>
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       </Center>
     );
   }
   if (!connection.data.editable) {
     return (
-      <Alert color="yellow" role="alert" title={t('common.noPermission')}>
-        {t('connections.notEditable')}
-      </Alert>
+      <Stack>
+        <PageTitle>{t('connections.editTitle', { name: connection.data.name })}</PageTitle>
+        <Alert color="yellow" role="alert" title={t('common.noPermission')}>
+          {t('connections.notEditable')}
+        </Alert>
+      </Stack>
     );
   }
   return (

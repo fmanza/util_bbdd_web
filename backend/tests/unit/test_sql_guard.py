@@ -10,6 +10,7 @@ import uuid
 import pytest
 
 from app.integrations.util_bbdd.sql import (
+    _ORACLE_TOKEN,
     MAX_CELL_CHARS,
     PARAM_VALUE,
     ReadOnlyViolation,
@@ -124,6 +125,8 @@ def test_sqlserver_second_statement_or_external_source_is_rejected(sql: str) -> 
         "SELECT TOP 5 1e3, 0xFF, N'ñ', $1 FROM t WITH (NOLOCK)\r\nWHERE x IN (1.5, .5)",
         "SELECT * FROM t OPTION (MAXDOP 1)",
         "SELECT IIF(a = 1, 'x', 'y') FROM t FOR JSON AUTO",
+        "SELECT * FROM t OPTION (USE HINT ('DISABLE_OPTIMIZED_PLAN_FORCING'), MAXDOP 1)",
+        "SELECT x.c.value('.', 'INT') FROM t CROSS APPLY dbo.t.datos.nodes('/a') AS x(c)",
     ],
 )
 def test_sqlserver_reserved_words_inside_names_texts_and_hints_are_allowed(sql: str) -> None:
@@ -309,3 +312,168 @@ def test_postgresql_functions_with_effects_are_rejected(call: str) -> None:
 )
 def test_postgresql_reads_are_still_allowed(sql: str) -> None:
     check_read_only(sql, "postgresql")
+
+
+@pytest.mark.parametrize("engine", ["mysql", "mariadb"])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # Con ``NO_BACKSLASH_ESCAPES`` la barra no escapa; con ``ANSI_QUOTES`` las comillas dobles delimitan nombres.
+        "SELECT 'a\\' INTO OUTFILE '/tmp/x' -- '",
+        "SELECT 'a\\' INTO DUMPFILE '/tmp/x' # '",
+        "SELECT 'a\\' /*! INTO OUTFILE '/tmp/x' */ -- '",
+        "SELECT 'a\\' iNtO/**/OUTFILE '/tmp/x' -- '",
+        "SELECT 'a\\', 1.5INTO OUTFILE '/tmp/x' -- '",
+        "SELECT 'a\\', 1e5INTO OUTFILE '/tmp/x' -- '",
+        'SELECT 1 AS "a\\" INTO OUTFILE \'/tmp/x\' -- "',
+        "SELECT LOAD_FILE('/etc/hostname')",
+        "SELECT load_file /**/ ('/etc/hostname')",
+        "SELECT `load_file`('/etc/hostname')",
+        "SELECT 'a\\', LOAD_FILE('/etc/hostname') -- '",
+    ],
+)
+def test_mysql_files_are_rejected_with_any_sql_mode(engine: str, sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, engine)
+
+
+@pytest.mark.parametrize("engine", ["mysql", "mariadb"])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT '/*! no es un comentario */' AS a",
+        "SELECT 'it\\'s', 'it''s', \"dice \"\"hola\"\"\", 'a\\\\' FROM t",
+        "SELECT 'INSERT INTO t', \"SELECT 1 INTO OUTFILE\" FROM t -- into\nWHERE a = 1 # into",
+        "SELECT `into`, into_date, load_file FROM t /* into outfile */",
+        "SELECT a--1, 5 - -1, 1e3, 0xFF, .5 FROM t",
+    ],
+)
+def test_mysql_reads_are_still_allowed(engine: str, sql: str) -> None:
+    check_read_only(sql, engine)
+
+
+@pytest.mark.parametrize("engine", ["mysql", "mariadb"])
+def test_a_comment_needs_a_space_after_the_dashes_in_mysql(engine: str) -> None:
+    """``--INTO`` y ``--`` con un espacio de Unicode no abren un comentario en el servidor."""
+    for sql in ("SELECT 1 --INTO OUTFILE 'x'", "SELECT 1 --\u2003INTO OUTFILE 'x'"):
+        with pytest.raises(ReadOnlyViolation):
+            check_read_only(sql, engine)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM sys.dm_os_file_exists('C:\\x')",
+        "SELECT * FROM sys.[dm_os_enumerate_filesystem]('C:\\', '*')",
+        "SELECT * FROM SYS.FN_TRACE_GETTABLE ('C:\\x.trc', 1)",
+        "SELECT * FROM [sys].[fn_xe_file_target_read_file]/**/('x', null, null, null)",
+        "SELECT * FROM sys.fn_get_audit_file('x', default, default)",
+        "SELECT * FROM sys.\uff46n_trace_gettable('x', 1)",
+        "SELECT NEXT VALUE FOR dbo.s",
+        "SELECT NEXT/**/VALUE\nFOR s AS n",
+        "SELECT * FROM srv.db.dbo.t",
+        "SELECT a.id FROM t JOIN [srv].[db].dbo.t AS a ON a.id = t.id",
+        "SELECT * FROM srv...t",
+        "SELECT (SELECT COUNT(*) FROM srv.db..t) AS n",
+    ],
+)
+def test_sqlserver_files_sequences_and_linked_servers_are_rejected(sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, "sqlserver")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT db.dbo.t.id FROM db.dbo.t",
+        "SELECT * FROM db..t",
+        "SELECT 'srv.db.dbo.t', fn_trace_gettable, next, value FROM t",
+        "SELECT name, current_value FROM sys.sequences",
+    ],
+)
+def test_sqlserver_names_of_up_to_three_parts_are_allowed(sql: str) -> None:
+    check_read_only(sql, "sqlserver")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT s.NEXTVAL FROM dual",
+        'SELECT a.s."NEXTVAL" FROM dual',
+        "SELECT s.nextval n FROM t",
+    ],
+)
+def test_oracle_sequences_do_not_advance(sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, "oracle")
+    check_read_only("SELECT 's.NEXTVAL', nextval, s.CURRVAL FROM t", "oracle")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM t@l",
+        "SELECT * FROM e.t@l.dominio.es",
+        "SELECT * FROM t @ l",
+        "SELECT * FROM t/* */@/* */l",
+        'SELECT * FROM "t"@"l"',
+        "SELECT * FROM a WHERE EXISTS (SELECT 1 FROM b@l)",
+        "WITH x AS (SELECT * FROM t@l) SELECT * FROM x",
+        "SELECT f@l(1) FROM dual",
+        "SELECT p.f@l(1) FROM dual",
+        "SELECT s.nextval@l FROM dual",
+        "SELECT s.currval@l FROM dual",
+        # Un texto que acaba antes de lo que parece.
+        "SELECT 'a\\' x, t.* FROM t@l -- '",
+        "SELECT q'[a'b]' x, t.* FROM t@l -- '",
+        "SELECT nq'{a'b}' x, t.* FROM t@l -- '",
+        "SELECT Q'!a'b!' x, t.* FROM t@l -- '",
+        "SELECT q''a'' x FROM dual",
+        # Un retorno de carro suelto: no se sabe si acaba el comentario.
+        "SELECT * --\r FROM t@l --\n FROM t",
+        "SELECT * --\r '\n FROM t",
+    ],
+)
+def test_oracle_database_links_are_rejected(sql: str) -> None:
+    with pytest.raises(ReadOnlyViolation):
+        check_read_only(sql, "oracle")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM t WHERE correo = 'ana@ejemplo.es'",
+        "SELECT * FROM t WHERE correo LIKE '%''@%'",
+        "SELECT q'[l'ana@ejemplo.es]' x FROM dual",
+        "SELECT nq'<ana@ejemplo.es>' x FROM dual",
+        'SELECT "a@b" FROM t',
+        "SELECT 1 /* a@b */ FROM t -- c@d\r\n",
+        "SELECT 1 -- c@d",
+    ],
+)
+def test_oracle_at_sign_in_texts_names_and_comments_is_allowed(sql: str) -> None:
+    check_read_only(sql, "oracle")
+
+
+def test_oracle_check_is_linear() -> None:
+    started = time.monotonic()
+    for piece in ("q'[", "nq'!a", "'", '"', "/*", "--", "a@".replace("@", " ")):
+        list(_ORACLE_TOKEN.finditer(piece * 20_000))
+    assert time.monotonic() - started < 5
+
+
+@pytest.mark.parametrize(
+    ("engine", "sql", "key"),
+    [
+        ("sqlserver", "SELECT * FROM srv.db.dbo.t", "integrations.sql.linked_server"),
+        ("oracle", "SELECT * FROM t@l", "integrations.sql.database_link"),
+        ("sqlserver", "SELECT NEXT VALUE FOR s", "integrations.sql.forbidden_node"),
+        ("oracle", "SELECT s.NEXTVAL FROM dual", "integrations.sql.forbidden_node"),
+        ("mysql", "SELECT LOAD_FILE('x')", "integrations.sql.forbidden_node"),
+    ],
+)
+def test_util_bbdd_rejections_have_their_message(engine: str, sql: str, key: str) -> None:
+    """util_bbdd 11.2.1 (G109): las hace la librería y la web pone el texto."""
+    with pytest.raises(ReadOnlyViolation) as info:
+        check_read_only(sql, engine)
+    assert info.value.msg.key == key

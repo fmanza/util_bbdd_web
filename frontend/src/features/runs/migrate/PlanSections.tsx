@@ -1,20 +1,10 @@
-import {
-  Badge,
-  Button,
-  Group,
-  Loader,
-  NativeSelect,
-  Stack,
-  Table,
-  Text,
-  Title,
-  VisuallyHidden,
-} from '@mantine/core';
+import { Badge, Button, Group, NativeSelect, Stack, Table, Text, Title, VisuallyHidden } from '@mantine/core';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
 import type { Column } from '../../../components/tableState';
 import { NO_CLIP_BADGE } from '../results/badges';
 import { CodeView } from '../results/CodeView';
@@ -395,7 +385,7 @@ export function ScriptView({ runId, script }: { runId: string; script: Artifact 
         </Text>
         <DownloadButton runId={runId} artifact={script} label={t('migrate.downloadScript')} />
       </Group>
-      {text.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {text.isPending && <Loading size="sm" />}
       {text.isError && <ErrorAlert error={text.error} />}
       {text.data !== undefined && (
         <CodeView

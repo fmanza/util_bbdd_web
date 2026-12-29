@@ -3,6 +3,54 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [4.1.0] - 2026-12-29
+
+### Security
+
+- **SQL libre**: se rechazan más consultas. Una que hoy funcione puede dejar de hacerlo:
+    - **PostgreSQL**: las comprobaciones valen también con `standard_conforming_strings` desactivado.
+    - **MySQL y MariaDB**: `INTO` y los comentarios ejecutables se detectan con cualquier `sql_mode` del servidor, y no se admite `LOAD_FILE`.
+      Un texto que contenga `/*!` sí se admite ahora.
+    - **SQL Server**: las funciones que leen ficheros del servidor o dicen cuáles hay, `NEXT VALUE FOR` y las tablas de servidores vinculados.
+    - **Oracle**: `secuencia.NEXTVAL` y los enlaces a otra base (`tabla@enlace`). También en las queries nombradas que ya estén guardadas.
+
+### Added
+
+- **Carga masiva**: si la cabecera repite un nombre de columna, un aviso lo dice y nombra las columnas repetidas. En la API,
+  `renamed_columns` en la información del fichero.
+- **Migración**: textos en los dos idiomas para las columnas que pierden precisión, los autoincrementales que pasan a columnas normales
+  y las restricciones que el origen tiene desactivadas.
+- **Volcado**: aviso cuando el usuario de la conexión no ve todas las tablas de un destino MariaDB o MySQL que se va a vaciar.
+
+### Changed
+
+- **Aspecto**: azules, verdes, rojos y textos atenuados más oscuros en claro, y bordes y foco más visibles en los dos temas, para llegar al
+  contraste de WCAG 2.2 AA.
+- util_bbdd 11.2.2 (incluye de la 11.1.0 a la 11.2.1). Lo que más se nota:
+    - **Volcado de MySQL o MariaDB**: un `TIME` hacia una columna de texto se guarda como `01:30:00`. **Lo cargado antes sigue como
+      `P0DT1H30M0S`.**
+    - **Carga masiva en PostgreSQL**: los lógicos hacia una columna de un carácter se guardan como `1` y `0`, no como `t` y `f`. **Una
+      columna ya cargada puede tener las dos formas.**
+    - **Comparación**: las claves foráneas de las tablas nuevas van al final del script SQL.
+    - **Migración hacia SQL Server**: se omiten, con un aviso, las acciones en cascada que el servidor rechaza (error 1785).
+
+### Fixed
+
+- **Carga masiva en Oracle**: un lógico hacia una columna de texto daba error. Ahora se carga.
+- **Comparación, informe HTML**: los textos llegan al contraste mínimo de WCAG 2.2 AA.
+- **SQL libre en SQL Server**: se admite `OPTION (USE HINT ('…'))`.
+- **Accesibilidad**:
+    - **Teclado**: el foco vuelve a su sitio al cerrar un diálogo, al borrar una fila y tras un error de inicio de sesión. La sección
+      «Administración» del menú se despliega con teclado y los contadores que filtran muestran el foco.
+    - **Lectores de pantalla**: tienen nombre los botones de cerrar y de quitar un fichero, y se anuncian las cargas, las búsquedas sin
+      resultados, «Copiado» y el fin de una subida.
+- **Conexiones**: probar una con un nombre de host no válido daba un error interno. Ahora responde que no se pudo conectar.
+- **Conexiones SQLite de solo lectura**: si el fichero no existe, la conexión falla. Antes se creaba vacío y la prueba salía bien.
+- **Conexiones Oracle**: un DSN con dos `HOST` en la misma dirección se rechaza al guardar.
+- **Carga masiva**: dos columnas que solo se diferenciaban en los espacios del nombre no se podían asignar por separado.
+- **Volcado, restaurar constraints**: si la conexión apunta ahora a otra base de datos, se dice y se conserva lo pendiente. Antes se daba por
+  restaurado sin hacer nada.
+
 ## [4.0.2] - 2026-12-27
 
 ### Security

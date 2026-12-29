@@ -3,8 +3,6 @@ import {
   Button,
   Code,
   Group,
-  Loader,
-  Modal,
   NativeSelect,
   Select,
   Stack,
@@ -21,6 +19,9 @@ import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/tableState';
 import { ErrorAlert } from '../../components/ErrorAlert';
 import { InlineAction } from '../../components/InlineAction';
+import { Loading } from '../../components/Loading';
+import { Modal } from '../../components/Modal';
+import { guardFocus } from '../../components/focus';
 import { FIRST_PAGE, useListState } from '../../components/useListState';
 import { useMe } from '../auth/useAuth';
 import { OPTIONS_PAGE_SIZE, useConnections } from '../connections/useConnections';
@@ -64,7 +65,7 @@ export function RunsTab({ project }: { project: Project }) {
           <Button onClick={() => setLaunching(true)}>{t('runs.launch.open')}</Button>
         </Group>
       )}
-      {runs.isPending && <Loader aria-label={t('common.loading')} />}
+      {runs.isPending && <Loading />}
       {runs.isError && <ErrorAlert error={runs.error} />}
       {runs.data && (
         <RunsTable
@@ -167,7 +168,10 @@ export function ConnectionsTab({ project }: { project: Project }) {
                 size="xs"
                 color="red"
                 variant="light"
-                onClick={() => remove.mutate(link.alias)}
+                onClick={() => {
+                  guardFocus();
+                  remove.mutate(link.alias);
+                }}
                 aria-label={t('projects.removeConnectionLabel', { alias: link.alias })}
               >
                 {t('admin.allowlist.remove')}
@@ -212,7 +216,7 @@ export function ConnectionsTab({ project }: { project: Project }) {
       )}
       {add.isError && <ErrorAlert error={add.error} />}
       {remove.isError && <ErrorAlert error={remove.error} />}
-      {links.isPending && <Loader aria-label={t('common.loading')} />}
+      {links.isPending && <Loading />}
       {links.isError && <ErrorAlert error={links.error} />}
       {links.data && links.data.length === 0 && <Text c="dimmed">{t('projects.noConnections')}</Text>}
       {links.data && links.data.length > 0 && (
@@ -301,7 +305,14 @@ export function MembersTab({ project }: { project: Project }) {
               aria-label={
                 self ? t('projects.leave') : t('projects.removeMemberLabel', { username: member.username })
               }
-              onClick={() => (self ? setLeaving(true) : remove.mutate(member.user_id))}
+              onClick={() => {
+                if (self) {
+                  setLeaving(true);
+                  return;
+                }
+                guardFocus();
+                remove.mutate(member.user_id);
+              }}
             >
               {self ? t('projects.leave') : t('admin.allowlist.remove')}
             </Button>
@@ -339,9 +350,7 @@ export function MembersTab({ project }: { project: Project }) {
             )}
             value={username}
             onChange={setUsername}
-            rightSection={
-              candidates.isFetching ? <Loader size="xs" aria-label={t('common.loading')} /> : null
-            }
+            rightSection={candidates.isFetching ? <Loading size="xs" /> : null}
             autoComplete="off"
             w={280}
           />
@@ -369,7 +378,7 @@ export function MembersTab({ project }: { project: Project }) {
       {[add, update, ...(leaving ? [] : [remove])].map((m, i) =>
         m.isError ? <ErrorAlert key={i} error={m.error} /> : null,
       )}
-      {members.isPending && <Loader aria-label={t('common.loading')} />}
+      {members.isPending && <Loading />}
       {members.isError && <ErrorAlert error={members.error} />}
       {members.data && (
         <DataTable

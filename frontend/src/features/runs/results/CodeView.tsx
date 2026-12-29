@@ -1,18 +1,27 @@
-import { ActionIcon, Code, CopyButton, Group, ScrollArea, Stack, Text, Tooltip } from '@mantine/core';
+import { Code, Group, ScrollArea, Stack, Text } from '@mantine/core';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CopyIcon } from '../../../components/CopyIcon';
+import { FRAME_PALETTES, type FrameScheme } from '../documentation/frameTheme';
 import { type CodeLanguage, loadHighlighter, MAX_HIGHLIGHT_CHARS } from '../sqlHighlight';
 import { prettyJson } from './artifacts';
 
-// Colores del resaltado con variables de Mantine (siguen el tema claro/oscuro); solo dentro de `.ubw-code`.
-const STYLE = `
-.ubw-code .hljs-keyword, .ubw-code .hljs-built_in { color: var(--mantine-color-blue-text); font-weight: 600; }
-.ubw-code .hljs-type { color: var(--mantine-color-grape-text); }
-.ubw-code .hljs-attr { color: var(--mantine-color-blue-text); }
-.ubw-code .hljs-string { color: var(--mantine-color-green-text); }
-.ubw-code .hljs-number, .ubw-code .hljs-literal { color: var(--mantine-color-orange-text); }
-.ubw-code .hljs-comment { color: var(--mantine-color-dimmed); font-style: italic; }
+/** Colores del resaltado: los de los iframes de Markdown, que cumplen AA (`frameTheme.test.ts`). */
+function schemeStyle(scheme: FrameScheme): string {
+  const p = FRAME_PALETTES[scheme];
+  const root = `[data-mantine-color-scheme='${scheme}'] .ubw-code`;
+  return `
+${root} :is(.hljs-keyword, .hljs-built_in, .hljs-attr) { color: ${p.keyword}; }
+${root} .hljs-type { color: ${p.type}; }
+${root} .hljs-string { color: ${p.string}; }
+${root} :is(.hljs-number, .hljs-literal) { color: ${p.number}; }
+${root} .hljs-comment { color: ${p.comment}; }`;
+}
+
+const STYLE = `${schemeStyle('light')}${schemeStyle('dark')}
+.ubw-code :is(.hljs-keyword, .hljs-built_in) { font-weight: 600; }
+.ubw-code .hljs-comment { font-style: italic; }
 `;
 
 /**
@@ -74,15 +83,7 @@ export function CodeView({ code, language, label, height = 420, jsonLines = fals
             {t('runs.code.jsonLines')}
           </Text>
         )}
-        <CopyButton value={code}>
-          {({ copied, copy }) => (
-            <Tooltip label={copied ? t('runs.artifactsBrowser.copied') : copyLabel} withArrow>
-              <ActionIcon variant="subtle" onClick={copy} aria-label={copyLabel}>
-                {copied ? '✓' : '⧉'}
-              </ActionIcon>
-            </Tooltip>
-          )}
-        </CopyButton>
+        <CopyIcon value={code} label={copyLabel} copiedLabel={t('runs.artifactsBrowser.copied')} />
       </Group>
       {/* Alto máximo, no fijo: un fichero corto no deja un hueco en blanco (revisión visual E1). */}
       <div role="region" aria-label={label}>

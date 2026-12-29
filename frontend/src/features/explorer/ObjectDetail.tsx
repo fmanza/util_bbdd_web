@@ -1,23 +1,10 @@
-import {
-  ActionIcon,
-  Badge,
-  Box,
-  Code,
-  CopyButton,
-  Group,
-  Loader,
-  ScrollArea,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-  Title,
-  Tooltip,
-} from '@mantine/core';
+import { Badge, Box, Code, Group, ScrollArea, Stack, Table, Tabs, Text, Title } from '@mantine/core';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { CopyIcon } from '../../components/CopyIcon';
+import { Loading } from '../../components/Loading';
 import { SqlCode } from '../runs/migrate/SqlBlock';
 import { type ObjectKind, type TableDetail, useDdl, useTable } from './useExplorer';
 
@@ -54,7 +41,7 @@ function DdlView({
 }) {
   const { t } = useTranslation();
   const ddl = useDdl(connectionId, schema, object.kind, object.name, true);
-  if (ddl.isPending) return <Loader size="sm" aria-label={t('common.loading')} />;
+  if (ddl.isPending) return <Loading size="sm" />;
   if (ddl.isError) return <ErrorAlert error={ddl.error} />;
   if (!ddl.data.ddl) return <Text c="dimmed">{t('explorer.noDdl')}</Text>;
   const text = ddl.data.ddl;
@@ -64,15 +51,7 @@ function DdlView({
         <Text size="sm" c="dimmed">
           {ddl.data.origin ? t(`explorer.ddlOrigin.${ddl.data.origin}`) : null}
         </Text>
-        <CopyButton value={text}>
-          {({ copied, copy }) => (
-            <Tooltip label={copied ? t('explorer.copied') : t('explorer.copyDdl')} withArrow>
-              <ActionIcon variant="subtle" onClick={copy} aria-label={t('explorer.copyDdl')}>
-                {copied ? '✓' : '⧉'}
-              </ActionIcon>
-            </Tooltip>
-          )}
-        </CopyButton>
+        <CopyIcon value={text} label={t('explorer.copyDdl')} copiedLabel={t('explorer.copied')} />
       </Group>
       <Pane label="DDL">
         <SqlCode code={text} />
@@ -254,7 +233,7 @@ export function ObjectDetail({
       {object.kind !== 'table' ? (
         <DdlView connectionId={connectionId} schema={schema} object={object} />
       ) : table.isPending ? (
-        <Loader aria-label={t('common.loading')} />
+        <Loading />
       ) : table.isError ? (
         <ErrorAlert error={table.error} />
       ) : (

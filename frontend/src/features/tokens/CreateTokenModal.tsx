@@ -5,17 +5,18 @@ import {
   Code,
   CopyButton,
   Group,
-  Modal,
   NumberInput,
   PasswordInput,
   Stack,
   Text,
   TextInput,
+  VisuallyHidden,
 } from '@mantine/core';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Modal } from '../../components/Modal';
 import { SCOPES, type TokenScope, useCreateToken } from './useTokens';
 
 /** Crear un token de API y, después, enseñar su secreto: es la única vez que se ve. */
@@ -27,6 +28,12 @@ export function CreateTokenModal({ maxDays, onClose }: { maxDays: number; onClos
   const [days, setDays] = useState<number | string>(90);
   const [password, setPassword] = useState('');
   const secret = create.data?.token;
+  const secretRef = useRef<HTMLPreElement>(null);
+  const warningId = useId();
+  // El formulario desaparece con el foco dentro: pasa al secreto, que solo se ve esta vez (WCAG 2.4.3).
+  useEffect(() => {
+    if (secret) secretRef.current?.focus();
+  }, [secret]);
 
   if (secret) {
     return (
@@ -39,10 +46,17 @@ export function CreateTokenModal({ maxDays, onClose }: { maxDays: number; onClos
         withCloseButton={false}
       >
         <Stack>
-          <Alert color="yellow">{t('tokens.createdBody')}</Alert>
+          <Alert color="yellow" id={warningId}>
+            {t('tokens.createdBody')}
+          </Alert>
           <Code
             block
-
+            ref={secretRef}
+            role="textbox"
+            aria-readonly
+            aria-label={t('tokens.secret')}
+            aria-describedby={warningId}
+            tabIndex={0}
             style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
           >
             {secret}
@@ -50,9 +64,12 @@ export function CreateTokenModal({ maxDays, onClose }: { maxDays: number; onClos
           <Group justify="flex-end">
             <CopyButton value={secret}>
               {({ copied, copy }) => (
-                <Button variant="light" onClick={copy}>
-                  {copied ? t('tokens.copied') : t('tokens.copy')}
-                </Button>
+                <>
+                  <Button variant="light" onClick={copy}>
+                    {copied ? t('tokens.copied') : t('tokens.copy')}
+                  </Button>
+                  <VisuallyHidden role="status">{copied ? t('tokens.copied') : ''}</VisuallyHidden>
+                </>
               )}
             </CopyButton>
             <Button onClick={onClose}>{t('tokens.done')}</Button>

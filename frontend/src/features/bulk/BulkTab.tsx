@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { ScrollTable } from '../../components/ScrollTable';
 import { useSchemas, useSchemaTree, useTable } from '../explorer/useExplorer';
 import { type Project, useProjectConnections } from '../projects/useProjects';
@@ -102,6 +103,7 @@ export function BulkTab({ project }: { project: Project }) {
     return (detail.data?.primary_key?.columns ?? []).filter((c) => identity.has(c));
   }, [detail.data]);
   const fileColumns = useMemo(() => info.data?.columns ?? [], [info.data]);
+  const renamed = info.data?.renamed_columns ?? []; // el servidor numera las que repiten nombre
 
   // Mapeo efectivo: lo elegido por el usuario o, si no, la propuesta por nombre.
   const mapping = useMemo(
@@ -216,7 +218,7 @@ export function BulkTab({ project }: { project: Project }) {
                 setTable('');
                 setOverrides({});
               }}
-              rightSection={schemas.isFetching ? <Loader size="xs" /> : null}
+              rightSection={schemas.isFetching ? <Loading size="xs" /> : null}
             />
             <Autocomplete
               label={t('bulk.form.table')}
@@ -233,7 +235,7 @@ export function BulkTab({ project }: { project: Project }) {
                 setTable(value);
                 setOverrides({});
               }}
-              rightSection={tree.isFetching ? <Loader size="xs" /> : null}
+              rightSection={tree.isFetching ? <Loading size="xs" /> : null}
             />
             {isExcel ? (
               <NativeSelect
@@ -305,6 +307,11 @@ export function BulkTab({ project }: { project: Project }) {
                 {tableColumns.length ? t('bulk.form.mappingHint') : t('bulk.form.mappingFree')}
                 {operation === 'insert' && ` ${t('bulk.form.pkHint')}`}
               </Text>
+              {renamed.length > 0 && (
+                <Alert color="yellow" title={t('bulk.form.renamedTitle')}>
+                  {t('bulk.form.renamed', { columns: renamed.join(', ') })}
+                </Alert>
+              )}
               <ScrollTable withTableBorder label={t('bulk.form.mapping')}>
                 <Table.Thead>
                   <Table.Tr>

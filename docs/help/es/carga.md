@@ -11,6 +11,9 @@ Sube el fichero, elige la conexión destino, la tabla y la **operación** (inser
 columna del fichero a una de la tabla, o «(no cargar)». Para actualizar y borrar, la clave primaria debe venir en el
 fichero.
 
+Si la cabecera repite un nombre, las columnas repetidas llevan un número (`nombre`, `nombre.1`) y un aviso lo dice:
+comprueba qué columna de la tabla recibe cada una.
+
 <a id="opciones"></a>
 
 ## Opciones

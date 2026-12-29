@@ -15,7 +15,7 @@ describe('renderMermaidBlocks', () => {
   it('sustituye cada bloque mermaid por su SVG, en modo strict', async () => {
     mermaid.render.mockResolvedValue({ svg: '<svg id="d"><g></g></svg>' });
     const html =
-      '<h2>Diagrama</h2><pre><code class="language-mermaid">graph LR\n  A["a &amp; b"]</code></pre>' +
+      '<h1>clientes</h1><h2>Relaciones</h2><pre><code class="language-mermaid">graph LR\n  A["a &amp; b"]</code></pre>' +
       '<pre><code class="language-sql">SELECT 1</code></pre>';
 
     const out = await renderMermaidBlocks(html);
@@ -24,9 +24,17 @@ describe('renderMermaidBlocks', () => {
       expect.objectContaining({ startOnLoad: false, securityLevel: 'strict' }),
     );
     expect(mermaid.render).toHaveBeenCalledWith(expect.any(String), 'graph LR\n  A["a & b"]');
-    expect(out).toContain('<div class="mermaid-diagram"><svg id="d">');
+    expect(out).toContain(
+      '<div class="mermaid-diagram"><svg id="d" aria-label="Diagrama: clientes · Relaciones">',
+    );
     expect(out).not.toContain('language-mermaid');
     expect(out).toContain('<code class="language-sql">SELECT 1</code>');
+  });
+
+  it('sin encabezados, el diagrama también tiene nombre accesible', async () => {
+    mermaid.render.mockResolvedValue({ svg: '<svg id="d"></svg>' });
+    const out = await renderMermaidBlocks('<pre><code class="language-mermaid">graph LR</code></pre>');
+    expect(out).toContain('aria-label="Diagrama"');
   });
 
   it('sin bloques mermaid devuelve el HTML tal cual y no carga Mermaid', async () => {

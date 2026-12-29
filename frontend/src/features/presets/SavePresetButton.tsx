@@ -1,9 +1,10 @@
-import { Anchor, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
+import { Anchor, Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Modal } from '../../components/Modal';
 import { useCreatePreset } from './usePresets';
 
 /** «Guardar ejecución» en el detalle (editores; solo operaciones con formulario, D-3): copia operación y parámetros. */
@@ -26,7 +27,7 @@ export function SavePresetButton({ projectId, runId }: { projectId: number; runI
       {saved && (
         <Text size="sm" role="status">
           {t('presets.savedAs', { name: saved })}{' '}
-          <Anchor component={Link} to={`/projects/${projectId}?tab=presets`}>
+          <Anchor component={Link} to={`/projects/${projectId}?tab=presets`} underline="always">
             {t('presets.viewAll')}
           </Anchor>
         </Text>

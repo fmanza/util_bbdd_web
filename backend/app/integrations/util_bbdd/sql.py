@@ -3,9 +3,10 @@
 Defensa en capas (el dominio comprueba además el permiso del usuario y que la conexión sea ``read_only``):
 
 1. :func:`check_read_only`: una única sentencia ``SELECT``/``UNION``/``WITH … SELECT`` sin DML, DDL, ``INTO``,
-   bloqueos ni comandos en ningún nodo (también dentro de CTE). En SQL Server, además, sin palabras reservadas que
-   empiecen otra sentencia ni accesos a otros servidores (:func:`_check_tsql`); en MySQL y MariaDB, sin comentarios
-   ejecutables, y en PostgreSQL, sin funciones que escriben fuera de la transacción (:func:`_check_postgresql`).
+   bloqueos ni comandos en ningún nodo (también dentro de CTE), ni funciones, secuencias o servidores ajenos que la
+   transacción de solo lectura no frena. Lo comprueba ``validate_read_only`` de util_bbdd (completo desde 11.2.1, G109)
+   y, donde un error de lectura del SQL saldría más caro, también la web con su propio analizador: en SQL Server, que no
+   tiene esa transacción (:func:`_check_tsql`), y en los enlaces de Oracle a otra base (:func:`_check_oracle`).
 2. Transacción de solo lectura en el motor con ``execute_custom_result(read_only=True)`` de util_bbdd 5.0.0 (GAPS G19,
    G42): PostgreSQL, MySQL/MariaDB, Oracle y SQLite (``query_only``); en SQL Server, una transacción que se deshace.
 3. ``max_rows=limit + 1`` (G20), timeout del subproceso y corte en el servidor: ``statement_timeout`` en PostgreSQL y,
@@ -68,6 +69,11 @@ _READ_ONLY_MESSAGES: Final[dict[str, str]] = {
     "SQL_READ_ONLY_NOT_A_QUERY": "integrations.sql.select_only",
     "SQL_READ_ONLY_FORBIDDEN_NODE": "integrations.sql.forbidden_node",
 }
+#: Nodos de ``SQL_READ_ONLY_FORBIDDEN_NODE`` con un mensaje propio (util_bbdd 11.2.1).
+_NODE_MESSAGES: Final[dict[str, str]] = {
+    "LinkedServer": "integrations.sql.linked_server",
+    "DatabaseLink": "integrations.sql.database_link",
+}
 
 
 #: Palabras reservadas de T-SQL que empiezan una sentencia o abren otro origen de datos. Al ser reservadas, fuera de
@@ -119,39 +125,39 @@ def _check_tsql(sql: str) -> None:
             raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=word))
 
 
-#: ``/*! … */`` y ``/*M! … */``: MySQL y MariaDB ejecutan su contenido; para ``sqlglot`` es un comentario.
-_EXECUTABLE_COMMENT: Final = re.compile(r"/\*M?!", re.IGNORECASE)
-
-#: Funciones de PostgreSQL con efectos que la transacción de solo lectura no impide: otras conexiones, ficheros del
-#: servidor, sesiones ajenas, configuración, y SQL en un texto (que esconde cualquiera de las anteriores).
-_POSTGRESQL_FORBIDDEN: Final = re.compile(
+#: Oracle: los textos no tienen escapes, salvo la comilla doblada, y ``q'[…]'`` acaba en su propio delimitador.
+_ORACLE_TOKEN: Final = re.compile(
     r"""
-    dblink\w* | postgres_fdw_\w+ | lo_(?:import|export) | pg_(?:read|ls|stat)_\w*(?:file|dir)\w* | pg_file_\w+ | set_config
-    | pg_(?:terminate|cancel)_backend | pg_(?:reload_conf|rotate_logfile\w*|promote|switch_wal|create_restore_point)
-    | pg_logical_emit_message | pg_\w*replication\w* | pg_(?:try_)?advisory\w*lock\w*
-    | (?:query|cursor)_to_xml\w* | xpath_table | ts_stat
+    (?P<comment>--[^\n]*) | /\*(?:(?!\*/).)*+(?:\*/|\Z)
+    | (?P<ambiguous>n?q'')
+    | n?q'(?:\[.*?(?:\]'|\Z) | \{.*?(?:\}'|\Z) | <.*?(?:>'|\Z) | \(.*?(?:\)'|\Z) | (?P<mark>[^\s\[{<(]).*?(?:(?P=mark)'|\Z))
+    | '(?:[^']|'')*+(?:'|\Z) | "[^"]*+(?:"|\Z)
+    | [^\W\d][\w$\#]*
+    | (?P<link>@)
+    | .
     """,
-    re.IGNORECASE | re.VERBOSE,
+    re.IGNORECASE | re.DOTALL | re.VERBOSE,
 )
 
 
-def _check_postgresql(sql: str) -> None:
-    """Rechaza las funciones de ``_POSTGRESQL_FORBIDDEN``. No cubre las propias de cada base: para eso están los
-    permisos del usuario de la conexión.
+def _check_oracle(sql: str) -> None:
+    """Rechaza los enlaces a otra base (``tabla@enlace``, también en funciones y secuencias). ``sqlglot`` no lee ``q''…''``
+    ni un retorno de carro suelto como Oracle, y ahí podría esconderse uno.
 
     Raises:
-        ReadOnlyViolation: Con el nombre de la función.
+        ReadOnlyViolation: Hay alguno, o no se sabe dónde acaba un comentario o un texto.
     """
-    import sqlglot
-    from sqlglot import exp
-
-    for function in sqlglot.parse_one(sql, read="postgres").find_all(exp.Anonymous):
-        if _POSTGRESQL_FORBIDDEN.fullmatch(function.name):
-            raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node=function.name))
+    for token in _ORACLE_TOKEN.finditer(sql):
+        # El carácter siguiente al comentario distingue un final de línea de Windows de un retorno de carro suelto.
+        odd = token.lastgroup == "comment" and _ODD_LINE_BREAK.search(sql[token.start() : token.end() + 1])
+        if odd or token.lastgroup == "ambiguous":
+            raise ReadOnlyViolation(Msg("integrations.sql.parse_error"))
+        if token.lastgroup == "link":
+            raise ReadOnlyViolation(Msg("integrations.sql.database_link"))
 
 
 def check_read_only(sql: str, db_type: str) -> None:
-    """Valida que ``sql`` sea una única sentencia de lectura (``validate_read_only`` de util_bbdd 7.1.0, G65).
+    """Valida que ``sql`` sea una única sentencia de lectura (``validate_read_only`` de util_bbdd, G65 y G109).
 
     Es la primera defensa: el SQL se ejecuta además en una transacción de solo lectura donde el motor la tiene.
 
@@ -166,15 +172,13 @@ def check_read_only(sql: str, db_type: str) -> None:
     try:
         validate_read_only(sql, db_type)
     except InvalidArgumentError as exc:
-        key = _READ_ONLY_MESSAGES.get(exc.code, "integrations.sql.select_only")
         node = str(exc.params.get("node", ""))
+        key = _NODE_MESSAGES.get(node) or _READ_ONLY_MESSAGES.get(exc.code, "integrations.sql.select_only")
         raise ReadOnlyViolation(Msg(key, node=node) if key.endswith("forbidden_node") else Msg(key)) from None
     if db_type == "sqlserver":
         _check_tsql(sql)
-    elif db_type == "postgresql":
-        _check_postgresql(sql)
-    elif db_type in ("mysql", "mariadb") and _EXECUTABLE_COMMENT.search(sql):
-        raise ReadOnlyViolation(Msg("integrations.sql.forbidden_node", node="/*!"))
+    elif db_type == "oracle":
+        _check_oracle(sql)
 
 
 def template_params(sql_template: str) -> list[str]:

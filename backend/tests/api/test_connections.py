@@ -619,6 +619,30 @@ def test_unresolvable_host_is_connection_failed_not_allowlist(
     assert tested["error"]["code"] == "connection_failed"
 
 
+@pytest.mark.parametrize("host", ["a" * 64 + ".example.test", "a..example.test"])
+def test_an_invalid_host_name_is_connection_failed(user_client: TestClient, host: str) -> None:
+    body = {**PG, "params": {**PG["params"], "host": host}}
+    connection_id = user_client.post("/api/v1/connections", json=body).json()["id"]
+
+    tested = user_client.post(f"/api/v1/connections/{connection_id}/test")
+
+    assert tested.status_code == 200 and tested.json()["error"]["code"] == "connection_failed"
+
+
+@pytest.mark.parametrize(("read_only", "ok"), [(True, False), (False, True)])
+def test_a_missing_sqlite_file_is_only_created_when_writing_is_allowed(
+    user_client: TestClient, settings: Settings, read_only: bool, ok: bool
+) -> None:
+    settings.files_dir.mkdir(parents=True, exist_ok=True)
+    body = {"name": "Mal escrita", "db_type": "sqlite", "params": {"database": "nada.db"}, "read_only": read_only}
+    connection_id = user_client.post("/api/v1/connections", json=body).json()["id"]
+
+    tested = user_client.post(f"/api/v1/connections/{connection_id}/test").json()
+
+    assert tested["ok"] is ok and (settings.files_dir / "nada.db").exists() is ok
+    assert ok or tested["error"]["code"] == "connection_failed"
+
+
 def test_editor_of_a_shared_connection_cannot_send_its_password_elsewhere(
     admin_client: TestClient, make_user: Callable[..., User], db: Session
 ) -> None:

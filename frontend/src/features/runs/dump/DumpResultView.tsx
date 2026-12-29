@@ -1,10 +1,11 @@
-import { Alert, Anchor, Badge, Loader, Table, Text } from '@mantine/core';
+import { Alert, Anchor, Badge, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { isApiError } from '../../../api/client';
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
 import { type Column, SHORT_LIST } from '../../../components/tableState';
 import { isActive, type RunDetail } from '../useRuns';
 import { PendingConstraints } from './PendingConstraints';
@@ -187,7 +188,7 @@ export function DumpResultView({ run }: { run: RunDetail }) {
         </Text>
       )}
       <PendingConstraints run={run} />
-      {result.isPending && finished && <Loader size="sm" aria-label={t('common.loading')} />}
+      {result.isPending && finished && <Loading size="sm" />}
       {result.isError && !isApiError(result.error, 404) && <ErrorAlert error={result.error} />}
       {result.data && (
         <>

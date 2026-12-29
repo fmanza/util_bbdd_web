@@ -73,7 +73,7 @@ class User(Base):
 
     __tablename__ = "users"
     __table_args__ = (
-        CheckConstraint("role IN ('admin', 'user')", name="role"),
+        CheckConstraint("language IN ('es', 'en')", name="language"),
         CheckConstraint("color_scheme IN ('light', 'dark', 'auto')", name="color_scheme"),
         CheckConstraint("notify_runs IN ('none', 'long', 'all')", name="notify_runs"),
     )
@@ -82,9 +82,9 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(64), unique=True)
     display_name: Mapped[str] = mapped_column(String(128))
     password_hash: Mapped[str] = mapped_column(String(255))
-    #: Rol con sus permisos (ADR-014). En la BD la columna admite ``NULL`` (se añadió con ``ALTER TABLE``), pero
-    #: siempre tiene valor.
-    role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"), index=True)
+    #: Rol con sus permisos (ADR-014). En la BD la columna admite ``NULL`` y no tiene clave foránea (se añadió con
+    #: ``ALTER TABLE``), pero siempre tiene valor: lo garantizan ``domain/identity`` y ``delete_role``.
+    role_id: Mapped[int] = mapped_column(index=True, nullable=True)
     is_active: Mapped[bool] = mapped_column(default=True)
     #: Cuota propia en MB (ADR-012): ``None`` = la global, ``0`` = sin límite.
     storage_quota_mb: Mapped[int | None] = mapped_column(default=None)
@@ -99,7 +99,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
 
-    role: Mapped[Role] = relationship(foreign_keys=[role_id], lazy="joined")
+    role: Mapped[Role] = relationship(primaryjoin="foreign(User.role_id) == Role.id", lazy="joined")
     sessions: Mapped[list[UserSession]] = relationship(back_populates="user", passive_deletes=True)
 
     @property

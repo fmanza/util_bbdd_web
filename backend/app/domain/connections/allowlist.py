@@ -108,7 +108,7 @@ def resolve(host: str) -> list[IPAddress]:
     """IP de ``host`` (literal o por DNS, con timeout).
 
     Raises:
-        OSError: No se puede resolver a tiempo.
+        OSError: No se puede resolver a tiempo o el nombre no es válido.
     """
     literal = host.strip("[]")
     try:
@@ -120,6 +120,8 @@ def resolve(host: str) -> list[IPAddress]:
         infos = future.result(timeout=_DNS_TIMEOUT)
     except FutureTimeout:
         raise OSError(f"Timeout resolviendo {host}") from None
+    except UnicodeError:  # etiqueta vacía o de más de 63 caracteres: no es un ``OSError``
+        raise OSError("Nombre de host no válido") from None
     return list(dict.fromkeys(ipaddress.ip_address(info[4][0]) for info in infos))
 
 

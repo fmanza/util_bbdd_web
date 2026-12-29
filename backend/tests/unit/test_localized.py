@@ -40,6 +40,23 @@ def test_type_choices_keep_the_values_of_the_type_catalog() -> None:
     assert _english(code="TYPE_CHOICE_AVAILABLE", proposals=proposals)["proposals"] == proposals
 
 
+def test_warnings_of_util_bbdd_11_1_and_11_2_have_an_english_text() -> None:
+    """Los que la web enseña con el mensaje de la librería."""
+    omitted = "la cláusula será omitida y el destino rechazará borrar una fila que tenga hijas"
+    oracle = _english(
+        category="FOREIGN_KEY", code="FK_ON_DELETE_IGNORED",
+        message=f"FK 'f': ON DELETE SET DEFAULT no soportado en Oracle; {omitted}",
+    )  # fmt: skip
+    cascade = _english(
+        category="FOREIGN_KEY", code="FK_ON_DELETE_IGNORED",
+        message="FK 'f' de 'a' a 'b': SQL Server no admite ON DELETE CASCADE porque la cascada que empieza en 'r' "
+        f"llegaría más de una vez a 'x' (error 1785); {omitted}",
+    )  # fmt: skip
+
+    assert "is not supported in Oracle" in oracle["message"] and "error 1785" in cascade["message"]
+    assert "cláusula" not in oracle["message"] + cascade["message"]
+
+
 def test_names_and_unknown_texts_and_fields_stay_as_they_are() -> None:
     renamed = _english(category="IDENTIFIER", target_type="tiene filas", message="texto de otra versión", nuevo=1)
 

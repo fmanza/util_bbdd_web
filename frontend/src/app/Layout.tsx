@@ -77,6 +77,8 @@ function SectionToggle({
       mt="sm"
       mb={2}
       px="sm"
+      // Al menos 24 px de alto (WCAG 2.5.8).
+      py={4}
     >
       <Group justify="space-between" wrap="nowrap" gap={4}>
         <Text size="xs" fw={700} c="dimmed" tt="uppercase">
@@ -178,6 +180,7 @@ export function Layout() {
   };
 
   const adminOpened = inAdmin || folded[ADMIN_SECTION_KEY] !== true;
+  const AdminChevron = adminOpened ? IconChevronDown : IconChevronRight;
 
   return (
     <HelpProvider>
@@ -239,20 +242,28 @@ export function Layout() {
                     {adminNav.map(section)}
                   </div>
                 ) : (
-                  <NavLink
-                    mt="md"
-                    label={t('nav.admin')}
-                    leftSection={<IconShieldLock size={18} stroke={1.6} aria-hidden />}
-                    opened={adminOpened}
-                    onChange={(opened) => {
-                      if (!inAdmin) setFolded((prev) => ({ ...prev, [ADMIN_SECTION_KEY]: !opened }));
-                    }}
-                    {...(inAdmin ? { rightSection: null } : {})}
-                    childrenOffset={0}
-                    fw={600}
-                  >
-                    {adminNav.map(section)}
-                  </NavLink>
+                  <>
+                    <NavLink
+                      // Un `NavLink` sin `href` no recibe el foco. Dentro de Administración no se puede plegar: solo rótulo.
+                      {...(inAdmin
+                        ? { component: 'div' as const }
+                        : {
+                            component: 'button' as const,
+                            type: 'button' as const,
+                            'aria-expanded': adminOpened,
+                            'aria-controls': `${idPrefix}-admin`,
+                            rightSection: <AdminChevron size={14} stroke={1.6} aria-hidden />,
+                            onClick: () =>
+                              setFolded((prev) => ({ ...prev, [ADMIN_SECTION_KEY]: adminOpened })),
+                          })}
+                      mt="md"
+                      label={t('nav.admin')}
+                      leftSection={<IconShieldLock size={18} stroke={1.6} aria-hidden />}
+                      fw={600}
+                    />
+                    {/* Fuera del `NavLink`: al entrar en Administración los enlaces no se vuelven a montar ni pierden el foco. */}
+                    {adminOpened && <div id={`${idPrefix}-admin`}>{adminNav.map(section)}</div>}
+                  </>
                 ))}
             </Stack>
           </AppShell.Section>

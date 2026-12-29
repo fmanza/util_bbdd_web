@@ -86,11 +86,19 @@ export const LOSS_CODES = [
   'INDEX_INCLUDE_LOST',
   'TEXT_KEY_UNSUPPORTED',
   'TIME_RANGE_REDUCED',
+  // util_bbdd 11.1.0 y 11.2.0
+  'PRECISION_REDUCED',
+  'AUTO_INCREMENT_LOST',
+  'CONSTRAINT_DISABLED_IN_SOURCE',
 ] as const;
 type LossCode = (typeof LOSS_CODES)[number];
 
 const lossCode = (w: PlanWarning): LossCode | undefined =>
   w.proposals.length > 0 ? LOSS_CODES.find((code) => code === w.code) : undefined;
+
+/** `TIME_RANGE_REDUCED` hacia un texto de Oracle (util_bbdd 11.2.0): no caben las horas negativas ni de 100 en adelante. */
+const lossKey = (code: LossCode, w: PlanWarning) =>
+  code === 'TIME_RANGE_REDUCED' && w.target_type.startsWith('VARCHAR2') ? 'TIME_RANGE_REDUCED_TEXT' : code;
 
 /**
  * Texto de un aviso en el idioma de la interfaz: los códigos que la web conoce se traducen con los datos del aviso
@@ -126,7 +134,7 @@ export function warningText(t: TFunction, w: PlanWarning): string {
     return `${text} ${hint}`;
   }
   const loss = lossCode(w);
-  if (loss) return `${t(`migrate.codes.${loss}`)}: ${w.proposals.join('; ')}`;
+  if (loss) return `${t(`migrate.codes.${lossKey(loss, w)}`)}: ${w.proposals.join('; ')}`;
   return w.message;
 }
 

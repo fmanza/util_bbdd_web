@@ -1,8 +1,9 @@
-import { Alert, Button, Group, Loader, NativeSelect, Stack, Text, Textarea, TextInput } from '@mantine/core';
+import { Alert, Button, Group, NativeSelect, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorAlert } from '../../components/ErrorAlert';
+import { Loading } from '../../components/Loading';
 import { ResultTable } from './ResultTable';
 import { MAX_ROW_LIMIT, parseRowLimit } from './rowLimit';
 import { useRunSql, useSqlCapabilities } from './useExplorer';
@@ -16,7 +17,7 @@ export function SqlConsole({ projectId }: { projectId: number }) {
   const [sql, setSql] = useState('');
   const [limit, setLimit] = useState('');
 
-  if (capabilities.isPending) return <Loader aria-label={t('common.loading')} />;
+  if (capabilities.isPending) return <Loading />;
   if (capabilities.isError) return <ErrorAlert error={capabilities.error} />;
   const caps = capabilities.data;
   if (!caps.allowed) {

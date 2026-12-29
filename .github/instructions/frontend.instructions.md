@@ -19,6 +19,10 @@ applyTo: "frontend/**/*.{ts,tsx}"
 
 ## UI y accesibilidad
 - Mantine; tema en `app/theme.ts` (lo aplica `app/Providers.tsx`); modo oscuro automático.
+- **Accesibilidad**, piezas comunes: colores con contraste en `app/palette.ts` (`theme.test.tsx` calcula los ratios) y bordes y
+  foco en `app/global.css`; diálogos con `components/Modal.tsx` (devuelve el foco; ESLint prohíbe el `Modal` de Mantine);
+  cargas con `components/Loading.tsx`; página con error con `components/PageError.tsx`; si desaparece lo que tenía el
+  foco, `guardFocus` (`components/focus.ts`). El nombre accesible empieza por el texto visible.
 - **Formularios con ayuda y varias columnas** (regla del proyecto): la ayuda (`description`) va **debajo** del campo
   (orden `label → input → description → error`, fijado en el tema; no se cambia con `inputWrapperOrder`). Las filas de
   campos usan `align="flex-start"` (o `alignItems: 'start'` en rejilla) y etiquetas de una línea, así todos los

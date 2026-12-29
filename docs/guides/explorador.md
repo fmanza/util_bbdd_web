@@ -96,9 +96,16 @@ terminar. Ctrl+Enter ejecuta.
   (`SELECT nombre AS "nombre" …`).
 
 > En **SQL Server** tampoco se admiten `OPENROWSET`, `OPENQUERY` ni `OPENDATASOURCE` (leen de otros servidores o de
-> ficheros), y un nombre que coincida con una palabra reservada (`exec`, `open`…) va entre corchetes: `[open]`.
+> ficheros), las funciones que leen ficheros del servidor o dicen cuáles hay, `NEXT VALUE FOR` ni los nombres de cuatro
+> partes en el `FROM`, que son tablas de un servidor vinculado (como columna, `base.esquema.tabla.columna` sí se admite).
+> Un nombre que coincida con una palabra reservada (`exec`, `open`…) va entre corchetes: `[open]`.
 >
-> En **MySQL y MariaDB** no se admiten los comentarios ejecutables (`/*! … */`) y en **PostgreSQL**, las funciones que abren
+> En **Oracle** no se admite `secuencia.NEXTVAL`: la secuencia avanzaría aunque la consulta sea de lectura. Tampoco los
+> enlaces a otra base (`tabla@enlace`): crea una conexión a esa base. Una vista o un sinónimo que use un enlace sí se puede consultar;
+> para impedirlo, quita ese permiso al usuario de la conexión.
+>
+> En **MySQL y MariaDB** no se admiten `INTO`, `LOAD_FILE` ni los comentarios ejecutables (`/*! … */`); una columna que se
+> llame `into` va entre acentos graves. En **PostgreSQL**, las funciones que abren
 > otra conexión (`dblink`), usan ficheros del servidor, actúan sobre otras sesiones o ejecutan SQL desde un texto.
 >
 > **SQL Server** no tiene transacciones de solo lectura: la consulta va en una transacción que se deshace al

@@ -6,8 +6,10 @@ import { renderWithProviders } from '../../../test/render';
 import type { Artifact } from '../useRuns';
 import { artifactLanguage, isJsonLines, prettyJson } from './artifacts';
 import { CodeView } from './CodeView';
+import { DownloadButton } from './DownloadBar';
 import { splitArtifacts } from './promotedArtifacts';
 import { ResultSection } from './ResultSection';
+import { StatTiles } from './StatTiles';
 
 let nextId = 1;
 function artifact(path: string, kind: string): Artifact {
@@ -69,6 +71,37 @@ describe('artefactos promovidos (ADR-016, regla 3)', () => {
     ]);
     expect(graph.listed).toHaveLength(1);
     expect(graph.promoted).toEqual([{ group: 'graphs', count: 2 }]);
+  });
+});
+
+describe('nombres accesibles (WCAG 2.5.3 y 2.4.7)', () => {
+  it('el nombre de una descarga incluye su texto visible y el fichero', () => {
+    const book = artifact('outputs/excel/doc.xlsx', 'excel');
+    renderWithProviders(
+      <>
+        <DownloadButton runId="r" artifact={book} />
+        <DownloadButton runId="r" artifact={book} label="Libro Excel" />
+      </>,
+    );
+    const [plain, labelled] = screen.getAllByRole('link') as [HTMLElement, HTMLElement];
+    for (const link of [plain, labelled]) {
+      expect(link.getAttribute('aria-label')).toContain(link.textContent);
+      expect(link.getAttribute('aria-label')).toContain('Descargar doc.xlsx');
+    }
+    expect(labelled).toHaveAccessibleName(/^Libro Excel/);
+  });
+
+  it('los contadores que filtran tienen el contorno de foco de Mantine', () => {
+    renderWithProviders(
+      <StatTiles
+        tiles={[
+          { key: 'a', label: 'Errores', value: 2, onClick: () => undefined },
+          { key: 'b', label: 'Total', value: 9 },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /Errores/ })).toHaveClass('mantine-focus-auto');
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });
 

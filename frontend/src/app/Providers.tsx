@@ -1,10 +1,12 @@
 import { MantineProvider } from '@mantine/core';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { colorSchemeManager } from './colorScheme';
+import { cssVariablesResolver } from './palette';
 import { createQueryClient } from './queryClient';
-import { theme } from './theme';
+import { localizedTheme } from './theme';
 
 interface ProvidersProps {
   children: ReactNode;
@@ -24,9 +26,12 @@ export function Providers({
   env = 'default',
 }: ProvidersProps) {
   const [client] = useState(() => queryClient ?? createQueryClient());
+  const { t } = useTranslation();
+  const theme = useMemo(() => localizedTheme(t), [t]);
   return (
     <MantineProvider
       theme={theme}
+      cssVariablesResolver={cssVariablesResolver}
       defaultColorScheme="auto"
       colorSchemeManager={colorSchemeManager}
       withGlobalClasses={withGlobalClasses}

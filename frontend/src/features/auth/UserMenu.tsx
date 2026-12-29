@@ -35,6 +35,10 @@ export function UserMenu() {
     return null;
   }
 
+  // El rol de «usuario» no se enseña: es el normal.
+  const role =
+    me.role.builtin === 'user' ? null : me.role.builtin ? t(`roles.${me.role.builtin}`) : me.role.name;
+
   const onLogout = () => {
     if (logout.isPending) return;
     logout.mutate(undefined, { onSuccess: () => void navigate('/login', { replace: true }) });
@@ -57,15 +61,18 @@ export function UserMenu() {
           <Button
             variant="subtle"
             rightSection={
-              me.role.builtin === 'user' ? undefined : (
+              role === null ? undefined : (
                 <Badge size="xs" variant="light" tt="none">
-                  {me.role.builtin ? t(`roles.${me.role.builtin}`) : me.role.name}
+                  {role}
                 </Badge>
               )
             }
-            aria-label={t('auth.userMenu', { name: me.display_name })}
+            aria-label={t('auth.userMenu', {
+              name: role === null ? me.display_name : `${me.display_name}, ${role}`,
+            })}
           >
-            {me.display_name}
+            {/* El espacio separa el nombre del rol en el texto del botón (WCAG 2.5.3). */}
+            {`${me.display_name} `}
           </Button>
         </Menu.Target>
         <Menu.Dropdown>

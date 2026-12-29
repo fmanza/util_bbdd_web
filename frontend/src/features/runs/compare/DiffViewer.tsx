@@ -1,21 +1,10 @@
-import {
-  Alert,
-  Badge,
-  Group,
-  List,
-  Loader,
-  NativeSelect,
-  Stack,
-  Table,
-  Tabs,
-  Text,
-  Title,
-} from '@mantine/core';
+import { Alert, Badge, Group, List, NativeSelect, Stack, Table, Tabs, Text, Title } from '@mantine/core';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DataTable } from '../../../components/DataTable';
 import { ErrorAlert } from '../../../components/ErrorAlert';
+import { Loading } from '../../../components/Loading';
 import { ScrollTable } from '../../../components/ScrollTable';
 import { SHORT_LIST } from '../../../components/tableState';
 import { ResultSection } from '../results/ResultSection';
@@ -391,7 +380,7 @@ export function DiffViewer({
       defaultOpen={source === 'compare'}
       help={operationTopic(source === 'compare' ? 'compare' : 'documentation')}
     >
-      {diff.isPending && <Loader size="sm" aria-label={t('common.loading')} />}
+      {diff.isPending && <Loading size="sm" />}
       {diff.isError && <ErrorAlert error={diff.error} />}
       {diff.data && (
         <Viewer diff={diff.data} runId={runId} projectId={projectId} evolution={source === 'compare'} />

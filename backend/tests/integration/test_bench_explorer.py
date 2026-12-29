@@ -32,7 +32,8 @@ READ_ONLY_ERRORS = {
     "postgresql": "read-only transaction",
     "mysql": "read only transaction",
     "mariadb": "read only transaction",
-    "oracle": "ora-01456",
+    # util_bbdd 10.2.0 la rechaza antes de enviarla (READ_ONLY_NOT_A_QUERY), sin llegar al ORA-01456 del motor.
+    "oracle": "solo admite consultas en oracle",
 }
 
 
@@ -118,7 +119,7 @@ def test_write_bypassing_the_guard_is_blocked_or_rolled_back(db_type: str) -> No
             with pytest.raises(PublicError) as info:
                 _run_read_only(manager, insert, 10, 30)
             assert info.value.code == "query_error"
-            # El error debe ser el de la transacción de solo lectura, no otro cualquiera.
+            # El error debe ser el de la solo lectura (del motor o, en Oracle, de util_bbdd), no otro cualquiera.
             text = info.value.msg.render("es")
             assert READ_ONLY_ERRORS[db_type] in text.lower(), text
 

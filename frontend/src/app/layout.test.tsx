@@ -64,6 +64,22 @@ describe('menú lateral', () => {
     expect(within(nav).queryByRole('link', { name: 'Usuarios' })).not.toBeInTheDocument();
   });
 
+  it('«Administración» es un botón: se pliega y se despliega con el teclado', async () => {
+    stubApi({ ...session(ADMIN), ...HEALTH });
+    const user = userEvent.setup();
+    renderRoute('/');
+    const nav = await navigation();
+
+    const toggle = within(nav).getByRole('button', { name: 'Administración' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(nav).queryByRole('link', { name: 'Usuarios' })).not.toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(within(nav).getByRole('link', { name: 'Usuarios' })).toBeInTheDocument();
+  });
+
   it('en una página de administración la sección sigue abierta aunque se hubiera plegado', async () => {
     window.localStorage.setItem('ubw.nav.adminOpened', 'false');
     stubApi({ ...session(ADMIN), 'GET /api/v1/admin/users': { body: { items: [], total: 0 } } });
@@ -71,6 +87,24 @@ describe('menú lateral', () => {
     const nav = await navigation();
 
     expect(within(nav).getByRole('link', { name: 'Usuarios' })).toHaveAttribute('aria-current', 'page');
+    // Ahí no se puede plegar: es un rótulo, no un botón.
+    expect(within(nav).queryByRole('button', { name: 'Administración' })).not.toBeInTheDocument();
+    expect(within(nav).getByText('Administración').closest('[aria-expanded]')).toBeNull();
+  });
+
+  it('al entrar en Administración con el teclado, el foco sigue en el enlace', async () => {
+    stubApi({
+      ...session(ADMIN),
+      ...HEALTH,
+      'GET /api/v1/admin/users': { body: { items: [], total: 0 } },
+    });
+    const user = userEvent.setup();
+    renderRoute('/');
+    const users = within(await navigation()).getByRole('link', { name: 'Usuarios' });
+    users.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(users).toHaveAttribute('aria-current', 'page'));
+    expect(users).toHaveFocus();
   });
 
   it('las secciones se pliegan, se recuerdan y la de la página actual no se pliega', async () => {
