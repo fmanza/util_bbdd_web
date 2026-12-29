@@ -3,6 +3,14 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+### Fixed
+
+- **Volcado hacia SQL Server** (util_bbdd 11.2.4): los decimales que van a una columna de **texto** se guardan como en el origen. Antes,
+  `1.5` podía quedar como `1.50` y, si entre la parte entera y la decimal sumaban más de 38 cifras, se perdían decimales, sin error. **Lo
+  volcado antes no se corrige solo**: revisa esas columnas o repite el volcado.
+
 ## [4.1.0] - 2026-12-29
 
 ### Security
