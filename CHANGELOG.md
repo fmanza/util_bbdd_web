@@ -3,6 +3,14 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [4.1.3] - 2026-12-29
+
+### Fixed
+
+- **Volcado y carga hacia PostgreSQL** (util_bbdd 11.2.6): una columna de números con coma flotante no se cargaba en una **entera** aunque sus
+  valores no tuvieran decimales (`invalid input syntax for type integer: "1.0"`). Un valor con decimales sigue dando el error: no se redondea.
+- **Volcado y carga hacia SQLite** (util_bbdd 11.2.6): una columna decimal no se cargaba en una entera, `JSON`, `BLOB` o sin tipo.
+
 ## [4.1.2] - 2026-12-29
 
 ### Fixed
