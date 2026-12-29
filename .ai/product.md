@@ -1,7 +1,7 @@
 # Producto — util_bbdd_web
 
 - **Qué es**: aplicación web multiusuario que expone la funcionalidad de la librería util_bbdd.
-- **Versión actual**: 4.0.2 (2026-12-27), que fija util_bbdd 11.0.2. Fuente de verdad: `version` y la dependencia
+- **Versión actual**: 4.1.0 (2026-12-29), que fija util_bbdd 11.2.2. Fuente de verdad: `version` y la dependencia
   `util_bbdd` de `backend/pyproject.toml`; novedades de cada versión en `CHANGELOG.md`. Planes: `docs/plan/ROADMAP.md`
   y `docs/plan/UTIL_BBDD_GAPS_PLAN.md`.
 - **Usuarios**: equipos técnicos (DBA, desarrollo, migraciones) en una red interna; rol `admin` y rol `user`.
