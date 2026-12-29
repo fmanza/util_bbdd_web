@@ -8,6 +8,7 @@ Las constraints que deja desactivadas un proceso muerto (con su diario) se resta
 from __future__ import annotations
 
 import time
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -157,6 +158,50 @@ def test_consistent_read_from_sqlserver_depends_on_its_database(tmp_path: Path) 
     finally:
         for engine in pair:
             _drop(engine)
+
+
+@pytest.mark.parametrize(
+    ("source", "number"), [("postgresql", "NUMERIC"), ("mysql", "DECIMAL(40,20)"), ("oracle", "NUMBER")]
+)
+def test_decimals_to_a_sqlserver_text_column_keep_their_text(source: str, number: str, tmp_path: Path) -> None:
+    """util_bbdd 11.2.4: ``1.5`` se guardaba como ``1.50`` y, por encima de 38 cifras, se perdían decimales sin error.
+
+    Oracle entrega un ``NUMBER`` como enteros y ``Decimal`` mezclados: la 11.2.3 rechazaba el lote.
+    """
+    from sqlalchemy import text
+    from util_bbdd import SyncDatabaseManager
+
+    if not PASSWORD:
+        pytest.skip("Define UTIL_BBDD_BENCH_PASSWORD para las pruebas contra los contenedores bench")
+    table = "ubw_it_decimal"
+    values = ["12345678901234567890.5", "0.12345678901234567891", "3"]
+    drop = [f"DROP TABLE {table}"]
+    for engine in (source, "sqlserver"):
+        try:
+            _execute(engine, drop, ignore_errors=True)
+        except Exception:  # noqa: S110 (no existe; SQL Server falla también en el COMMIT)
+            pass
+    try:
+        rows = [f"INSERT INTO {table} VALUES ({i}, {value})" for i, value in enumerate(values)]  # noqa: S608
+        _execute(source, [f"CREATE TABLE {table} (id INT PRIMARY KEY, v {number})", *rows])
+        _execute("sqlserver", [f"CREATE TABLE {table} (id INT PRIMARY KEY, v NVARCHAR(60))"])
+        origin, target = _endpoints(source, "sqlserver")
+        options = DumpOptions(tables=(table,), truncate_target=True)
+
+        preview = build_preview(origin, target, options)
+        result = run_dump(origin, target, options=options, expected_structure=preview["structure_hash"],
+                          outputs_dir=tmp_path / "out", work_dir=tmp_path / "work")  # fmt: skip
+
+        assert [t["status"] for t in result["tables"]] == ["success"], result["tables"]
+        with SyncDatabaseManager("sqlserver", _params("sqlserver"), use_pool=False) as manager:
+            with manager.get_sqlalchemy_engine().connect() as connection:
+                stored = connection.execute(text(f"SELECT v FROM {table} ORDER BY id")).scalars().all()  # noqa: S608
+        # MySQL declara 20 decimales y los entrega todos.
+        expected = [f"{Decimal(v):.20f}" for v in values] if source == "mysql" else values
+        assert list(stored) == expected
+    finally:
+        for engine in (source, "sqlserver"):
+            _execute(engine, drop, ignore_errors=True)
 
 
 def test_append_isolates_the_duplicated_key(pair: tuple[str, str], tmp_path: Path) -> None:

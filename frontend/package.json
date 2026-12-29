@@ -1,7 +1,7 @@
 {
   "name": "util-bbdd-web-frontend",
   "private": true,
-  "version": "4.1.0",
+  "version": "4.1.1",
   "type": "module",
   "engines": {
     "node": ">=26"
