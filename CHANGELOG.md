@@ -3,6 +3,18 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [4.1.2] - 2026-12-29
+
+### Fixed
+
+- **MariaDB** (util_bbdd 11.2.5): un entero que no cabe en 64 bits se podía guardar como **otro número**, sin error
+  (`100000000000000000000` como `18446744073709551615`), por ejemplo al volcar un `NUMBER` de Oracle. Si era la clave, borrar por ella podía
+  quitar la fila de ese otro número.
+- **Volcado y carga hacia SQL Server** (util_bbdd 11.2.5): un `FLOAT` que va a una columna de **texto** se podía quedar en seis cifras, sin
+  error (`1234567.891` como `1.23457e+006`). Ahora conserva todas.
+
+**Lo guardado antes no se corrige solo**: revisa esas columnas o repite la carga.
+
 ## [4.1.1] - 2026-12-29
 
 ### Fixed
