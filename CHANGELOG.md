@@ -3,6 +3,13 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [4.1.4] - 2026-12-30
+
+### Fixed
+
+- **Volcado hacia Oracle** (util_bbdd 11.2.7): una columna de números con coma flotante no se cargaba en una de **texto** si alguno no cabe en un
+  `NUMBER` de Oracle, como `1.5e300` (`DPY-4003`).
+
 ## [4.1.3] - 2026-12-29
 
 ### Fixed
