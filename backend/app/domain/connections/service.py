@@ -50,11 +50,20 @@ logger = logging.getLogger(__name__)
 MAX_CONCURRENT_PROBES: Final = 4
 _PROBES = threading.BoundedSemaphore(MAX_CONCURRENT_PROBES)
 
-ErrorCode = Literal["driver_missing", "invalid_config", "connection_failed", "timeout", "not_allowed", "unknown"]
+ErrorCode = Literal[
+    "driver_missing",
+    "oracle_client_failed",
+    "invalid_config",
+    "connection_failed",
+    "timeout",
+    "not_allowed",
+    "unknown",
+]
 
 #: Motivo de cada código de fallo de una prueba de conexión (ADR-015: se compone en el idioma de quien lo lee).
 ERROR_MESSAGES: Final[dict[str, Msg]] = {
     "driver_missing": Msg("connections.probe.driver_missing"),
+    "oracle_client_failed": Msg("connections.probe.oracle_client_failed"),
     "invalid_config": Msg("connections.probe.invalid_config"),
     "connection_failed": Msg("connections.probe.connection_failed"),
     "timeout": Msg("connections.probe.timeout"),

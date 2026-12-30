@@ -3603,6 +3603,76 @@
         "title": "HealthStatus",
         "type": "object"
       },
+      "ImageCheckOut": {
+        "properties": {
+          "name": {
+            "enum": [
+              "libaio",
+              "instant_client",
+              "pyodbc",
+              "odbc_driver",
+              "java",
+              "jaydebeapi"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "ok": {
+            "description": "La pieza está en el servidor",
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "ok"
+        ],
+        "title": "ImageCheckOut",
+        "type": "object"
+      },
+      "ImageVariantOut": {
+        "properties": {
+          "build_arg": {
+            "description": "Argumento de docker/Dockerfile que la incluye",
+            "title": "Build Arg",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ImageCheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "name": {
+            "enum": [
+              "oracle_thick",
+              "odbc",
+              "hsqldb"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "description": "ready: todas las piezas; incomplete: solo algunas; absent: ninguna",
+            "enum": [
+              "ready",
+              "incomplete",
+              "absent"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "build_arg",
+          "status",
+          "checks"
+        ],
+        "title": "ImageVariantOut",
+        "type": "object"
+      },
       "IndexDiffOut": {
         "properties": {
           "index_name": {
@@ -8271,6 +8341,22 @@
         "title": "SchemaSummary",
         "type": "object"
       },
+      "ServerImageOut": {
+        "properties": {
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ImageVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variants"
+        ],
+        "title": "ServerImageOut",
+        "type": "object"
+      },
       "SessionOut": {
         "description": "Sesión activa; nunca incluye el token.",
         "properties": {
@@ -11477,6 +11563,34 @@
           }
         },
         "summary": "Eliminar una ejecución",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/server-image": {
+      "get": {
+        "description": "Qué trae la imagen para Oracle en modo thick, SQL Server por ODBC y HSQLDB. Solo mira los ficheros del servidor:\nno conecta con ninguna base de datos ni devuelve rutas.",
+        "operationId": "get_server_image_api_v1_admin_server_image_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerImageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Sin el permiso"
+          }
+        },
+        "summary": "Variantes de la imagen del servidor",
         "tags": [
           "admin"
         ]

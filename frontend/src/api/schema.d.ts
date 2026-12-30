@@ -291,6 +291,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/server-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variantes de la imagen del servidor
+         * @description Qué trae la imagen para Oracle en modo thick, SQL Server por ODBC y HSQLDB. Solo mira los ficheros del servidor:
+         *     no conecta con ninguna base de datos ni devuelve rutas.
+         */
+        get: operations["get_server_image_api_v1_admin_server_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/session-policy": {
         parameters: {
             query?: never;
@@ -3854,6 +3875,40 @@ export interface components {
              */
             worker: "ok" | "stale" | "absent" | "unknown";
         };
+        /** ImageCheckOut */
+        ImageCheckOut: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "libaio" | "instant_client" | "pyodbc" | "odbc_driver" | "java" | "jaydebeapi";
+            /**
+             * Ok
+             * @description La pieza está en el servidor
+             */
+            ok: boolean;
+        };
+        /** ImageVariantOut */
+        ImageVariantOut: {
+            /**
+             * Build Arg
+             * @description Argumento de docker/Dockerfile que la incluye
+             */
+            build_arg: string;
+            /** Checks */
+            checks: components["schemas"]["ImageCheckOut"][];
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "oracle_thick" | "odbc" | "hsqldb";
+            /**
+             * Status
+             * @description ready: todas las piezas; incomplete: solo algunas; absent: ninguna
+             * @enum {string}
+             */
+            status: "ready" | "incomplete" | "absent";
+        };
         /** IndexDiffOut */
         IndexDiffOut: {
             /** Index Name */
@@ -5877,6 +5932,11 @@ export interface components {
             /** Views */
             views: components["schemas"]["ViewItem"][];
         };
+        /** ServerImageOut */
+        ServerImageOut: {
+            /** Variants */
+            variants: components["schemas"]["ImageVariantOut"][];
+        };
         /**
          * SessionOut
          * @description Sesión activa; nunca incluye el token.
@@ -7696,6 +7756,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_server_image_api_v1_admin_server_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerImageOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin el permiso */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

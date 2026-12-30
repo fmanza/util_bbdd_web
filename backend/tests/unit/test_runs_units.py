@@ -13,7 +13,7 @@ from pathlib import Path, PureWindowsPath
 import pytest
 from util_bbdd.audit import AuditEvent, AuditSink
 
-from app.core.ulid import is_ulid, new_ulid
+from app.core.ulid import ULID_PATTERN, new_ulid
 from app.domain.runs.errors import RunParamsError, UnknownOperationError
 from app.domain.runs.operations import get_operation, validate_params
 from app.integrations.util_bbdd.audit_sink import RunAuditSink
@@ -35,10 +35,10 @@ def test_ulid_format_and_time_order() -> None:
     first = new_ulid(1_700_000_000_000)
     second = new_ulid(1_700_000_000_001)
 
-    assert is_ulid(first) and len(first) == 26
+    assert ULID_PATTERN.fullmatch(first) and len(first) == 26
     assert first < second
     assert len({new_ulid() for _ in range(1000)}) == 1000
-    assert not is_ulid("../../etc/passwd")
+    assert not ULID_PATTERN.fullmatch("../../etc/passwd")
 
 
 # --- workspace ---------------------------------------------------------------------------------------------------

@@ -147,11 +147,6 @@ def run_confirm_text(db: Session, run: Run, settings: Settings) -> str | None:
     return confirm_text(link, settings, target.database)
 
 
-def can_apply(user: User, membership: Membership) -> bool:
-    """Permiso para lanzar ``migrate_apply`` (modo seco o aplicar)."""
-    return user.can("ddl.apply") and membership.role == "owner"
-
-
 def check_plan(db: Session, membership: Membership, params: dict[str, Any]) -> None:
     """``migrate_plan``: el origen es un motor de migración y distinto del destino."""
     link = get_project_connection(db, membership.project, params["source_connection"])

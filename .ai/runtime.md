@@ -36,8 +36,9 @@ Oracle thick: instalar el Instant Client solo según `docs/guides/deployment.md`
 
 ## Contenedor local en el equipo de desarrollo (Windows)
 
-- `docker compose up -d --build` falla por *bake* («additional privileges requested: --allow=fs.read=…», también con
-  `COMPOSE_BAKE=false`). Construir con `docker build` y levantar con `docker compose up -d --no-build`.
+- `docker compose build` funciona con Docker Compose 5.6.1 y buildx 0.38.1 (comprobado el 2026-12-30) y toma los
+  `build-arg` de `.env`. Antes fallaba por *bake* («additional privileges requested: --allow=fs.read=…»); si vuelve a
+  pasar, construye con `docker build` y levanta con `docker compose up -d --no-build`.
 - `.env` (git-ignored) fija `UBW_TAG`, `UBW_PORT=8081` (el 8080 lo usa otro proyecto), `WITH_ORACLE_THICK=true` y
   `UBW_ORACLE_CLIENT_DIR=instantclient_19_32`. `docker build` **no** lee `.env`: pasa los `build-arg` a mano.
 - Actualizar a una versión: subir `UBW_TAG` en `.env` y

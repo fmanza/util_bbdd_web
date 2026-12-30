@@ -26,7 +26,7 @@
 - `python -m app.cli rotate-secrets` re-cifra con la clave principal; si algún secreto no se descifra, no guarda nada.
 - El secreto se descifra solo para probar la conexión y viaja al subproceso por la tubería de `multiprocessing`
   (nunca argv ni entorno). El subproceso desactiva logging y salida estándar; al padre vuelve un código de error
-  (`driver_missing`, `invalid_config`, `connection_failed`, `timeout`…) y el tipo de la excepción, nunca su mensaje.
+  (`driver_missing`, `oracle_client_failed`, `invalid_config`, `connection_failed`, `timeout`…) y el tipo de la excepción, nunca su mensaje.
 - Verificado en la Fase 2: la contraseña no aparece en respuestas, logs del contenedor, auditoría ni en
   `config.db` + WAL.
 

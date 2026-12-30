@@ -118,6 +118,9 @@ raíz del proyecto (donde está `docker-compose.yml`; si no, `no configuration f
     dependencias (`libnnz19.so`) solo por `LD_LIBRARY_PATH`, que tiene que existir al arrancar el proceso. El
     *entrypoint* la monta con `UBW_ORACLE_CLIENT_DIR`; las pruebas de conexión y los jobs la heredan.
 
+    Si la imagen se construyó sin `libaio1`, el arranque lo avisa en el log (`docker compose logs web`): «la imagen no
+    tiene libaio.so.1». `docker build` no lee `.env`: necesita `--build-arg WITH_ORACLE_THICK=true`.
+
 4. **Comprueba que carga** antes de tocar la conexión. `docker compose exec` no pasa por el *entrypoint*, así que la
    prueba toma `LD_LIBRARY_PATH` del proceso de la aplicación (PID 1):
 
@@ -132,7 +135,7 @@ raíz del proyecto (donde está `docker-compose.yml`; si no, `no configuration f
 
 5. **En la conexión Oracle**: `oracle_client_path = instantclient_19_32` (sin `/data/files/`, la misma carpeta que
    `UBW_ORACLE_CLIENT_DIR`) y `oracle_client_mode = thick` (antes de la 3.0.0, `oracle_thick_mode`). Guarda y pulsa
-   *Probar conexión*.
+   *Probar conexión*. Si no carga el cliente, *Administración → Imagen del servidor* dice qué pieza falta.
 
 **Cambiar de versión**: descomprime la nueva (paso 2), cambia `UBW_ORACLE_CLIENT_DIR` y `docker compose up -d`, y
 actualiza `oracle_client_path` en las conexiones. Para borrar la antigua:

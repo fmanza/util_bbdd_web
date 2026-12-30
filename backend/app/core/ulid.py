@@ -22,7 +22,3 @@ def new_ulid(timestamp_ms: int | None = None) -> str:
         value, index = divmod(value, 32)
         chars.append(_ALPHABET[index])
     return "".join(reversed(chars))
-
-
-def is_ulid(value: str) -> bool:
-    return bool(ULID_PATTERN.fullmatch(value))

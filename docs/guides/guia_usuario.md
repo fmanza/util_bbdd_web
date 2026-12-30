@@ -135,5 +135,7 @@ cancela, y solo puede haber una a la vez por destino.
           ([Usuarios y sesiones](usuarios_y_sesiones.md#límites-de-las-ejecuciones)).
         - **Almacenamiento**: cuota, retención, purga por cuota y límites de la carga, sin reiniciar
           ([Usuarios y sesiones](usuarios_y_sesiones.md#almacenamiento)).
+        - **Imagen del servidor**: si la imagen admite Oracle en modo thick, SQL Server por ODBC y HSQLDB, y qué le falta
+          ([Despliegue](deployment.md)).
 
     Detalle en [Usuarios y sesiones](usuarios_y_sesiones.md) y [Explorador y SQL](explorador.md).

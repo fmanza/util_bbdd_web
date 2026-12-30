@@ -37,6 +37,10 @@ ES: Final[dict[str, str]] = {
     # Fallos de util_bbdd o del driver por código (nunca su texto)
     "jobs.connection_failed": "No se pudo conectar con la base de datos.",
     "jobs.driver_missing": "El driver del motor no está instalado en el servidor.",
+    "jobs.oracle_client_failed": (
+        "El servidor no puede cargar el Oracle Instant Client (modo thick): falta libaio en la imagen o la carpeta del "
+        "cliente no es correcta. Pide a un administrador que lo revise."
+    ),
     "jobs.timeout_db": "La base de datos no respondió a tiempo.",
     "jobs.invalid_config": "Parámetros no válidos para util_bbdd.",
     "jobs.library_failed": "util_bbdd falló ({exc_type}).",
@@ -272,6 +276,10 @@ EN: Final[dict[str, str]] = {
     ),
     "jobs.connection_failed": "Could not connect to the database.",
     "jobs.driver_missing": "The engine driver is not installed on the server.",
+    "jobs.oracle_client_failed": (
+        "The server cannot load the Oracle Instant Client (thick mode): libaio is missing from the image or the client "
+        "folder is not correct. Ask an administrator to check it."
+    ),
     "jobs.timeout_db": "The database did not respond in time.",
     "jobs.invalid_config": "Invalid parameters for util_bbdd.",
     "jobs.library_failed": "util_bbdd failed ({exc_type}).",

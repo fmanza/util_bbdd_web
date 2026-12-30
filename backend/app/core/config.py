@@ -30,6 +30,8 @@ class Settings(BaseSettings):
         password_min_length: Longitud mínima de contraseña (la máxima es fija, 128).
         files_dir: Única carpeta del servidor a la que pueden apuntar los parámetros de ruta de las conexiones
             (fichero SQLite, JAR de HSQLDB, certificados TLS…). Evita leer ficheros arbitrarios como ``config.db``.
+        oracle_client_dir: Carpeta del Instant Client de Oracle, relativa a ``files_dir``. La pone en ``LD_LIBRARY_PATH``
+            el *entrypoint*; aquí solo sirve para informar en *Administración → Imagen del servidor*.
         connection_test_timeout: Segundos máximos de una prueba de conexión o readiness (se mata el subproceso).
         worker_concurrency: Jobs simultáneos del worker (un subproceso cada uno, ADR-002).
         worker_poll_seconds: Intervalo de sondeo de la cola y del latido del worker.
@@ -91,6 +93,7 @@ class Settings(BaseSettings):
     login_lockout_minutes: int = Field(default=15, ge=1, le=24 * 60)
     password_min_length: int = Field(default=12, ge=8, le=128)
     files_dir: Path = Path("data/files")
+    oracle_client_dir: str = ""
     connection_test_timeout: float = Field(default=15.0, gt=0, le=120)
     worker_concurrency: int = Field(default=2, ge=1, le=32)
     worker_poll_seconds: float = Field(default=1.0, gt=0, le=60)

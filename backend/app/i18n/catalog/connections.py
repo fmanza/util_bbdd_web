@@ -29,6 +29,10 @@ ES: Final[dict[str, str]] = {
     "title.named_query_invalid": "Query no válida",
     # Motivos de una prueba de conexión fallida
     "connections.probe.driver_missing": "El driver del motor no está instalado en el servidor.",
+    "connections.probe.oracle_client_failed": (
+        "El servidor no puede cargar el Oracle Instant Client (modo thick): falta libaio en la imagen o la carpeta del "
+        "cliente no es correcta. Pide a un administrador que lo revise."
+    ),
     "connections.probe.invalid_config": "Los parámetros de conexión no son válidos para el motor.",
     "connections.probe.connection_failed": (
         "No se pudo conectar: servidor inaccesible, credenciales incorrectas o BD inexistente."
@@ -113,6 +117,10 @@ EN: Final[dict[str, str]] = {
     "title.named_query_name_taken": "A query with that name already exists for the engine",
     "title.named_query_invalid": "Invalid query",
     "connections.probe.driver_missing": "The engine driver is not installed on the server.",
+    "connections.probe.oracle_client_failed": (
+        "The server cannot load the Oracle Instant Client (thick mode): libaio is missing from the image or the client "
+        "folder is not correct. Ask an administrator to check it."
+    ),
     "connections.probe.invalid_config": "The connection parameters are not valid for the engine.",
     "connections.probe.connection_failed": (
         "Could not connect: server unreachable, wrong credentials or database does not exist."

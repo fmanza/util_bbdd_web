@@ -19,7 +19,7 @@ propietario, editor o lector).
 | Gestionar queries nombradas | *Administración → Queries nombradas* |
 | Gestionar destinos permitidos | *Administración → Destinos permitidos* |
 | Gestionar el almacenamiento | *Administración → Almacenamiento* |
-| Administrar ejecuciones | *Administración → Todas las ejecuciones* y *Límites de las ejecuciones* |
+| Administrar ejecuciones | *Administración → Todas las ejecuciones*, *Límites de las ejecuciones* e *Imagen del servidor* |
 | Compartir conexiones | Crear y gestionar conexiones compartidas |
 | Ejecutar SQL libre | SQL de solo lectura en el [explorador](explorador.md) |
 | Aplicar DDL | Aplicar migraciones ([migración](migracion.md)) en proyectos de los que sea propietario |
