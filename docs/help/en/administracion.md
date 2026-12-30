@@ -89,3 +89,11 @@ already generated. Memory is measured every second, so the server's memory limit
 Quota per user, run retention (by days and per project), purge when the quota is reached, and limits for load files
 and document templates (size and number per catalogue).
 Saving first shows what would be purged; **Apply now** asks the server for a pass.
+
+<a id="imagen"></a>
+
+## Server image
+
+Which optional engines the installed image supports: **Oracle in thick mode** (Oracle 11g), **SQL Server over ODBC** and
+**HSQLDB**. Each variant lists its parts and says which one is missing. It does not connect to any database. To add a
+variant, build the image with the argument shown and recreate the containers.

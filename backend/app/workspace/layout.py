@@ -214,12 +214,6 @@ def artifact_file(directory: Path, relative: str) -> ArtifactFile:
     return _artifact(base, base / relative)
 
 
-def directory_size(directory: Path) -> int:
-    if not directory.exists():
-        return 0
-    return sum(p.stat().st_size for p in directory.rglob("*") if p.is_file() and not p.is_symlink())
-
-
 def remove_tree(directory: Path) -> None:
     """Borra la carpeta de un run (si existe)."""
     shutil.rmtree(directory, ignore_errors=True)

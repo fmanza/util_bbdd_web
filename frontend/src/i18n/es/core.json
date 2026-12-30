@@ -42,6 +42,7 @@
     "storage": "Almacenamiento",
     "adminRuns": "Todas las ejecuciones",
     "runLimits": "Límites de las ejecuciones",
+    "serverImage": "Imagen del servidor",
     "myStorage": "Mi espacio",
     "openMenu": "Abrir el menú",
     "closeMenu": "Cerrar el menú",

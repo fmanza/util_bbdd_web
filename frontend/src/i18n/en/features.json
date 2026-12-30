@@ -2503,6 +2503,34 @@
     "range": "{{first}}-{{last}} of {{total}}",
     "noMatches": "Nothing matches the search."
   },
+  "serverImage": {
+    "title": "Server image",
+    "intro": "Some engines need a variant of the image. This page shows what the installed image has; to add a variant, build the image with its argument and recreate the containers.",
+    "variant": "Variant",
+    "status": "Status",
+    "pieces": "Parts",
+    "buildArg": "Build argument",
+    "present": "Present: {{piece}}",
+    "missing": "Missing: {{piece}}",
+    "statuses": {
+      "ready": "Available",
+      "incomplete": "Incomplete",
+      "absent": "Not included"
+    },
+    "variants": {
+      "oracle_thick": "Oracle in thick mode (Oracle 11g)",
+      "odbc": "SQL Server over ODBC",
+      "hsqldb": "HSQLDB"
+    },
+    "checks": {
+      "libaio": "libaio",
+      "instant_client": "Oracle Instant Client in the UBW_ORACLE_CLIENT_DIR folder",
+      "pyodbc": "pyodbc",
+      "odbc_driver": "Microsoft ODBC driver for SQL Server",
+      "java": "Java",
+      "jaydebeapi": "jaydebeapi"
+    }
+  },
   "runLimits": {
     "title": "Run limits",
     "intro": "How long each run may last, how many run at once, how much memory they may use and the explorer limits. Each limit starts from its UBW_* variable and changes apply without a restart: to running runs on the worker's next pass and to new ones when launched. When a run is stopped, the files generated until then are kept.",

@@ -39,6 +39,7 @@ export const ROUTE_HELP: readonly (readonly [pattern: string, topic: HelpTopic])
   ['/admin/runs', { page: 'administracion', anchor: 'ejecuciones' }],
   ['/admin/run-limits', { page: 'administracion', anchor: 'limites' }],
   ['/admin/storage', { page: 'administracion', anchor: 'almacenamiento' }],
+  ['/admin/server-image', { page: 'administracion', anchor: 'imagen' }],
 ];
 
 /**

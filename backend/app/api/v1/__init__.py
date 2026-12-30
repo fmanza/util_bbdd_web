@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends
 from app.api.deps import csrf_protect
 from app.api.v1 import (
     admin_allowlist,
+    admin_image,
     admin_queries,
     admin_rate_limits,
     admin_run_limits,
@@ -64,6 +65,7 @@ router.include_router(templates.admin_router)
 router.include_router(templates.project_router)
 router.include_router(admin_storage.router)
 router.include_router(admin_run_limits.router)
+router.include_router(admin_image.router)
 router.include_router(admin_runs.router)
 router.include_router(admin_session_policy.router)
 router.include_router(admin_rate_limits.router)

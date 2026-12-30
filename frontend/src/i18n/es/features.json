@@ -2503,6 +2503,34 @@
     "range": "{{first}}-{{last}} de {{total}}",
     "noMatches": "Nada coincide con la búsqueda."
   },
+  "serverImage": {
+    "title": "Imagen del servidor",
+    "intro": "Algunos motores necesitan una variante de la imagen. Aquí se ve lo que tiene la imagen instalada; para añadir una variante hay que construir la imagen con su argumento y recrear los contenedores.",
+    "variant": "Variante",
+    "status": "Estado",
+    "pieces": "Piezas",
+    "buildArg": "Argumento de construcción",
+    "present": "Está: {{piece}}",
+    "missing": "Falta: {{piece}}",
+    "statuses": {
+      "ready": "Disponible",
+      "incomplete": "Incompleta",
+      "absent": "No incluida"
+    },
+    "variants": {
+      "oracle_thick": "Oracle en modo thick (Oracle 11g)",
+      "odbc": "SQL Server por ODBC",
+      "hsqldb": "HSQLDB"
+    },
+    "checks": {
+      "libaio": "libaio",
+      "instant_client": "Oracle Instant Client en la carpeta UBW_ORACLE_CLIENT_DIR",
+      "pyodbc": "pyodbc",
+      "odbc_driver": "driver ODBC de Microsoft para SQL Server",
+      "java": "Java",
+      "jaydebeapi": "jaydebeapi"
+    }
+  },
   "runLimits": {
     "title": "Límites de las ejecuciones",
     "intro": "Cuánto puede durar cada ejecución, cuántas se ejecutan a la vez, cuánta memoria pueden usar y los límites del explorador. Cada límite parte de su variable UBW_* y los cambios se aplican sin reiniciar: a las ejecuciones en curso en la siguiente vuelta del worker y a las nuevas al lanzarlas. Al detenerse una ejecución, los ficheros generados hasta entonces se conservan.",

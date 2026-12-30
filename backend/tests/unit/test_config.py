@@ -42,9 +42,9 @@ def test_sqlite_pragmas_applied(tmp_path: Path) -> None:
 
 
 def test_util_bbdd_engines_available() -> None:
-    from app.integrations.util_bbdd import supported_db_types
+    from util_bbdd import SyncDatabaseManager
 
-    assert {"oracle", "postgresql", "sqlserver", "sqlite"} <= set(supported_db_types())
+    assert {"oracle", "postgresql", "sqlserver", "sqlite"} <= set(SyncDatabaseManager.get_supported_db_types())
 
 
 def test_database_errors_do_not_show_the_parameters() -> None:

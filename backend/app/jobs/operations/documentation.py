@@ -49,6 +49,7 @@ from app.workspace.layout import TEMPLATES_INPUT, write_json_atomic
 _MESSAGES: Final[dict[str, str]] = {
     "connection_failed": "jobs.connection_failed",
     "driver_missing": "jobs.driver_missing",
+    "oracle_client_failed": "jobs.oracle_client_failed",
     "timeout": "jobs.timeout_db",
     "invalid_config": "jobs.invalid_config",
 }

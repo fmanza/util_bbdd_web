@@ -42,6 +42,7 @@
     "storage": "Storage",
     "adminRuns": "All runs",
     "runLimits": "Run limits",
+    "serverImage": "Server image",
     "myStorage": "My storage",
     "openMenu": "Open the menu",
     "closeMenu": "Close the menu",

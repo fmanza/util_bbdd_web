@@ -15,11 +15,13 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, get_args
 
 from app.integrations.util_bbdd.isolated import TaskResult, run_isolated
 
-ErrorCode = Literal["driver_missing", "invalid_config", "connection_failed", "timeout", "unknown"]
+ErrorCode = Literal[
+    "driver_missing", "oracle_client_failed", "invalid_config", "connection_failed", "timeout", "unknown"
+]
 MAX_SERVER_VERSION = 200
 
 logger = logging.getLogger(__name__)
@@ -127,7 +129,7 @@ def _error(result: TaskResult) -> ProbeError | None:
     return ProbeError(code=code, exc_type=result.error.exc_type)
 
 
-_PROBE_CODES = frozenset({"driver_missing", "invalid_config", "connection_failed", "timeout", "unknown"})
+_PROBE_CODES = frozenset(get_args(ErrorCode))
 
 
 def _finding(raw: Sequence[Any]) -> ReadinessFinding:

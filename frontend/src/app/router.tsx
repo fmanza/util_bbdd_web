@@ -150,6 +150,12 @@ const pages: RouteObject[] = [
                 }),
               },
               {
+                path: 'server-image',
+                lazy: async () => ({
+                  Component: (await import('../features/admin/ServerImagePage')).ServerImagePage,
+                }),
+              },
+              {
                 path: 'templates',
                 lazy: async () => ({
                   Component: (await import('../features/admin/TemplatesPage')).TemplatesPage,

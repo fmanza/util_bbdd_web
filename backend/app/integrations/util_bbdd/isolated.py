@@ -36,7 +36,14 @@ from app.i18n import LocalizedError, Msg
 logger = logging.getLogger(__name__)
 
 ErrorCode = Literal[
-    "driver_missing", "invalid_config", "connection_failed", "timeout", "query_error", "not_read_only", "unknown"
+    "driver_missing",
+    "oracle_client_failed",
+    "invalid_config",
+    "connection_failed",
+    "timeout",
+    "query_error",
+    "not_read_only",
+    "unknown",
 ]
 
 
@@ -83,10 +90,13 @@ def classify(exc: BaseException) -> ErrorCode:
     """Código estable a partir de la familia del error (nunca de su mensaje).
 
     Las excepciones de util_bbdd traen su familia (``category``, 7.1.0); las demás, y las de familia ``other``, se
-    clasifican por su tipo de Python.
+    clasifican por su tipo de Python. El Instant Client de Oracle que no carga tiene código propio: el driver sí está,
+    y lo que falta es de la imagen (``libaio``) o de la carpeta del cliente.
     """
     if isinstance(exc, PublicError):
         return exc.code
+    if getattr(exc, "code", None) == "ORACLE_CLIENT_INIT_FAILED":  # util_bbdd 11.3.0; antes, ``connection_failed``
+        return "oracle_client_failed"
     code = _BY_CATEGORY.get(str(getattr(exc, "category", "")))
     if code is not None:
         return code

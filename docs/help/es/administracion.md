@@ -90,3 +90,11 @@ definitivo.
 
 Cuota por usuario, retención de ejecuciones (por días y por proyecto), purga al llegar a la cuota, límites de los
 ficheros de carga y de las plantillas de documento (tamaño y número por catálogo). Guardar enseña antes qué se purgaría; **Aplicar ahora** pide la pasada al servidor.
+
+<a id="imagen"></a>
+
+## Imagen del servidor
+
+Qué motores opcionales admite la imagen instalada: **Oracle en modo thick** (Oracle 11g), **SQL Server por ODBC** y
+**HSQLDB**. Cada variante enumera sus piezas y dice cuál falta. No conecta con ninguna base de datos. Para añadir una
+variante hay que construir la imagen con el argumento que se indica y recrear los contenedores.

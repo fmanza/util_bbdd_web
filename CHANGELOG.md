@@ -3,6 +3,20 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según
 [SemVer](https://semver.org/lang/es/). Hasta 1.0, una MINOR por fase del ROADMAP.
 
+## [Unreleased]
+
+### Added
+
+- **Oracle en modo thick**: el contenedor avisa en el log al arrancar si `UBW_ORACLE_CLIENT_DIR` está definida y la imagen no tiene `libaio.so.1`.
+- **Oracle en modo thick**: si el Instant Client no carga, la prueba de conexión y las ejecuciones lo dicen («El servidor no puede cargar el Oracle
+  Instant Client…», código `oracle_client_failed`) en vez de «No se pudo conectar». Necesita util_bbdd 11.3.0; con la 11.2.7 el mensaje no cambia.
+- **Administración → Imagen del servidor** (permiso *Administrar ejecuciones*; `GET /api/v1/admin/server-image`): qué variantes tiene la imagen
+  instalada (Oracle thick, SQL Server por ODBC y HSQLDB) y qué pieza le falta a cada una.
+
+### Removed
+
+- Código interno sin uso, incluida una segunda copia de la regla de permiso para aplicar migraciones (la vigente es `check_apply`).
+
 ## [4.1.4] - 2026-12-30
 
 ### Fixed

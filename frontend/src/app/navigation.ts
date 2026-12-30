@@ -11,6 +11,7 @@ import {
   IconListDetails,
   IconListSearch,
   IconPlugConnected,
+  IconPackage,
   IconServer,
   IconSql,
   IconTemplate,
@@ -99,6 +100,7 @@ export const ADMIN_NAV: readonly NavSection[] = [
       { to: '/admin/runs', label: 'nav.adminRuns', icon: IconListDetails, permission: 'runs.admin' },
       { to: '/admin/run-limits', label: 'nav.runLimits', icon: IconClockHour4, permission: 'runs.admin' },
       { to: '/admin/storage', label: 'nav.storage', icon: IconServer, permission: 'storage.manage' },
+      { to: '/admin/server-image', label: 'nav.serverImage', icon: IconPackage, permission: 'runs.admin' },
     ],
   },
 ];
